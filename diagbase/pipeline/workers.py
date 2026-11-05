@@ -1,0 +1,312 @@
+"""Idempotent workers. Each one handles a single state and claims its reports atomically.
+
+Claiming uses ``SELECT … FOR UPDATE SKIP LOCKED`` on PostgreSQL (ignored by SQLite, where a
+compare-and-set ``UPDATE … WHERE statut = …`` guarantees a report is processed only once).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import timedelta
+from pathlib import Path
+
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session, sessionmaker
+
+from diagbase import models as m
+from diagbase.config import Settings, get_settings
+from diagbase.extraction import service as extraction_service
+from diagbase.extraction.schemas import StructureError, parse_extraction
+from diagbase.models import Statut, utcnow
+from diagbase.pipeline.states import transition
+from diagbase.pipeline.versement import commit_extraction
+from diagbase.quality.aliases import apply_aliases
+from diagbase.quality.engine import evaluate, record_history
+
+log = logging.getLogger(__name__)
+WORKER = "worker"
+
+
+def claim_ids(session: Session, statut: Statut, limit: int = 20) -> list[int]:
+    query = (
+        select(m.Rapport.id)
+        .where(m.Rapport.statut == statut.value)
+        .order_by(m.Rapport.id)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    return list(session.scalars(query).all())
+
+
+def _cas(session: Session, rapport_id: int, source: Statut, target: Statut) -> bool:
+    """Compare-and-set: move from ``source`` to ``target`` only if still in ``source``."""
+    res = session.execute(
+        update(m.Rapport)
+        .where(m.Rapport.id == rapport_id, m.Rapport.statut == source.value)
+        .values(statut=target.value, maj_le=utcnow(), extraction_debut=utcnow())
+    )
+    return bool(res.rowcount)  # type: ignore[attr-defined]
+
+
+def _locked(session: Session, rapport_id: int, statut: Statut) -> m.Rapport | None:
+    rapport = session.scalar(
+        select(m.Rapport)
+        .where(m.Rapport.id == rapport_id, m.Rapport.statut == statut.value)
+        .with_for_update(skip_locked=True)
+    )
+    return rapport
+
+
+# --- DISCOVERED -> EXTRACTING -> EXTRACTED -------------------------------------------
+
+
+def extract_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) -> bool:
+    with sf() as session:
+        if not _cas(session, rapport_id, Statut.DISCOVERED, Statut.EXTRACTING):
+            return False
+        rapport = session.get(m.Rapport, rapport_id)
+        assert rapport is not None
+        session.add(
+            m.Journal(
+                rapport_id=rapport_id,
+                evenement="transition",
+                etat_avant=Statut.DISCOVERED.value,
+                etat_apres=Statut.EXTRACTING.value,
+                acteur=WORKER,
+                detail=f"tentative structure {rapport.retry_structure + 1}, "
+                f"données {rapport.retry_donnees + 1}",
+            )
+        )
+        path = Path(rapport.chemin_stockage)
+        attempt = rapport.retry_structure + rapport.retry_donnees
+        session.commit()
+
+    # Long call outside any transaction: the watchdog recovers it if the worker dies.
+    error: str | None = None
+    try:
+        outcome = extraction_service.run_extraction(path, settings, attempt)
+    except Exception as exc:  # technical failure -> handled as an unusable output
+        log.exception("extraction failed for report %s", rapport_id)
+        outcome = None
+        error = f"échec de l'extraction : {exc}"
+
+    with sf() as session:
+        rapport = _locked(session, rapport_id, Statut.EXTRACTING)
+        if rapport is None:  # reset by the watchdog meanwhile: drop the late result
+            return False
+        if outcome is not None:
+            rapport.texte_pdf = outcome.texte
+            rapport.ocr_utilise = outcome.ocr_utilise
+            rapport.type_detecte = outcome.type_detecte
+            rapport.sortie_brute = outcome.sortie_brute
+            rapport.tokens_entree += outcome.tokens_entree
+            rapport.tokens_sortie += outcome.tokens_sortie
+            rapport.cout_ia_estime += outcome.cout_estime
+            rapport.message_erreur = None
+        else:
+            rapport.sortie_brute = None
+            rapport.message_erreur = error
+        rapport.extraction_debut = None
+        transition(session, rapport, Statut.EXTRACTED, WORKER, error)
+        session.commit()
+    return True
+
+
+# --- EXTRACTED -> PARSED | DISCOVERED | REVIEW_REQUIRED ------------------------------
+
+
+def parse_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) -> bool:
+    with sf() as session:
+        rapport = _locked(session, rapport_id, Statut.EXTRACTED)
+        if rapport is None:
+            return False
+        try:
+            if not rapport.sortie_brute:
+                raise StructureError(rapport.message_erreur or "sortie IA vide")
+            try:
+                payload = json.loads(rapport.sortie_brute)
+            except json.JSONDecodeError as exc:
+                raise StructureError(f"JSON invalide : {exc}") from exc
+            extraction = parse_extraction(payload)
+        except StructureError as exc:
+            rapport.retry_structure += 1
+            rapport.message_erreur = f"structure invalide : {exc}"[:2000]
+            target = (
+                Statut.DISCOVERED
+                if rapport.retry_structure < settings.max_retry_structure
+                else Statut.REVIEW_REQUIRED
+            )
+            transition(
+                session,
+                rapport,
+                target,
+                WORKER,
+                f"structure invalide (retry_structure={rapport.retry_structure})",
+            )
+            session.commit()
+            return True
+        canonical, applied = apply_aliases(session, extraction.model_dump(mode="json"))
+        rapport.json_extrait = canonical
+        rapport.type_detecte = canonical["type_diagnostic"]
+        detail = "structure valide"
+        if applied:
+            detail += " ; alias appliqués : " + ", ".join(
+                f"{a['champ']} « {a['variante']} » → « {a['canonique']} »" for a in applied
+            )
+        transition(session, rapport, Statut.PARSED, WORKER, detail)
+        session.commit()
+    return True
+
+
+# --- PARSED -> VALIDATED | DISCOVERED | REVIEW_REQUIRED ------------------------------
+
+
+def score_rapport(session: Session, rapport: m.Rapport, settings: Settings) -> bool:
+    """(Re)compute the quality evaluation of a parsed report. Returns ``valide``."""
+    assert rapport.json_extrait is not None
+    extraction = parse_extraction(rapport.json_extrait)
+    ev = evaluate(session, extraction, rapport.neutralisations, seuil=settings.quality_threshold)
+    rapport.evaluation = ev.to_dict()
+    rapport.score_qualite = ev.score
+    record_history(session, rapport, ev)
+    return ev.valide
+
+
+def validate_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) -> bool:
+    with sf() as session:
+        rapport = _locked(session, rapport_id, Statut.PARSED)
+        if rapport is None:
+            return False
+        valide = score_rapport(session, rapport, settings)
+        ev = rapport.evaluation or {}
+        resume = (
+            f"score {rapport.score_qualite}/100, {len(ev.get('erreurs_bloquantes', []))} "
+            "erreur(s) bloquante(s)"
+        )
+        if valide:
+            transition(session, rapport, Statut.VALIDATED, WORKER, resume)
+        elif rapport.revu_par_humain:
+            # Never re-extract a human-corrected report: that would discard the corrections.
+            transition(session, rapport, Statut.REVIEW_REQUIRED, WORKER, resume + " (déjà revu)")
+        else:
+            rapport.retry_donnees += 1
+            target = (
+                Statut.DISCOVERED
+                if rapport.retry_donnees < settings.max_retry_donnees
+                else Statut.REVIEW_REQUIRED
+            )
+            transition(
+                session,
+                rapport,
+                target,
+                WORKER,
+                f"{resume} (retry_donnees={rapport.retry_donnees})",
+            )
+        session.commit()
+    return True
+
+
+# --- VALIDATED -> COMMITTED | ERROR -------------------------------------------------
+
+
+def commit_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) -> bool:
+    with sf() as session:
+        rapport = _locked(session, rapport_id, Statut.VALIDATED)
+        if rapport is None:
+            return False
+        try:
+            with session.begin_nested():
+                assert rapport.json_extrait is not None
+                diagnostic = commit_extraction(
+                    session, rapport, parse_extraction(rapport.json_extrait)
+                )
+        except Exception as exc:
+            log.exception("commit failed for report %s", rapport_id)
+            rapport.message_erreur = f"échec du versement : {exc}"[:2000]
+            transition(session, rapport, Statut.ERROR, WORKER, rapport.message_erreur)
+            session.commit()
+            return True
+        transition(
+            session, rapport, Statut.COMMITTED, WORKER, f"diagnostic n° {diagnostic.id} versé"
+        )
+        session.commit()
+    return True
+
+
+# --- Watchdog ----------------------------------------------------------------------
+
+
+def watchdog(sf: sessionmaker[Session], settings: Settings) -> int:
+    """Put back in the queue extractions stuck in EXTRACTING beyond the timeout."""
+    limit = utcnow() - timedelta(seconds=settings.watchdog_timeout_s)
+    count = 0
+    with sf() as session:
+        stuck = session.scalars(
+            select(m.Rapport)
+            .where(
+                m.Rapport.statut == Statut.EXTRACTING.value,
+                m.Rapport.extraction_debut < limit,
+            )
+            .with_for_update(skip_locked=True)
+        ).all()
+        for rapport in stuck:
+            rapport.extraction_debut = None
+            transition(
+                session,
+                rapport,
+                Statut.DISCOVERED,
+                "watchdog",
+                f"extraction bloquée depuis plus de {settings.watchdog_timeout_s} s",
+            )
+            count += 1
+        session.commit()
+    return count
+
+
+# --- Orchestration -----------------------------------------------------------------
+
+Stage = Callable[[sessionmaker[Session], int, Settings], bool]
+STAGES: list[tuple[Statut, Stage]] = [
+    (Statut.VALIDATED, commit_one),
+    (Statut.PARSED, validate_one),
+    (Statut.EXTRACTED, parse_one),
+    (Statut.DISCOVERED, extract_one),
+]
+
+
+@dataclass
+class Bilan:
+    traites: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def total(self) -> int:
+        return sum(self.traites.values())
+
+
+def run_once(sf: sessionmaker[Session], settings: Settings | None = None, batch: int = 20) -> Bilan:
+    settings = settings or get_settings()
+    bilan = Bilan()
+    watchdog(sf, settings)
+    for statut, stage in STAGES:
+        with sf() as session:
+            ids = claim_ids(session, statut, batch)
+            session.rollback()  # release row locks: each stage re-locks its own report
+        for rid in ids:
+            if stage(sf, rid, settings):
+                bilan.traites[statut.value] = bilan.traites.get(statut.value, 0) + 1
+    return bilan
+
+
+def run_until_idle(
+    sf: sessionmaker[Session], settings: Settings | None = None, max_rounds: int = 1000
+) -> int:
+    total = 0
+    for _ in range(max_rounds):
+        bilan = run_once(sf, settings)
+        if bilan.total == 0:
+            break
+        total += bilan.total
+    return total
