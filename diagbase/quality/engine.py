@@ -27,7 +27,7 @@ from diagbase.extraction.schemas import (
     Mesure,
 )
 from diagbase.normalisation import normalize_address, normalize_key, normalize_lot, similarity
-from diagbase.quality.aliases import AliasIndex, get_path
+from diagbase.quality.aliases import ALIAS_FIELDS, AliasIndex, get_path
 from diagbase.referentiel import (
     DPE_ENERGIE_SEUILS,
     DPE_GES_SEUILS,
@@ -344,6 +344,11 @@ def evaluate(
         )
 
     criteres = [c_req, c_coh, c_ref, c_pla]
+    # A disagreement on an identity field must be arbitrated by a human before committing:
+    # regulatory data, reliability first.
+    for d in ctx.desaccords:
+        if d.champ in ALIAS_FIELDS:
+            bloquantes.append(f"désaccord à arbitrer avec la référence : {d.champ}")
 
     # Intrinsic penalties.
     penalites: list[dict[str, Any]] = []
