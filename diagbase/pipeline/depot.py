@@ -1,0 +1,184 @@
+"""Deposit of a PDF, by API or watched folder (SPEC §4).
+
+Rules for a file already known (same SHA-256, or same file name while under review):
+- under review (REVIEW_REQUIRED) -> replaced and reset (counters, extraction, decisions);
+- in progress -> refused;
+- finished (COMMITTED, ARCHIVED, REJECTED) -> de-duplicated by fingerprint.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
+from diagbase import models as m
+from diagbase.config import Settings
+from diagbase.models import Statut
+from diagbase.pipeline.states import IN_PROGRESS, TERMINAL, journal, transition
+
+PDF_MAGIC = b"%PDF-"
+MAX_SIZE = 50 * 1024 * 1024
+
+
+class DepotRefuse(ValueError):
+    pass
+
+
+@dataclass
+class DepotResultat:
+    rapport: m.Rapport
+    action: str  # "cree" | "remplace" | "doublon"
+    message: str
+
+
+def sha256(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+def _store(content: bytes, digest: str, settings: Settings) -> Path:
+    target = settings.storage_dir / digest[:2] / f"{digest}.pdf"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists():
+        target.write_bytes(content)
+    return target
+
+
+def _reset(rapport: m.Rapport) -> None:
+    rapport.retry_structure = 0
+    rapport.retry_donnees = 0
+    rapport.score_qualite = None
+    rapport.sortie_brute = None
+    rapport.json_extrait = None
+    rapport.evaluation = None
+    rapport.neutralisations = []
+    rapport.revu_par_humain = False
+    rapport.message_erreur = None
+    rapport.verrou_par = None
+    rapport.verrou_jusqua = None
+
+
+def deposit(
+    session: Session, filename: str, content: bytes, depose_par: str, settings: Settings
+) -> DepotResultat:
+    """Register a PDF. The caller commits the session."""
+    name = Path(filename).name or "rapport.pdf"
+    if not content.startswith(PDF_MAGIC):
+        raise DepotRefuse(f"« {name} » n'est pas un PDF")
+    if len(content) > MAX_SIZE:
+        raise DepotRefuse(f"« {name} » dépasse {MAX_SIZE // (1024 * 1024)} Mo")
+    digest = sha256(content)
+
+    known = session.scalar(
+        select(m.Rapport)
+        .where(m.Rapport.empreinte_sha256 == digest)
+        .execution_options(populate_existing=True)
+    )
+    if known is None:
+        known = session.scalar(
+            select(m.Rapport)
+            .where(
+                m.Rapport.fichier_source == name,
+                m.Rapport.statut == Statut.REVIEW_REQUIRED.value,
+            )
+            .order_by(m.Rapport.id.desc())
+            .execution_options(populate_existing=True)
+        )
+        if known is not None:  # new version of a file under review
+            known.empreinte_sha256 = digest
+            known.chemin_stockage = str(_store(content, digest, settings))
+
+    if known is not None:
+        statut = Statut(known.statut)
+        if statut is Statut.REVIEW_REQUIRED:
+            _reset(known)
+            known.depose_par = depose_par
+            transition(
+                session, known, Statut.DISCOVERED, depose_par, f"« {name} » redéposé : réinitialisé"
+            )
+            session.flush()
+            return DepotResultat(
+                known, "remplace", f"« {name} » était en revue : remplacé et relancé."
+            )
+        if statut in IN_PROGRESS:
+            raise DepotRefuse(
+                f"« {name} » est déjà en cours de traitement "
+                f"(rapport n° {known.id}, état {statut})."
+            )
+        assert statut in TERMINAL
+        journal(session, known.id, "doublon", depose_par, f"« {name} » déjà connu (empreinte)")
+        session.flush()
+        return DepotResultat(
+            known, "doublon", f"« {name} » est déjà traité (rapport n° {known.id}) : ignoré."
+        )
+
+    rapport = m.Rapport(
+        fichier_source=name,
+        chemin_stockage=str(_store(content, digest, settings)),
+        empreinte_sha256=digest,
+        depose_par=depose_par,
+        statut=Statut.DISCOVERED.value,
+        neutralisations=[],
+    )
+    session.add(rapport)
+    session.flush()
+    session.add(
+        m.Journal(
+            rapport_id=rapport.id,
+            evenement="depot",
+            etat_avant=None,
+            etat_apres=Statut.DISCOVERED.value,
+            acteur=depose_par,
+            detail=f"dépôt de « {name} »",
+        )
+    )
+    session.flush()
+    return DepotResultat(rapport, "cree", f"« {name} » déposé (rapport n° {rapport.id}).")
+
+
+def scan_inbox(session_factory: sessionmaker[Session], settings: Settings) -> list[str]:
+    """Deposit every PDF of the watched folder, then move it to ``traites/`` or ``refuses/``."""
+    inbox = settings.inbox_dir
+    inbox.mkdir(parents=True, exist_ok=True)
+    done, refused = inbox / "traites", inbox / "refuses"
+    messages: list[str] = []
+    for path in sorted(inbox.iterdir()):
+        if not path.is_file() or path.suffix.lower() != ".pdf":
+            continue
+        with session_factory() as session:
+            try:
+                res = deposit(session, path.name, path.read_bytes(), "dossier-surveille", settings)
+                session.commit()
+                messages.append(res.message)
+                dest = done
+            except DepotRefuse as exc:
+                session.rollback()
+                messages.append(str(exc))
+                dest = refused
+                refused.mkdir(exist_ok=True)
+                (refused / f"{path.name}.motif.txt").write_text(str(exc), encoding="utf-8")
+        dest.mkdir(exist_ok=True)
+        shutil.move(str(path), dest / path.name)
+    return messages
+
+
+def archive_committed(session: Session, settings: Settings, acteur: str) -> int:
+    """COMMITTED -> ARCHIVED: move the source PDF to the archive directory."""
+    count = 0
+    settings.archive_dir.mkdir(parents=True, exist_ok=True)
+    for rapport in session.scalars(
+        select(m.Rapport).where(m.Rapport.statut == Statut.COMMITTED.value)
+    ).all():
+        src = Path(rapport.chemin_stockage)
+        if src.exists():
+            dest = settings.archive_dir / src.name
+            shutil.move(str(src), dest)
+            rapport.chemin_stockage = str(dest)
+        transition(session, rapport, Statut.ARCHIVED, acteur, "archivage")
+        count += 1
+    session.flush()
+    return count
