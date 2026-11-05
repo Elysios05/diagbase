@@ -21,13 +21,16 @@ TRANSITIONS: dict[Statut, frozenset[Statut]] = {
     S.ARCHIVED: frozenset(),
     # Human decision.
     S.REVIEW_REQUIRED: frozenset({S.PARSED, S.DISCOVERED, S.REJECTED}),
-    S.REJECTED: frozenset(),
-    # Technical failure while committing: a reviewer may retry the commit.
-    S.ERROR: frozenset({S.VALIDATED}),
+    # A rejected report frees its fingerprint: re-depositing the file reopens it.
+    S.REJECTED: frozenset({S.DISCOVERED}),
+    # Technical failure while committing: retry the commit, or a corrected file replaces it.
+    S.ERROR: frozenset({S.VALIDATED, S.DISCOVERED}),
 }
 
-IN_PROGRESS = frozenset({S.DISCOVERED, S.EXTRACTING, S.EXTRACTED, S.PARSED, S.VALIDATED, S.ERROR})
-TERMINAL = frozenset({S.COMMITTED, S.ARCHIVED, S.REJECTED})
+IN_PROGRESS = frozenset({S.DISCOVERED, S.EXTRACTING, S.EXTRACTED, S.PARSED, S.VALIDATED})
+# A new deposit of the same file replaces and resets these.
+REPLACEABLE = frozenset({S.REVIEW_REQUIRED, S.REJECTED, S.ERROR})
+TERMINAL = frozenset({S.COMMITTED, S.ARCHIVED})
 
 
 class TransitionInterdite(RuntimeError):

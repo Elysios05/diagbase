@@ -6,25 +6,26 @@ compare-and-set ``UPDATE … WHERE statut = …`` guarantees a report is process
 
 from __future__ import annotations
 
-import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from diagbase import models as m
 from diagbase.config import Settings, get_settings
 from diagbase.extraction import service as extraction_service
-from diagbase.extraction.schemas import StructureError, parse_extraction
+from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
 from diagbase.models import Statut, utcnow
 from diagbase.pipeline.states import transition
 from diagbase.pipeline.versement import commit_extraction
 from diagbase.quality.aliases import apply_aliases
-from diagbase.quality.engine import evaluate, record_history
+from diagbase.quality.engine import ARBITRAGE_PREFIX, evaluate, record_history
+
+FORCE_MARKER = "__validation_forcee__"
 
 log = logging.getLogger(__name__)
 WORKER = "worker"
@@ -52,12 +53,24 @@ def _cas(session: Session, rapport_id: int, source: Statut, target: Statut) -> b
 
 
 def _locked(session: Session, rapport_id: int, statut: Statut) -> m.Rapport | None:
-    rapport = session.scalar(
+    """Claim a report still in ``statut`` for this transaction.
+
+    A conditional UPDATE comes first: on SQLite it takes the write lock (so two processes
+    cannot both process the report); on PostgreSQL the row lock is held until commit.
+    """
+    res = session.execute(
+        update(m.Rapport)
+        .where(m.Rapport.id == rapport_id, m.Rapport.statut == statut.value)
+        .values(maj_le=utcnow())
+    )
+    if not res.rowcount:  # type: ignore[attr-defined]
+        session.rollback()
+        return None
+    return session.scalar(
         select(m.Rapport)
         .where(m.Rapport.id == rapport_id, m.Rapport.statut == statut.value)
-        .with_for_update(skip_locked=True)
+        .execution_options(populate_existing=True)
     )
-    return rapport
 
 
 # --- DISCOVERED -> EXTRACTING -> EXTRACTED -------------------------------------------
@@ -126,10 +139,7 @@ def parse_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) ->
         try:
             if not rapport.sortie_brute:
                 raise StructureError(rapport.message_erreur or "sortie IA vide")
-            try:
-                payload = json.loads(rapport.sortie_brute)
-            except json.JSONDecodeError as exc:
-                raise StructureError(f"JSON invalide : {exc}") from exc
+            payload = loads_tolerant(rapport.sortie_brute)
             extraction = parse_extraction(payload)
         except StructureError as exc:
             rapport.retry_structure += 1
@@ -168,11 +178,20 @@ def score_rapport(session: Session, rapport: m.Rapport, settings: Settings) -> b
     """(Re)compute the quality evaluation of a parsed report. Returns ``valide``."""
     assert rapport.json_extrait is not None
     extraction = parse_extraction(rapport.json_extrait)
-    ev = evaluate(session, extraction, rapport.neutralisations, seuil=settings.quality_threshold)
-    rapport.evaluation = ev.to_dict()
+    neutralisations = list(rapport.neutralisations or [])
+    ev = evaluate(session, extraction, neutralisations, seuil=settings.quality_threshold)
+    data = ev.to_dict()
+    data["alias_version"] = session.scalar(select(func.max(m.Alias.id))) or 0
+    valide = ev.valide
+    if FORCE_MARKER in neutralisations:
+        # Forced validation: arbitration errors are waived, technical ones are not.
+        restantes = [b for b in ev.erreurs_bloquantes if not b.startswith(ARBITRAGE_PREFIX)]
+        data["validation_forcee"] = True
+        valide = not restantes
+    rapport.evaluation = data
     rapport.score_qualite = ev.score
     record_history(session, rapport, ev)
-    return ev.valide
+    return valide
 
 
 def validate_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) -> bool:
@@ -291,7 +310,16 @@ def run_once(sf: sessionmaker[Session], settings: Settings | None = None, batch:
     with sf() as session:
         settings = effective_settings(session, settings)
     bilan = Bilan()
+    heartbeat(sf)
     watchdog(sf, settings)
+    try:
+        from diagbase.review.service import rejouer_alias_file
+
+        rejoues = rejouer_alias_file(sf, settings, limite=batch)
+        if rejoues:
+            bilan.traites["REJEU_ALIAS"] = rejoues
+    except Exception:  # catch-up must never stop the pipeline
+        log.exception("alias catch-up failed")
     for statut, stage in STAGES:
         with sf() as session:
             ids = claim_ids(session, statut, batch)
@@ -312,6 +340,19 @@ def run_until_idle(
             break
         total += bilan.total
     return total
+
+
+HEARTBEAT_KEY = "worker_battement"
+
+
+def heartbeat(sf: sessionmaker[Session]) -> None:
+    """'Still running' signal, distinct from the health check."""
+    with sf() as session:
+        row = session.get(m.Parametre, HEARTBEAT_KEY) or m.Parametre(cle=HEARTBEAT_KEY, valeur="")
+        row.valeur = utcnow().isoformat(timespec="seconds")
+        row.maj_le = utcnow()
+        session.add(row)
+        session.commit()
 
 
 def effective_settings(session: Session, settings: Settings) -> Settings:

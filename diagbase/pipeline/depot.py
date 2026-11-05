@@ -14,12 +14,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from diagbase import models as m
 from diagbase.config import Settings
 from diagbase.models import Statut
-from diagbase.pipeline.states import IN_PROGRESS, TERMINAL, journal, transition
+from diagbase.pipeline.states import IN_PROGRESS, REPLACEABLE, TERMINAL, journal, transition
 
 PDF_MAGIC = b"%PDF-"
 MAX_SIZE = 50 * 1024 * 1024
@@ -83,7 +84,7 @@ def deposit(
             select(m.Rapport)
             .where(
                 m.Rapport.fichier_source == name,
-                m.Rapport.statut == Statut.REVIEW_REQUIRED.value,
+                m.Rapport.statut.in_([x.value for x in REPLACEABLE]),
             )
             .order_by(m.Rapport.id.desc())
             .execution_options(populate_existing=True)
@@ -94,15 +95,21 @@ def deposit(
 
     if known is not None:
         statut = Statut(known.statut)
-        if statut is Statut.REVIEW_REQUIRED:
+        if statut in REPLACEABLE:
             _reset(known)
             known.depose_par = depose_par
+            known.fichier_source = name
             transition(
                 session, known, Statut.DISCOVERED, depose_par, f"« {name} » redéposé : réinitialisé"
             )
             session.flush()
+            etat = {
+                Statut.REVIEW_REQUIRED: "en revue",
+                Statut.REJECTED: "rejeté",
+                Statut.ERROR: "en erreur",
+            }[statut]
             return DepotResultat(
-                known, "remplace", f"« {name} » était en revue : remplacé et relancé."
+                known, "remplace", f"« {name} » était {etat} : remplacé et relancé."
             )
         if statut in IN_PROGRESS:
             raise DepotRefuse(
@@ -124,8 +131,17 @@ def deposit(
         statut=Statut.DISCOVERED.value,
         neutralisations=[],
     )
-    session.add(rapport)
-    session.flush()
+    try:
+        with session.begin_nested():  # concurrent deposit of the same content
+            session.add(rapport)
+            session.flush()
+    except IntegrityError:
+        existing = session.scalar(select(m.Rapport).where(m.Rapport.empreinte_sha256 == digest))
+        if existing is None:  # pragma: no cover
+            raise
+        return DepotResultat(
+            existing, "doublon", f"« {name} » vient d'être déposé par ailleurs : ignoré."
+        )
     session.add(
         m.Journal(
             rapport_id=rapport.id,
@@ -167,18 +183,28 @@ def scan_inbox(session_factory: sessionmaker[Session], settings: Settings) -> li
 
 
 def archive_committed(session: Session, settings: Settings, acteur: str) -> int:
-    """COMMITTED -> ARCHIVED: move the source PDF to the archive directory."""
-    count = 0
+    """COMMITTED -> ARCHIVED. The state is committed first, then the PDF is moved: a crash in
+    between leaves an archived report whose file is still in storage (path kept valid)."""
     settings.archive_dir.mkdir(parents=True, exist_ok=True)
-    for rapport in session.scalars(
+    rapports = session.scalars(
         select(m.Rapport).where(m.Rapport.statut == Statut.COMMITTED.value)
-    ).all():
-        src = Path(rapport.chemin_stockage)
-        if src.exists():
-            dest = settings.archive_dir / src.name
-            shutil.move(str(src), dest)
-            rapport.chemin_stockage = str(dest)
+    ).all()
+    moves: list[tuple[int, Path]] = []
+    for rapport in rapports:
         transition(session, rapport, Statut.ARCHIVED, acteur, "archivage")
-        count += 1
-    session.flush()
-    return count
+        moves.append((rapport.id, Path(rapport.chemin_stockage)))
+    session.commit()
+    for rid, src in moves:
+        if not src.exists():
+            continue
+        dest = settings.archive_dir / src.name
+        shutil.copy2(src, dest)
+        archived = session.get(m.Rapport, rid)
+        assert archived is not None
+        archived.chemin_stockage = str(dest)
+        session.commit()
+        if not session.scalar(
+            select(m.Rapport.id).where(m.Rapport.chemin_stockage == str(src), m.Rapport.id != rid)
+        ):
+            src.unlink(missing_ok=True)
+    return len(moves)

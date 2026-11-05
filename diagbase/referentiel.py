@@ -38,9 +38,17 @@ class ValidityRule:
     months_if_positive: int | None = None
     description: str = ""
 
+    def is_unlimited(self, positive: bool | None) -> bool:
+        """Unlimited validity is granted only when the result is *known* to allow it."""
+        if self.months_if_positive is not None:
+            return positive is False and self.months is None
+        return self.months is None
+
     def compute(self, date_visite: date | None, positive: bool | None) -> date | None:
         if date_visite is None:
             return None
+        if self.months_if_positive is not None and positive is None:
+            return None  # result unknown: validity unknown
         months = self.months_if_positive if positive and self.months_if_positive else self.months
         if months is None:
             return None

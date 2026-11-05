@@ -270,7 +270,7 @@ def upgrade() -> None:
 
     # ### end Alembic commands ###
     conn = op.get_bind()
-    create_views(conn)
+    create_views(conn, version=1)
     settings = get_settings()
     create_readonly_role(conn, settings.readonly_password, settings.sql_timeout_ms)
 
