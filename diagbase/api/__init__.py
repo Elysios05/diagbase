@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 
 def register_routes(app: FastAPI) -> None:
-    from diagbase.api import health
+    from diagbase.api import auth, exploitation, health, rapports, revue
 
-    app.include_router(health.router)
+    for module in (health, auth, rapports, revue, exploitation):
+        app.include_router(module.router)

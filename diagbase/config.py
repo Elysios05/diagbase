@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     watchdog_timeout_s: int = 600
     review_lock_minutes: int = 15
     worker_poll_s: float = 2.0
+    # Run the pipeline workers inside the web process (demo convenience).
+    embedded_worker: bool = False
 
     sql_max_rows: int = 500
     sql_timeout_ms: int = 5000
