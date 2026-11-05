@@ -1,0 +1,310 @@
+"""Orchestration of a query: translation → guard → read-only execution → audit log (SPEC §7).
+
+Every attempt, accepted or refused, is written to the ``requetes`` table with its reason.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import Engine, select
+from sqlalchemy.orm import Session
+from sqlglot import exp
+
+from diagbase.config import Settings
+from diagbase.models import RequeteJournal
+from diagbase.nlsql.dictionary import build_value_dictionary
+from diagbase.nlsql.executor import ExecutionError, Resultat, run_query
+from diagbase.nlsql.expert import ExpertError, Filtre, Tri, build_sql
+from diagbase.nlsql.guard import check_sql
+from diagbase.nlsql.translator import TraductionError, translate
+from diagbase.nlsql.variantes import (
+    FiltreTexte,
+    close_values,
+    nearest_values,
+    text_filters,
+    widen,
+)
+from diagbase.views import VIEW_NAME
+
+log = logging.getLogger(__name__)
+
+EXPERT_REFORMULATION = "Mode expert : filtres appliqués tels que saisis (sans IA)."
+
+
+@dataclass
+class Reponse:
+    ok: bool
+    sql: str | None
+    reformulation: str | None
+    source: str
+    resultat: Resultat | None = None
+    motif: str | None = None
+    question: str | None = None
+    variantes: list[dict[str, Any]] = field(default_factory=list)
+    variantes_appliquees: list[dict[str, str]] = field(default_factory=list)
+    valeurs_proches: list[dict[str, Any]] = field(default_factory=list)
+    dictionnaire_genere_le: str | None = None
+    requete_id: int | None = None
+    execute_le: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {
+            "ok": self.ok,
+            "sql": self.sql,
+            "reformulation": self.reformulation,
+            "source": self.source,
+        }
+        if self.resultat is not None:
+            out.update(self.resultat.as_dict())
+        if self.motif:
+            out["motif"] = self.motif
+        out.update(
+            question=self.question,
+            variantes=self.variantes,
+            variantes_appliquees=self.variantes_appliquees,
+            valeurs_proches=self.valeurs_proches,
+            dictionnaire_genere_le=self.dictionnaire_genere_le,
+            requete_id=self.requete_id,
+            execute_le=self.execute_le,
+        )
+        return out
+
+
+def _dialect(engine: Engine) -> str:
+    return "postgres" if engine.dialect.name == "postgresql" else "sqlite"
+
+
+def _journaliser(session: Session, user_login: str, question: str | None, rep: Reponse) -> None:
+    rep.execute_le = datetime.now(UTC).isoformat(timespec="seconds")
+    try:
+        row = RequeteJournal(
+            utilisateur=user_login,
+            question=question,
+            sql=rep.sql,
+            accepte=rep.ok,
+            motif_refus=rep.motif,
+            nb_lignes=rep.resultat.nb_lignes if rep.resultat else None,
+        )
+        session.add(row)
+        session.commit()
+        rep.requete_id = row.id
+    except Exception:  # pragma: no cover - the answer must not be lost if the log fails
+        session.rollback()
+        log.exception("journalisation de la requête impossible")
+
+
+def _guard_and_run(
+    sql: str,
+    reformulation: str | None,
+    source: str,
+    engine: Engine,
+    settings: Settings,
+    allow_main_connection_for_tests: bool,
+) -> Reponse:
+    garde = check_sql(sql, _dialect(engine), settings.sql_max_rows)
+    if not garde.ok:
+        return Reponse(
+            ok=False,
+            sql=sql,
+            reformulation=reformulation,
+            source=source,
+            motif=f"Requête refusée par le garde-fou : {garde.motif}",
+        )
+    try:
+        resultat = run_query(
+            garde.sql,
+            settings,
+            engine,
+            limite=garde.limite,
+            allow_main_connection_for_tests=allow_main_connection_for_tests,
+        )
+    except ExecutionError as e:
+        return Reponse(
+            ok=False, sql=garde.sql, reformulation=reformulation, source=source, motif=str(e)
+        )
+    return Reponse(
+        ok=True, sql=garde.sql, reformulation=reformulation, source=source, resultat=resultat
+    )
+
+
+def ask(
+    session: Session,
+    engine: Engine,
+    question: str,
+    user_login: str,
+    settings: Settings,
+    *,
+    variantes_retenues: list[FiltreTexte] | None = None,
+    allow_main_connection_for_tests: bool = False,
+) -> Reponse:
+    """Answer a French question; refusals are returned (not raised) and logged.
+
+    ``variantes_retenues``: ``None`` = nothing widened, close spellings are *proposed*;
+    ``[]`` = exactly what was written (no proposal); a list = widen to those spellings.
+    """
+    question = (question or "").strip()
+    source = (settings.ai_provider or "mock").lower()
+    dialect = _dialect(engine)
+    dictionary: dict[str, Any] = {}
+    try:
+        dictionary = build_value_dictionary(session)
+        traduction = translate(question, dictionary, settings, dialect=dialect)
+    except TraductionError as e:
+        rep = Reponse(ok=False, sql=None, reformulation=None, source=source, motif=str(e))
+    else:
+        sql = traduction.sql
+        filtres = text_filters(sql, dialect)
+        if variantes_retenues:
+            sql = widen(sql, dialect, variantes_retenues)
+        rep = _guard_and_run(
+            sql,
+            traduction.reformulation,
+            traduction.source,
+            engine,
+            settings,
+            allow_main_connection_for_tests,
+        )
+        rep.variantes_appliquees = [
+            {"colonne": v.colonne, "valeur": v.valeur} for v in variantes_retenues or []
+        ]
+        if rep.ok and variantes_retenues is None:
+            rep.variantes = _propose(
+                filtres, dictionary, engine, settings, allow_main_connection_for_tests
+            )
+        if rep.ok and rep.resultat is not None and rep.resultat.nb_lignes == 0:
+            rep.valeurs_proches = [
+                {"colonne": f.colonne, "valeur": f.valeur, "proches": nearest_values(dictionary, f)}
+                for f in filtres
+                if nearest_values(dictionary, f)
+            ]
+    rep.dictionnaire_genere_le = dictionary.get("genere_le")
+    rep.question = question
+    _journaliser(session, user_login, question, rep)
+    return rep
+
+
+def _propose(
+    filtres: list[FiltreTexte],
+    dictionary: dict[str, Any],
+    engine: Engine,
+    settings: Settings,
+    allow_main: bool,
+) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for f in filtres:
+        for v in close_values(dictionary, f):
+            count_sql = (
+                exp.select(exp.Count(this=exp.Star()).as_("n"))
+                .from_(VIEW_NAME)
+                .where(exp.column(f.colonne).eq(exp.Literal.string(v)))
+                .sql(dialect=_dialect(engine))
+            )
+            garde = check_sql(count_sql, _dialect(engine), settings.sql_max_rows)
+            n = None
+            if garde.ok:
+                try:
+                    res = run_query(
+                        garde.sql, settings, engine, allow_main_connection_for_tests=allow_main
+                    )
+                    n = int(res.lignes[0][0]) if res.lignes else 0
+                except ExecutionError:
+                    n = None
+            out.append(
+                {
+                    "colonne": f.colonne,
+                    "ecrit": f.valeur,
+                    "valeur": v,
+                    "nb_lignes": n,
+                    "incluse_par_defaut": True,
+                }
+            )
+    return out
+
+
+class RejeuError(ValueError):
+    pass
+
+
+def rejouer(
+    session: Session,
+    engine: Engine,
+    requete_id: int,
+    user_login: str,
+    is_admin: bool,
+    settings: Settings,
+    *,
+    allow_main_connection_for_tests: bool = False,
+) -> Reponse:
+    """Re-run the *stored* SQL of an earlier query, without the AI: comparable results."""
+    row = session.get(RequeteJournal, requete_id)
+    if row is None or (row.utilisateur != user_login and not is_admin):
+        raise RejeuError(f"requête n° {requete_id} introuvable")
+    if not row.accepte or not row.sql:
+        raise RejeuError("seule une requête acceptée peut être rejouée")
+    rep = _guard_and_run(
+        row.sql,
+        f"Rejeu du SQL conservé de la requête n° {row.id}",
+        "rejeu",
+        engine,
+        settings,
+        allow_main_connection_for_tests,
+    )
+    rep.question = row.question
+    _journaliser(session, user_login, f"[rejeu n° {row.id}] {row.question or ''}", rep)
+    return rep
+
+
+def historique(
+    session: Session, user_login: str, is_admin: bool, limite: int = 50
+) -> list[dict[str, Any]]:
+    q = select(RequeteJournal).order_by(RequeteJournal.id.desc()).limit(min(limite, 500))
+    if not is_admin:
+        q = q.where(RequeteJournal.utilisateur == user_login)
+    return [
+        {
+            "id": r.id,
+            "horodatage": r.horodatage.isoformat(timespec="seconds"),
+            "utilisateur": r.utilisateur,
+            "question": r.question,
+            "sql": r.sql,
+            "accepte": r.accepte,
+            "motif_refus": r.motif_refus,
+            "nb_lignes": r.nb_lignes,
+        }
+        for r in session.scalars(q).all()
+    ]
+
+
+def run_expert(
+    session: Session,
+    engine: Engine,
+    filtres: list[Filtre],
+    user_login: str,
+    settings: Settings,
+    *,
+    colonnes: list[str] | None = None,
+    tri: list[Tri] | None = None,
+    limite: int | None = None,
+    allow_main_connection_for_tests: bool = False,
+) -> Reponse:
+    """Run an expert (filter-builder) query through the same guard; logged like ``ask``."""
+    description = "[expert] " + "; ".join(
+        f"{f.colonne} {f.operateur} {f.valeur!r}" for f in filtres
+    )
+    try:
+        sql = build_sql(filtres, colonnes, tri, limite, dialect=_dialect(engine))
+    except ExpertError as e:
+        rep = Reponse(
+            ok=False, sql=None, reformulation=EXPERT_REFORMULATION, source="expert", motif=str(e)
+        )
+    else:
+        rep = _guard_and_run(
+            sql, EXPERT_REFORMULATION, "expert", engine, settings, allow_main_connection_for_tests
+        )
+    rep.question = description
+    _journaliser(session, user_login, description, rep)
+    return rep

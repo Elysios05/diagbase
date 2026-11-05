@@ -60,3 +60,6 @@ def client(engine: Engine) -> Iterator[TestClient]:
 
     with TestClient(create_app()) as c:
         yield c
+
+
+from tests.test_nlsql_executor import donnees  # noqa: E402, F401  (shared fixture)

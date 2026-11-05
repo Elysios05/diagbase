@@ -75,6 +75,10 @@ addopts = "-m 'not e2e'"
 source = ["diagbase"]
 omit = ["diagbase/web/*", "diagbase/cli.py"]
 
+[tool.ruff.lint.per-file-ignores]
+# Regex tables and sqlglot builders read better on one line.
+"diagbase/nlsql/translator.py" = ["E501"]
+
 [tool.ruff.lint.isort]
 known-third-party = ["alembic"]
 known-first-party = ["diagbase"]
