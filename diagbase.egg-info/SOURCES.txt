@@ -1,0 +1,8 @@
+README.md
+pyproject.toml
+diagbase.egg-info/PKG-INFO
+diagbase.egg-info/SOURCES.txt
+diagbase.egg-info/dependency_links.txt
+diagbase.egg-info/entry_points.txt
+diagbase.egg-info/requires.txt
+diagbase.egg-info/top_level.txt
