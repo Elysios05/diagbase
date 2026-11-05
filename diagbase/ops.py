@@ -1,0 +1,351 @@
+"""Operations (SPEC §9): dashboard figures, self-test, duplicates, merge, standardisation,
+backup, archiving."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from collections import defaultdict
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from sqlalchemy import func, inspect, select, text
+from sqlalchemy.orm import Session
+
+from diagbase import models as m
+from diagbase.config import Settings
+from diagbase.models import Statut, utcnow
+from diagbase.normalisation import normalize_key, normalize_lot, similarity
+from diagbase.pipeline.states import journal
+
+__all__ = ["journal"]
+from diagbase.quality.engine import WEIGHTS, check_weights
+from diagbase.views import VIEW_NAME
+
+# --- Dashboard ----------------------------------------------------------------------
+
+
+def dashboard(session: Session) -> dict[str, Any]:
+    counts = dict(
+        session.execute(select(m.Rapport.statut, func.count()).group_by(m.Rapport.statut)).all()
+    )
+    volumes = {s.value: int(counts.get(s.value, 0)) for s in Statut}
+    done = session.scalars(
+        select(m.Rapport).where(
+            m.Rapport.statut.in_([Statut.COMMITTED.value, Statut.ARCHIVED.value])
+        )
+    ).all()
+    auto = sum(1 for r in done if not r.revu_par_humain)
+    total_cost = float(session.scalar(select(func.sum(m.Rapport.cout_ia_estime))) or 0)
+    nb_rapports = sum(volumes.values())
+    since = utcnow() - timedelta(days=30)
+    history = session.execute(
+        select(
+            m.ScoreHistorique.calcule_le, m.ScoreHistorique.score, m.ScoreHistorique.type_diagnostic
+        ).where(m.ScoreHistorique.calcule_le >= since)
+    ).all()
+    per_day: dict[str, list[int]] = defaultdict(list)
+    per_type: dict[str, list[int]] = defaultdict(list)
+    for when, score, typ in history:
+        per_day[when.date().isoformat()].append(score)
+        per_type[typ or "?"].append(score)
+    by_type = dict(
+        session.execute(
+            select(m.Diagnostic.type_diagnostic, func.count())
+            .where(m.Diagnostic.statut == "actif")
+            .group_by(m.Diagnostic.type_diagnostic)
+        ).all()
+    )
+    today = date.today()
+    expiring = session.scalar(
+        select(func.count())
+        .select_from(m.Diagnostic)
+        .where(
+            m.Diagnostic.statut == "actif",
+            m.Diagnostic.date_validite >= today,
+            m.Diagnostic.date_validite <= today + timedelta(days=90),
+        )
+    )
+    alias_rows = session.execute(
+        select(func.count(), func.coalesce(func.sum(m.Alias.nb_utilisations), 0)).select_from(
+            m.Alias
+        )
+    ).one()
+    return {
+        "volumes": volumes,
+        "nb_rapports": nb_rapports,
+        "file_de_revue": volumes[Statut.REVIEW_REQUIRED.value],
+        "en_cours": sum(
+            volumes[s.value]
+            for s in (
+                Statut.DISCOVERED,
+                Statut.EXTRACTING,
+                Statut.EXTRACTED,
+                Statut.PARSED,
+                Statut.VALIDATED,
+            )
+        ),
+        "termines": len(done),
+        "valides_auto": auto,
+        "taux_validation_auto": round(auto / len(done), 3) if done else None,
+        "cout_ia_total": round(total_cost, 4),
+        "cout_ia_par_rapport": round(total_cost / nb_rapports, 5) if nb_rapports else None,
+        "scores_par_jour": [
+            {"jour": d, "moyenne": round(sum(v) / len(v), 1), "n": len(v)}
+            for d, v in sorted(per_day.items())
+        ],
+        "scores_par_type": {t: round(sum(v) / len(v), 1) for t, v in sorted(per_type.items())},
+        "diagnostics_par_type": {k: int(v) for k, v in sorted(by_type.items())},
+        "expirent_sous_90_jours": int(expiring or 0),
+        "alias": {"nombre": int(alias_rows[0]), "utilisations": int(alias_rows[1])},
+    }
+
+
+# --- Self-test ----------------------------------------------------------------------
+
+
+def selftest(session: Session, settings: Settings) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
+
+    def check(name: str, fn: Any) -> None:
+        try:
+            detail = fn()
+            results.append({"controle": name, "ok": True, "detail": detail or ""})
+        except Exception as exc:
+            results.append({"controle": name, "ok": False, "detail": str(exc)})
+
+    def weights() -> str:
+        check_weights()
+        return f"poids = {sum(WEIGHTS.values())}"
+
+    def database() -> str:
+        session.execute(text("SELECT 1"))
+        return session.get_bind().dialect.name
+
+    def view() -> str:
+        n = session.execute(text(f"SELECT COUNT(*) FROM {VIEW_NAME}")).scalar()
+        return f"{n} diagnostic(s)"
+
+    def guard() -> str:
+        from diagbase.nlsql.guard import check_sql
+
+        dialect = session.get_bind().dialect.name
+        if check_sql("DELETE FROM rapports", dialect, 10).ok:
+            raise AssertionError("le garde-fou a accepté un DELETE")
+        if not check_sql(f"SELECT * FROM {VIEW_NAME}", dialect, 10).ok:
+            raise AssertionError("le garde-fou refuse un SELECT légitime")
+        return "SELECT seul accepté"
+
+    def readonly() -> str:
+        if session.get_bind().dialect.name != "postgresql":
+            return "SQLite : ouverture du fichier en mode lecture seule"
+        if not settings.readonly_database_url:
+            raise RuntimeError("DIAGBASE_READONLY_DATABASE_URL non configurée")
+        from diagbase.db import make_engine
+
+        eng = make_engine(settings.readonly_database_url)
+        try:
+            with eng.connect() as conn:
+                conn.execute(text(f"SELECT 1 FROM {VIEW_NAME} LIMIT 1"))
+                try:
+                    conn.execute(text("SELECT 1 FROM rapports LIMIT 1"))
+                except Exception:
+                    return "lecture de la vue autorisée, tables interdites"
+                raise RuntimeError("le rôle lecture seule peut lire la table rapports")
+        finally:
+            eng.dispose()
+
+    def ocr() -> str:
+        if not settings.ocr_enabled:
+            return "désactivé"
+        if shutil.which("tesseract") is None:
+            raise RuntimeError("tesseract introuvable")
+        return "tesseract disponible"
+
+    def ai() -> str:
+        if settings.ai_provider == "mock":
+            return "mode mock déterministe"
+        return f"litellm, modèle {settings.ai_model}"
+
+    def inbox() -> str:
+        settings.inbox_dir.mkdir(parents=True, exist_ok=True)
+        return str(settings.inbox_dir)
+
+    for name, fn in (
+        ("Poids du moteur qualité", weights),
+        ("Base de données", database),
+        ("Vue v_diagnostics_complets", view),
+        ("Garde-fou SQL", guard),
+        ("Rôle en lecture seule", readonly),
+        ("OCR", ocr),
+        ("Fournisseur IA", ai),
+        ("Dossier surveillé", inbox),
+    ):
+        check(name, fn)
+    return results
+
+
+# --- Duplicates & merge -------------------------------------------------------------
+
+
+def find_duplicate_biens(session: Session, seuil: float = 0.9) -> dict[str, Any]:
+    """Groups of properties that are probably the same (similar address, same postcode/lot)."""
+    biens = session.scalars(select(m.Bien).order_by(m.Bien.id)).all()
+    by_cp: dict[str, list[m.Bien]] = defaultdict(list)
+    for b in biens:
+        by_cp[b.code_postal or ""].append(b)
+    groups: list[list[m.Bien]] = []
+    seen: set[int] = set()
+    for group in by_cp.values():
+        for i, a in enumerate(group):
+            if a.id in seen:
+                continue
+            cluster = [a]
+            for b in group[i + 1 :]:
+                if b.id in seen or normalize_lot(a.lot) != normalize_lot(b.lot):
+                    continue
+                if similarity(a.adresse_normalisee, b.adresse_normalisee) >= seuil:
+                    cluster.append(b)
+            if len(cluster) > 1:
+                seen.update(x.id for x in cluster)
+                groups.append(cluster)
+    return {
+        "nb_biens": len(biens),
+        "nb_groupes": len(groups),
+        "nb_biens_concernes": sum(len(g) for g in groups),
+        "groupes": [
+            [
+                {
+                    "id": b.id,
+                    "adresse": b.adresse,
+                    "code_postal": b.code_postal,
+                    "ville": b.ville,
+                    "lot": b.lot,
+                    "nb_diagnostics": len(b.diagnostics),
+                }
+                for b in g
+            ]
+            for g in groups
+        ],
+    }
+
+
+def merge_biens(session: Session, source_id: int, cible_id: int, acteur: str) -> dict[str, int]:
+    if source_id == cible_id:
+        raise ValueError("source et cible identiques")
+    source, cible = session.get(m.Bien, source_id), session.get(m.Bien, cible_id)
+    if source is None or cible is None:
+        raise ValueError("bien introuvable")
+    moved = merged = 0
+    for diag in list(source.diagnostics):
+        clash = session.scalar(
+            select(m.Diagnostic).where(
+                m.Diagnostic.bien_id == cible.id,
+                m.Diagnostic.type_diagnostic == diag.type_diagnostic,
+                m.Diagnostic.date_visite == diag.date_visite,
+                m.Diagnostic.diagnostiqueur_id == diag.diagnostiqueur_id,
+            )
+        )
+        if clash is not None:  # same identity key: keep the most recent report
+            keep, drop = (diag, clash) if diag.rapport_id > clash.rapport_id else (clash, diag)
+            session.delete(drop)
+            session.flush()
+            keep.bien_id = cible.id
+            merged += 1
+        else:
+            diag.bien_id = cible.id
+            moved += 1
+    session.flush()
+    for attr in ("type_bien", "annee_construction", "surface", "reference_cadastrale", "ville"):
+        if getattr(cible, attr) is None and getattr(source, attr) is not None:
+            setattr(cible, attr, getattr(source, attr))
+    session.expire(source, ["diagnostics"])
+    session.delete(source)
+    journal(
+        session,
+        None,
+        "fusion",
+        acteur,
+        f"bien n° {source_id} fusionné dans n° {cible_id} ({moved} déplacés, {merged} fusionnés)",
+    )
+    session.flush()
+    return {"deplaces": moved, "fusionnes": merged}
+
+
+# --- Standardisation ----------------------------------------------------------------
+
+STANDARDISABLE: dict[str, tuple[type[m.Base], str, str | None]] = {
+    "bien.ville": (m.Bien, "ville", "bien.ville"),
+    "bien.type_bien": (m.Bien, "type_bien", None),
+    "diagnostiqueur.raison_sociale": (
+        m.Diagnostiqueur,
+        "raison_sociale",
+        "diagnostiqueur.raison_sociale",
+    ),
+    "diagnostiqueur.organisme_certificateur": (
+        m.Diagnostiqueur,
+        "organisme_certificateur",
+        "diagnostiqueur.organisme_certificateur",
+    ),
+}
+
+
+def standardise(
+    session: Session,
+    champ: str,
+    variante: str,
+    canonique: str,
+    acteur: str,
+    appliquer: bool,
+    creer_alias: bool = True,
+) -> dict[str, Any]:
+    """Replace every value equivalent to ``variante`` by ``canonique`` (dry run unless
+    ``appliquer``). Optionally memorise an alias so that future reports follow."""
+    if champ not in STANDARDISABLE:
+        raise ValueError(f"champ non standardisable : {champ}")
+    model, attr, alias_field = STANDARDISABLE[champ]
+    key = normalize_key(variante)
+    rows = [
+        r
+        for r in session.scalars(select(model)).all()
+        if normalize_key(getattr(r, attr)) == key and getattr(r, attr) != canonique
+    ]
+    result: dict[str, Any] = {"champ": champ, "lignes_concernees": len(rows), "applique": False}
+    if appliquer:
+        for r in rows:
+            setattr(r, attr, canonique)
+        if creer_alias and alias_field and key != normalize_key(canonique):
+            from diagbase.quality.aliases import upsert_alias
+
+            upsert_alias(session, alias_field, variante, canonique, acteur)
+        journal(
+            session,
+            None,
+            "standardisation",
+            acteur,
+            f"{champ} : « {variante} » → « {canonique} » ({len(rows)} ligne(s))",
+        )
+        session.flush()
+        result["applique"] = True
+    return result
+
+
+# --- Backup -------------------------------------------------------------------------
+
+
+def backup(session: Session) -> dict[str, Any]:
+    """Portable JSON dump of every table (use pg_dump for production backups)."""
+
+    def ser(v: Any) -> Any:
+        if isinstance(v, datetime | date):
+            return v.isoformat()
+        return v
+
+    out: dict[str, Any] = {"genere_le": utcnow().isoformat(), "tables": {}}
+    for table in m.Base.metadata.sorted_tables:
+        rows = session.execute(table.select()).mappings().all()
+        out["tables"][table.name] = [{k: ser(v) for k, v in r.items()} for r in rows]
+    insp = inspect(session.get_bind())
+    out["vues"] = insp.get_view_names()
+    json.dumps(out)  # fail early if something is not serialisable
+    return out

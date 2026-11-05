@@ -288,6 +288,8 @@ class Bilan:
 
 def run_once(sf: sessionmaker[Session], settings: Settings | None = None, batch: int = 20) -> Bilan:
     settings = settings or get_settings()
+    with sf() as session:
+        settings = effective_settings(session, settings)
     bilan = Bilan()
     watchdog(sf, settings)
     for statut, stage in STAGES:
@@ -310,3 +312,11 @@ def run_until_idle(
             break
         total += bilan.total
     return total
+
+
+def effective_settings(session: Session, settings: Settings) -> Settings:
+    """Settings overridden by the administrator's runtime parameters."""
+    row = session.get(m.Parametre, "seuil_qualite")
+    if row is None:
+        return settings
+    return settings.model_copy(update={"quality_threshold": int(row.valeur)})
