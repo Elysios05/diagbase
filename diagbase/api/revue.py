@@ -14,6 +14,7 @@ from diagbase.api.rapports import rapport_summary
 from diagbase.auth import CurrentUser, relecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session, session_factory
+from diagbase.pipeline.workers import effective_settings
 from diagbase.review import service as rv
 
 router = APIRouter(prefix="/api/revue", tags=["revue"])
@@ -35,6 +36,22 @@ class RejetIn(BaseModel):
     motif: str = Field(min_length=3)
 
 
+class LotIn(BaseModel):
+    champ: str
+    valeur_ia: str | None = None
+    valeur_reference: str | None = None
+    choix: rv.Choix
+
+
+class ForceIn(BaseModel):
+    motif: str = Field(min_length=5)
+
+
+def _settings() -> Any:
+    with session_factory()() as session:
+        return effective_settings(session, get_settings())
+
+
 def _http(exc: rv.RevueError) -> HTTPException:
     return HTTPException(409 if isinstance(exc, rv.RevueVerrouillee) else 400, str(exc))
 
@@ -51,6 +68,38 @@ def file_de_revue(
     return {"rapports": [rapport_summary(r) for r in rows]}
 
 
+@router.get("/triage")
+def triage(
+    session: Session = Depends(get_session), _u: CurrentUser = Depends(relecteur)
+) -> dict[str, Any]:
+    return rv.triage(session)
+
+
+@router.post("/lot")
+def decision_par_lot(body: LotIn, user: CurrentUser = Depends(relecteur)) -> dict[str, Any]:
+    try:
+        return rv.decide_group(
+            session_factory(),
+            body.champ,
+            body.valeur_ia,
+            body.valeur_reference,
+            body.choix,
+            user.login,
+            _settings(),
+        )
+    except rv.RevueError as exc:
+        raise _http(exc) from exc
+
+
+@router.get("/suivant")
+def suivant(
+    apres: int | None = None,
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(relecteur),
+) -> dict[str, int | None]:
+    return {"rapport_id": rv.next_report(session, user.login, apres)}
+
+
 @router.get("/{rapport_id}")
 def ecran(
     rapport_id: int, session: Session = Depends(get_session), _u: CurrentUser = Depends(relecteur)
@@ -63,10 +112,13 @@ def ecran(
 
 @router.post("/{rapport_id}/verrou")
 def verrouiller(
-    rapport_id: int, session: Session = Depends(get_session), user: CurrentUser = Depends(relecteur)
+    rapport_id: int,
+    reprendre: bool = False,
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(relecteur),
 ) -> dict[str, str]:
     try:
-        rv.acquire_lock(session, rapport_id, user.login, get_settings())
+        rv.acquire_lock(session, rapport_id, user.login, get_settings(), reprendre=reprendre)
     except rv.RevueError as exc:
         raise _http(exc) from exc
     return {"verrou_par": user.login}
@@ -86,9 +138,18 @@ def decider(
 ) -> dict[str, Any]:
     decisions = [rv.Decision(**d.model_dump()) for d in body.decisions]
     try:
-        res = rv.apply_decisions(
-            session_factory(), rapport_id, user.login, decisions, get_settings()
-        )
+        res = rv.apply_decisions(session_factory(), rapport_id, user.login, decisions, _settings())
+    except rv.RevueError as exc:
+        raise _http(exc) from exc
+    return res.__dict__
+
+
+@router.post("/{rapport_id}/forcer")
+def forcer(
+    rapport_id: int, body: ForceIn, user: CurrentUser = Depends(relecteur)
+) -> dict[str, Any]:
+    try:
+        res = rv.force_validate(session_factory(), rapport_id, user.login, body.motif, _settings())
     except rv.RevueError as exc:
         raise _http(exc) from exc
     return res.__dict__

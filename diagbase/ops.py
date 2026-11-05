@@ -71,7 +71,17 @@ def dashboard(session: Session) -> dict[str, Any]:
             m.Alias
         )
     ).one()
+    oldest = session.scalar(
+        select(func.min(m.Rapport.maj_le)).where(m.Rapport.statut == Statut.REVIEW_REQUIRED.value)
+    )
+    beat = session.get(m.Parametre, "worker_battement")
+    beat_age = (
+        int((utcnow() - datetime.fromisoformat(beat.valeur)).total_seconds()) if beat else None
+    )
     return {
+        "plus_ancien_en_revue_jours": (utcnow() - oldest).days if oldest else None,
+        "worker_dernier_battement_s": beat_age,
+        "derive": score_drift(session),
         "volumes": volumes,
         "nb_rapports": nb_rapports,
         "file_de_revue": volumes[Statut.REVIEW_REQUIRED.value],
@@ -99,6 +109,53 @@ def dashboard(session: Session) -> dict[str, Any]:
         "expirent_sous_90_jours": int(expiring or 0),
         "alias": {"nombre": int(alias_rows[0]), "utilisations": int(alias_rows[1])},
     }
+
+
+def score_drift(
+    session: Session, jours: int = 7, echantillon_min: int = 20, seuil_relatif: float = 0.15
+) -> dict[str, Any]:
+    """Compare the mean score of the last ``jours`` with the previous period. Silent unless
+    both samples are large enough and the drop exceeds ``seuil_relatif``."""
+    now = utcnow()
+    recent_start, prev_start = now - timedelta(days=jours), now - timedelta(days=2 * jours)
+    rows = session.execute(
+        select(m.ScoreHistorique.calcule_le, m.ScoreHistorique.score).where(
+            m.ScoreHistorique.calcule_le >= prev_start
+        )
+    ).all()
+    recent = [s for t, s in rows if t >= recent_start]
+    prev = [s for t, s in rows if t < recent_start]
+    out: dict[str, Any] = {"recent_n": len(recent), "precedent_n": len(prev), "alerte": False}
+    if len(recent) < echantillon_min or len(prev) < echantillon_min:
+        out["message"] = "échantillon insuffisant pour mesurer une dérive"
+        return out
+    a, b = sum(recent) / len(recent), sum(prev) / len(prev)
+    out.update(moyenne_recente=round(a, 1), moyenne_precedente=round(b, 1))
+    if b > 0 and (b - a) / b > seuil_relatif:
+        out["alerte"] = True
+        out["message"] = f"le score moyen a baissé de {round(100 * (b - a) / b)} %"
+    else:
+        out["message"] = "pas de dérive"
+    return out
+
+
+def set_role(session: Session, login: str, role: m.Role, acteur: str) -> None:
+    """Change a role; the last active administrator can never be demoted."""
+    user = session.scalar(select(m.Utilisateur).where(m.Utilisateur.login == login))
+    if user is None:
+        raise ValueError(f"utilisateur inconnu : {login}")
+    if user.role == m.Role.ADMIN and role != m.Role.ADMIN:
+        admins = session.scalar(
+            select(func.count())
+            .select_from(m.Utilisateur)
+            .where(m.Utilisateur.role == m.Role.ADMIN.value, m.Utilisateur.actif.is_(True))
+        )
+        if (admins or 0) <= 1:
+            raise ValueError("impossible de retirer le dernier administrateur")
+    avant = user.role
+    user.role = role.value
+    journal(session, None, "droits", acteur, f"{login} : {avant} → {role.value}")
+    session.flush()
 
 
 # --- Self-test ----------------------------------------------------------------------

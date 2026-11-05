@@ -26,7 +26,13 @@ from diagbase.extraction.schemas import (
     ExtractionPlomb,
     Mesure,
 )
-from diagbase.normalisation import normalize_address, normalize_key, normalize_lot, similarity
+from diagbase.normalisation import (
+    is_sentinel,
+    normalize_address,
+    normalize_key,
+    normalize_lot,
+    similarity,
+)
 from diagbase.quality.aliases import ALIAS_FIELDS, AliasIndex, get_path
 from diagbase.referentiel import (
     DPE_ENERGIE_SEUILS,
@@ -52,6 +58,7 @@ LABELS = {
     "plausibilite": "Plausibilité des valeurs",
 }
 BIEN_MATCH_MIN = 0.72
+ARBITRAGE_PREFIX = "désaccord à arbitrer avec la référence : "
 SURFACE_TOLERANCE = 0.05
 
 
@@ -81,9 +88,15 @@ class Critere:
     checks: list[Check] = field(default_factory=list)
 
     @property
+    def applicable(self) -> bool:
+        return bool(self.checks)
+
+    @property
     def obtenu(self) -> float:
+        """Points obtained; a criterion without any applicable check is *not applicable*
+        (excluded from the total and renormalised), never a free full score."""
         if not self.checks:
-            return float(self.poids)
+            return 0.0
         return self.poids * sum(1 for c in self.checks if c.ok) / len(self.checks)
 
 
@@ -122,6 +135,7 @@ class Evaluation:
                     "code": c.code,
                     "libelle": c.libelle,
                     "poids": c.poids,
+                    "applicable": c.applicable,
                     "obtenu": round(c.obtenu, 2),
                     "checks": [asdict(k) for k in c.checks],
                 }
@@ -220,6 +234,8 @@ def evaluate(
         if isinstance(value, dict) and "valeur" in value:
             present = value.get("valeur") is not None
         c_req.checks.append(Check(f"{path} présent", present, "" if present else "absent"))
+    if ex.bien.type_bien in ("APPARTEMENT", "LOCAL") and is_sentinel(ex.bien.lot):
+        bloquantes.append("lot absent pour un appartement ou un local : identité du bien ambiguë")
     for path, msg in (
         ("date_visite", "date de visite absente"),
         ("bien.adresse", "adresse du bien absente"),
@@ -312,6 +328,11 @@ def evaluate(
     c_ref = Critere(
         "concordance_reference", LABELS["concordance_reference"], WEIGHTS["concordance_reference"]
     )
+    if not ctx.session.scalar(select(m.RefDiagnostiqueur.id).limit(1)) or not ctx.session.scalar(
+        select(m.RefBien.id).limit(1)
+    ):
+        # Fail closed: without a reference registry nothing can be checked.
+        bloquantes.append("base de référence vide ou non chargée : concordance impossible")
     _compare_diagnostiqueur(ctx, c_ref, ex)
     _compare_bien(ctx, c_ref, ex)
 
@@ -348,7 +369,7 @@ def evaluate(
     # regulatory data, reliability first.
     for d in ctx.desaccords:
         if d.champ in ALIAS_FIELDS:
-            bloquantes.append(f"désaccord à arbitrer avec la référence : {d.champ}")
+            bloquantes.append(f"{ARBITRAGE_PREFIX}{d.champ}")
 
     # Intrinsic penalties.
     penalites: list[dict[str, Any]] = []
@@ -365,7 +386,9 @@ def evaluate(
                 "points": min(12, 3 * len(ex.alertes)),
             }
         )
-    raw = sum(c.obtenu for c in criteres) - sum(p["points"] for p in penalites)
+    poids_applicables = sum(c.poids for c in criteres if c.applicable)
+    base = 100 * sum(c.obtenu for c in criteres) / poids_applicables if poids_applicables else 0
+    raw = base - sum(p["points"] for p in penalites)
     score = max(0, min(100, round(raw)))
     return Evaluation(
         score=score,
@@ -397,15 +420,16 @@ def _compare_diagnostiqueur(ctx: _Context, crit: Critere, ex: ExtractionBase) ->
         return
     crit.checks.append(Check("diagnostiqueur présent dans le registre", True))
     ref_id = f"diagnostiqueur:{ref.numero_certification}"
-    ctx.compare(
-        crit,
-        "diagnostiqueur.raison_sociale",
-        d.raison_sociale,
-        ref.raison_sociale,
-        ctx.same_text("diagnostiqueur.raison_sociale", d.raison_sociale, ref.raison_sociale),
-        ref_id,
-    )
-    if d.organisme_certificateur:
+    if d.raison_sociale and ref.raison_sociale:
+        ctx.compare(
+            crit,
+            "diagnostiqueur.raison_sociale",
+            d.raison_sociale,
+            ref.raison_sociale,
+            ctx.same_text("diagnostiqueur.raison_sociale", d.raison_sociale, ref.raison_sociale),
+            ref_id,
+        )
+    if d.organisme_certificateur and ref.organisme_certificateur:
         ctx.compare(
             crit,
             "diagnostiqueur.organisme_certificateur",
@@ -461,14 +485,15 @@ def _compare_bien(ctx: _Context, crit: Critere, ex: ExtractionBase) -> None:
         return
     crit.checks.append(Check("bien présent dans le registre", True, f"apparié à {ref.ref_bien}"))
     ref_id = f"bien:{ref.ref_bien}"
-    ctx.compare(
-        crit,
-        "bien.ville",
-        b.ville,
-        ref.ville,
-        ctx.same_text("bien.ville", b.ville, ref.ville),
-        ref_id,
-    )
+    if b.ville and ref.ville:
+        ctx.compare(
+            crit,
+            "bien.ville",
+            b.ville,
+            ref.ville,
+            ctx.same_text("bien.ville", b.ville, ref.ville),
+            ref_id,
+        )
     if b.annee_construction is not None and ref.annee_construction is not None:
         ctx.compare(
             crit,

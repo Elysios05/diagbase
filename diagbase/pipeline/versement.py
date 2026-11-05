@@ -242,5 +242,6 @@ def commit_extraction(session: Session, rapport: m.Rapport, ex: ExtractionBase) 
             )
         )
     diagnostic.date_validite = tdef.validite.compute(ex.date_visite, positive)
+    diagnostic.validite_illimitee = tdef.validite.is_unlimited(positive)
     session.flush()
     return diagnostic

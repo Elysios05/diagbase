@@ -48,10 +48,33 @@ def normalize_address(adresse: str | None, code_postal: str | None = None) -> st
     return norm
 
 
+# Placeholders written instead of a value: they must never enter an identity key.
+SENTINELLES = {
+    "",
+    "nc",
+    "n c",
+    "na",
+    "n a",
+    "sans",
+    "sans objet",
+    "neant",
+    "inconnu",
+    "non communique",
+    "non renseigne",
+    "aucun",
+    "x",
+    "0",
+}
+
+
 def normalize_lot(lot: str | None) -> str:
     key = normalize_key(lot)
     key = re.sub(r"^(lot|n|no|numero)\s+", "", key)
-    return key
+    return "" if key in SENTINELLES else key
+
+
+def is_sentinel(value: str | None) -> bool:
+    return normalize_key(value) in SENTINELLES
 
 
 def cle_identite_bien(adresse: str | None, code_postal: str | None, lot: str | None) -> str:

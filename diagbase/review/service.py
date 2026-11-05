@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import String, cast, or_, select, update
+from sqlalchemy import String, cast, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from diagbase import models as m
@@ -36,8 +36,8 @@ from diagbase.extraction.schemas import StructureError, parse_extraction
 from diagbase.models import Statut, utcnow
 from diagbase.normalisation import normalize_key, strip_accents
 from diagbase.pipeline.states import journal, transition
-from diagbase.pipeline.workers import score_rapport
-from diagbase.quality.aliases import ALIAS_FIELDS, AliasIndex, apply_aliases, get_path, set_path
+from diagbase.pipeline.workers import FORCE_MARKER, score_rapport
+from diagbase.quality.aliases import ALIAS_FIELDS, apply_aliases, get_path, set_path
 
 log = logging.getLogger(__name__)
 
@@ -93,9 +93,21 @@ class ResultatRevue:
 # --- Lock ------------------------------------------------------------------------------
 
 
-def acquire_lock(session: Session, rapport_id: int, user: str, settings: Settings) -> None:
-    """One report, one reviewer at a time (atomic conditional UPDATE)."""
+def acquire_lock(
+    session: Session, rapport_id: int, user: str, settings: Settings, reprendre: bool = False
+) -> None:
+    """One report, one reviewer at a time (atomic conditional UPDATE).
+
+    ``reprendre``: deliberately take over a colleague's lock (after seeing who holds it);
+    the takeover is journaled.
+    """
     now = utcnow()
+    if reprendre:
+        rapport = session.get(m.Rapport, rapport_id)
+        if rapport is not None and rapport.verrou_par and rapport.verrou_par != user:
+            journal(session, rapport_id, "verrou", user, f"verrou repris à {rapport.verrou_par}")
+            rapport.verrou_par = None
+            session.flush()
     res = session.execute(
         update(m.Rapport)
         .where(
@@ -368,14 +380,28 @@ def _prefilter_token(variante: str) -> str | None:
     return max(words, key=len) if words else None
 
 
+PROPAGATION_MAX_RAPPORTS = 200
+PROPAGATION_MAX_SECONDES = 10.0
+
+
 def propagate_aliases(
     sf: sessionmaker[Session],
     aliases: list[tuple[str, str]],
     origine_id: int,
     user: str,
     settings: Settings,
+    max_rapports: int = PROPAGATION_MAX_RAPPORTS,
+    max_secondes: float = PROPAGATION_MAX_SECONDES,
 ) -> tuple[int, int]:
-    """Apply new aliases to every other report under review. Returns (corrected, released)."""
+    """Apply new aliases to the other reports under review. Returns (corrected, released).
+
+    Bounded by a number of reports *and* a duration; candidates are fixed as explicit ids
+    up front (never an offset over a shrinking list). What is left is handled by
+    :func:`rejouer_alias_file` in the background.
+    """
+    import time
+
+    started = time.monotonic()
     corriges = sortis = 0
     with sf() as session:
         conditions = []
@@ -385,52 +411,295 @@ def propagate_aliases(
                 pattern = f"%{token}%"
                 conditions.append(cast(m.Rapport.json_extrait, String).ilike(pattern))
                 conditions.append(cast(m.Rapport.evaluation, String).ilike(pattern))
-        query = select(m.Rapport).where(
+        query = select(m.Rapport.id).where(
             m.Rapport.statut == Statut.REVIEW_REQUIRED.value,
             m.Rapport.id != origine_id,
             m.Rapport.json_extrait.is_not(None),
-            or_(m.Rapport.verrou_par.is_(None), m.Rapport.verrou_jusqua < utcnow()),
         )
         if conditions:
             query = query.where(or_(*conditions))  # SQL pre-filter
-        index = AliasIndex(session)
-        keys = {(c, normalize_key(v)) for c, v in aliases}
-        for rapport in session.scalars(query.with_for_update(skip_locked=True)).all():
+        # Start after the reviewer's position in the queue, then wrap around.
+        ids = sorted(session.scalars(query).all(), key=lambda i: (i < origine_id, i))
+    keys = {(c, normalize_key(v)) for c, v in aliases}
+    for rid in ids[:max_rapports]:
+        if time.monotonic() - started > max_secondes:
+            break
+        fixed, released = _reapply(sf, rid, keys, user, settings, origine_id)
+        corriges += fixed
+        sortis += released
+    return corriges, sortis
+
+
+def _reapply(
+    sf: sessionmaker[Session],
+    rapport_id: int,
+    keys: set[tuple[str, str]] | None,
+    user: str,
+    settings: Settings,
+    origine_id: int | None,
+) -> tuple[int, int]:
+    """Re-apply the alias dictionary to one report under review and re-score it.
+
+    ``keys`` restricts to reports touched by those (field, variant) pairs; ``None`` = any.
+    Returns (corrected, released) as 0/1 flags.
+    """
+    with sf() as session:
+        rapport = session.scalar(
+            select(m.Rapport)
+            .where(
+                m.Rapport.id == rapport_id,
+                m.Rapport.statut == Statut.REVIEW_REQUIRED.value,
+                or_(m.Rapport.verrou_par.is_(None), m.Rapport.verrou_jusqua < utcnow()),
+            )
+            .with_for_update(skip_locked=True)
+        )
+        if rapport is None or rapport.json_extrait is None:
+            return 0, 0
+        before_all = {d["champ"] for d in (rapport.evaluation or {}).get("desaccords", [])}
+        payload = rapport.json_extrait
+        if keys is not None:
             before = {
                 d["champ"]
                 for d in (rapport.evaluation or {}).get("desaccords", [])
                 if (d["champ"], normalize_key(d.get("valeur_ia"))) in keys
                 or (d["champ"], normalize_key(d.get("valeur_reference"))) in keys
             }
-            payload = rapport.json_extrait or {}
-            touched_ia = {c for c, k in keys if normalize_key(get_path(payload, c)) == k}
-            if not before and not touched_ia:
-                continue
-            canonical, _applied = apply_aliases(session, payload, index)
-            rapport.json_extrait = canonical
-            valide = score_rapport(session, rapport, settings)
-            after = {d["champ"] for d in (rapport.evaluation or {}).get("desaccords", [])}
-            if (before | touched_ia) - after:
-                corriges += 1
-                journal(
-                    session,
-                    rapport.id,
-                    "propagation",
-                    user,
-                    f"corrigé par alias (décision sur le rapport n° {origine_id})",
-                )
-            if valide:
-                transition(
-                    session,
-                    rapport,
-                    Statut.PARSED,
-                    user,
-                    f"sorti de revue après propagation d'alias (rapport n° {origine_id})",
-                    "propagation",
-                )
-                sortis += 1
+            touched = {c for c, k in keys if normalize_key(get_path(payload, c)) == k}
+            if not before and not touched:
+                return 0, 0
+        canonical, _applied = apply_aliases(session, payload)
+        rapport.json_extrait = canonical
+        valide = score_rapport(session, rapport, settings)
+        after = {d["champ"] for d in (rapport.evaluation or {}).get("desaccords", [])}
+        origine = f"rapport n° {origine_id}" if origine_id else "rejeu des alias"
+        fixed = int(bool(before_all - after))
+        if fixed:
+            journal(session, rapport.id, "propagation", user, f"corrigé par alias ({origine})")
+        released = 0
+        if valide:
+            transition(
+                session,
+                rapport,
+                Statut.PARSED,
+                user,
+                f"sorti de revue après propagation d'alias ({origine})",
+                "propagation",
+            )
+            released = 1
         session.commit()
-    return corriges, sortis
+        return fixed, released
+
+
+def rejouer_alias_file(sf: sessionmaker[Session], settings: Settings, limite: int = 50) -> int:
+    """Background catch-up: re-apply the whole alias dictionary to reports under review that
+    were scored before the latest alias. Bounded batch, no cursor (recomputed each pass)."""
+    with sf() as session:
+        latest = session.scalar(select(func.max(m.Alias.id))) or 0
+        if not latest:
+            return 0
+        candidates = session.scalars(
+            select(m.Rapport)
+            .where(
+                m.Rapport.statut == Statut.REVIEW_REQUIRED.value,
+                m.Rapport.json_extrait.is_not(None),
+                or_(m.Rapport.verrou_par.is_(None), m.Rapport.verrou_jusqua < utcnow()),
+            )
+            .order_by(m.Rapport.id)
+        ).all()
+        todo = [
+            r.id for r in candidates if int((r.evaluation or {}).get("alias_version", 0)) < latest
+        ][:limite]
+    done = 0
+    for rid in todo:
+        _reapply(sf, rid, None, "rejeu-alias", settings, None)
+        done += 1
+    return done
+
+
+# --- Triage by cause and batch decisions ------------------------------------------------
+
+
+def triage(session: Session) -> dict[str, Any]:
+    """Group the review queue by cause (field, document value, reference value), largest
+    groups first. A report is counted once per cause; unparseable reports are announced."""
+    groups: dict[tuple[str, str, str], dict[str, Any]] = {}
+    sans_desaccord: list[int] = []
+    structure: list[int] = []
+    for r in session.scalars(
+        select(m.Rapport).where(m.Rapport.statut == Statut.REVIEW_REQUIRED.value)
+    ).all():
+        if r.json_extrait is None:
+            structure.append(r.id)
+            continue
+        desaccords = (r.evaluation or {}).get("desaccords", [])
+        if not desaccords:
+            sans_desaccord.append(r.id)
+        for d in desaccords:
+            key = (
+                d["champ"],
+                normalize_key(d.get("valeur_ia")),
+                normalize_key(d.get("valeur_reference")),
+            )
+            g = groups.setdefault(
+                key,
+                {
+                    "champ": d["champ"],
+                    "valeur_ia": d.get("valeur_ia"),
+                    "valeur_reference": d.get("valeur_reference"),
+                    "alias_possible": d["champ"] in ALIAS_FIELDS,
+                    "rapports": [],
+                    "verrouilles": 0,
+                },
+            )
+            if r.id not in g["rapports"]:
+                g["rapports"].append(r.id)
+                if r.verrou_par and r.verrou_jusqua and r.verrou_jusqua > utcnow():
+                    g["verrouilles"] += 1
+    ordered = sorted(groups.values(), key=lambda g: (-len(g["rapports"]), g["champ"]))
+    for g in ordered:
+        g["nb"] = len(g["rapports"])
+    return {
+        "groupes": ordered,
+        "structure_inexploitable": structure,
+        "autres_causes": sans_desaccord,
+    }
+
+
+def decide_group(
+    sf: sessionmaker[Session],
+    champ: str,
+    valeur_ia: str | None,
+    valeur_reference: str | None,
+    choix: Choix,
+    user: str,
+    settings: Settings,
+) -> dict[str, Any]:
+    """Apply one of the four decisions to every report of a cause (same code as the unit
+    review). Reports locked by someone else are skipped and counted."""
+    with sf() as session:
+        group = next(
+            (
+                g
+                for g in triage(session)["groupes"]
+                if g["champ"] == champ
+                and normalize_key(g["valeur_ia"]) == normalize_key(valeur_ia)
+                and normalize_key(g["valeur_reference"]) == normalize_key(valeur_reference)
+            ),
+            None,
+        )
+    if group is None:
+        raise RevueError("cette cause n'est plus présente dans la file de revue")
+    traites = verrouilles = 0
+    autres = sortis = 0
+    for rid in group["rapports"]:
+        try:
+            with sf() as session:
+                acquire_lock(session, rid, user, settings)
+            res = apply_decisions(
+                sf,
+                rid,
+                user,
+                [Decision(champ, choix, valeur_ia=valeur_ia, valeur_reference=valeur_reference)],
+                settings,
+            )
+        except RevueVerrouillee:
+            verrouilles += 1
+            continue
+        except RevueError:
+            continue  # left the queue meanwhile (e.g. fixed by propagation)
+        traites += 1
+        autres += res.autres_corriges
+        sortis += res.autres_sortis_de_revue
+    with sf() as session:
+        journal(
+            session,
+            None,
+            "revue-lot",
+            user,
+            f"{champ} : « {valeur_ia} » / « {valeur_reference} » → {Choix(choix).value} "
+            f"({traites} rapport(s), {verrouilles} verrouillé(s) ignoré(s))",
+        )
+        session.commit()
+    return {
+        "traites": traites,
+        "verrouilles_ignores": verrouilles,
+        "corriges_par_propagation": autres,
+        "message": (
+            f"{traites} rapport(s) traité(s) par lot"
+            + (
+                f", {verrouilles} en cours de revue par un collègue ignoré(s)"
+                if verrouilles
+                else ""
+            )
+            + (f" ; {autres} autre(s) corrigé(s) par propagation" if autres else "")
+            + "."
+        ),
+    }
+
+
+# --- Forced validation, next report -----------------------------------------------------
+
+
+def force_validate(
+    sf: sessionmaker[Session], rapport_id: int, user: str, motif: str, settings: Settings
+) -> ResultatRevue:
+    """Accept a report despite its score / disagreements. Reason mandatory and journaled.
+
+    Technical blocking errors (missing date, unknown unit…) still prevent the commit.
+    """
+    if len((motif or "").strip()) < 5:
+        raise RevueError("un motif d'au moins 5 caractères est obligatoire")
+    with sf() as session:
+        rapport = session.get(m.Rapport, rapport_id, with_for_update=True)
+        if rapport is None:
+            raise RevueError(f"rapport n° {rapport_id} introuvable")
+        _check_lock(rapport, user)
+        if rapport.json_extrait is None:
+            raise RevueError("extraction inexploitable : impossible de forcer la validation")
+        rapport.neutralisations = [*(rapport.neutralisations or []), FORCE_MARKER]
+        rapport.revu_par_humain = True
+        rapport.verrou_par = rapport.verrou_jusqua = None
+        session.add(
+            m.DecisionRevue(
+                rapport_id=rapport.id,
+                champ="*",
+                decision="validation_forcee",
+                valeur_retenue=motif.strip()[:300],
+                relecteur=user,
+            )
+        )
+        transition(
+            session, rapport, Statut.PARSED, user, f"validation forcée : {motif.strip()}", "revue"
+        )
+        session.commit()
+    return ResultatRevue(
+        rapport_id=rapport_id,
+        statut=Statut.PARSED.value,
+        decisions=1,
+        message="Validation forcée enregistrée (motif journalisé).",
+    )
+
+
+def next_report(session: Session, user: str, after_id: int | None = None) -> int | None:
+    """First report under review not locked by a colleague, after ``after_id`` (wraps)."""
+    now = utcnow()
+    ids = session.scalars(
+        select(m.Rapport.id)
+        .where(
+            m.Rapport.statut == Statut.REVIEW_REQUIRED.value,
+            or_(
+                m.Rapport.verrou_par.is_(None),
+                m.Rapport.verrou_par == user,
+                m.Rapport.verrou_jusqua < now,
+            ),
+        )
+        .order_by(m.Rapport.id)
+    ).all()
+    if not ids:
+        return None
+    if after_id is None:
+        return ids[0]
+    return next((i for i in ids if i > after_id), next((i for i in ids if i != after_id), None))
 
 
 # --- Other reviewer actions -------------------------------------------------------------

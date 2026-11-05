@@ -19,7 +19,8 @@ VIEW_COLUMNS: dict[str, str] = {
     "archetype": "binaire | valeur | composite",
     "date_visite": "date de la visite (date)",
     "date_validite": "date de fin de validité (date, NULL = illimitée)",
-    "est_valide": "vrai si le diagnostic est encore valide aujourd'hui",
+    "est_valide": "vrai si encore valide aujourd'hui, faux si expiré, NULL si inconnu",
+    "validite_illimitee": "vrai si la règle du type accorde une validité illimitée",
     "expire_dans_jours": "nombre de jours avant expiration (négatif = expiré, NULL = illimité)",
     "resultat_binaire": "présence (vrai) / absence (faux) pour amiante, plomb, termites",
     "valeur": "valeur principale en unité canonique (DPE : kWh/m²/an ; plomb : mg/cm²)",
@@ -50,7 +51,20 @@ VIEW_COLUMNS: dict[str, str] = {
 }
 
 
-def view_sql(dialect: str) -> str:
+VIEW_VERSION = 2
+
+
+def view_sql(dialect: str, version: int = VIEW_VERSION) -> str:
+    """SQL of the view. ``version`` lets each migration recreate the view it shipped."""
+    if version == 1:
+        validite = "(d.date_validite IS NULL OR d.date_validite >= CURRENT_DATE)"
+        illimitee = ""
+    else:
+        validite = (
+            "CASE WHEN d.date_validite IS NOT NULL THEN (d.date_validite >= CURRENT_DATE) "
+            "WHEN d.validite_illimitee THEN (1 = 1) ELSE NULL END"
+        )
+        illimitee = "\n    d.validite_illimitee,"
     if dialect == "postgresql":
         expire = "(d.date_validite - CURRENT_DATE)"
     else:
@@ -64,8 +78,8 @@ SELECT
     d.archetype,
     d.date_visite,
     d.date_validite,
-    (d.date_validite IS NULL OR d.date_validite >= CURRENT_DATE) AS est_valide,
-    {expire} AS expire_dans_jours,
+    {validite} AS est_valide,
+    {expire} AS expire_dans_jours,{illimitee}
     d.resultat_binaire,
     d.valeur,
     d.unite,
@@ -113,9 +127,9 @@ WHERE d.statut = 'actif'
 """
 
 
-def create_views(conn: Connection) -> None:
+def create_views(conn: Connection, version: int = VIEW_VERSION) -> None:
     conn.execute(text(f"DROP VIEW IF EXISTS {VIEW_NAME}"))
-    conn.execute(text(view_sql(conn.dialect.name)))
+    conn.execute(text(view_sql(conn.dialect.name, version)))
 
 
 def drop_views(conn: Connection) -> None:

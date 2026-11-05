@@ -206,6 +206,7 @@ def seed_diagnostics(session: Session) -> dict[str, Any]:
             type_diagnostic=s["type"],
             date_visite=s["visite"],
             date_validite=s["validite"],
+            validite_illimitee=s["validite"] is None,
             archetype=s["arch"],
             resultat_binaire=s.get("binaire"),
             valeur=s.get("valeur"),

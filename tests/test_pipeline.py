@@ -51,7 +51,8 @@ def test_machine_a_etats_spec():
     assert can_transition(S.VALIDATED, S.ERROR)
     assert TRANSITIONS[S.REVIEW_REQUIRED] == {S.PARSED, S.DISCOVERED, S.REJECTED}
     assert not can_transition(S.DISCOVERED, S.COMMITTED)
-    assert not can_transition(S.REJECTED, S.DISCOVERED)
+    assert can_transition(S.REJECTED, S.DISCOVERED)  # re-deposit reopens
+    assert not can_transition(S.REJECTED, S.PARSED)
     assert set(TRANSITIONS) == set(Statut)
 
 

@@ -87,12 +87,31 @@ def upsert_alias(session: Session, champ: str, variante: str, canonique: str, au
     if champ not in ALIAS_FIELDS:
         raise ValueError(f"le champ {champ!r} n'accepte pas d'alias")
     key = normalize_key(variante)
-    if not key or key == normalize_key(canonique):
-        raise ValueError("la variante et la valeur canonique sont identiques")
+    if not key or not normalize_key(canonique):
+        raise ValueError("un alias exige une variante et une valeur canonique non vides")
+    # Transitive resolution: if the canonical value is itself a variant, follow the chain.
+    index = AliasIndex(session)
+    seen = {key}
+    target = canonique
+    while True:
+        nxt = index.canonical(champ, target)
+        if nxt == target:
+            break
+        if normalize_key(nxt) in seen:
+            raise ValueError("cet alias créerait un cycle")
+        seen.add(normalize_key(target))
+        target = nxt
+    canonique = target
+    if normalize_key(canonique) == key:
+        raise ValueError("la variante et la valeur canonique sont identiques (ou en cycle)")
     alias = session.scalar(select(Alias).where(Alias.champ == champ, Alias.cle_variante == key))
     if alias is None:
         alias = Alias(champ=champ, valeur_variante=variante, cle_variante=key, cree_par=auteur)
         session.add(alias)
     alias.valeur_canonique = canonique
+    # Aliases that pointed to the new variant now point to the canonical value.
+    for other in session.scalars(select(Alias).where(Alias.champ == champ)).all():
+        if other is not alias and normalize_key(other.valeur_canonique) == key:
+            other.valeur_canonique = canonique
     session.flush()
     return alias

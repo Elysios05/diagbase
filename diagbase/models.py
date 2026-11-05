@@ -22,6 +22,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -151,6 +152,9 @@ class Diagnostic(Base):
     type_diagnostic: Mapped[str] = mapped_column(ForeignKey("types_diagnostic.code"))
     date_visite: Mapped[date] = mapped_column(Date)
     date_validite: Mapped[date | None] = mapped_column(Date)
+    # True when the type's rule grants unlimited validity for this result. A NULL
+    # date_validite with validite_illimitee False means "unknown", never "valid".
+    validite_illimitee: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     archetype: Mapped[str] = mapped_column(String(16))
     resultat_binaire: Mapped[bool | None] = mapped_column(Boolean)
     valeur: Mapped[float | None] = mapped_column(Float)
