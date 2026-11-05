@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     # Connection used to run natural-language queries. For PostgreSQL this must be a
     # dedicated read-only role. Empty = derive a read-only connection from database_url.
     readonly_database_url: str = ""
+    readonly_password: str = "lecture"
 
     data_dir: Path = Path("./var")
     inbox_dir: Path = Path("./var/inbox")
