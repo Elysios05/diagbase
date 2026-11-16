@@ -261,6 +261,7 @@ def test_find_excerpt():
     texte = "Rapport\nRaison sociale : Diag. Hirondelle — agence nord\nSurface : 64 m²"
     assert rv.find_excerpt(texte, "diag. hirondelle").startswith("Raison sociale")
     assert "64 m²" in rv.find_excerpt(texte, {"valeur": 64.0, "unite": "m²"})
+    assert "12,5" in rv.find_excerpt("Surface : 12,5 m²", 12.5)
     assert rv.find_excerpt(texte, "Hirondelle du Sud") is not None
     assert rv.find_excerpt(texte, "zzz") is None
     assert rv.find_excerpt(None, "x") is None

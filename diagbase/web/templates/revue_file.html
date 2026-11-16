@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Revue{% endblock %}
+{% block content %}
+<div class="headline">
+  <h1>File de revue <small>{{ rapports|length }} rapport(s)</small></h1>
+  {% if rapports %}<a class="btn btn-primary" href="/revue/suivant">Commencer la revue</a>{% endif %}
+</div>
+{% if not rapports %}
+  <p class="lede">Aucun rapport n'attend de décision. Les nouveaux dépôts arrivent ici quand le score est sous le seuil ou qu'un désaccord avec la référence doit être arbitré.</p>
+{% endif %}
+
+{% if triage.groupes %}
+<section class="panel">
+  <h2>Causes les plus fréquentes</h2>
+  <p class="hint">Une même cause bloque souvent plusieurs rapports. Décidez une fois : la décision s'applique à tous les rapports de la cause, sauf ceux qu'un collègue a ouverts.</p>
+  <table class="data">
+    <thead><tr><th>Champ</th><th>Dans le document</th><th>Dans la référence</th><th class="num">Rapports</th><th>Décision pour toute la cause</th></tr></thead>
+    <tbody>
+    {% for g in triage.groupes[:12] %}
+      <tr>
+        <td>{{ g.champ|champ_label }}</td>
+        <td><mark class="doc">{{ g.valeur_ia or '—' }}</mark></td>
+        <td><mark class="ref">{{ g.valeur_reference or '—' }}</mark></td>
+        <td class="num">{{ g.nb }}{% if g.verrouilles %} <small class="muted">({{ g.verrouilles }} ouvert{{ 's' if g.verrouilles > 1 }})</small>{% endif %}</td>
+        <td>
+          <form method="post" action="/revue/lot" class="inline" data-confirm="Appliquer cette décision aux {{ g.nb }} rapport(s) de la cause « {{ g.champ|champ_label }} » ?">
+            <input type="hidden" name="champ" value="{{ g.champ }}">
+            <input type="hidden" name="valeur_ia" value="{{ g.valeur_ia or '' }}">
+            <input type="hidden" name="valeur_reference" value="{{ g.valeur_reference or '' }}">
+            <select name="choix" aria-label="Décision">
+              {% for c, lib in choix.items() if c.value != 'manuel' and (g.alias_possible or 'alias' not in c.value) %}<option value="{{ c.value }}">{{ lib }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-small" type="submit">Appliquer à {{ g.nb }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if triage.structure_inexploitable %}<p class="hint">{{ triage.structure_inexploitable|length }} rapport(s) ont une extraction inexploitable : à relancer ou rejeter un par un.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if rapports %}
+<section class="panel">
+  <h2>Rapports en attente</h2>
+  <table class="data">
+    <thead><tr><th>N°</th><th>Fichier</th><th>Type</th><th class="num">Score</th><th>Raison</th><th>Ouvert par</th></tr></thead>
+    <tbody>
+    {% for r in rapports %}
+      {% set ev = r.evaluation or {} %}
+      {% set locked = r.verrou_par and r.verrou_par != user.login and r.verrou_jusqua and r.verrou_jusqua > now %}
+      <tr {% if locked %}class="locked"{% endif %}>
+        <td class="num">{{ r.id }}</td>
+        <td><a href="/revue/{{ r.id }}">{{ r.fichier_source }}</a></td>
+        <td>{{ r.type_detecte|type_label }}</td>
+        <td class="num">{{ r.score_qualite if r.score_qualite is not none else '—' }}</td>
+        <td>{% if r.json_extrait is none %}extraction inexploitable{% else %}{{ (ev.erreurs_bloquantes or ['score sous le seuil'])[0] }}{% if (ev.erreurs_bloquantes or [])|length > 1 %} <small class="muted">+{{ ev.erreurs_bloquantes|length - 1 }}</small>{% endif %}{% endif %}</td>
+        <td>{% if locked %}🔒 {{ r.verrou_par }}{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

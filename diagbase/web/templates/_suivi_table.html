@@ -1,0 +1,19 @@
+<p class="hint" aria-live="polite">{{ rapports|length }} affiché(s) sur {{ total }} rapport(s) · actualisé automatiquement</p>
+<table class="data">
+  <thead><tr><th>N°</th><th>Fichier</th><th>Type</th><th>État</th><th class="num">Score</th><th class="num">Reprises</th><th>Mis à jour</th></tr></thead>
+  <tbody>
+  {% for r in rapports %}
+    <tr>
+      <td class="num"><a href="/rapports/{{ r.id }}">{{ r.id }}</a></td>
+      <td><a href="/rapports/{{ r.id }}">{{ r.fichier_source }}</a>{% if r.ocr_utilise %} <span class="tag">OCR</span>{% endif %}</td>
+      <td>{{ r.type_detecte|type_label }}</td>
+      <td><span class="badge tone-{{ r.statut|statut_tone }}">{{ r.statut|statut_label }}</span>{% if r.verrou_par %} <span class="tag" title="en revue">🔒 {{ r.verrou_par }}</span>{% endif %}</td>
+      <td class="num">{{ r.score_qualite if r.score_qualite is not none else '—' }}</td>
+      <td class="num" title="structure / données">{{ r.retry_structure }} / {{ r.retry_donnees }}</td>
+      <td>{{ r.maj_le|fr_date }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="empty">Aucun rapport pour ce filtre. <a href="/depot">Déposer des PDF</a></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
