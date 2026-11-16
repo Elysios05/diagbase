@@ -1,5 +1,5 @@
 #!/bin/sh
-# Apply migrations, then start the web application.
+# Web application: migrations + reference data, then the server.
 set -e
-alembic upgrade head
+diagbase init
 exec uvicorn diagbase.main:app --host 0.0.0.0 --port 8000

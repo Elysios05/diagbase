@@ -183,3 +183,18 @@ def test_litellm_mocke(monkeypatch):
 def test_fournisseur_inconnu():
     with pytest.raises(ValueError):
         providers.get_provider(Settings(ai_provider="oracle"))
+
+
+def test_cache_du_texte(demo, monkeypatch, tmp_path):
+    out, vt = demo
+    src = out / "pdf" / vt[0]["fichier"]
+    pdf = tmp_path / "r.pdf"
+    pdf.write_bytes(src.read_bytes())
+    s = Settings(ai_provider="mock")
+    first = run_extraction(pdf, s)
+    assert (tmp_path / "r.pdf.texte.ocr-fra.json").exists()
+    monkeypatch.setattr(
+        "diagbase.extraction.service.extract_text",
+        lambda *a, **k: (_ for _ in ()).throw(AssertionError("pas de cache")),
+    )
+    assert run_extraction(pdf, s).texte == first.texte

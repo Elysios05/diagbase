@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from diagbase.config import Settings
 from diagbase.extraction.detection import detect_type
-from diagbase.extraction.pdftext import extract_text
+from diagbase.extraction.pdftext import PdfText, extract_text
 from diagbase.extraction.providers import get_provider
 
 
@@ -30,9 +31,25 @@ def estimate_cost(settings: Settings, tokens_in: int, tokens_out: int) -> float:
     ) / 1_000_000
 
 
+def cached_text(pdf_path: Path, settings: Settings) -> PdfText:
+    """Text extraction (and OCR) is deterministic: retries re-use it, only the AI is re-run."""
+    mode = f"ocr-{settings.ocr_lang}" if settings.ocr_enabled else "sans-ocr"
+    cache = pdf_path.with_name(f"{pdf_path.name}.texte.{mode}.json")
+    if cache.exists() and cache.stat().st_mtime >= pdf_path.stat().st_mtime:
+        try:
+            return PdfText(**json.loads(cache.read_text(encoding="utf-8")))
+        except (ValueError, TypeError):
+            pass
+    pdf = extract_text(pdf_path, settings.ocr_enabled, settings.ocr_lang)
+    if pdf.texte:
+        with contextlib.suppress(OSError):  # read-only storage: no cache, still correct
+            cache.write_text(json.dumps(asdict(pdf), ensure_ascii=False), encoding="utf-8")
+    return pdf
+
+
 def run_extraction(pdf_path: Path, settings: Settings, tentative: int = 0) -> ExtractionOutcome:
     """Extract text (OCR fallback), detect the type, route to the type's prompt + schema."""
-    pdf = extract_text(pdf_path, settings.ocr_enabled, settings.ocr_lang)
+    pdf = cached_text(pdf_path, settings)
     code = detect_type(pdf.texte)
     if code is None:
         # No type: an explicit, schema-invalid answer -> handled as a structure error.
