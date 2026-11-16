@@ -10,6 +10,7 @@ import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 log = logging.getLogger(__name__)
 
@@ -63,9 +64,32 @@ def _is_header(line: list[Word]) -> bool:
 
 def render_lines(words: list[Word], line_tolerance: float = 3.0) -> str:
     """Rebuild text; rows below a grid header are split into ``|``-separated cells."""
+    return _render(_group_lines(words, line_tolerance))
+
+
+def _merge_split_headers(lines: list[list[Word]]) -> list[list[Word]]:
+    """OCR sometimes cuts a grid header in two lines (« Code | Risque » / « Expo. »)."""
+    out: list[list[Word]] = []
+    for line in lines:
+        tokens = {w.text.lower() for w in line}
+        if (
+            out
+            and line
+            and tokens <= GRID_HEADERS
+            and len({w.text.lower() for w in out[-1]} & GRID_HEADERS) >= 2
+        ):
+            out[-1] = sorted(out[-1] + line, key=lambda w: w.x0)
+        else:
+            out.append(line)
+    return out
+
+
+def _render(lines: list[list[Word]]) -> str:
     out: list[str] = []
     columns: list[float] | None = None
-    for line in _group_lines(words, line_tolerance):
+    for line in _merge_split_headers(lines):
+        if not line:
+            continue
         if _is_header(line):
             columns = [w.x0 for w in line if w.text.lower() in GRID_HEADERS]
             out.append(
@@ -86,6 +110,22 @@ def render_lines(words: list[Word], line_tolerance: float = 3.0) -> str:
         columns = None
         out.append(" ".join(w.text for w in line))
     return "\n".join(out)
+
+
+def render_ocr_data(data: dict[str, list[Any]], scale: float) -> str:
+    """Text from tesseract word boxes: tesseract's own line grouping (robust to a slight skew),
+    then the same column assignment as the text layer for grid rows."""
+    groups: dict[tuple[int, int, int], list[Word]] = {}
+    tops: dict[tuple[int, int, int], float] = {}
+    for i, text in enumerate(data["text"]):
+        if not str(text).strip() or float(data["conf"][i]) < 0:
+            continue
+        key = (int(data["block_num"][i]), int(data["par_num"][i]), int(data["line_num"][i]))
+        word = Word(str(text), data["left"][i] * scale, data["top"][i] * scale)
+        groups.setdefault(key, []).append(word)
+        tops[key] = min(tops.get(key, word.top), word.top)
+    ordered = sorted(groups, key=lambda k: (tops[k], k))
+    return _render([sorted(groups[k], key=lambda w: w.x0) for k in ordered])
 
 
 def _looks_like_row(line: list[Word]) -> bool:
@@ -125,16 +165,20 @@ def _ocr_page(path: Path, index: int, lang: str) -> str:
     from diagbase.extraction.heuristique import Document
 
     best, best_score = "", -1
+    scale = 72 / OCR_DPI  # back to PDF points, same geometry as the text layer
     for psm in (4, 6):
         try:
-            text = str(
-                pytesseract.image_to_string(
-                    image, lang=lang, config=f"--psm {psm}", timeout=OCR_TIMEOUT_S
-                )
+            data = pytesseract.image_to_data(
+                image,
+                lang=lang,
+                config=f"--psm {psm}",
+                timeout=OCR_TIMEOUT_S,
+                output_type=pytesseract.Output.DICT,
             )
         except RuntimeError:  # pytesseract raises RuntimeError on timeout
             log.warning("OCR psm %s timed out after %s s", psm, OCR_TIMEOUT_S)
             continue
+        text = render_ocr_data(data, scale)
         score = len(Document(text).kv)
         if score > best_score:
             best, best_score = text, score
