@@ -75,8 +75,9 @@ protégé, battement des workers. Voir [choix techniques](choix-techniques.md).
   valider sur un poste normal.
 - **Mode IA réel** : aucune clé d'API n'était disponible. Le fournisseur litellm est testé
   avec un appel simulé ; `python scripts/benchmark.py --reel` mesurera un vrai modèle.
-- **GitHub Actions** : le workflow est écrit mais son exécution sur GitHub n'a pas été suivie
-  dans cette session.
+
+La CI GitHub Actions est verte sur la branche : job `lint-test` (ruff, mypy, tests avec un
+service PostgreSQL 16, seuil de couverture du cœur) et job `e2e` (Playwright).
 
 ## Ce qui reste (pistes)
 
