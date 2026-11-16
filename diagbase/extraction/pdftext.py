@@ -36,6 +36,9 @@ GRID_HEADERS = {
     "matériau",
     "materiau",
     "mat.",
+    "risque",
+    "exposition",
+    "expo.",
 }
 COLUMN_TOLERANCE = 3.0
 
