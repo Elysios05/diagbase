@@ -308,6 +308,8 @@ class Utilisateur(Base):
     role: Mapped[str] = mapped_column(String(16), default=Role.LECTEUR)
     mot_de_passe_hash: Mapped[str] = mapped_column(String(300))
     actif: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Created or reset by an administrator: must be changed at next login.
+    mdp_a_changer: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class RequeteJournal(Base):

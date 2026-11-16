@@ -140,22 +140,10 @@ def score_drift(
 
 
 def set_role(session: Session, login: str, role: m.Role, acteur: str) -> None:
-    """Change a role; the last active administrator can never be demoted."""
-    user = session.scalar(select(m.Utilisateur).where(m.Utilisateur.login == login))
-    if user is None:
-        raise ValueError(f"utilisateur inconnu : {login}")
-    if user.role == m.Role.ADMIN and role != m.Role.ADMIN:
-        admins = session.scalar(
-            select(func.count())
-            .select_from(m.Utilisateur)
-            .where(m.Utilisateur.role == m.Role.ADMIN.value, m.Utilisateur.actif.is_(True))
-        )
-        if (admins or 0) <= 1:
-            raise ValueError("impossible de retirer le dernier administrateur")
-    avant = user.role
-    user.role = role.value
-    journal(session, None, "droits", acteur, f"{login} : {avant} → {role.value}")
-    session.flush()
+    """Kept for compatibility: see :func:`diagbase.comptes.set_role`."""
+    from diagbase.comptes import set_role as _set_role
+
+    _set_role(session, login, role, acteur)
 
 
 # --- Self-test ----------------------------------------------------------------------

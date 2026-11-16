@@ -84,18 +84,41 @@
 
 <div class="grid-2">
   <section class="panel" id="droits">
-    <h2>Droits</h2>
+    <h2>Comptes et droits</h2>
     <table class="compact">
       <tbody>
       {% for u in utilisateurs %}
-        <tr><td>{{ u.nom }} <small class="muted">{{ u.login }}</small></td>
+        <tr {% if not u.actif %}class="locked"{% endif %}>
+          <td>{{ u.nom }} <small class="muted">{{ u.login }}{% if not u.actif %} · désactivé{% endif %}{% if u.mdp_a_changer %} · mot de passe provisoire{% endif %}</small></td>
           <td><form method="post" action="/admin/utilisateurs/{{ u.login }}" class="inline">
             <select name="role" aria-label="Rôle de {{ u.login }}">{% for r in roles %}<option value="{{ r }}" {% if r == u.role %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
-            <button class="btn btn-small" type="submit">Changer</button></form></td></tr>
+            <button class="btn btn-small" type="submit">Changer</button></form></td>
+          <td><form method="post" action="/admin/utilisateurs/{{ u.login }}/actif" class="inline" {% if u.actif %}data-confirm="Désactiver le compte {{ u.login }} ? Il ne pourra plus se connecter."{% endif %}>
+            <input type="hidden" name="actif" value="{{ '0' if u.actif else '1' }}">
+            <button class="btn btn-small" type="submit">{{ 'Désactiver' if u.actif else 'Réactiver' }}</button></form></td>
+        </tr>
       {% endfor %}
       </tbody>
     </table>
-    <p class="hint">Un compte inconnu est lecteur. Le dernier administrateur ne peut pas être rétrogradé.</p>
+    <details>
+      <summary>Créer un compte</summary>
+      <form method="post" action="/admin/utilisateurs/creer" class="stack">
+        <label>Identifiant <input name="login" required pattern="[a-z0-9][a-z0-9._-]{1,39}"></label>
+        <label>Nom <input name="nom" required></label>
+        <label>Rôle <select name="role">{% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select></label>
+        <label>Mot de passe provisoire <input name="mot_de_passe" type="password" minlength="10" required autocomplete="new-password"></label>
+        <button class="btn" type="submit">Créer le compte</button>
+      </form>
+    </details>
+    <details>
+      <summary>Réinitialiser un mot de passe</summary>
+      <form method="post" action="/admin/utilisateurs/reinitialiser" class="stack">
+        <label>Compte <select name="login">{% for u in utilisateurs %}<option value="{{ u.login }}">{{ u.login }}</option>{% endfor %}</select></label>
+        <label>Mot de passe provisoire <input name="mot_de_passe" type="password" minlength="10" required autocomplete="new-password"></label>
+        <button class="btn" type="submit">Réinitialiser</button>
+      </form>
+    </details>
+    <p class="hint">Un compte inconnu est lecteur. Le dernier administrateur actif ne peut être ni rétrogradé ni désactivé. Un mot de passe créé ou réinitialisé ici est à changer à la première connexion.</p>
   </section>
 
   <section class="panel" id="maintenance">

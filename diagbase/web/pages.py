@@ -46,11 +46,14 @@ def render(request: Request, name: str, user: CurrentUser, **ctx: Any) -> HTMLRe
 
 
 def back(url: str, info: str | None = None, erreur: str | None = None) -> RedirectResponse:
+    url, _, fragment = url.partition("#")
     sep = "&" if "?" in url else "?"
     if info:
         url += f"{sep}info={quote(info)}"
     elif erreur:
         url += f"{sep}erreur={quote(erreur)}"
+    if fragment:
+        url += f"#{fragment}"
     return RedirectResponse(url, status_code=303)
 
 
@@ -618,6 +621,53 @@ def admin_standardiser(
     )
 
 
+def _compte_action(fn: Any, session: Session, ok: str) -> Response:
+    from diagbase.comptes import CompteError
+
+    try:
+        fn()
+    except CompteError as exc:
+        session.rollback()
+        return back("/admin#droits", erreur=str(exc))
+    session.commit()
+    return back("/admin#droits", info=ok)
+
+
+@router.post("/admin/utilisateurs/creer")
+def admin_creer_compte(
+    login: str = Form(...),
+    nom: str = Form(...),
+    role: str = Form("lecteur"),
+    mot_de_passe: str = Form(...),
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(admin),
+) -> Response:
+    from diagbase.comptes import create_user
+
+    return _compte_action(
+        lambda: create_user(session, login, nom, Role(role), mot_de_passe, user.login),
+        session,
+        f"Compte « {login.strip().lower()} » créé ; il devra changer son mot de passe "
+        "à la première connexion.",
+    )
+
+
+@router.post("/admin/utilisateurs/reinitialiser")
+def admin_reset_mdp(
+    login: str = Form(...),
+    mot_de_passe: str = Form(...),
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(admin),
+) -> Response:
+    from diagbase.comptes import reset_password
+
+    return _compte_action(
+        lambda: reset_password(session, login, mot_de_passe, user.login),
+        session,
+        f"Mot de passe de {login} réinitialisé ; il devra le changer à la prochaine connexion.",
+    )
+
+
 @router.post("/admin/utilisateurs/{login}")
 def admin_role(
     login: str,
@@ -625,12 +675,63 @@ def admin_role(
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(admin),
 ) -> Response:
+    from diagbase.comptes import set_role
+
+    return _compte_action(
+        lambda: set_role(session, login, Role(role), user.login),
+        session,
+        f"{login} a maintenant le rôle {role}.",
+    )
+
+
+@router.post("/admin/utilisateurs/{login}/actif")
+def admin_actif(
+    login: str,
+    actif: str = Form(...),
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(admin),
+) -> Response:
+    from diagbase.comptes import set_active
+
+    on = actif == "1"
+    return _compte_action(
+        lambda: set_active(session, login, on, user.login),
+        session,
+        f"Compte {login} {'réactivé' if on else 'désactivé'}.",
+    )
+
+
+# --- My account ---------------------------------------------------------------------------
+
+
+@router.get("/compte", response_class=HTMLResponse)
+def page_compte(request: Request, user: CurrentUser = Depends(lecteur)) -> Response:
+    if not user.compte_connu:
+        return back("/connexion", erreur="Connectez-vous pour gérer votre compte.")
+    return render(request, "compte.html", user)
+
+
+@router.post("/compte")
+def compte_mdp(
+    actuel: str = Form(...),
+    nouveau: str = Form(...),
+    confirmation: str = Form(...),
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(lecteur),
+) -> Response:
+    from diagbase.comptes import CompteError, change_password
+
+    if not user.compte_connu:
+        return back("/connexion", erreur="Connectez-vous pour gérer votre compte.")
+    if nouveau != confirmation:
+        return back("/compte", erreur="La confirmation ne correspond pas au nouveau mot de passe.")
     try:
-        ops.set_role(session, login, Role(role), user.login)
-    except ValueError as exc:
-        return back("/admin", erreur=str(exc))
+        change_password(session, user.login, actuel, nouveau)
+    except CompteError as exc:
+        session.rollback()
+        return back("/compte", erreur=str(exc))
     session.commit()
-    return back("/admin", info=f"{login} a maintenant le rôle {role}.")
+    return back("/", info="Mot de passe changé.")
 
 
 @router.post("/admin/archiver")
