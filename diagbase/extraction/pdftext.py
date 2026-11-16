@@ -6,6 +6,7 @@ and the deterministic mock extractor."""
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +15,10 @@ log = logging.getLogger(__name__)
 
 MIN_CHARS_PER_PAGE = 40
 OCR_DPI = 300
+OCR_TIMEOUT_S = 60
+# Tesseract is multi-threaded (OpenMP): several workers each spawning N threads thrash the
+# CPU (minutes per page). One thread per OCR process scales with the number of workers.
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 GRID_HEADERS = {
     "code",
     "point",
@@ -121,7 +126,15 @@ def _ocr_page(path: Path, index: int, lang: str) -> str:
 
     best, best_score = "", -1
     for psm in (4, 6):
-        text = str(pytesseract.image_to_string(image, lang=lang, config=f"--psm {psm}"))
+        try:
+            text = str(
+                pytesseract.image_to_string(
+                    image, lang=lang, config=f"--psm {psm}", timeout=OCR_TIMEOUT_S
+                )
+            )
+        except RuntimeError:  # pytesseract raises RuntimeError on timeout
+            log.warning("OCR psm %s timed out after %s s", psm, OCR_TIMEOUT_S)
+            continue
         score = len(Document(text).kv)
         if score > best_score:
             best, best_score = text, score

@@ -27,7 +27,9 @@ def seed_demo(
     settings: Settings | None = None,
     force: bool = False,
     run_pipeline: bool = True,
+    source: Path | None = None,
 ) -> dict[str, int]:
+    """``source``: a directory already produced by the generator (e.g. at image build time)."""
     from diagbase.demo.generator import generate
 
     settings = settings or get_settings()
@@ -41,10 +43,13 @@ def seed_demo(
             log.info("données de démo déjà présentes (%s rapports)", existing)
             return {"rapports": existing, "deposes": 0}
 
-    out = settings.data_dir / "demo"
-    if out.exists():
-        shutil.rmtree(out)
-    generate(out, n=n, seed=seed)
+    if source is not None and (source / "pdf").is_dir():
+        out = source
+    else:
+        out = settings.data_dir / "demo"
+        if out.exists():
+            shutil.rmtree(out)
+        generate(out, n=n, seed=seed)
     with sf() as session:
         load_reference(session, out / "reference")
         session.commit()

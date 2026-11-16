@@ -308,7 +308,13 @@ async def revue_decider(
         return back(f"/revue/{rapport_id}", erreur=str(exc))
     msg = res.message
     if res.alias_crees:
-        msg += " Alias mémorisé : " + " ; ".join(res.alias_crees) + "."
+        from diagbase.web.templating import champ_label
+
+        lisibles = []
+        for a in res.alias_crees:
+            champ, _, reste = a.partition(" : ")
+            lisibles.append(f"{champ_label(champ).lower()} {reste}")
+        msg += " Variante mémorisée : " + " ; ".join(lisibles) + "."
     return back(f"/revue/suivant?apres={rapport_id}&info={quote(msg)}")
 
 

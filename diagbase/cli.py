@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import time
+from pathlib import Path
 
 from diagbase.config import get_settings
 from diagbase.db import session_factory
@@ -53,6 +54,8 @@ def main() -> None:
     sub.add_parser("init", help="migrations, référentiel, comptes de démo, base de référence")
     d = sub.add_parser("demo", help="charge les données de démo si la base est vide")
     d.add_argument("--n", type=int, default=200)
+    d.add_argument("--source", type=Path, default=None, help="PDF déjà générés")
+    d.add_argument("--sans-pipeline", action="store_true", help="déposer seulement")
     args = parser.parse_args()
     if args.cmd == "worker":
         worker(args.once)
@@ -61,7 +64,7 @@ def main() -> None:
     elif args.cmd == "demo":
         from diagbase.demo_seed import seed_demo
 
-        seed_demo(n=args.n)
+        print(seed_demo(n=args.n, source=args.source, run_pipeline=not args.sans_pipeline))
 
 
 if __name__ == "__main__":  # pragma: no cover
