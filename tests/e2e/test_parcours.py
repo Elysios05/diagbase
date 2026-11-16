@@ -32,7 +32,7 @@ def demo(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[dict]]:
     from diagbase.demo.generator import generate
 
     out = tmp_path_factory.mktemp("demo")
-    generate(out, n=60, seed=42)
+    generate(out, n=100, seed=42)
     return out, json.loads((out / "verite_terrain.json").read_text(encoding="utf-8"))
 
 
@@ -99,7 +99,6 @@ def test_parcours_complet(server, browser, demo) -> None:
         if not e["scanne"]
         and e["erreurs"] == ["alias_raison_sociale"]
         and not e["fautes_reference"]
-        and e["attendu"]["type_diagnostic"] != "ELECTRICITE"
     ][:3]
     assert len(choisis) == 3
     page = browser.new_page(viewport={"width": 1400, "height": 900}, accept_downloads=True)

@@ -57,6 +57,11 @@ LABELS: dict[str, list[str]] = {
     "cmax": ["Concentration maximale mesurée", "Concentration maximale", "Cmax"],
     "nb_ud": ["Nombre d'unités de diagnostic", "Unités de diagnostic", "Nb UD"],
     "seuil_plomb": ["Plomb au-delà du seuil de 1 mg/cm²", "Dépassement du seuil (1 mg/cm²)"],
+    "conclusion_termites": ["Résultat du constat"],
+    "zone_sismicite": ["Zone de sismicité", "Sism."],
+    "radon": ["Potentiel radon", "Radon"],
+    "carrez": ["Superficie privative (loi Carrez)", "Superficie loi Carrez", "Carrez"],
+    "hors_carrez": ["Surfaces non prises en compte", "Surfaces exclues", "Hors Carrez"],
 }
 
 RESULTATS = {
@@ -314,9 +319,11 @@ def extract(texte: str, code: TypeDiagnostic) -> dict[str, Any]:
             doc, "E" if code is TypeDiagnostic.ELECTRICITE else "G"
         )
     elif code is TypeDiagnostic.TERMITES:
-        m = doc.search(r"(présence|absence) de termites")
-        payload["resultat"] = {"presence_termites": PRESENCE.get(fold(m.group(1))) if m else None}
-        extrait = m.group(0) if m else None
+        payload["resultat"], extrait = _termites(doc)
+    elif code is TypeDiagnostic.ERP:
+        payload["resultat"], extrait = _erp(doc)
+    elif code is TypeDiagnostic.CARREZ:
+        payload["resultat"], extrait = _carrez(doc)
 
     for path, value in (
         ("bien.adresse", adresse),
@@ -535,3 +542,102 @@ def _points(doc: Document, prefix: str) -> tuple[dict[str, Any], str | None]:
         next((ln for ln in lines if re.match(code_re, ln)), None),
     )
     return {"points_controle": points}, extrait
+
+
+def _termites(doc: Document) -> tuple[dict[str, Any], str | None]:
+    concl = doc.get("conclusion_termites") or doc.get("conclusion_amiante")
+    presence: str | None = None
+    extrait = doc.source_line.get("conclusion_termites") or doc.source_line.get(
+        "conclusion_amiante"
+    )
+    if concl and not fold(concl).startswith("il "):
+        f = fold(concl)
+        presence = (
+            "PRESENCE"
+            if f.startswith("presence")
+            else "ABSENCE"
+            if f.startswith("absence")
+            else None
+        )
+    else:
+        m = doc.search(r"Conclusion : il (n'a pas été|a été) repéré")
+        if m:
+            presence = "ABSENCE" if "pas" in m.group(1) else "PRESENCE"
+            extrait = doc.line_with("Conclusion :")
+    return {"presence_termites": presence}, extrait
+
+
+EXPO = {
+    "expose": "PRESENCE",
+    "oui": "PRESENCE",
+    "bien expose": "PRESENCE",
+    "non expose": "ABSENCE",
+    "non": "ABSENCE",
+    "bien non expose": "ABSENCE",
+}
+
+
+def _int_or_none(raw: str | None) -> int | None:
+    m = re.search(r"\d", raw or "")
+    return int(m.group(0)) if m else None
+
+
+def _erp(doc: Document) -> tuple[dict[str, Any], str | None]:
+    zone = _int_or_none(doc.get("zone_sismicite"))
+    radon = _int_or_none(doc.get("radon"))
+    if zone is None:
+        m = doc.search(r"zone de sismicité (\d)")
+        zone = int(m.group(1)) if m else None
+    if radon is None:
+        m = doc.search(r"potentiel radon de niveau (\d)")
+        radon = int(m.group(1)) if m else None
+    risques: list[dict[str, Any]] = []
+    for line in doc.lines:
+        cells = [c.strip() for c in line.split("|")]
+        if re.fullmatch(r"R\s?\d{2}", cells[0]) and len(cells) >= 3:
+            risques.append(
+                {
+                    "code": cells[0].replace(" ", ""),
+                    "libelle": cells[1] or None,
+                    "exposition": EXPO.get(fold(cells[2]), f"AUTRE: {cells[2]}"),
+                }
+            )
+            continue
+        m = re.match(r"^[–-] (R\d{2}) - (.+?) : (bien exposé|bien non exposé)\.?$", line)
+        if m:
+            risques.append(
+                {"code": m.group(1), "libelle": m.group(2), "exposition": EXPO[fold(m.group(3))]}
+            )
+            continue
+        m = re.match(
+            r"^(R\s?\d{2})[\s|.]+(.+?)[\s|.]*(?:\.{3,}|::)?\s*"
+            r"(NON EXPOSÉ|EXPOSÉ|Non exposé|Exposé|Oui|Non)$",
+            line,
+        )
+        if m:
+            risques.append(
+                {
+                    "code": m.group(1).replace(" ", ""),
+                    "libelle": m.group(2).strip(" .|"),
+                    "exposition": EXPO[fold(m.group(3))],
+                }
+            )
+    extrait = doc.source_line.get("zone_sismicite") or doc.line_with("zone de sismicité")
+    return {"risques": risques, "zone_sismicite": zone, "potentiel_radon": radon}, extrait
+
+
+def _carrez(doc: Document) -> tuple[dict[str, Any], str | None]:
+    carrez = doc.get("carrez")
+    hors = doc.get("hors_carrez")
+    extrait = doc.source_line.get("carrez")
+    if carrez is None:
+        m = doc.search(r"loi Carrez s'élève à (.+?)\.(?: |$)")
+        carrez = m.group(1) if m else None
+        extrait = m.group(0) if m else None
+    if hors is None:
+        m = doc.search(r"non prises en compte représentent (.+?)\.(?: |$)")
+        hors = m.group(1) if m else None
+    return {
+        "surface_carrez": parse_mesure(carrez),
+        "surface_hors_carrez": parse_mesure(hors),
+    }, extrait

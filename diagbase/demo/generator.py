@@ -6,7 +6,8 @@ certificate numbers. Every PDF carries the footer « Document fictif - données 
 Outputs (in ``out_dir``)
 ========================
 - ``pdf/rapport_NNNN.pdf`` : one fictitious diagnostic per PDF (DPE, AMIANTE, PLOMB,
-  ELECTRICITE, GAZ in roughly equal shares). ~10 % are "scanned" (image only, no text layer).
+  ELECTRICITE, GAZ, TERMITES, ERP, CARREZ in roughly equal shares; Carrez only for
+  apartments). ~10 % are "scanned" (image only, no text layer).
 - ``reference/biens.csv`` and ``reference/diagnostiqueurs.csv`` : the reference registry
   (with a few deliberate faults, listed in ``reference/fautes_reference.json``).
 - ``verite_terrain.json`` : one entry per PDF ``{"fichier", "cabinet", "scanne", "erreurs",
@@ -93,13 +94,27 @@ Numbers use a decimal comma (``64,5 m²``). All cabinets write the GES unit ``kg
     ``Code | Libellé | Rés. | Loc. | Obs.``. Rectified: « Rectificatif (remplace version
     antérieure) ».
 
+Types added later (same four layouts)
+=====================================
+TERMITES — (1) ``Conclusion`` « Présence|Absence d'indice(s) d'infestation de termites » ;
+(2) « Conclusion : il (n')a (pas) été repéré … termites. » ; (3) ``Résultat du constat ....
+PRÉSENCE|ABSENCE DE TERMITES`` ; (4) ``Concl.: PRÉSENCE|ABSENCE termites``.
+ERP — (1) ``Zone de sismicité``, ``Potentiel radon`` + grid ``Code | Risque | Exposition``
+(Exposé / Non exposé) ; (2) « … zone de sismicité N et en zone à potentiel radon de niveau
+N. » + bullets « – R01 - Inondation : bien (non) exposé. » ; (3) dotted ``Zone de sismicité``,
+``Potentiel radon``, ``R01 Inondation .... EXPOSÉ|NON EXPOSÉ`` ; (4) ``Sism.: N | Radon: N``
++ grid ``Code | Risque | Expo.`` (Oui / Non). Risk codes R01-R07 are invented.
+CARREZ — (1) ``Superficie privative (loi Carrez)``, ``Surfaces non prises en compte`` ;
+(2) « La superficie privative au sens de la loi Carrez s'élève à … » ; (3) ``Superficie loi
+Carrez``, ``Surfaces exclues`` ; (4) ``Carrez: … | Hors Carrez: …``.
+
 Error codes (``erreurs``)
 =========================
 - ``alias_raison_sociale`` : systematic name variant (« Diag. Hirondelle »).
 - ``alias_ville`` : systematic ``St-`` spelling (Ventelune, cities starting with Saint-).
 - ``unite_non_canonique:<champ>`` : ``bien.surface`` in ``m2`` ;
   ``resultat.consommation_energie`` in ``kWhEP/m².an`` (same value) or ``Wh/m².an`` (×1000) ;
-  ``resultat.concentration_max`` in ``µg/cm²`` (×1000).
+  ``resultat.concentration_max`` in ``µg/cm²`` (×1000) ; ``resultat.surface_carrez`` in ``m2``.
 - ``champ_manquant:<champ>`` : ``bien.lot``, ``bien.annee_construction``,
   ``diagnostiqueur.numero_certification``, ``resultat.classe_ges``.
 - ``classe_incoherente:resultat.classe_energie`` : printed class ≠ class of the consumption.
@@ -130,7 +145,7 @@ from diagbase.referentiel import DPE_ENERGIE_SEUILS, DPE_GES_SEUILS, classe_from
 
 N_BIENS = 120
 SECTIONS = "ABCDEHKLMNPRSTVWXZ"  # letters of fictitious cadastral sections
-TYPES = ["DPE", "AMIANTE", "PLOMB", "ELECTRICITE", "GAZ"]
+TYPES = ["DPE", "AMIANTE", "PLOMB", "ELECTRICITE", "GAZ", "TERMITES", "ERP", "CARREZ"]
 CLASSES = "ABCDEFG"
 
 BIENS_COLUMNS = [
@@ -209,6 +224,17 @@ ORGANISMES: list[tuple[str, str]] = [
     ("Lysandre Certification", "LYS-{y:02d}-{n:04d}"),
     ("Orsalis Certif Bâtiment", "ORS/{n:05d}"),
     ("Comité Vélane", "CV{n:06d}"),
+]
+
+# Generic categories of the public risk-information regime (invented codes).
+RISQUES: list[tuple[str, str]] = [
+    ("R01", "Inondation"),
+    ("R02", "Mouvement de terrain"),
+    ("R03", "Retrait-gonflement des argiles"),
+    ("R04", "Feux de forêt"),
+    ("R05", "Risque technologique"),
+    ("R06", "Pollution des sols"),
+    ("R07", "Cavités souterraines"),
 ]
 
 MATERIAUX = [
@@ -527,7 +553,30 @@ def _random_date(rng: random.Random) -> date:
     return start + timedelta(days=rng.randint(0, (end - start).days))
 
 
-def _resultat(type_diag: str, rng: random.Random) -> dict[str, Any]:
+def _resultat(type_diag: str, rng: random.Random, surface: float = 60.0) -> dict[str, Any]:
+    if type_diag == "TERMITES":
+        return {"presence_termites": "PRESENCE" if rng.random() < 0.2 else "ABSENCE"}
+    if type_diag == "ERP":
+        chosen = sorted(rng.sample(RISQUES, rng.randint(3, 6)))
+        return {
+            "risques": [
+                {
+                    "code": c,
+                    "libelle": lib,
+                    "exposition": "PRESENCE" if rng.random() < 0.3 else "ABSENCE",
+                }
+                for c, lib in chosen
+            ],
+            "zone_sismicite": rng.randint(1, 4),
+            "potentiel_radon": rng.randint(1, 3),
+        }
+    if type_diag == "CARREZ":
+        carrez = round(surface * rng.uniform(0.9, 0.99), 1)
+        hors = round(rng.uniform(1.5, 9.0), 1) if rng.random() < 0.6 else None
+        return {
+            "surface_carrez": {"valeur": carrez, "unite": "m²"},
+            "surface_hors_carrez": None if hors is None else {"valeur": hors, "unite": "m²"},
+        }
     if type_diag == "DPE":
         conso = float(round(rng.triangular(45, 520, 210)))
         ges = float(max(2, round(conso * rng.uniform(0.03, 0.24))))
@@ -590,6 +639,8 @@ def _eligible(b: BienFictif, type_diag: str) -> bool:
         return b.annee < 1949
     if type_diag == "AMIANTE":
         return b.annee < 1997
+    if type_diag == "CARREZ":
+        return b.type_bien == "APPARTEMENT"
     return True
 
 
@@ -625,6 +676,8 @@ def _error_options(spec: DocSpec) -> list[str]:
         ]
     if spec.type_diag == "PLOMB":
         opts += ["unite_non_canonique:resultat.concentration_max"] * 2
+    if spec.type_diag == "CARREZ":
+        opts += ["unite_non_canonique:resultat.surface_carrez"]
     return opts
 
 
@@ -636,6 +689,8 @@ def _apply_error(spec: DocSpec, code: str, rng: random.Random) -> None:
         spec.variantes["bien.surface"] = "m2"
     elif code == "unite_non_canonique:resultat.consommation_energie":
         spec.variantes["resultat.consommation_energie"] = rng.choice(["kWhEP/m².an", "Wh/m².an"])
+    elif code == "unite_non_canonique:resultat.surface_carrez":
+        spec.variantes["resultat.surface_carrez"] = "m2"
     elif code == "unite_non_canonique:resultat.concentration_max":
         spec.variantes["resultat.concentration_max"] = "µg/cm²"
     elif code.startswith("classe_incoherente"):
@@ -698,6 +753,10 @@ def build_attendu(spec: DocSpec) -> dict[str, Any]:
         )
         if not cab.ecrit_presence_plomb:
             r["presence_plomb"] = None
+    elif spec.type_diag == "CARREZ":
+        r["surface_carrez"] = _written_mesure(
+            r["surface_carrez"], spec.variantes.get("resultat.surface_carrez"), "m²"
+        )
     return {
         "type_diagnostic": spec.type_diag,
         "bien": bien,
@@ -786,7 +845,7 @@ def plan_documents(ref: Referentiel, n: int, seed: int) -> list[DocSpec]:
                 type_diag=type_diag,
                 date_visite=visite,
                 date_rapport=visite + timedelta(days=rng.randint(0, 12)),
-                resultat=_resultat(type_diag, rng),
+                resultat=_resultat(type_diag, rng, bien.surface),
                 dossier=f"{cab.prefixe_dossier}-{visite.year % 100:02d}-"
                 f"{dossier_base[cab.key] + dossier_seq[cab.key] * 7:04d}",
             )

@@ -119,6 +119,12 @@ TYPE_PATTERNS: list[tuple[str, str, str]] = [
     ("ELECTRICITE", r"electri", "électricité"),
     ("GAZ", r"\bgaz\b(?!\s+a\s+effet\s+de\s+serre)", "gaz"),
     ("TERMITES", r"\btermites?\b", "termites"),
+    (
+        "ERP",
+        r"\berp\b|etats? des risques|risques et pollutions|sismicite",
+        "état des risques (ERP)",
+    ),
+    ("CARREZ", r"\bcarrez\b|superficie privative", "mesurage Carrez"),
 ]
 
 TYPE_BIEN_PATTERNS: list[tuple[str, str, str]] = [
@@ -561,6 +567,10 @@ def _columns(types: list[str]) -> list[str]:
         extra += ["valeur", "unite"]
     if set(types) & {"ELECTRICITE", "GAZ"}:
         extra += ["nb_points_controle", "nb_anomalies"]
+    if "ERP" in types:
+        extra += ["zone_sismicite", "resultat_binaire"]
+    if "CARREZ" in types:
+        extra += ["valeur", "unite"]
     for c in extra:
         if c not in cols:
             cols.append(c)

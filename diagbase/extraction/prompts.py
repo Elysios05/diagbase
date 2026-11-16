@@ -51,6 +51,15 @@ TYPE_INSTRUCTIONS: dict[TypeDiagnostic, str] = {
     TypeDiagnostic.TERMITES: (
         "État termites : presence_termites = la conclusion écrite (PRESENCE / ABSENCE)."
     ),
+    TypeDiagnostic.ERP: (
+        "État des risques et pollutions : liste chaque risque (code, libellé, exposition "
+        "PRESENCE si le bien y est exposé, ABSENCE sinon), la zone de sismicité (1 à 5) et le "
+        "potentiel radon (1 à 3) tels qu'écrits."
+    ),
+    TypeDiagnostic.CARREZ: (
+        "Mesurage loi Carrez : surface_carrez = superficie privative (valeur + unité écrites), "
+        "surface_hors_carrez = surfaces non prises en compte si elles sont indiquées."
+    ),
 }
 
 

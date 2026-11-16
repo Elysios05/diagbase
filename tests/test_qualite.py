@@ -284,3 +284,75 @@ def test_unites():
     assert not is_known(None, "surface")
     with pytest.raises(UnknownUnit):
         to_canonical(1, "", "surface")
+
+
+def _erp(risques, zone=3):
+    p = dpe_payload()
+    p["type_diagnostic"] = "ERP"
+    p["resultat"] = {"risques": risques, "zone_sismicite": zone, "potentiel_radon": 2}
+    return p
+
+
+def _carrez(valeur, unite="m²"):
+    p = dpe_payload()
+    p["type_diagnostic"] = "CARREZ"
+    p["resultat"] = {
+        "surface_carrez": {"valeur": valeur, "unite": unite},
+        "surface_hors_carrez": {"valeur": 3.5, "unite": "m2"},
+    }
+    return p
+
+
+def test_types_erp_carrez_termites(session, ref):
+    risques = [
+        {"code": "R01", "libelle": "Inondation", "exposition": "PRESENCE"},
+        {"code": "R02", "libelle": "Mouvement de terrain", "exposition": "ABSENCE"},
+    ]
+    assert ev(session, _erp(risques)).score == 100
+    assert "aucun risque extrait" in " ".join(ev(session, _erp([])).erreurs_bloquantes)
+    assert ev(session, _carrez(60.0)).score == 100
+    incoherent = ev(session, _carrez(90.0))  # more than the 64 m² habitable
+    assert any(not c.ok for c in incoherent.criteres[1].checks)
+    with pytest.raises(Exception):
+        parse_extraction(_erp(risques, zone=9))
+
+    r = m.Rapport(
+        fichier_source="t.pdf",
+        chemin_stockage="t",
+        empreinte_sha256="3" * 64,
+        depose_par="t",
+        neutralisations=[],
+    )
+    session.add(r)
+    session.flush()
+    d = commit_extraction(session, r, parse_extraction(_erp(risques)))
+    assert d.resultat_binaire is True and d.date_validite == date(2024, 9, 12)
+    assert {x.parametre for x in d.mesures} >= {"zone_sismicite", "potentiel_radon"}
+    session.commit()
+    row = session.execute(
+        text("SELECT verdict, zone_sismicite, nb_points_controle FROM v_diagnostics_complets")
+    ).one()
+    assert tuple(row) == ("exposé", 3, 2)
+
+    r2 = m.Rapport(
+        fichier_source="c.pdf",
+        chemin_stockage="c",
+        empreinte_sha256="4" * 64,
+        depose_par="t",
+        neutralisations=[],
+    )
+    session.add(r2)
+    session.flush()
+    p = _carrez(60.4)
+    p["date_visite"] = "2024-03-13"
+    c = commit_extraction(session, r2, parse_extraction(p))
+    assert (c.valeur, c.unite, c.date_validite, c.validite_illimitee) == (60.4, "m²", None, True)
+    hors = next(x for x in c.mesures if x.parametre == "surface_hors_carrez")
+    assert hors.unite_origine == "m2" and hors.unite == "m²"
+    session.commit()
+    assert (
+        session.execute(
+            text("SELECT est_valide FROM v_diagnostics_complets WHERE type_diagnostic = 'CARREZ'")
+        ).scalar()
+        == 1
+    )

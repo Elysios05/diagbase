@@ -30,6 +30,9 @@ TITRES = {
     "PLOMB": "Constat de risque d'exposition au plomb (CREP)",
     "ELECTRICITE": "État de l'installation intérieure d'électricité",
     "GAZ": "État de l'installation intérieure de gaz",
+    "TERMITES": "État relatif à la présence de termites",
+    "ERP": "État des risques et pollutions",
+    "CARREZ": "Mesurage de la superficie privative (loi Carrez)",
 }
 
 MOIS = [
@@ -278,6 +281,38 @@ def render_tableau(a: dict[str, Any], ctx: RenderContext) -> bytes:
                 ],
             )
         )
+    elif t == "TERMITES":
+        concl = {
+            "PRESENCE": "Présence d'indices d'infestation de termites",
+            "ABSENCE": "Absence d'indice d'infestation de termites",
+        }[r["presence_termites"]]
+        story.append(_tableau_section("RÉSULTATS", [("Conclusion", concl)]))
+    elif t == "CARREZ":
+        story.append(
+            _tableau_section(
+                "RÉSULTATS",
+                [
+                    ("Superficie privative (loi Carrez)", fmt_mesure(r["surface_carrez"])),
+                    ("Surfaces non prises en compte", fmt_mesure(r["surface_hors_carrez"])),
+                ],
+            )
+        )
+    elif t == "ERP":
+        story.append(
+            _tableau_section(
+                "RÉSULTATS",
+                [
+                    ("Zone de sismicité", _s(r["zone_sismicite"])),
+                    ("Potentiel radon", _s(r["potentiel_radon"])),
+                ],
+            )
+        )
+        story.append(Spacer(1, 6))
+        rows = [
+            [x["code"], x["libelle"], "Exposé" if x["exposition"] == "PRESENCE" else "Non exposé"]
+            for x in r["risques"]
+        ]
+        story.append(_grid_table(["Code", "Risque", "Exposition"], rows, [40, 300, 175], 8.5))
     else:
         rows = [
             [
@@ -408,6 +443,33 @@ def render_narratif(a: dict[str, Any], ctx: RenderContext) -> bytes:
                 "réglementaire de 1 mg/cm²."
             )
         story.append(Paragraph(_x(s), p))
+    elif t == "TERMITES":
+        if r["presence_termites"] == "PRESENCE":
+            s = "Conclusion : il a été repéré des indices d'infestation de termites."
+        else:
+            s = "Conclusion : il n'a pas été repéré d'indice d'infestation de termites."
+        story.append(Paragraph(_x(s), p))
+    elif t == "CARREZ":
+        s = (
+            "La superficie privative au sens de la loi Carrez s'élève à "
+            f"{fmt_mesure(r['surface_carrez'])}."
+        )
+        if r["surface_hors_carrez"]:
+            s += (
+                " Les surfaces non prises en compte représentent "
+                f"{fmt_mesure(r['surface_hors_carrez'])}."
+            )
+        story.append(Paragraph(_x(s), p))
+    elif t == "ERP":
+        s = (
+            f"Le bien est situé en zone de sismicité {r['zone_sismicite']} et en zone à "
+            f"potentiel radon de niveau {r['potentiel_radon']}."
+        )
+        story.append(Paragraph(_x(s), p))
+        story.append(Paragraph("Risques examinés :", p))
+        for x in r["risques"]:
+            expo = "bien exposé" if x["exposition"] == "PRESENCE" else "bien non exposé"
+            story.append(Paragraph(_x(f"– {x['code']} - {x['libelle']} : {expo}."), bullet))
     else:
         story.append(Paragraph("Points de contrôle examinés :", p))
         for pt in r["points_controle"]:
@@ -568,6 +630,30 @@ def render_formulaire(a: dict[str, Any], ctx: RenderContext) -> bytes:
                 ("Dépassement du seuil (1 mg/cm²)", seuil),
             ]
         )
+    elif t == "TERMITES":
+        concl = (
+            "PRÉSENCE DE TERMITES"
+            if r["presence_termites"] == "PRESENCE"
+            else "ABSENCE DE TERMITES"
+        )
+        lines = [dotted("Résultat du constat", concl)]
+    elif t == "CARREZ":
+        lines = _lines(
+            [
+                ("Superficie loi Carrez", fmt_mesure(r["surface_carrez"])),
+                ("Surfaces exclues", fmt_mesure(r["surface_hors_carrez"])),
+            ]
+        )
+    elif t == "ERP":
+        lines = _lines(
+            [
+                ("Zone de sismicité", _s(r["zone_sismicite"])),
+                ("Potentiel radon", _s(r["potentiel_radon"])),
+            ]
+        )
+        for x in r["risques"]:
+            expo = "EXPOSÉ" if x["exposition"] == "PRESENCE" else "NON EXPOSÉ"
+            lines.append(dotted(f"{x['code']} {x['libelle']}", expo))
     else:
         lines = []
         for pt in r["points_controle"]:
@@ -593,6 +679,9 @@ ABBR_TYPE = {
     "PLOMB": "CREP",
     "ELECTRICITE": "ÉLEC.",
     "GAZ": "GAZ",
+    "TERMITES": "TERMITES",
+    "ERP": "ERP",
+    "CARREZ": "CARREZ",
 }
 
 
@@ -652,9 +741,31 @@ def render_compact(a: dict[str, Any], ctx: RenderContext) -> bytes:
                 ]
             )
         )
+    elif t == "TERMITES":
+        concl = "PRÉSENCE termites" if r["presence_termites"] == "PRESENCE" else "ABSENCE termites"
+        lines.append(_seg([("Concl.", concl)]))
+    elif t == "CARREZ":
+        lines.append(
+            _seg(
+                [
+                    ("Carrez", fmt_mesure(r["surface_carrez"])),
+                    ("Hors Carrez", fmt_mesure(r["surface_hors_carrez"])),
+                ]
+            )
+        )
+    elif t == "ERP":
+        lines.append(
+            _seg([("Sism.", _s(r["zone_sismicite"])), ("Radon", _s(r["potentiel_radon"]))])
+        )
     for ln in lines:
         story.append(Paragraph(_x(ln), st))
     story.append(Spacer(1, 4))
+    if t == "ERP":
+        rows = [
+            [x["code"], x["libelle"], "Oui" if x["exposition"] == "PRESENCE" else "Non"]
+            for x in r["risques"]
+        ]
+        story.append(_grid_table(["Code", "Risque", "Expo."], rows, [30, 250, 40], 7))
     if t == "AMIANTE":
         rows = [
             [

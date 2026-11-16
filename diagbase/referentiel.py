@@ -24,6 +24,8 @@ class TypeDiagnostic(enum.StrEnum):
     ELECTRICITE = "ELECTRICITE"
     GAZ = "GAZ"
     TERMITES = "TERMITES"
+    ERP = "ERP"
+    CARREZ = "CARREZ"
 
 
 @dataclass(frozen=True)
@@ -146,6 +148,25 @@ TYPES: dict[TypeDiagnostic, TypeDefinition] = {
         champs_obligatoires=(*COMMON_REQUIRED, "resultat.presence_termites"),
         validite=ValidityRule(months=6, description="6 mois"),
         mots_cles=("termites", "insectes xylophages"),
+    ),
+    TypeDiagnostic.ERP: TypeDefinition(
+        code=TypeDiagnostic.ERP,
+        libelle="État des risques et pollutions (ERP)",
+        archetype=Archetype.COMPOSITE,
+        champs_obligatoires=(*COMMON_REQUIRED, "resultat.risques", "resultat.zone_sismicite"),
+        validite=ValidityRule(months=6, description="6 mois"),
+        mots_cles=("état des risques et pollutions", "erp", "zone de sismicité"),
+    ),
+    TypeDiagnostic.CARREZ: TypeDefinition(
+        code=TypeDiagnostic.CARREZ,
+        libelle="Mesurage de la superficie privative (loi Carrez)",
+        archetype=Archetype.VALEUR,
+        champs_obligatoires=(*COMMON_REQUIRED, "resultat.surface_carrez"),
+        validite=ValidityRule(
+            months=None, description="illimitée tant que le lot n'est pas modifié"
+        ),
+        unite_canonique="m²",
+        mots_cles=("loi carrez", "superficie privative"),
     ),
 }
 
