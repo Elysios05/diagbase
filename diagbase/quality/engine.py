@@ -20,8 +20,10 @@ from diagbase.extraction.schemas import (
     AUTRE_RE,
     ExtractionAmiante,
     ExtractionBase,
+    ExtractionCarrez,
     ExtractionDPE,
     ExtractionElectricite,
+    ExtractionERP,
     ExtractionGaz,
     ExtractionPlomb,
     Mesure,
@@ -314,6 +316,36 @@ def evaluate(
                 f"{len(points) - len(renseignes)} point(s) sans résultat normalisé",
             )
         )
+    if isinstance(ex, ExtractionCarrez):
+        rc = ex.resultat
+        measures.append(("resultat.surface_carrez", rc.surface_carrez, "surface"))
+        measures.append(("resultat.surface_hors_carrez", rc.surface_hors_carrez, "surface"))
+        carrez = _canon_value(rc.surface_carrez, "surface")
+        habitable = _canon_value(ex.bien.surface, "surface")
+        if carrez is not None and habitable is not None:
+            c_coh.checks.append(
+                Check(
+                    "surface Carrez ≤ surface habitable",
+                    carrez <= habitable * 1.02,
+                    f"{carrez:g} m² Carrez pour {habitable:g} m² habitables",
+                )
+            )
+        if ex.bien.type_bien and ex.bien.type_bien != "APPARTEMENT":
+            c_coh.checks.append(
+                Check("mesurage Carrez d'un lot de copropriété", ex.bien.lot is not None)
+            )
+    if isinstance(ex, ExtractionERP):
+        risques = ex.resultat.risques
+        if not risques:
+            bloquantes.append("aucun risque extrait de l'état des risques")
+        risques_ok = [r for r in risques if r.exposition in ("PRESENCE", "ABSENCE")]
+        c_coh.checks.append(
+            Check(
+                "exposition de chaque risque renseignée",
+                bool(risques) and len(risques_ok) == len(risques),
+                f"{len(risques) - len(risques_ok)} risque(s) sans exposition normalisée",
+            )
+        )
     for path, mesure, kind in measures:
         if mesure is None or mesure.valeur is None:
             continue
@@ -356,6 +388,8 @@ def evaluate(
             1000,
         )
         plausible("émissions", _canon_value(ex.resultat.emissions_ges, "ges_surfacique"), 0, 250)
+    if isinstance(ex, ExtractionCarrez):
+        plausible("surface Carrez", _canon_value(ex.resultat.surface_carrez, "surface"), 8, 1000)
     if isinstance(ex, ExtractionPlomb):
         plausible(
             "concentration en plomb",

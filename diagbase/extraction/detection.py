@@ -25,6 +25,10 @@ _RULES: list[tuple[str, TypeDiagnostic, int]] = [
     (r"reperage (des materiaux .{0,40})?amiante|reperage amiante", TypeDiagnostic.AMIANTE, 10),
     (r"amiante", TypeDiagnostic.AMIANTE, 2),
     (r"termites|insectes xylophages", TypeDiagnostic.TERMITES, 10),
+    (r"etat des risques et pollutions", TypeDiagnostic.ERP, 12),
+    (r"\berp\b|zone de sismicite|potentiel radon", TypeDiagnostic.ERP, 4),
+    (r"loi carrez|superficie privative", TypeDiagnostic.CARREZ, 12),
+    (r"\bcarrez\b", TypeDiagnostic.CARREZ, 4),
 ]
 _EXCLUDE = [r"gaz a effet de serre", r"emis\. ges", r"emissions ges"]
 MIN_SCORE = 4

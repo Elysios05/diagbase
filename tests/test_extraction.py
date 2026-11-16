@@ -198,3 +198,38 @@ def test_cache_du_texte(demo, monkeypatch, tmp_path):
         lambda *a, **k: (_ for _ in ()).throw(AssertionError("pas de cache")),
     )
     assert run_extraction(pdf, s).texte == first.texte
+
+
+def test_detection_nouveaux_types():
+    assert detect_type("ÉTAT DES RISQUES ET POLLUTIONS\nZone de sismicité 3") == T.ERP
+    assert detect_type("Mesurage de la superficie privative (loi Carrez)") == T.CARREZ
+    # « risques de contact direct » (électricité) must not look like an ERP.
+    assert (
+        detect_type(
+            "État de l'installation intérieure d'électricité\nMatériels présentant des risques"
+        )
+        == T.ELECTRICITE
+    )
+
+
+def test_mock_nouveaux_types_toutes_mises_en_page(tmp_path):
+    from diagbase.demo.generator import generate
+
+    generate(tmp_path, n=60, seed=11)
+    vt = json.loads((tmp_path / "verite_terrain.json").read_text(encoding="utf-8"))
+    s = Settings(ai_provider="mock")
+    seen = set()
+    for e in vt:
+        a = e["attendu"]
+        if e["scanne"] or a["type_diagnostic"] not in ("TERMITES", "ERP", "CARREZ"):
+            continue
+        seen.add((e["cabinet"], a["type_diagnostic"]))
+        p = json.loads(run_extraction(tmp_path / "pdf" / e["fichier"], s).sortie_brute)
+        parse_extraction(p)
+        if a["type_diagnostic"] == "ERP":
+            got = {(x["code"], x["exposition"]) for x in p["resultat"]["risques"]}
+            assert got == {(x["code"], x["exposition"]) for x in a["resultat"]["risques"]}
+            assert p["resultat"]["zone_sismicite"] == a["resultat"]["zone_sismicite"]
+        else:
+            assert p["resultat"] == a["resultat"], e["fichier"]
+    assert len(seen) >= 8

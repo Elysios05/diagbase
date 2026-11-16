@@ -136,6 +136,23 @@ class ResultatTermites(Strict):
     presence_termites: Presence = None
 
 
+class Risque(Strict):
+    code: str | None = None
+    libelle: str | None = None
+    exposition: Presence = None
+
+
+class ResultatERP(Strict):
+    risques: list[Risque] = Field(default_factory=list)
+    zone_sismicite: int | None = Field(default=None, ge=1, le=5)
+    potentiel_radon: int | None = Field(default=None, ge=1, le=3)
+
+
+class ResultatCarrez(Strict):
+    surface_carrez: Mesure | None = None
+    surface_hors_carrez: Mesure | None = None
+
+
 class ExtractionBase(Strict):
     bien: Bien = Field(default_factory=Bien)
     diagnostiqueur: Diagnostiqueur = Field(default_factory=Diagnostiqueur)
@@ -177,6 +194,16 @@ class ExtractionTermites(ExtractionBase):
     resultat: ResultatTermites = Field(default_factory=ResultatTermites)
 
 
+class ExtractionERP(ExtractionBase):
+    type_diagnostic: Literal["ERP"] = "ERP"
+    resultat: ResultatERP = Field(default_factory=ResultatERP)
+
+
+class ExtractionCarrez(ExtractionBase):
+    type_diagnostic: Literal["CARREZ"] = "CARREZ"
+    resultat: ResultatCarrez = Field(default_factory=ResultatCarrez)
+
+
 Extraction = (
     ExtractionDPE
     | ExtractionAmiante
@@ -184,6 +211,8 @@ Extraction = (
     | ExtractionElectricite
     | ExtractionGaz
     | ExtractionTermites
+    | ExtractionERP
+    | ExtractionCarrez
 )
 
 SCHEMAS: dict[TypeDiagnostic, type[ExtractionBase]] = {
@@ -193,6 +222,8 @@ SCHEMAS: dict[TypeDiagnostic, type[ExtractionBase]] = {
     TypeDiagnostic.ELECTRICITE: ExtractionElectricite,
     TypeDiagnostic.GAZ: ExtractionGaz,
     TypeDiagnostic.TERMITES: ExtractionTermites,
+    TypeDiagnostic.ERP: ExtractionERP,
+    TypeDiagnostic.CARREZ: ExtractionCarrez,
 }
 
 

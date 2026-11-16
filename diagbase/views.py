@@ -14,7 +14,9 @@ VIEW_NAME = "v_diagnostics_complets"
 # Column name -> French description, exposed to the AI and the expert filter builder.
 VIEW_COLUMNS: dict[str, str] = {
     "diagnostic_id": "identifiant du diagnostic",
-    "type_diagnostic": "code du type (DPE, AMIANTE, PLOMB, ELECTRICITE, GAZ, TERMITES)",
+    "type_diagnostic": (
+        "code du type (DPE, AMIANTE, PLOMB, ELECTRICITE, GAZ, TERMITES, ERP, CARREZ)"
+    ),
     "type_libelle": "libellé du type de diagnostic",
     "archetype": "binaire | valeur | composite",
     "date_visite": "date de la visite (date)",
@@ -22,15 +24,24 @@ VIEW_COLUMNS: dict[str, str] = {
     "est_valide": "vrai si encore valide aujourd'hui, faux si expiré, NULL si inconnu",
     "validite_illimitee": "vrai si la règle du type accorde une validité illimitée",
     "expire_dans_jours": "nombre de jours avant expiration (négatif = expiré, NULL = illimité)",
-    "resultat_binaire": "présence (vrai) / absence (faux) pour amiante, plomb, termites",
-    "valeur": "valeur principale en unité canonique (DPE : kWh/m²/an ; plomb : mg/cm²)",
+    "resultat_binaire": (
+        "présence (vrai) / absence (faux) pour amiante, plomb, termites ; "
+        "ERP : exposé à au moins un risque"
+    ),
+    "valeur": (
+        "valeur principale en unité canonique (DPE : kWh/m²/an ; plomb : mg/cm² ; Carrez : m²)"
+    ),
     "unite": "unité canonique de la valeur",
     "classe": "classe énergie DPE (A à G)",
     "classe_ges": "classe GES DPE (A à G)",
     "emissions_ges": "émissions de GES DPE en kgCO2/m²/an",
     "nb_points_controle": "nombre de points de contrôle (électricité, gaz)",
     "nb_anomalies": "nombre de points de contrôle en anomalie (électricité, gaz)",
-    "verdict": "verdict calculé : présence / absence / sans anomalie / avec anomalies / classe",
+    "verdict": (
+        "verdict calculé : présence / absence / sans anomalie / avec anomalies / "
+        "exposé / non exposé / classe"
+    ),
+    "zone_sismicite": "ERP : zone de sismicité (1 à 5)",
     "synthese": "synthèse du rapport",
     "niveau_confiance": "confiance de l'extraction (0 à 1)",
     "bien_id": "identifiant du bien",
@@ -51,7 +62,7 @@ VIEW_COLUMNS: dict[str, str] = {
 }
 
 
-VIEW_VERSION = 2
+VIEW_VERSION = 3
 
 
 def view_sql(dialect: str, version: int = VIEW_VERSION) -> str:
@@ -88,10 +99,15 @@ SELECT
       WHERE m.diagnostic_id = d.id AND m.parametre = 'classe_ges') AS classe_ges,
     (SELECT m.valeur FROM mesures m
       WHERE m.diagnostic_id = d.id AND m.parametre = 'emissions_ges') AS emissions_ges,
+    (SELECT m.valeur FROM mesures m
+      WHERE m.diagnostic_id = d.id AND m.parametre = 'zone_sismicite') AS zone_sismicite,
     (SELECT COUNT(*) FROM points_controle p WHERE p.diagnostic_id = d.id) AS nb_points_controle,
     (SELECT COUNT(*) FROM points_controle p
       WHERE p.diagnostic_id = d.id AND p.resultat = 'ANOMALIE') AS nb_anomalies,
     CASE
+      WHEN d.type_diagnostic = 'ERP' THEN
+        CASE WHEN d.resultat_binaire IS NULL THEN NULL
+             WHEN d.resultat_binaire THEN 'exposé' ELSE 'non exposé' END
       WHEN d.archetype = 'composite' THEN
         CASE WHEN EXISTS (SELECT 1 FROM points_controle p
                           WHERE p.diagnostic_id = d.id AND p.resultat = 'ANOMALIE')
@@ -99,6 +115,7 @@ SELECT
       WHEN d.archetype = 'binaire' OR d.type_diagnostic = 'PLOMB' THEN
         CASE WHEN d.resultat_binaire IS NULL THEN NULL
              WHEN d.resultat_binaire THEN 'présence' ELSE 'absence' END
+      WHEN d.type_diagnostic = 'CARREZ' THEN NULL
       ELSE d.classe
     END AS verdict,
     d.synthese,

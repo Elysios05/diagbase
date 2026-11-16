@@ -14,8 +14,10 @@ from diagbase import models as m
 from diagbase.extraction.schemas import (
     ExtractionAmiante,
     ExtractionBase,
+    ExtractionCarrez,
     ExtractionDPE,
     ExtractionElectricite,
+    ExtractionERP,
     ExtractionGaz,
     ExtractionPlomb,
     ExtractionTermites,
@@ -229,6 +231,43 @@ def commit_extraction(session: Session, rapport: m.Rapport, ex: ExtractionBase) 
     elif isinstance(ex, ExtractionTermites):
         positive = _presence(ex.resultat.presence_termites)
         diagnostic.resultat_binaire = positive
+    elif isinstance(ex, ExtractionERP):
+        re_ = ex.resultat
+        for risque in re_.risques:
+            diagnostic.points_controle.append(
+                m.PointControle(
+                    code=risque.code,
+                    libelle=risque.libelle,
+                    resultat=risque.exposition or "NON_RENSEIGNE",
+                )
+            )
+        for param, value in (
+            ("zone_sismicite", re_.zone_sismicite),
+            ("potentiel_radon", re_.potentiel_radon),
+        ):
+            if value is not None:
+                diagnostic.mesures.append(m.Mesure(parametre=param, valeur=float(value)))
+        exposed = [r for r in re_.risques if r.exposition == "PRESENCE"]
+        diagnostic.resultat_binaire = bool(exposed) if re_.risques else None
+    elif isinstance(ex, ExtractionCarrez):
+        rc = ex.resultat
+        val, unite = _canon(rc.surface_carrez, "surface")
+        diagnostic.valeur, diagnostic.unite = val, unite
+        for param, mesure in (
+            ("surface_carrez", rc.surface_carrez),
+            ("surface_hors_carrez", rc.surface_hors_carrez),
+        ):
+            if mesure is not None and mesure.valeur is not None:
+                cv, cu = _canon(mesure, "surface")
+                diagnostic.mesures.append(
+                    m.Mesure(
+                        parametre=param,
+                        valeur=cv,
+                        unite=cu,
+                        valeur_origine=mesure.valeur,
+                        unite_origine=mesure.unite,
+                    )
+                )
 
     if ex.bien.surface and ex.bien.surface.valeur is not None:
         surf, surf_unite = _canon(ex.bien.surface, "surface")
