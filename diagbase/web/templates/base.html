@@ -31,7 +31,7 @@
   </nav>
   <div class="who">
     {% if user.authentifie %}
-      <span>{{ user.nom }} <small class="role">{{ user.role.value }}</small></span>
+      <a href="/compte" class="me">{{ user.nom }} <small class="role">{{ user.role.value }}</small></a>
       <form method="post" action="/deconnexion"><button class="linklike" type="submit">Se déconnecter</button></form>
     {% else %}
       <span class="muted">Consultation (lecteur)</span> <a href="/connexion">Se connecter</a>
@@ -40,6 +40,9 @@
 </header>
 {% if not is_relecteur and request.url.path not in ['/connexion'] %}
 <p class="roleband">Vous consultez DiagBase en lecture seule. Le dépôt et la revue demandent un compte relecteur.</p>
+{% endif %}
+{% if user.mdp_a_changer and request.url.path != '/compte' %}
+<p class="roleband roleband-signal">Votre mot de passe est provisoire. <a href="/compte">Choisissez-en un nouveau</a> avant de continuer.</p>
 {% endif %}
 <main id="contenu">
   {% if info %}<div class="flash flash-info" role="status">{{ info }}</div>{% endif %}

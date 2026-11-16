@@ -30,6 +30,8 @@ class CurrentUser:
     nom: str
     role: Role
     authentifie: bool = False
+    mdp_a_changer: bool = False
+    compte_connu: bool = False
 
     def has(self, role: Role) -> bool:
         return RANK[self.role] >= RANK[role]
@@ -63,7 +65,14 @@ def current_user(request: Request, session: Session = Depends(get_session)) -> C
     if user is None or not user.actif:
         # Unknown account = Lecteur.
         return CurrentUser(login=login, nom=login, role=Role.LECTEUR, authentifie=True)
-    return CurrentUser(login=user.login, nom=user.nom, role=Role(user.role), authentifie=True)
+    return CurrentUser(
+        login=user.login,
+        nom=user.nom,
+        role=Role(user.role),
+        authentifie=True,
+        mdp_a_changer=user.mdp_a_changer,
+        compte_connu=True,
+    )
 
 
 def require_role(role: Role) -> Callable[..., CurrentUser]:

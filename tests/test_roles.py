@@ -65,7 +65,13 @@ def test_compte_inconnu_est_lecteur(client):
     token = sign_token({"sub": "inconnu"}, get_settings().secret_key)
     h = {"Authorization": f"Bearer {token}"}
     me = client.get("/api/moi", headers=h).json()
-    assert me == {"login": "inconnu", "nom": "inconnu", "role": "lecteur", "authentifie": True}
+    assert me == {
+        "login": "inconnu",
+        "nom": "inconnu",
+        "role": "lecteur",
+        "authentifie": True,
+        "mdp_a_changer": False,
+    }
     assert (
         client.post("/api/rapports", headers=h, files={"fichiers": ("a.pdf", b"%PDF-")}).status_code
         == 403

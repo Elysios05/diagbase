@@ -76,6 +76,8 @@ pre { background: var(--paper); padding: .8rem; border-radius: var(--radius-s); 
 .who { display: flex; align-items: center; gap: .8rem; font-size: .9rem; }
 .who a, .who .linklike { color: #cfdedd; }
 .role { background: rgba(255, 255, 255, .12); padding: .05rem .45rem; border-radius: 99px; margin-left: .3rem; }
+.roleband-signal { background: var(--signal-bg) !important; color: var(--signal) !important; }
+.who .me { color: #fff; text-decoration: none; }
 .roleband { margin: 0; padding: .4rem 1.5rem; background: #dfe8e7; color: var(--ink-soft); font-size: .9rem; }
 
 main { padding: 1.5rem; max-width: 1320px; margin: 0 auto; }

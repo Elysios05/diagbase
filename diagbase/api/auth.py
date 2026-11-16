@@ -53,4 +53,30 @@ def moi(user: CurrentUser = Depends(lecteur)) -> dict[str, object]:
         "nom": user.nom,
         "role": user.role.value,
         "authentifie": user.authentifie,
+        "mdp_a_changer": user.mdp_a_changer,
     }
+
+
+class ChangementMdp(BaseModel):
+    actuel: str
+    nouveau: str
+
+
+@router.post("/moi/mot-de-passe")
+def changer_mot_de_passe(
+    body: ChangementMdp,
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(lecteur),
+) -> dict[str, str]:
+    from diagbase.comptes import CompteError, change_password
+
+    if not user.compte_connu:
+        raise HTTPException(
+            403, "Connectez-vous avec un compte DiagBase pour changer de mot de passe."
+        )
+    try:
+        change_password(session, user.login, body.actuel, body.nouveau)
+    except CompteError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    session.commit()
+    return {"statut": "mot de passe changé"}
