@@ -84,8 +84,8 @@ def fold(text: str) -> str:
 
 
 def clean_ocr(text: str) -> str:
-    t = re.sub(r"\bm(?:°\?|2\?|°|\?|\*)(?=/|\s|$|\|)", "m²", text)
-    t = re.sub(r"\bcm(?:°\?|2\?|°|\?)(?=/|\s|$|\|)", "cm²", t)
+    t = re.sub(r"\bm(?:°\?|2\?|°|\?|\*)(?![A-Za-z0-9])", "m²", text)
+    t = re.sub(r"\bcm(?:°\?|2\?|°|\?)(?![A-Za-z0-9])", "cm²", t)
     t = re.sub(r"\bug/cm", "µg/cm", t)
     t = t.replace("’", "'").replace("‘", "'")
     return t
