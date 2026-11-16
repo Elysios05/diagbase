@@ -151,6 +151,37 @@ def _classe(raw: str | None) -> str | None:
     return m.group(1) if m else f"AUTRE: {raw.strip()}"
 
 
+PUNCT_ONLY = re.compile(r"^[\W_]*$")
+
+
+def normalize_code(raw: str, letters: str) -> str | None:
+    """« Go01 », « RO1 », « -G04. », « E 03 » -> « G01 », « R01 », « G04 », « E03 »."""
+    m = re.match(rf"^[\W_]*([{letters}])\s*([0-9oOIl|]{{1,3}})[\W_]*$", raw.strip())
+    if not m:
+        return None
+    digits = m.group(2).translate(str.maketrans("oOIl|", "00111"))
+    digits = digits[-2:].rjust(2, "0")
+    return f"{m.group(1)}{digits}"
+
+
+def split_row(line: str, letters: str) -> tuple[str, list[str]] | None:
+    """A grid row: (code, cleaned cells after the code), tolerant to OCR border noise."""
+    cells = [c.strip(" .:-;'\"") for c in line.split("|")]
+    if not cells:
+        return None
+    first = cells[0]
+    code = normalize_code(first, letters)
+    rest = cells[1:]
+    if code is None:  # code glued to the label: « RO1 Inondation »
+        m = re.match(rf"^([\W_]*[{letters}]\s*[0-9oOIl]{{1,3}})[\W_]*\s+(.+)$", first)
+        if not m or normalize_code(m.group(1), letters) is None:
+            return None
+        code = normalize_code(m.group(1), letters)
+        rest = [m.group(2), *rest]
+    assert code is not None
+    return code, rest
+
+
 def _resultat_point(raw: str) -> str | None:
     key = fold(raw).rstrip(".")
     if key in RESULTATS:
@@ -469,18 +500,12 @@ def _points(doc: Document, prefix: str) -> tuple[dict[str, Any], str | None]:
     code_re = rf"{prefix}\s?\d{{2}}"
     lines = doc.lines
     for i, line in enumerate(lines):
-        cells = [c.strip() for c in line.split("|")]
-        if re.fullmatch(code_re, cells[0]) and len(cells) >= 3:  # grid row
-            points.append(
-                {
-                    "code": cells[0].replace(" ", ""),
-                    "libelle": cells[1] or None,
-                    "resultat": _resultat_point(cells[2]),
-                    "localisation": (cells[3] or None) if len(cells) > 3 else None,
-                    "commentaire": (cells[4] or None) if len(cells) > 4 else None,
-                }
-            )
-            continue
+        row = split_row(line, prefix) if "|" in line else None
+        if row is not None:  # grid row (text layer or OCR)
+            point = _grid_point(row)
+            if point is not None:
+                points.append(point)
+                continue
         m = re.match(
             rf"^[–-] ({code_re}) - (.+?) : (conforme|anomalie constatée|non vérifiable)"
             r"(?: \(localisation : ([^)]+)\))?\.(?: Observation : (.+?)\.)?$",
@@ -582,6 +607,20 @@ def _int_or_none(raw: str | None) -> int | None:
     return int(m.group(0)) if m else None
 
 
+EXPO_RE = re.compile(r"(?:\.{3,}|::|\s|^)(non exposé|exposé|oui|non)\s*$", re.IGNORECASE)
+
+
+def _erp_row(row: tuple[str, list[str]]) -> dict[str, Any] | None:
+    code, cells = row
+    text = " | ".join(c for c in cells if not PUNCT_ONLY.match(c))
+    flat = re.sub(r"\s*\|\s*", " ", text).strip()
+    m = EXPO_RE.search(flat)
+    if not m:
+        return None
+    libelle = flat[: m.start()].strip(" .:|") or None
+    return {"code": code, "libelle": libelle, "exposition": EXPO[fold(m.group(1))]}
+
+
 def _erp(doc: Document) -> tuple[dict[str, Any], str | None]:
     zone = _int_or_none(doc.get("zone_sismicite"))
     radon = _int_or_none(doc.get("radon"))
@@ -593,16 +632,12 @@ def _erp(doc: Document) -> tuple[dict[str, Any], str | None]:
         radon = int(m.group(1)) if m else None
     risques: list[dict[str, Any]] = []
     for line in doc.lines:
-        cells = [c.strip() for c in line.split("|")]
-        if re.fullmatch(r"R\s?\d{2}", cells[0]) and len(cells) >= 3:
-            risques.append(
-                {
-                    "code": cells[0].replace(" ", ""),
-                    "libelle": cells[1] or None,
-                    "exposition": EXPO.get(fold(cells[2]), f"AUTRE: {cells[2]}"),
-                }
-            )
-            continue
+        row = None if line.startswith(("– ", "- ")) else split_row(line, "R")
+        if row is not None:
+            risque = _erp_row(row)
+            if risque is not None:
+                risques.append(risque)
+                continue
         m = re.match(r"^[–-] (R\d{2}) - (.+?) : (bien exposé|bien non exposé)\.?$", line)
         if m:
             risques.append(
@@ -641,3 +676,32 @@ def _carrez(doc: Document) -> tuple[dict[str, Any], str | None]:
         "surface_carrez": parse_mesure(carrez),
         "surface_hors_carrez": parse_mesure(hors),
     }, extrait
+
+
+def _grid_point(row: tuple[str, list[str]]) -> dict[str, Any] | None:
+    """Code | libellé | résultat | localisation | observation, cells located by content:
+    the result is the first cell in the controlled vocabulary; empty / noise cells from the
+    table borders are ignored, but the original column index separates location from
+    observation when only one of them is filled."""
+    code, cells = row
+    idx = next((i for i, c in enumerate(cells) if fold(c).rstrip(".") in RESULTATS), None)
+    if idx is None:
+        return None
+    libelle = " ".join(c for c in cells[:idx] if not PUNCT_ONLY.match(c)).strip() or None
+    after = [(j, c) for j, c in enumerate(cells[idx + 1 :]) if not PUNCT_ONLY.match(c)]
+    loc = obs = None
+    if len(after) >= 2:
+        loc, obs = after[0][1], " ".join(c for _, c in after[1:])
+    elif len(after) == 1:
+        j, c = after[0]
+        if j >= 1:
+            obs = c
+        else:
+            loc = c
+    return {
+        "code": code,
+        "libelle": libelle,
+        "resultat": _resultat_point(cells[idx]),
+        "localisation": loc,
+        "commentaire": obs,
+    }

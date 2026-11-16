@@ -233,3 +233,53 @@ def test_mock_nouveaux_types_toutes_mises_en_page(tmp_path):
         else:
             assert p["resultat"] == a["resultat"], e["fichier"]
     assert len(seen) >= 8
+
+
+def test_tolerance_au_bruit_ocr():
+    from diagbase.extraction.pdftext import render_ocr_data
+
+    assert heuristique.normalize_code("Go01", "EG") == "G01"
+    assert heuristique.normalize_code("RO1", "R") == "R01"
+    assert heuristique.normalize_code("-G04.", "EG") == "G04"
+    assert heuristique.normalize_code("Inondation", "R") is None
+    assert heuristique.split_row("RO1 Inondation Non", "R") == ("R01", ["Inondation Non"])
+    row = heuristique.split_row("Go01 | | .Tuyauteries fixes d'alimentation | C", "G")
+    assert heuristique._grid_point(row) == {
+        "code": "G01",
+        "libelle": "Tuyauteries fixes d'alimentation",
+        "resultat": "CONFORME",
+        "localisation": None,
+        "commentaire": None,
+    }
+    row = heuristique.split_row("G03 -| | Raccordement | NV |  | Partie non accessible", "G")
+    p = heuristique._grid_point(row)
+    assert (p["localisation"], p["commentaire"]) == (None, "Partie non accessible")
+    row = heuristique.split_row("E02 | Prise | A | Cuisine | Fil nu", "E")
+    p = heuristique._grid_point(row)
+    assert (p["localisation"], p["commentaire"]) == ("Cuisine", "Fil nu")
+    assert heuristique._grid_point(("E01", ["sans résultat"])) is None
+    assert heuristique._erp_row(("R04", ["Feux de forêt :", "Oui"]))["exposition"] == "PRESENCE"
+    assert heuristique._erp_row(("R04", ["Feux de forêt"])) is None
+
+    # Tesseract boxes: header split on two lines is merged, rows keep their columns.
+    words = [
+        ("Code", 1, 10, 100),
+        ("Risque", 1, 60, 100),
+        ("Expo.", 2, 300, 104),
+        ("R01", 3, 10, 120),
+        ("Inondation", 3, 60, 121),
+        ("Oui", 3, 300, 122),
+    ]
+    data = {
+        "text": [w[0] for w in words],
+        "conf": [90] * 6,
+        "block_num": [1] * 6,
+        "par_num": [1] * 6,
+        "line_num": [w[1] for w in words],
+        "left": [w[2] for w in words],
+        "top": [w[3] for w in words],
+    }
+    assert render_ocr_data(data, 1.0).splitlines() == [
+        "Code | Risque | Expo.",
+        "R01 | Inondation | Oui",
+    ]
