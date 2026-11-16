@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Interroger{% endblock %}
+{% block content %}
+<h1>Interroger la base</h1>
+<div class="search-layout">
+  <div>
+    <form class="ask" hx-post="/recherche" hx-target="#resultats" hx-indicator="#attente">
+      <label for="question" class="sr-only">Votre question</label>
+      <textarea id="question" name="question" rows="2" required placeholder="Ce bien a-t-il déjà été diagnostiqué pour l'amiante, avec quel résultat ?">{{ request.query_params.get('q', '') }}</textarea>
+      <div class="ask-bar">
+        <button class="btn btn-primary" type="submit">Poser la question</button>
+        <span id="attente" class="htmx-indicator">Traduction et exécution…</span>
+      </div>
+      <p class="hint">Exemples :
+        {% for e in exemples %}<button type="button" class="chip" data-fill="#question">{{ e }}</button>{% endfor %}
+      </p>
+    </form>
+
+    <details class="panel expert">
+      <summary>Mode expert : filtres sans IA</summary>
+      <form hx-post="/recherche/expert" hx-target="#resultats" class="stack">
+        {% for i in range(4) %}
+        <div class="filter-row">
+          <select name="colonne_{{ i }}" aria-label="Colonne {{ i + 1 }}">
+            <option value="">—</option>
+            {% for col, desc in colonnes.items() %}<option value="{{ col }}" title="{{ desc }}">{{ col }}</option>{% endfor %}
+          </select>
+          <select name="operateur_{{ i }}" aria-label="Opérateur {{ i + 1 }}">
+            {% for op in operateurs %}<option value="{{ op }}">{{ op }}</option>{% endfor %}
+          </select>
+          <input name="valeur_{{ i }}" aria-label="Valeur {{ i + 1 }}" placeholder="valeur (« parmi » : séparer par ;)">
+        </div>
+        {% endfor %}
+        <button class="btn" type="submit">Filtrer</button>
+        <p class="hint">Le SQL est construit côté serveur et passe par le même garde-fou que les questions.</p>
+      </form>
+    </details>
+
+    <div id="resultats" aria-live="polite">
+      {% if request.query_params.get('q') %}<div hx-post="/recherche" hx-vals='{"question": {{ request.query_params.get("q")|tojson }}}' hx-trigger="load" hx-target="#resultats"></div>{% endif %}
+    </div>
+  </div>
+
+  <aside class="panel history">
+    <h2>Historique</h2>
+    <ul>
+    {% for h in historique %}
+      <li>
+        <span class="q">{{ h.question or '—' }}</span>
+        <span class="meta">{{ h.horodatage|fr_date }} · {% if h.accepte %}{{ h.nb_lignes }} ligne(s){% else %}refusée{% endif %}</span>
+        {% if h.accepte %}<button class="linklike" hx-post="/recherche/rejouer/{{ h.id }}" hx-target="#resultats">Rejouer le même SQL</button>{% endif %}
+      </li>
+    {% else %}<li class="muted">Vos questions apparaîtront ici.</li>{% endfor %}
+    </ul>
+  </aside>
+</div>
+{% endblock %}

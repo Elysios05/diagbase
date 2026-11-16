@@ -58,7 +58,11 @@ LIBELLES_CHOIX = {
     Choix.MANUEL: "Saisir la valeur",
 }
 
-NUMERIC_FIELDS = {"bien.annee_construction": int, "date_visite": str}
+NUMERIC_FIELDS = {
+    "bien.annee_construction": int,
+    "resultat.nombre_unites_diagnostiquees": int,
+    "date_visite": str,
+}
 
 
 class RevueError(ValueError):
@@ -165,6 +169,9 @@ def find_excerpt(texte: str | None, valeur: Any, largeur: int = 90) -> str | Non
     folded = strip_accents(texte).lower()
     target = strip_accents(needle).lower().strip()
     idx = folded.find(target) if target else -1
+    if idx < 0 and re.fullmatch(r"\d+\.\d+", target):  # 65.2 is written « 65,2 »
+        target = target.replace(".", ",")
+        idx = folded.find(target)
     if idx < 0:
         words = [w for w in re.split(r"\W+", target) if len(w) >= 4]
         for w in sorted(words, key=len, reverse=True):
