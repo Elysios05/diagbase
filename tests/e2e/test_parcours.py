@@ -108,7 +108,7 @@ def test_parcours_complet(server, browser, demo) -> None:
     page.goto(server + "/connexion")
     page.fill("input[name=login]", "relecteur")
     page.fill("input[name=mot_de_passe]", "relecteur")
-    page.click("button[type=submit]")
+    page.click("form[action='/connexion'] button")
     page.wait_for_selector("text=Bienvenue")
 
     # 1. Deposit through the UI.

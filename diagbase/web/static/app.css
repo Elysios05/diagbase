@@ -219,7 +219,8 @@ mark.ref { background: var(--ref-bg); }
 .choices { display: grid; gap: .35rem; }
 .choice { display: flex; gap: .6rem; align-items: flex-start; font-weight: 400; padding: .4rem .5rem; border-radius: var(--radius-s); cursor: pointer; }
 .choice:hover { background: #f2f7f7; }
-.choice input { margin-top: .3rem; }
+.choice input { width: auto; display: inline-block; flex: none; margin: .3rem 0 0; }
+.choice span { flex: 1; }
 .choice small { display: block; color: var(--ink-soft); font-size: .82rem; }
 .choice:has(input:checked) { background: #e3f0ee; }
 .allfields { margin: .4rem 0 1rem; }
