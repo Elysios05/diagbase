@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select, text
 
 from diagbase import models as m
-from diagbase.extraction.schemas import parse_extraction
+from diagbase.extraction.schemas import StructureError, parse_extraction
 from diagbase.pipeline.versement import VersementError, commit_extraction
 from diagbase.quality.aliases import ALIAS_FIELDS, AliasIndex, apply_aliases, upsert_alias
 from diagbase.quality.engine import WEIGHTS, WeightsError, check_weights, evaluate
@@ -313,7 +313,7 @@ def test_types_erp_carrez_termites(session, ref):
     assert ev(session, _carrez(60.0)).score == 100
     incoherent = ev(session, _carrez(90.0))  # more than the 64 m² habitable
     assert any(not c.ok for c in incoherent.criteres[1].checks)
-    with pytest.raises(Exception):
+    with pytest.raises(StructureError):
         parse_extraction(_erp(risques, zone=9))
 
     r = m.Rapport(
