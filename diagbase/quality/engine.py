@@ -234,8 +234,8 @@ def evaluate(
         if isinstance(value, dict) and "valeur" in value:
             present = value.get("valeur") is not None
         c_req.checks.append(Check(f"{path} présent", present, "" if present else "absent"))
-    if ex.bien.type_bien in ("APPARTEMENT", "LOCAL") and is_sentinel(ex.bien.lot):
-        bloquantes.append("lot absent pour un appartement ou un local : identité du bien ambiguë")
+    if ex.bien.type_bien == "APPARTEMENT" and is_sentinel(ex.bien.lot):
+        bloquantes.append("lot absent pour un appartement : identité du bien ambiguë")
     for path, msg in (
         ("date_visite", "date de visite absente"),
         ("bien.adresse", "adresse du bien absente"),
