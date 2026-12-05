@@ -305,16 +305,17 @@ function Resultat({ resultat }: { resultat: ResultatRevue }) {
     <div className="resultat">
       {/* Stage 1 is saved in every case; stage 2 (other reports) may have failed. */}
       {resultat.propagation_ok ? (
-        <p role="status" className="flash-ok">
-          {resultat.message}
-        </p>
+        // <output> is announced by screen readers when its text appears (role "status").
+        <output className="flash-ok">{resultat.message}</output>
       ) : (
         <p role="alert" className="flash-avertissement">
           {resultat.message}
         </p>
       )}
       {resultat.alias_crees.length > 0 && (
-        <p className="hint">Variante(s) mémorisée(s) : {resultat.alias_crees.join(" ; ")}</p>
+        <p className="hint">
+          Variante(s) mémorisée(s) : {resultat.alias_crees.map(aliasLisible).join(" ; ")}
+        </p>
       )}
       {suivant.data?.rapport_id === null ? (
         <p>
@@ -332,6 +333,12 @@ function Resultat({ resultat }: { resultat: ResultatRevue }) {
       )}
     </div>
   );
+}
+
+/** "diagnostiqueur.raison_sociale : « A » → « B »" -> "diagnostiqueur : « A » → « B »". */
+function aliasLisible(alias: string): string {
+  const [champ = "", ...reste] = alias.split(" : ");
+  return `${champLabel(champ).toLowerCase()} ${reste.join(" : ")}`;
 }
 
 /** Every extracted field, with its excerpt: read-only here. */

@@ -64,6 +64,10 @@ code {
   font-weight: 700;
   font-size: 1.15rem;
 }
+.topbar nav {
+  display: flex;
+  gap: 1.25rem;
+}
 .topbar nav a {
   padding: 0.25rem 0;
   border-bottom: 2px solid transparent;
@@ -674,6 +678,7 @@ mark.ref {
   margin: 0 0 1rem;
 }
 .flash-ok {
+  display: block;
   background: var(--ok-bg);
   border-color: var(--ok);
 }
