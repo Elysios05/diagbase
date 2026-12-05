@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Déposer{% endblock %}
+{% block content %}
+<h1>Déposer des rapports</h1>
+<div class="grid-2">
+  <section class="panel">
+    <h2>Envoyer des PDF</h2>
+    <form method="post" action="/depot" enctype="multipart/form-data" class="stack dropzone">
+      <label class="drop">
+        <span>Choisissez un ou plusieurs PDF de diagnostic</span>
+        <input type="file" name="fichiers" accept="application/pdf,.pdf" multiple required>
+      </label>
+      <button class="btn btn-primary" type="submit">Déposer les fichiers</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Dossier surveillé</h2>
+    <p>Pour un lot important, copiez les PDF dans le dossier surveillé ; ils sont déposés au passage suivant des workers.</p>
+    <p><code>{{ inbox }}</code></p>
+    <p class="hint">Un fichier déjà traité est ignoré ; un fichier en revue, rejeté ou en erreur est remplacé et relancé ; un fichier en cours de traitement est refusé.</p>
+  </section>
+</div>
+{% if resultats %}
+<section class="panel">
+  <h2>Résultat du dépôt</h2>
+  <ul class="results">
+  {% for r in resultats %}
+    <li class="res-{{ r.action }}"><strong>{{ {'cree':'Déposé','remplace':'Remplacé','doublon':'Ignoré','refuse':'Refusé'}[r.action] }}</strong> — {{ r.message }}{% if r.id %} <a href="/rapports/{{ r.id }}">suivre</a>{% endif %}</li>
+  {% endfor %}
+  </ul>
+  <p><a class="btn" href="/suivi">Suivre la file</a></p>
+</section>
+{% endif %}
+{% endblock %}
