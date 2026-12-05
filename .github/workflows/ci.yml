@@ -36,7 +36,7 @@ jobs:
         run: mypy
       - name: Tests + couverture
         run: pytest --cov --cov-report=term-missing
-      - name: Seuil de couverture du cœur (> 80 %)
+      - name: Seuils de couverture (cœur et global, 80 %)
         run: python scripts/check_coverage.py
 
   e2e:

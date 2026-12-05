@@ -25,8 +25,8 @@ docker compose up --build
 Laisse le terminal ouvert : il affiche les journaux des trois services (`db`, `app`, `worker`).
 
 ## 3. Ce que tu dois voir (dans l'ordre)
-1. **Construction** (3 à 8 minutes la première fois) : installation de Tesseract (la lecture des scans),
-   des dépendances Python, puis la ligne qui génère les 200 PDF fictifs. Les fois suivantes, c'est quasi
+1. **Construction** (3 à 8 minutes la première fois) : construction de l'interface React (étape Node,
+   `npm ci` puis `npm run build`), installation de Tesseract (la lecture des scans), des dépendances Python, puis la ligne qui génère les 200 PDF fictifs. Les fois suivantes, c'est quasi
    instantané grâce au cache.
 2. `db` : « database system is ready to accept connections ».
 3. `app` : les migrations s'appliquent, puis `Uvicorn running on http://0.0.0.0:8000`.
@@ -38,10 +38,13 @@ Laisse le terminal ouvert : il affiche les journaux des trois services (`db`, `a
 1. Ouvre <http://localhost:8000> et connecte-toi : `relecteur` / `relecteur` (le mot de passe est
    l'identifiant ; `lecteur` et `admin` existent aussi).
 2. Le tableau de bord doit se remplir en quelques minutes : les compteurs changent si tu rafraîchis.
-3. Test rapide de la santé : <http://localhost:8000/api/health> doit répondre sans te demander de connexion.
-4. Pose une question en français dans l'écran des questions (par exemple « combien de rapports par
+3. Ouvre aussi la nouvelle interface : <http://localhost:8000/app/> doit afficher l'application React
+   (si tu vois « Interface React non construite », l'étape Node de la construction a échoué : envoie les
+   journaux de `docker compose build`).
+4. Test rapide de la santé : <http://localhost:8000/api/health> doit répondre sans te demander de connexion.
+5. Pose une question en français dans l'écran des questions (par exemple « combien de rapports par
    type ? ») : une réponse et un tableau doivent apparaître.
-5. Une fois la file vide, une partie des rapports (environ un tiers en mock) attend une relecture humaine :
+6. Une fois la file vide, une partie des rapports (environ un tiers en mock) attend une relecture humaine :
    c'est **normal**, c'est le but de l'écran de revue.
 
 ## 5. Arrêter, recommencer à zéro
@@ -60,6 +63,7 @@ Laisse le terminal ouvert : il affiche les journaux des trois services (`db`, `a
 | `no space left on device` | Disque plein | `docker system prune` (supprime les images inutilisées) puis relancer |
 | `app` reste « starting » puis `dependency failed to start: container app is unhealthy` | Migrations ou base en échec | `docker compose logs app` : lire les dernières lignes ; envoyer la sortie au chef de projet |
 | Page de connexion refusée (« identifiants incorrects ») | Volume d'une ancienne version | `docker compose down -v` puis relancer |
+| `/app/` répond « Interface React non construite » | `web/dist` absent de l'image | `docker compose build --no-cache app`, puis relancer |
 | Le tableau de bord reste vide | Le worker n'a pas démarré ou a planté | `docker compose logs worker` |
 | Sur Mac Apple Silicon : avertissement `platform linux/amd64 ... does not match` | Image non native | Sans gravité (plus lent) ; ne rien faire |
 
