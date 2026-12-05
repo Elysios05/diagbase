@@ -14,6 +14,8 @@
   --danger-bg: #f7e4e4;
   --ok: #2c7349;
   --ok-bg: #e2f1e7;
+  --doc-bg: #fff3d6; /* value read in the document */
+  --ref-bg: #dcefe9; /* value of the reference list */
   --radius: 6px;
   font-family: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
@@ -263,8 +265,453 @@ table.data {
   color: var(--ink-soft);
 }
 
+/* Detail and review pages (same layout as the HTMX pages) */
+h1 small,
+h2 small {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.75rem;
+}
+h3 {
+  font-size: 1rem;
+  margin: 1rem 0 0.5rem;
+}
+.crumbs {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  margin: 0 0 0.3rem;
+}
+.headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  color: var(--ink-soft);
+}
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+}
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.3rem;
+  margin-bottom: 1.2rem;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  gap: 1.2rem;
+  align-items: start;
+  margin-bottom: 1.2rem;
+}
+.grid-2 > .panel {
+  margin-bottom: 0;
+}
+details summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--petrol);
+}
+pre {
+  overflow-x: auto;
+  font-size: 0.85rem;
+}
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0 0 1rem;
+}
+.kv dt {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.kv dd {
+  margin: 0;
+}
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.timeline li {
+  padding: 0.4rem 0 0.4rem 1rem;
+  border-left: 2px solid var(--line);
+}
+.timeline time {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+.excerpt {
+  margin: 0 0 0.7rem;
+  padding: 0.4rem 0.7rem;
+  border-left: 3px solid var(--doc-bg);
+  background: #fbfaf5;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.classe {
+  display: inline-block;
+  min-width: 1.6rem;
+  text-align: center;
+  font-weight: 700;
+  color: #fff;
+  border-radius: 3px;
+  padding: 0 0.3rem;
+  background: var(--ink-soft);
+}
+.c-A { background: #2b8a55; }
+.c-B { background: #55a84a; }
+.c-C { background: #a3c444; color: var(--ink); }
+.c-D { background: #f1d03b; color: var(--ink); }
+.c-E { background: #efa23a; }
+.c-F { background: #e26c2c; }
+.c-G { background: #c5302b; }
+.wrap {
+  white-space: normal !important;
+  min-width: 12rem;
+}
+table.compact {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.compact th,
+.compact td {
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.compact .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+tr.locked td {
+  color: var(--ink-soft);
+}
+tr.disagree td:first-child {
+  box-shadow: inset 3px 0 0 var(--signal);
+}
+
+/* Explained score */
+.score-tete {
+  display: flex;
+  gap: 1.2rem;
+  align-items: center;
+}
+.score-tete > div {
+  flex: 1;
+}
+.score-valeur {
+  margin: 0;
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.score-valeur span {
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+.score-valeur.tone-ok {
+  color: var(--ok);
+}
+.score-valeur.tone-signal {
+  color: var(--signal);
+}
+.score-synthese {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+.jauge {
+  position: relative;
+  height: 0.6rem;
+  background: var(--paper);
+  border-radius: 999px;
+}
+.jauge-remplie {
+  height: 100%;
+  background: var(--petrol);
+  border-radius: 999px;
+}
+.jauge-seuil {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  width: 2px;
+  background: var(--ink);
+}
+.bloquantes {
+  margin: 1rem 0;
+  padding: 0.6rem 1rem;
+  border-left: 4px solid var(--danger);
+  background: var(--danger-bg);
+  border-radius: var(--radius);
+}
+.bloquantes h2,
+.bloquantes h3 {
+  margin: 0 0 0.25rem;
+  color: var(--danger);
+}
+.bloquantes ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+}
+.criteres {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.critere {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.8rem;
+}
+.critere.perdu {
+  border-left: 4px solid var(--signal);
+}
+.critere.muted {
+  color: var(--ink-soft);
+  background: var(--paper);
+}
+.critere p {
+  margin: 0.35rem 0;
+}
+.critere-tete {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.barre {
+  height: 0.35rem;
+  background: var(--paper);
+  border-radius: 999px;
+  margin-top: 0.3rem;
+}
+.barre > div {
+  height: 100%;
+  background: var(--ok);
+  border-radius: 999px;
+}
+.critere.perdu .barre > div {
+  background: var(--signal);
+}
+.champs .tag {
+  margin-left: 0;
+  margin-right: 0.3rem;
+}
+.controles {
+  margin: 0.3rem 0 0;
+  padding-left: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+.controles li::before {
+  display: inline-block;
+  width: 1.2rem;
+  font-weight: 700;
+}
+.controles li.ok::before {
+  content: "✓";
+  color: var(--ok);
+}
+.controles li.ko::before {
+  content: "✗";
+  color: var(--danger);
+}
+.calcul {
+  max-width: 32rem;
+}
+.calcul th {
+  font-weight: 400;
+}
+.calcul tr.total th,
+.calcul tr.total td {
+  font-weight: 700;
+  border-top: 2px solid var(--ink);
+}
+
+/* Review workspace: the PDF on the left, the decisions on the right */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(26rem, 40rem);
+  gap: 1.2rem;
+  align-items: start;
+}
+.pdfpane {
+  position: sticky;
+  top: 1rem;
+}
+.pdfpane iframe {
+  width: 100%;
+  height: calc(100vh - 9rem);
+  min-height: 32rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.decisions {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.3rem;
+}
+.decisions .panel {
+  padding: 0.6rem 0;
+  border: none;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.desaccord {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem 1rem;
+  margin: 0 0 1rem;
+}
+.desaccord legend {
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.side {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+mark {
+  padding: 0.05rem 0.3rem;
+  border-radius: 3px;
+  color: var(--ink);
+}
+mark.doc {
+  background: var(--doc-bg);
+}
+mark.ref {
+  background: var(--ref-bg);
+}
+.choices {
+  display: grid;
+  gap: 0.35rem;
+}
+.choice {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.4rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.choice:hover {
+  background: #f2f7f7;
+}
+.choice input {
+  margin: 0.3rem 0 0;
+}
+.choice span {
+  flex: 1;
+}
+.choice small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+.choice:has(input:checked) {
+  background: #e3f0ee;
+}
+.savebar {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+.sideactions {
+  margin: 1rem 0;
+  padding-top: 0.5rem;
+}
+.btn-link {
+  color: var(--petrol);
+}
+.topbar .btn-link {
+  color: inherit;
+}
+.alert p {
+  margin: 0.2rem 0;
+}
+.flash-ok,
+.flash-avertissement {
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius);
+  border-left: 4px solid;
+  margin: 0 0 1rem;
+}
+.flash-ok {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+}
+.flash-avertissement {
+  background: var(--signal-bg);
+  border-color: var(--signal);
+}
+
+/* Medium screens: the PDF goes above the decisions. */
+@media (max-width: 1100px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .pdfpane {
+    position: static;
+  }
+  .pdfpane iframe {
+    height: 60vh;
+    min-height: 0;
+  }
+}
+
 /* Small screens: tighter cells so the status column stays visible. */
 @media (max-width: 600px) {
+  /* A PDF inside a phone screen is unreadable: the "open the PDF" link stays. */
+  .pdfpane {
+    display: none;
+  }
+  .decisions,
+  .panel {
+    padding: 0.8rem;
+  }
+  .compare {
+    grid-template-columns: 1fr;
+  }
+  .score-valeur {
+    font-size: 1.8rem;
+  }
   .page {
     padding: 1rem 0.75rem 2rem;
   }

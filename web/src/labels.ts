@@ -56,6 +56,13 @@ export const TYPE_LABELS: Record<string, string> = {
   CARREZ: "Carrez",
 };
 
+export const TYPE_BIEN_LABELS: Record<string, string> = {
+  APPARTEMENT: "Appartement",
+  MAISON: "Maison",
+  LOCAL: "Local",
+  IMMEUBLE: "Immeuble",
+};
+
 export function typeLabel(type: string | null): string {
   if (!type) return "—";
   return TYPE_LABELS[type] ?? type;
@@ -67,4 +74,62 @@ export function frDate(iso: string | null): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+}
+
+/** "2024-03-12" -> "12/03/2024" (a day, without time). */
+export function frJour(iso: string | null): string {
+  if (!iso) return "—";
+  const [annee, mois, jour] = iso.slice(0, 10).split("-");
+  return annee && mois && jour ? `${jour}/${mois}/${annee}` : iso;
+}
+
+/** 12.5 -> "12,5" ; 30 -> "30" (at most 2 decimals, French comma). */
+export function frNombre(n: number): string {
+  return n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+}
+
+// Names of the extracted fields (same wording as the HTMX pages).
+export const CHAMP_LABELS: Record<string, string> = {
+  type_diagnostic: "Type de diagnostic",
+  date_visite: "Date de visite",
+  "bien.adresse": "Adresse",
+  "bien.code_postal": "Code postal",
+  "bien.ville": "Ville",
+  "bien.lot": "Lot",
+  "bien.type_bien": "Type de bien",
+  "bien.annee_construction": "Année de construction",
+  "bien.surface": "Surface",
+  "bien.reference_cadastrale": "Référence cadastrale",
+  "diagnostiqueur.raison_sociale": "Diagnostiqueur",
+  "diagnostiqueur.numero_certification": "N° de certification",
+  "diagnostiqueur.organisme_certificateur": "Organisme certificateur",
+  "resultat.classe_energie": "Classe énergie",
+  "resultat.classe_ges": "Classe GES",
+  "resultat.consommation_energie": "Consommation",
+  "resultat.emissions_ges": "Émissions de GES",
+  "resultat.presence_amiante": "Amiante",
+  "resultat.materiaux": "Matériaux",
+  "resultat.concentration_max": "Concentration max.",
+  "resultat.nombre_unites_diagnostiquees": "Unités diagnostiquées",
+  "resultat.presence_plomb": "Plomb au-delà du seuil",
+  "resultat.points_controle": "Points de contrôle",
+  "resultat.presence_termites": "Termites",
+};
+
+export function champLabel(champ: string): string {
+  return CHAMP_LABELS[champ] ?? champ;
+}
+
+/** Any extracted value as short text: {valeur, unite} -> "64 m²", list -> "3 élément(s)". */
+export function valeurTexte(valeur: unknown): string {
+  if (valeur === null || valeur === undefined || valeur === "") return "—";
+  if (typeof valeur === "boolean") return valeur ? "oui" : "non";
+  if (typeof valeur === "number") return frNombre(valeur);
+  if (Array.isArray(valeur)) return `${valeur.length} élément(s)`;
+  if (typeof valeur === "object") {
+    const { valeur: v, unite } = valeur as { valeur?: unknown; unite?: unknown };
+    if (v !== undefined) return `${valeurTexte(v)}${typeof unite === "string" ? ` ${unite}` : ""}`;
+    return JSON.stringify(valeur);
+  }
+  return String(valeur);
 }
