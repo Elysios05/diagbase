@@ -1,6 +1,7 @@
 # DiagBase
 
-Base interrogeable des **diagnostics immobiliers** (DPE, amiante, plomb, électricité, gaz…)
+Base interrogeable des **diagnostics immobiliers** (DPE, amiante, plomb, électricité, gaz,
+termites, état des risques et pollutions, mesurage Carrez)
 extraits automatiquement de rapports PDF par IA, avec contrôle qualité, revue humaine qui
 **apprend**, et questions en français traduites en SQL sécurisé.
 
@@ -59,6 +60,9 @@ Sur les 200 PDF de démonstration ([détail](docs/resultats.md), `python scripts
 
 | Document | Pour |
 |---|---|
+| [**Reprendre le projet**](docs/REPRISE.md) | point d'entrée d'une équipe qui reprend : installer, vérifier, s'organiser, pièges |
+| [Feuille de route](docs/BACKLOG.md) | travail restant, détaillé par équipe |
+| [Contribuer](CONTRIBUTING.md) | routine d'une tâche, conventions |
 | [Guide utilisateur](docs/guide-utilisateur.md) | déposer, réviser, interroger, administrer |
 | [Guide développeur](docs/guide-developpeur.md) | installer, configurer, tester, étendre |
 | [Architecture](docs/architecture.md) | schémas (Mermaid) : composants, machine à états, boucle d'apprentissage, données |

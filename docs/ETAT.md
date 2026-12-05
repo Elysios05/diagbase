@@ -3,7 +3,7 @@
 ## Lancer la démo en 2 commandes
 
 ```bash
-git clone https://github.com/elysios05/diagbase.git && cd diagbase
+git clone https://github.com/Elysios05/diagbase.git && cd diagbase
 ```
 
 ```bash
@@ -14,14 +14,14 @@ Ouvrir <http://localhost:8000> ; comptes `lecteur`, `relecteur`, `admin` (mot de
 identifiant). Le worker dépose les 200 PDF fictifs et les traite : la file se remplit en
 quelques minutes (le tableau de bord se met à jour).
 
-Sans Docker (Python 3.12 et tesseract installés) :
+Sans Docker (Python 3.12 et tesseract installés ; voir [REPRISE](REPRISE.md)) :
 
 ```bash
-pip install -e . && diagbase init && diagbase demo --n 200
+make installer && make demo
 ```
 
 ```bash
-DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app
+make serveur
 ```
 
 ## Ce qui marche
@@ -44,20 +44,32 @@ Les 13 étapes demandées sont livrées (5–16 nov), chacune dans un commit, te
 | 12. Test de bout en bout Playwright | fait | `tests/e2e/` |
 | 13. Documentation | fait | `README.md`, `docs/` |
 
-Vérifications faites dans cette session :
+Améliorations livrées après la commande initiale :
 
-- 531 tests (hors e2e) passent ; le test e2e passe ; ruff et mypy sans erreur.
-- Couverture : 94 % au total, **97 % sur le cœur** (pipeline, qualité, revue, garde-fou SQL),
-  contrôlée par `scripts/check_coverage.py` (seuil 80 %).
-- Migrations montées et descendues sur PostgreSQL 16 et SQLite ; le rôle `diagbase_lecture`
-  lit la vue mais ni la table `rapports` ni une écriture ; `statement_timeout` coupe une
-  requête lente (test marqué `postgres`).
-- La séquence des conteneurs (migrations, dépôt de la démo, worker, serveur) a été rejouée sur
-  un PostgreSQL local : questions exécutées sous le rôle lecture seule, tentative d'injection
-  neutralisée en littéral.
-- Benchmark (200 PDF, mode mock) : 100 % des champs exacts sur les PDF texte, 73,7 % sur les
-  scans, 67,5 % de validation automatique, 52 interventions humaines économisées sur 65 par les
-  alias, 1,42 centime par rapport.
+| Amélioration | Où |
+|---|---|
+| Comptes : création, désactivation, réinitialisation et changement de mot de passe, mot de passe provisoire, dernier administrateur protégé ; comptes de démo désormais opt-in (`DIAGBASE_DEMO_ACCOUNTS`) et commande `diagbase creer-compte` | `diagbase/comptes.py`, migration 0003 |
+| Types : termites dans la démo, état des risques et pollutions (ERP), mesurage Carrez | `referentiel.py`, `extraction/`, `demo/`, migration 0004 |
+| OCR : grilles scannées lues par colonnes, codes et bordures OCR tolérés (62,7 % → 86,7 % de champs exacts sur les scans) | `extraction/pdftext.py`, `extraction/heuristique.py` |
+| Passation : `Makefile`, `.env.example` complet, [guide de reprise](REPRISE.md), [feuille de route](BACKLOG.md), [CONTRIBUTING](../CONTRIBUTING.md) | racine, `docs/` |
+
+## Vérifications
+
+Sur une machine neuve, en suivant [REPRISE](REPRISE.md) :
+
+- `make verifier` : **538 tests verts** (2 ignorés), ruff et mypy sans erreur, couverture
+  94 % au total et **97 % sur le cœur** (pipeline, qualité, revue, garde-fou SQL ; seuil 80 %).
+- `make tests-pg` sur PostgreSQL 16 : le rôle `diagbase_lecture` lit la vue mais ni la table
+  `rapports` ni une écriture ; `statement_timeout` coupe une requête lente.
+- `make e2e` : parcours complet dans Chromium (dépôt → extraction → revue avec alias →
+  propagation → question → export).
+- Migrations 0001 à 0004 montées et descendues sur PostgreSQL 16 et SQLite.
+- CI GitHub Actions verte (jobs `lint-test` avec PostgreSQL et `e2e`).
+- Benchmark publié ([résultats](resultats.md), 200 PDF, mode mock) : 100 % des champs exacts
+  sur les PDF texte, 67,5 % de validation automatique, 52 interventions humaines économisées
+  sur 65 par les alias, 1,42 centime par rapport. **Ces chiffres datent d'avant l'ajout des
+  types ERP / Carrez / termites et de la lecture OCR des grilles** : à régénérer
+  (`make benchmark`, voir la feuille de route).
 
 Les leçons tirées d'un système comparable (dossier de référence lu en lecture seule, rien n'en
 a été repris) ont été intégrées : qualité « fail-closed », validité inconnue distincte de
@@ -66,41 +78,27 @@ par identifiants, triage par cause, validation forcée motivée, rejeu du SQL co
 proposées avant élargissement, formules neutralisées à l'export, dernier administrateur
 protégé, battement des workers. Voir [choix techniques](choix-techniques.md).
 
-## Ce qui n'a pas pu être vérifié ici
+## Ce qui n'a pas pu être vérifié
 
-- **Construction de l'image Docker** : dans cet environnement, les builds Docker n'ont pas
-  d'accès réseau (apt et PyPI injoignables). `docker compose config` est valide et chaque
-  commande des conteneurs a été exécutée nativement, mais `docker compose up --build` reste à
-  valider sur un poste normal.
+- **Construction de l'image Docker** : dans l'environnement de développement, les builds
+  Docker n'avaient pas d'accès réseau (apt et PyPI injoignables). `docker compose config` est
+  valide et chaque commande des conteneurs a été exécutée nativement, mais
+  `docker compose up --build` reste à valider sur une machine connectée.
 - **Mode IA réel** : aucune clé d'API n'était disponible. Le fournisseur litellm est testé
-  avec un appel simulé ; `python scripts/benchmark.py --reel` mesurera un vrai modèle.
+  avec un appel simulé ; `make benchmark ARGS=--reel` mesurera un vrai modèle.
 
-La CI GitHub Actions est verte sur la branche : job `lint-test` (ruff, mypy, tests avec un
-service PostgreSQL 16, seuil de couverture du cœur) et job `e2e` (Playwright).
+## Ce qui reste
 
-## Ce qui reste (pistes)
-
-- **OCR** : 73,7 % des champs exacts sur les scans ; la séparation localisation / observation
-  dans les grilles scannées est la principale source d'erreur. Un vrai modèle (ou la lecture
-  des cases de tableau dans l'image) devrait faire mieux.
-- **Comptes** : comptes de démonstration seulement (mot de passe = identifiant) ; pas de
-  création de compte ni de changement de mot de passe dans l'interface (seul le rôle se
-  change), pas de SSO (l'en-tête `X-Utilisateur` de confiance est prévu pour un proxy
-  authentifiant).
-- **Types** : termites est dans le référentiel et les schémas mais absent des données de
-  démonstration ; ERP et surface Carrez ne sont pas implémentés.
-- **Exploitation** : la dérive des scores et le battement des workers s'affichent mais
-  n'envoient pas d'alerte ; sauvegarde en JSON seulement (utiliser aussi `pg_dump`) ; pas
-  d'annulation d'une fusion de biens.
-- **Revue** : pas de notification aux relecteurs, pas de brouillon de revue ; la
-  standardisation est limitée à quatre champs (ville, type de bien, diagnostiqueur,
-  organisme).
-- **Benchmark** : le relecteur simulé ne se trompe jamais ; les reprises du mode mock sont
-  déterministes.
+L'ordre des lots est fixé par le chef dans `docs/agents/chef.md` ; le détail technique de chaque
+sujet (quoi, où, critère de fin, équipe) est dans la [feuille de route](BACKLOG.md). En bref :
+alertes et notifications aux relecteurs (P1), sauvegarde `pg_dump` avec rétention (P1),
+annulation d'une fusion, brouillon de revue, standardisation étendue, benchmark avec un
+relecteur faillible et régénération des résultats (P2), puis OCR, authentification externe,
+recalcul des validités, vue d'activité et build Docker en CI (P3).
 
 ## Organisation du travail
 
 Depuis le 5 décembre, le travail est organisé en sept équipes et un chef de projet (`CLAUDE.md`,
-`.claude/agents/`, briefs et journaux dans `docs/agents/`). Le chef tient `docs/agents/chef.md` : décisions,
-horizon, ordre de travail. La suite prévue : interface refaite en React + TypeScript, score expliqué,
-notifications, documents Word, meilleur OCR.
+`.claude/agents/`, briefs et journaux dans `docs/agents/`). Le chef tient `docs/agents/chef.md` :
+décisions, horizon, ordre de travail. La suite prévue : interface refaite en React + TypeScript,
+score expliqué, notifications, documents Word, meilleur OCR. Pour reprendre : [REPRISE](REPRISE.md).

@@ -119,10 +119,11 @@ autre équipe avant que le chef te l'ait confié par écrit dans l'issue.
   recopie pas de longs résultats de commandes.
 
 ## Lancer et tester
-Détails et variables d'environnement : `docs/guide-developpeur.md`.
+Détails et variables d'environnement : `docs/guide-developpeur.md`. Guide de reprise : `docs/REPRISE.md`.
+Raccourcis : `make aide` (`make installer`, `make verifier`, `make demo`, `make serveur`, `make e2e`…).
 ```bash
 uv venv .venv && uv pip install -e ".[dev]"     # une copie de travail = un environnement
-diagbase init && diagbase demo --n 200          # base SQLite + 200 PDF fictifs
+DIAGBASE_DEMO_ACCOUNTS=true diagbase init && diagbase demo --n 200   # base SQLite + 200 PDF fictifs
 DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app --reload   # http://localhost:8000
 ruff check . && ruff format --check . && mypy && pytest
 DIAGBASE_TEST_PG_URL=postgresql+psycopg://… pytest -m postgres      # tests PostgreSQL

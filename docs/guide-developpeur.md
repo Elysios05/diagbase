@@ -18,8 +18,11 @@ sudo apt-get install -y tesseract-ocr tesseract-ocr-fra
 
 ## Lancer en local (SQLite, IA mock)
 
+Les raccourcis du `Makefile` (`make aide`) enchaînent ces commandes : `make demo` puis
+`make serveur`.
+
 ```bash
-diagbase init
+DIAGBASE_DEMO_ACCOUNTS=true diagbase init
 ```
 
 ```bash
@@ -30,10 +33,19 @@ diagbase demo --n 200
 DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app --reload
 ```
 
-`diagbase init` applique les migrations Alembic, synchronise le référentiel des types, crée
-les comptes de démonstration et charge la base de référence (`data/reference/*.csv`).
-`diagbase demo` génère les PDF fictifs, dépose tout et fait tourner la pipeline. Le worker
-peut aussi tourner à part : `diagbase worker` (boucle) ou `diagbase worker --once`.
+`diagbase init` applique les migrations Alembic, synchronise le référentiel des types et charge
+la base de référence (`data/reference/*.csv`) ; avec `DIAGBASE_DEMO_ACCOUNTS=true`, il crée
+aussi les comptes de démonstration (`lecteur`, `relecteur`, `admin`, mot de passe =
+identifiant), à ne jamais activer en production. `diagbase demo` génère les PDF fictifs, dépose
+tout et fait tourner la pipeline (il crée lui aussi les comptes de démonstration). Le worker peut
+tourner à part : `diagbase worker` (boucle) ou `diagbase worker --once`.
+
+Premier administrateur d'une base réelle (mot de passe provisoire demandé au clavier, à changer
+à la première connexion) :
+
+```bash
+diagbase creer-compte --login prenom.nom --nom "Prénom Nom" --role admin
+```
 
 ## Configuration (variables d'environnement)
 
@@ -51,6 +63,7 @@ peut aussi tourner à part : `diagbase worker` (boucle) ou `diagbase worker --on
 | `DIAGBASE_DATA_DIR`, `DIAGBASE_INBOX_DIR`, `DIAGBASE_REFERENCE_DIR` | `./var`, `./var/inbox`, `./data/reference` | fichiers |
 | `DIAGBASE_EMBEDDED_WORKER` | `false` | workers dans le processus web (démo) |
 | `DIAGBASE_SECRET_KEY` | à changer | signature des sessions |
+| `DIAGBASE_DEMO_ACCOUNTS` | `false` | comptes de démonstration créés par `diagbase init` (démo uniquement) |
 | `DIAGBASE_AUTH_TRUST_HEADER` | `false` | faire confiance à `X-Utilisateur` (derrière un proxy authentifiant uniquement) |
 | `DIAGBASE_OCR_ENABLED`, `DIAGBASE_OCR_LANG` | `true`, `fra` | OCR de repli |
 
@@ -77,7 +90,8 @@ python -m playwright install chromium && pytest -m e2e tests/e2e
 - `tests/test_roles.py` échoue si une route ne déclare pas son rôle.
 - `scripts/check_coverage.py` échoue si le cœur (pipeline, qualité, revue, garde-fou SQL) est
   couvert à moins de 80 %.
-- Le test e2e (`tests/e2e/`) démarre un vrai serveur et pilote Chromium : dépôt → extraction →
+- Le test e2e (`tests/e2e/`) utilise le Chromium de `playwright install`, ou celui indiqué par
+  `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. Il démarre un vrai serveur et pilote Chromium : dépôt → extraction →
   revue avec alias → propagation → question → export ; captures dans `test-results/`.
 
 ## Ajouter un type de diagnostic

@@ -11,6 +11,10 @@ rapports demande un compte **Relecteur** ; l'administration, un compte **Adminis
 Comptes de démonstration : `lecteur`, `relecteur`, `admin` (mot de passe identique à
 l'identifiant).
 
+Votre nom, en haut à droite, ouvre **Mon compte** pour changer votre mot de passe (au moins
+10 caractères, en mêlant lettres et chiffres ou symboles). Un compte créé ou réinitialisé par un
+administrateur reçoit un mot de passe provisoire : un bandeau vous demande de le changer.
+
 | Rôle | Peut |
 |---|---|
 | Lecteur | consulter le tableau de bord, le suivi, les rapports ; interroger ; exporter |
@@ -109,5 +113,13 @@ autorisées »).
 **Administration** : auto-test (lecture seule), seuil de validation automatique (40 à 100),
 alias appris (avec leur nombre d'utilisations, supprimables), biens en double probable et
 fusion, standardisation d'une valeur (aperçu du nombre de lignes, puis application, qui crée
-aussi un alias), droits des comptes (le dernier administrateur ne peut pas être rétrogradé),
-archivage, sauvegarde JSON, journal.
+aussi un alias), comptes (créer un compte avec un mot de passe provisoire, changer son rôle, le
+désactiver ou le réactiver, réinitialiser son mot de passe ; le dernier administrateur actif ne
+peut être ni rétrogradé ni désactivé), archivage, sauvegarde JSON, journal.
+
+## Types de diagnostic
+
+DPE, amiante, plomb (CREP), électricité, gaz, termites, état des risques et pollutions (ERP :
+risques auxquels le bien est exposé, zone de sismicité, potentiel radon ; valable 6 mois) et
+mesurage Carrez (superficie privative ; validité illimitée tant que le lot n'est pas modifié).
+Pour les questions : « ERP à Valbrune », « surfaces Carrez », « termites présents ».
