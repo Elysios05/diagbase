@@ -21,3 +21,7 @@ Seuil de couverture global (en plus du cœur).
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
+- 5 déc : job CI `web` ajouté (Node 22, sauté si `web/package.json` absent) ; guide `docs/qa/docker.md`
+  écrit d'après Dockerfile/docker-compose (aucun bug trouvé, Docker non exécuté ici). Options de seuil de
+  couverture global postées sur l'issue #1, en attente d'Alexandre. Prochaine étape : e2e qui suit la bascule
+  React ; retour d'Alexandre sur le guide Docker.

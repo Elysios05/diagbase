@@ -56,3 +56,35 @@ jobs:
         with:
           name: e2e-captures
           path: test-results/
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      # `web/` est créé par l'équipe Interface : tant que package.json n'existe pas, le job passe sans rien faire.
+      - name: Détecter le front
+        id: front
+        working-directory: .
+        run: |
+          if [ -f web/package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "web/package.json absent : job sauté."; fi
+      - uses: actions/setup-node@v4
+        if: steps.front.outputs.present == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Installer
+        if: steps.front.outputs.present == 'true'
+        run: npm ci
+      - name: Lint
+        if: steps.front.outputs.present == 'true'
+        run: npm run lint
+      - name: Build
+        if: steps.front.outputs.present == 'true'
+        run: npm run build
+      - name: Tests Vitest
+        if: steps.front.outputs.present == 'true'
+        run: npm test -- --run
