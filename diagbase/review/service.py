@@ -688,25 +688,18 @@ def force_validate(
 
 
 def next_report(session: Session, user: str, after_id: int | None = None) -> int | None:
-    """First report under review not locked by a colleague, after ``after_id`` (wraps)."""
-    now = utcnow()
-    ids = session.scalars(
-        select(m.Rapport.id)
-        .where(
-            m.Rapport.statut == Statut.REVIEW_REQUIRED.value,
-            or_(
-                m.Rapport.verrou_par.is_(None),
-                m.Rapport.verrou_par == user,
-                m.Rapport.verrou_jusqua < now,
-            ),
-        )
-        .order_by(m.Rapport.id)
-    ).all()
-    if not ids:
-        return None
-    if after_id is None:
-        return ids[0]
-    return next((i for i in ids if i > after_id), next((i for i in ids if i != after_id), None))
+    """Next report ``user`` should review, in queue priority order (impact, then age).
+
+    Reports locked by a colleague are skipped (an expired lock does not count). With
+    ``after_id``, returns the report that follows it in the queue, wrapping around; if
+    ``after_id`` has left the queue (decided), returns the most urgent one. Never returns
+    ``after_id`` itself: ``None`` means nothing else to review. The rule lives in
+    :mod:`diagbase.review.priorite`.
+    """
+    # Local import: priorite builds on triage() defined in this module.
+    from diagbase.review.priorite import rapport_suivant
+
+    return rapport_suivant(session, user, after_id)
 
 
 # --- Other reviewer actions -------------------------------------------------------------
