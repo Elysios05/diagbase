@@ -87,3 +87,10 @@ Tiré de la lecture de `reference-stage`, reformulé sans rien en reprendre :
 - 5 déc : structure du calendrier transposée ; issue #1 « Questions pour Alexandre » créée ; React + SQLAlchemy
   choisis ; règle « aucune mention de Claude » ; découverte du code du 5–16 nov, lot 1 « à partir de zéro »
   arrêté ; reprise à partir de ce code ; horizon tiré de `reference-stage`.
+- 5 déc : passation documentée (branche `chef/guide-reprise`, PR à ouvrir vers `main`) :
+  `docs/REPRISE.md` (point d'entrée), `docs/BACKLOG.md` (détail technique par équipe, lots proposés),
+  `CONTRIBUTING.md`, `Makefile`, `.env.example` complet ; comptes de démo désormais optionnels
+  (`DIAGBASE_DEMO_ACCOUNTS`) et `diagbase creer-compte` ; `diagbase.egg-info` retiré du suivi git.
+  Vérifié sur machine neuve : 538 tests, e2e, PostgreSQL. Le premier jet « alertes et notifications »
+  (écrit et testé le 16 nov) a été perdu avant commit : sa conception est dans `docs/BACKLOG.md`.
+  Prochaine étape : PR relue et fusionnée, puis feu vert d'Alexandre pour le lot 1.
