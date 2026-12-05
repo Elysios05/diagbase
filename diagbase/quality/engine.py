@@ -80,6 +80,8 @@ class Check:
     ok: bool
     detail: str = ""
     neutralise: bool = False
+    # Extracted fields this check is about (dotted paths); empty for older stored evaluations.
+    champs: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -184,7 +186,13 @@ class _Context:
     ) -> None:
         if champ in self.neutralisations:
             critere.checks.append(
-                Check(f"{champ} conforme à la référence", True, "neutralisé par un relecteur", True)
+                Check(
+                    f"{champ} conforme à la référence",
+                    True,
+                    "neutralisé par un relecteur",
+                    True,
+                    [champ],
+                )
             )
             return
         critere.checks.append(
@@ -192,6 +200,7 @@ class _Context:
                 f"{champ} conforme à la référence",
                 equal,
                 "" if equal else f"document : {_fmt(ia)!s} ≠ référence : {_fmt(ref)!s}",
+                champs=[champ],
             )
         )
         if not equal:
@@ -235,7 +244,9 @@ def evaluate(
         present = value not in (None, "", [], {})
         if isinstance(value, dict) and "valeur" in value:
             present = value.get("valeur") is not None
-        c_req.checks.append(Check(f"{path} présent", present, "" if present else "absent"))
+        c_req.checks.append(
+            Check(f"{path} présent", present, "" if present else "absent", champs=[path])
+        )
     if ex.bien.type_bien == "APPARTEMENT" and is_sentinel(ex.bien.lot):
         bloquantes.append("lot absent pour un appartement : identité du bien ambiguë")
     for path, msg in (
@@ -250,12 +261,16 @@ def evaluate(
     c_coh = Critere("coherence_interne", LABELS["coherence_interne"], WEIGHTS["coherence_interne"])
     if ex.date_visite:
         future = ex.date_visite > today
-        c_coh.checks.append(Check("date de visite passée", not future))
+        c_coh.checks.append(Check("date de visite passée", not future, champs=["date_visite"]))
         if future:
             bloquantes.append("date de visite dans le futur")
         if ex.date_rapport:
             c_coh.checks.append(
-                Check("date du rapport ≥ date de visite", ex.date_rapport >= ex.date_visite)
+                Check(
+                    "date du rapport ≥ date de visite",
+                    ex.date_rapport >= ex.date_visite,
+                    champs=["date_rapport", "date_visite"],
+                )
             )
     measures: list[tuple[str, Mesure | None, str]] = [("bien.surface", ex.bien.surface, "surface")]
     if isinstance(ex, ExtractionDPE):
@@ -272,6 +287,7 @@ def evaluate(
                     "classe énergie ↔ consommation",
                     attendu == r.classe_energie,
                     f"{conso:g} kWh/m²/an correspond à {attendu}, classe écrite {r.classe_energie}",
+                    champs=["resultat.classe_energie", "resultat.consommation_energie"],
                 )
             )
         ges = _canon_value(r.emissions_ges, "ges_surfacique")
@@ -282,6 +298,7 @@ def evaluate(
                     "classe GES ↔ émissions",
                     attendu == r.classe_ges,
                     f"{ges:g} kgCO2/m²/an correspond à {attendu}, classe écrite {r.classe_ges}",
+                    champs=["resultat.classe_ges", "resultat.emissions_ges"],
                 )
             )
     if isinstance(ex, ExtractionPlomb):
@@ -293,6 +310,7 @@ def evaluate(
                 Check(
                     "présence de plomb ↔ concentration",
                     (val >= PLOMB_SEUIL_MG_CM2) == (rp.presence_plomb == "PRESENCE"),
+                    champs=["resultat.presence_plomb", "resultat.concentration_max"],
                 )
             )
     if isinstance(ex, ExtractionAmiante) and ex.resultat.materiaux:
@@ -302,6 +320,7 @@ def evaluate(
                 Check(
                     "conclusion amiante ↔ matériaux repérés",
                     any_pos == (ex.resultat.presence_amiante == "PRESENCE"),
+                    champs=["resultat.presence_amiante", "resultat.materiaux"],
                 )
             )
     if isinstance(ex, ExtractionElectricite | ExtractionGaz):
@@ -314,6 +333,7 @@ def evaluate(
                 "résultat de chaque point de contrôle renseigné",
                 bool(points) and len(renseignes) == len(points),
                 f"{len(points) - len(renseignes)} point(s) sans résultat normalisé",
+                champs=["resultat.points_controle"],
             )
         )
     if isinstance(ex, ExtractionCarrez):
@@ -328,11 +348,16 @@ def evaluate(
                     "surface Carrez ≤ surface habitable",
                     carrez <= habitable * 1.02,
                     f"{carrez:g} m² Carrez pour {habitable:g} m² habitables",
+                    champs=["resultat.surface_carrez", "bien.surface"],
                 )
             )
         if ex.bien.type_bien and ex.bien.type_bien != "APPARTEMENT":
             c_coh.checks.append(
-                Check("mesurage Carrez d'un lot de copropriété", ex.bien.lot is not None)
+                Check(
+                    "mesurage Carrez d'un lot de copropriété",
+                    ex.bien.lot is not None,
+                    champs=["bien.lot", "bien.type_bien"],
+                )
             )
     if isinstance(ex, ExtractionERP):
         risques = ex.resultat.risques
@@ -344,6 +369,7 @@ def evaluate(
                 "exposition de chaque risque renseignée",
                 bool(risques) and len(risques_ok) == len(risques),
                 f"{len(risques) - len(risques_ok)} risque(s) sans exposition normalisée",
+                champs=["resultat.risques"],
             )
         )
     for path, mesure, kind in measures:
@@ -351,9 +377,11 @@ def evaluate(
             continue
         try:
             to_canonical(mesure.valeur, mesure.unite, kind)
-            c_coh.checks.append(Check(f"unité reconnue pour {path}", True))
+            c_coh.checks.append(Check(f"unité reconnue pour {path}", True, champs=[path]))
         except UnknownUnit as exc:
-            c_coh.checks.append(Check(f"unité reconnue pour {path}", False, str(exc)))
+            c_coh.checks.append(
+                Check(f"unité reconnue pour {path}", False, str(exc), champs=[path])
+            )
             bloquantes.append(str(exc))
 
     # 3. Agreement with the reference registry.
@@ -371,28 +399,49 @@ def evaluate(
     # 4. Plausibility.
     c_pla = Critere("plausibilite", LABELS["plausibilite"], WEIGHTS["plausibilite"])
 
-    def plausible(label: str, value: float | None, lo: float, hi: float) -> None:
+    def plausible(label: str, champ: str, value: float | None, lo: float, hi: float) -> None:
         if value is not None:
             ok = lo <= value <= hi
-            c_pla.checks.append(Check(label, ok, "" if ok else f"{value:g} hors [{lo:g}, {hi:g}]"))
+            detail = "" if ok else f"{value:g} hors [{lo:g}, {hi:g}]"
+            c_pla.checks.append(Check(label, ok, detail, champs=[champ]))
 
-    plausible("surface", _canon_value(ex.bien.surface, "surface"), 8, 3000)
-    plausible("année de construction", ex.bien.annee_construction, 1600, today.year)
+    plausible("surface", "bien.surface", _canon_value(ex.bien.surface, "surface"), 8, 3000)
+    plausible(
+        "année de construction",
+        "bien.annee_construction",
+        ex.bien.annee_construction,
+        1600,
+        today.year,
+    )
     if ex.date_visite:
-        plausible("année de visite", ex.date_visite.year, 1997, today.year)
+        plausible("année de visite", "date_visite", ex.date_visite.year, 1997, today.year)
     if isinstance(ex, ExtractionDPE):
         plausible(
             "consommation",
+            "resultat.consommation_energie",
             _canon_value(ex.resultat.consommation_energie, "energie_surfacique"),
             0,
             1000,
         )
-        plausible("émissions", _canon_value(ex.resultat.emissions_ges, "ges_surfacique"), 0, 250)
+        plausible(
+            "émissions",
+            "resultat.emissions_ges",
+            _canon_value(ex.resultat.emissions_ges, "ges_surfacique"),
+            0,
+            250,
+        )
     if isinstance(ex, ExtractionCarrez):
-        plausible("surface Carrez", _canon_value(ex.resultat.surface_carrez, "surface"), 8, 1000)
+        plausible(
+            "surface Carrez",
+            "resultat.surface_carrez",
+            _canon_value(ex.resultat.surface_carrez, "surface"),
+            8,
+            1000,
+        )
     if isinstance(ex, ExtractionPlomb):
         plausible(
             "concentration en plomb",
+            "resultat.concentration_max",
             _canon_value(ex.resultat.concentration_max, "plomb_surfacique"),
             0,
             50,
@@ -437,7 +486,14 @@ def evaluate(
 def _compare_diagnostiqueur(ctx: _Context, crit: Critere, ex: ExtractionBase) -> None:
     d = ex.diagnostiqueur
     if not d.numero_certification:
-        crit.checks.append(Check("diagnostiqueur présent dans le registre", False, "n° absent"))
+        crit.checks.append(
+            Check(
+                "diagnostiqueur présent dans le registre",
+                False,
+                "n° absent",
+                champs=["diagnostiqueur.numero_certification"],
+            )
+        )
         return
     numero = ctx.aliases.canonical("diagnostiqueur.numero_certification", d.numero_certification)
     key = normalize_key(numero)
@@ -449,10 +505,17 @@ def _compare_diagnostiqueur(ctx: _Context, crit: Critere, ex: ExtractionBase) ->
                 "diagnostiqueur présent dans le registre",
                 False,
                 f"certification {d.numero_certification} inconnue du registre",
+                champs=["diagnostiqueur.numero_certification"],
             )
         )
         return
-    crit.checks.append(Check("diagnostiqueur présent dans le registre", True))
+    crit.checks.append(
+        Check(
+            "diagnostiqueur présent dans le registre",
+            True,
+            champs=["diagnostiqueur.numero_certification"],
+        )
+    )
     ref_id = f"diagnostiqueur:{ref.numero_certification}"
     if d.raison_sociale and ref.raison_sociale:
         ctx.compare(
@@ -483,6 +546,7 @@ def _compare_diagnostiqueur(ctx: _Context, crit: Critere, ex: ExtractionBase) ->
                 "certification valide à la date de visite",
                 ok,
                 "" if ok else f"certification expirée le {ref.certification_valide_jusqu_au}",
+                champs=["date_visite", "diagnostiqueur.numero_certification"],
             )
         )
 
@@ -514,10 +578,22 @@ def _compare_bien(ctx: _Context, crit: Critere, ex: ExtractionBase) -> None:
     ref, score = best_ref_bien(ctx.session, ex, ctx.aliases)
     if ref is None or score < BIEN_MATCH_MIN:
         crit.checks.append(
-            Check("bien présent dans le registre", False, "aucun bien correspondant")
+            Check(
+                "bien présent dans le registre",
+                False,
+                "aucun bien correspondant",
+                champs=["bien.adresse", "bien.code_postal", "bien.lot"],
+            )
         )
         return
-    crit.checks.append(Check("bien présent dans le registre", True, f"apparié à {ref.ref_bien}"))
+    crit.checks.append(
+        Check(
+            "bien présent dans le registre",
+            True,
+            f"apparié à {ref.ref_bien}",
+            champs=["bien.adresse", "bien.code_postal", "bien.lot"],
+        )
+    )
     ref_id = f"bien:{ref.ref_bien}"
     if b.ville and ref.ville:
         ctx.compare(
