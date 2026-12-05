@@ -1,0 +1,574 @@
+"""Benchmark on the synthetic demo PDFs (step 11): extraction precision, auto-validation rate,
+human interventions saved by aliases, accuracy of the final base, estimated AI cost.
+
+The "reviewer" is simulated from the ground truth (``verite_terrain.json``): for each
+disagreement it chooses the decision a careful human would take, so the measure shows what
+the learning loop saves, not how good a human is.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import time
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import func, select, text
+
+from diagbase import models as m
+from diagbase.config import Settings
+from diagbase.normalisation import normalize_key
+from diagbase.unites import UnknownUnit, to_canonical, unit_key
+
+LIST_KEYS = {"points_controle": "code", "materiaux": "materiau"}
+FIELD_KIND = {
+    "consommation_energie": "energie_surfacique",
+    "emissions_ges": "ges_surfacique",
+    "concentration_max": "plomb_surfacique",
+    "surface": "surface",
+}
+
+
+# --- Comparison helpers -------------------------------------------------------------------
+
+
+def _same(a: Any, b: Any) -> bool:
+    if isinstance(a, dict) and isinstance(b, dict) and "valeur" in b:
+        return a.get("valeur") == b.get("valeur") and unit_key(a.get("unite") or "") == unit_key(
+            b.get("unite") or ""
+        )
+    if isinstance(a, str) and isinstance(b, str):
+        return normalize_key(a) == normalize_key(b)
+    if isinstance(a, int | float) and isinstance(b, int | float):
+        return abs(float(a) - float(b)) < 1e-6
+    return bool(a == b)
+
+
+def compare(
+    expected: dict[str, Any], got: dict[str, Any], prefix: str = ""
+) -> list[tuple[str, bool]]:
+    """Flatten and compare; lists are paired by their natural key (code, material)."""
+    out: list[tuple[str, bool]] = []
+    for key, exp in expected.items():
+        path = f"{prefix}{key}"
+        val = got.get(key) if isinstance(got, dict) else None
+        if isinstance(exp, dict) and "valeur" not in exp:
+            out += compare(exp, val if isinstance(val, dict) else {}, f"{path}.")
+        elif isinstance(exp, list):
+            pk = LIST_KEYS.get(key)
+            got_list = val if isinstance(val, list) else []
+            index = {normalize_key(str(x.get(pk))): x for x in got_list if isinstance(x, dict)}
+            for item in exp:
+                match = index.get(normalize_key(str(item.get(pk)))) if pk else None
+                out += compare(item, match or {}, f"{path}[].")
+            out.append((f"{path}.nombre", len(got_list) == len(exp)))
+        else:
+            out.append((path, _same(val, exp)))
+    return out
+
+
+@dataclass
+class Score:
+    ok: int = 0
+    total: int = 0
+
+    def add(self, good: bool) -> None:
+        self.ok += int(good)
+        self.total += 1
+
+    @property
+    def pct(self) -> float:
+        return 100 * self.ok / self.total if self.total else 0.0
+
+
+@dataclass
+class Rapport:
+    n: int = 0
+    seed: int = 42
+    fournisseur: str = "mock"
+    duree_s: float = 0.0
+    par_champ: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
+    par_type: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
+    par_source: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
+    sorties_valides: int = 0
+    pipeline: dict[str, Any] = field(default_factory=dict)
+    revue: dict[str, Any] = field(default_factory=dict)
+    base: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
+    cout: dict[str, Any] = field(default_factory=dict)
+    reel: dict[str, Any] | None = None
+    nb_scannes: int = 0
+
+
+# --- 1. Extraction precision ------------------------------------------------------------------
+
+
+def measure_extraction(
+    pdf_dir: Path, verite: list[dict[str, Any]], settings: Settings, res: Rapport, limit: int | None
+) -> dict[str, Any]:
+    from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
+    from diagbase.extraction.service import run_extraction
+
+    par_champ: dict[str, Score] = defaultdict(Score)
+    par_type: dict[str, Score] = defaultdict(Score)
+    par_source: dict[str, Score] = defaultdict(Score)
+    valides = tokens_in = tokens_out = 0
+    cout = 0.0
+    entries = verite[:limit] if limit else verite
+    for e in entries:
+        o = run_extraction(pdf_dir / e["fichier"], settings)
+        tokens_in += o.tokens_entree
+        tokens_out += o.tokens_sortie
+        cout += o.cout_estime
+        try:
+            payload = loads_tolerant(o.sortie_brute)
+            parse_extraction(payload)
+            valides += 1
+        except StructureError:
+            payload = {}
+        source = "scanné (OCR)" if e["scanne"] else "texte"
+        for path, good in compare(e["attendu"], payload):
+            name = re.sub(r"\[\]\.", ".", path)
+            par_champ[name].add(good)
+            par_type[e["attendu"]["type_diagnostic"]].add(good)
+            par_source[source].add(good)
+    return {
+        "par_champ": par_champ,
+        "par_type": par_type,
+        "par_source": par_source,
+        "valides": valides,
+        "n": len(entries),
+        "tokens_entree": tokens_in,
+        "tokens_sortie": tokens_out,
+        "cout": cout,
+    }
+
+
+# --- 2-4. Pipeline, simulated review, final base ---------------------------------------------
+
+
+def _canon_value(entry: dict[str, Any], champ: str) -> Any:
+    cur: Any = entry["canonique"]
+    for part in champ.split("."):
+        cur = cur.get(part) if isinstance(cur, dict) else None
+    if isinstance(cur, dict) and "valeur" in cur:
+        return cur["valeur"]
+    return cur
+
+
+def _eq(a: Any, b: Any) -> bool:
+    if a is None or b is None:
+        return False
+    try:
+        return abs(float(a) - float(b)) <= 0.05 * max(abs(float(b)), 1)
+    except (TypeError, ValueError):
+        return normalize_key(str(a)) == normalize_key(str(b))
+
+
+def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    from diagbase.db import session_factory
+    from diagbase.pipeline.workers import run_until_idle
+    from diagbase.quality.aliases import ALIAS_FIELDS
+    from diagbase.review import service as rv
+
+    sf = session_factory()
+    interventions = rejets = forcees = 0
+    corriges_par_propagation = sortis_par_propagation = 0
+    decisions: dict[str, int] = defaultdict(int)
+    reviewed: set[int] = set()
+    while True:
+        with sf() as s:
+            rid = s.scalar(
+                select(m.Rapport.id)
+                .where(
+                    m.Rapport.statut == m.Statut.REVIEW_REQUIRED.value,
+                    m.Rapport.id.not_in(reviewed or {0}),
+                )
+                .order_by(m.Rapport.id)
+            )
+            if rid is None:
+                break
+            rapport = s.get(m.Rapport, rid)
+            assert rapport is not None
+            entry = by_file[rapport.fichier_source]
+            ev = rapport.evaluation or {}
+            payload = rapport.json_extrait
+            rv.acquire_lock(s, rid, "relecteur-simule", settings)
+        reviewed.add(rid)
+        interventions += 1
+        if payload is None:
+            with sf() as s:
+                rv.rejeter(s, rid, "relecteur-simule", "extraction inexploitable")
+            rejets += 1
+            continue
+        todo: list[rv.Decision] = []
+        for d in ev.get("desaccords", []):
+            canon = _canon_value(entry, d["champ"])
+            alias_ok = d["champ"] in ALIAS_FIELDS
+            if _eq(canon, d.get("valeur_reference")):
+                choix = rv.Choix.REFERENCE_ALIAS if alias_ok else rv.Choix.REFERENCE
+            elif _eq(canon, d.get("valeur_ia")):
+                choix = rv.Choix.IA_ALIAS if alias_ok else rv.Choix.IA
+            else:
+                choix = rv.Choix.REFERENCE
+            decisions[choix.value] += 1
+            todo.append(
+                rv.Decision(d["champ"], choix, d.get("valeur_ia"), d.get("valeur_reference"))
+            )
+        # Required fields missing from the document: the reviewer reads the PDF and types them.
+        for champ in ("bien.lot", "diagnostiqueur.numero_certification", "bien.annee_construction"):
+            if any(
+                champ.split(".")[-1] in b or champ in b for b in ev.get("erreurs_bloquantes", [])
+            ):
+                val = _canon_value(entry, champ)
+                if val is not None:
+                    todo.append(rv.Decision(champ, rv.Choix.MANUEL, valeur_saisie=val))
+                    decisions["manuel"] += 1
+        try:
+            out = rv.apply_decisions(sf, rid, "relecteur-simule", todo, settings)
+            corriges_par_propagation += out.autres_corriges
+            sortis_par_propagation += out.autres_sortis_de_revue
+        except rv.RevueError:
+            with sf() as s:
+                rv.acquire_lock(s, rid, "relecteur-simule", settings)
+            try:
+                rv.force_validate(sf, rid, "relecteur-simule", "contrôlé sur le PDF", settings)
+                forcees += 1
+            except rv.RevueError:
+                with sf() as s:
+                    rv.rejeter(s, rid, "relecteur-simule", "non corrigeable")
+                rejets += 1
+        run_until_idle(sf, settings)
+    with sf() as s:
+        alias_uses = s.scalar(select(func.sum(m.Alias.nb_utilisations))) or 0
+        nb_alias = s.scalar(select(func.count()).select_from(m.Alias)) or 0
+    return {
+        "interventions": interventions,
+        "rejets": rejets,
+        "validations_forcees": forcees,
+        "corriges_par_propagation": corriges_par_propagation,
+        "sortis_par_propagation": sortis_par_propagation,
+        "decisions": dict(decisions),
+        "alias": int(nb_alias),
+        "utilisations_alias": int(alias_uses),
+    }
+
+
+def measure_base(settings: Settings, by_file: dict[str, dict[str, Any]]) -> dict[str, Score]:
+    from diagbase.db import session_factory
+
+    scores: dict[str, Score] = defaultdict(Score)
+    with session_factory()() as s:
+        rows = s.execute(text("SELECT * FROM v_diagnostics_complets")).mappings().all()
+        for row in rows:
+            entry = by_file.get(row["fichier_source"])
+            if entry is None:
+                continue
+            c = entry["canonique"]
+            res = c.get("resultat", {})
+            checks: dict[str, tuple[Any, Any]] = {
+                "type_diagnostic": (row["type_diagnostic"], c["type_diagnostic"]),
+                "date_visite": (str(row["date_visite"])[:10], c["date_visite"]),
+                "bien.ville": (row["ville"], c["bien"]["ville"]),
+                "bien.adresse": (row["adresse"], c["bien"]["adresse"]),
+                "diagnostiqueur": (row["diagnostiqueur"], c["diagnostiqueur"]["raison_sociale"]),
+            }
+            if c["type_diagnostic"] == "DPE":
+                checks["classe_energie"] = (row["classe"], res.get("classe_energie"))
+                cons = res.get("consommation_energie") or {}
+                checks["consommation (kWh/m²/an)"] = (row["valeur"], cons.get("valeur"))
+            if c["type_diagnostic"] == "PLOMB":
+                cm = res.get("concentration_max") or {}
+                try:
+                    want: Any = to_canonical(cm["valeur"], cm["unite"], "plomb_surfacique")[0]
+                except (KeyError, TypeError, UnknownUnit):
+                    want = cm.get("valeur")
+                checks["plomb (mg/cm²)"] = (row["valeur"], want)
+            if c["type_diagnostic"] in ("ELECTRICITE", "GAZ"):
+                pts = res.get("points_controle", [])
+                checks["nb_anomalies"] = (
+                    row["nb_anomalies"],
+                    sum(1 for p in pts if p.get("resultat") == "ANOMALIE"),
+                )
+            for name, (got, want) in checks.items():
+                scores[name].add(_eq(got, want) if want is not None else got is None)
+    return scores
+
+
+def run_pipeline(work: Path, ref_dir: Path, pdf_dir: Path, settings: Settings) -> dict[str, Any]:
+    from diagbase.bootstrap import (
+        create_schema,
+        ensure_demo_users,
+        load_reference,
+        sync_referentiel,
+    )
+    from diagbase.db import make_engine, session_factory, set_engine
+    from diagbase.pipeline.depot import deposit
+    from diagbase.pipeline.workers import run_until_idle
+
+    engine = make_engine(settings.database_url)
+    create_schema(engine)
+    set_engine(engine)
+    sf = session_factory()
+    with sf() as s:
+        sync_referentiel(s)
+        ensure_demo_users(s)
+        load_reference(s, ref_dir)
+        s.commit()
+    for pdf in sorted(pdf_dir.glob("*.pdf")):
+        with sf() as s:
+            deposit(s, pdf.name, pdf.read_bytes(), "benchmark", settings)
+            s.commit()
+    t0 = time.monotonic()
+    run_until_idle(sf, settings)
+    with sf() as s:
+        counts = dict(
+            s.execute(select(m.Rapport.statut, func.count()).group_by(m.Rapport.statut)).all()
+        )
+        cost = float(s.scalar(select(func.sum(m.Rapport.cout_ia_estime))) or 0)
+        tin = int(s.scalar(select(func.sum(m.Rapport.tokens_entree))) or 0)
+        tout = int(s.scalar(select(func.sum(m.Rapport.tokens_sortie))) or 0)
+        retries = s.execute(
+            select(func.sum(m.Rapport.retry_structure), func.sum(m.Rapport.retry_donnees))
+        ).one()
+    return {
+        "statuts": {k: int(v) for k, v in counts.items()},
+        "duree_s": round(time.monotonic() - t0, 1),
+        "cout_pipeline": cost,
+        "tokens_entree": tin,
+        "tokens_sortie": tout,
+        "reprises_structure": int(retries[0] or 0),
+        "reprises_donnees": int(retries[1] or 0),
+    }
+
+
+# --- Orchestration & report ------------------------------------------------------------------
+
+
+def run(work: Path, n: int = 200, seed: int = 42, reel: bool = False, n_reel: int = 20) -> Rapport:
+    from diagbase.demo.generator import generate
+
+    t0 = time.monotonic()
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    generate(work / "demo", n=n, seed=seed)
+    verite = json.loads((work / "demo" / "verite_terrain.json").read_text(encoding="utf-8"))
+    by_file = {e["fichier"]: e for e in verite}
+    pdf_dir = work / "demo" / "pdf"
+    settings = Settings(
+        ai_provider="mock",
+        database_url=f"sqlite:///{work / 'benchmark.db'}",
+        data_dir=work / "var",
+        inbox_dir=work / "var" / "inbox",
+    )
+    settings.storage_dir.mkdir(parents=True, exist_ok=True)
+    res = Rapport(n=n, seed=seed, nb_scannes=sum(1 for e in verite if e["scanne"]))
+
+    ext = measure_extraction(pdf_dir, verite, settings, res, None)
+    res.par_champ, res.par_type, res.par_source = (
+        ext["par_champ"],
+        ext["par_type"],
+        ext["par_source"],
+    )
+    res.sorties_valides = ext["valides"]
+
+    res.pipeline = run_pipeline(work, work / "demo" / "reference", pdf_dir, settings)
+    statuts = res.pipeline["statuts"]
+    en_revue_sans_apprentissage = statuts.get("REVIEW_REQUIRED", 0)
+    res.revue = simulate_review(settings, by_file)
+    res.revue["en_revue_sans_apprentissage"] = en_revue_sans_apprentissage
+    res.revue["economisees"] = en_revue_sans_apprentissage - res.revue["interventions"]
+    res.base = measure_base(settings, by_file)
+
+    res.cout = {
+        "prix_entree": settings.ai_price_input_per_mtok,
+        "prix_sortie": settings.ai_price_output_per_mtok,
+        "tokens_entree_par_rapport": res.pipeline["tokens_entree"] / n,
+        "tokens_sortie_par_rapport": res.pipeline["tokens_sortie"] / n,
+        "cout_par_rapport_un_passage": ext["cout"] / n,
+        "cout_par_rapport_avec_reprises": res.pipeline["cout_pipeline"] / n,
+    }
+
+    key_present = any(os.environ.get(k) for k in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY"))
+    if reel and key_present:
+        real = Settings(ai_provider="litellm", data_dir=work / "var-reel")
+        r = measure_extraction(pdf_dir, verite, real, res, n_reel)
+        res.reel = {
+            "modele": real.ai_model,
+            "n": r["n"],
+            "valides": r["valides"],
+            "par_source": r["par_source"],
+            "par_type": r["par_type"],
+            "cout_par_rapport": r["cout"] / max(r["n"], 1),
+        }
+    elif reel:
+        res.reel = {"absent": "aucune clé d'API dans l'environnement : mode réel non exécuté"}
+    res.duree_s = round(time.monotonic() - t0, 1)
+    return res
+
+
+def _pct(s: Score) -> str:
+    return f"{s.pct:.1f} %" if s.total else "—"
+
+
+def to_markdown(res: Rapport) -> str:
+    st = res.pipeline["statuts"]
+    termines = st.get("COMMITTED", 0)
+    lines = [
+        "# Résultats du benchmark",
+        "",
+        f"Généré le {datetime.now():%d/%m/%Y à %H:%M} par `python scripts/benchmark.py "
+        f"--n {res.n} --seed {res.seed}` en {res.duree_s:.0f} s. Données 100 % synthétiques "
+        "(générateur du dépôt), fournisseur IA **mock** (déterministe, sans réseau) sauf section "
+        "« mode réel ».",
+        "",
+        "## En bref",
+        "",
+        "| Mesure | Valeur |",
+        "|---|---|",
+        f"| PDF traités | {res.n} dont {res.nb_scannes} scannés (image sans texte) |",
+        f"| Sorties d'extraction valides au schéma | {res.sorties_valides}/{res.n} |",
+        f"| Champs exacts (PDF texte) | {_pct(res.par_source.get('texte', Score()))} |",
+        f"| Champs exacts (PDF scannés, OCR) | {_pct(res.par_source.get('scanné (OCR)', Score()))} |",
+        f"| Versés sans intervention humaine | {termines}/{res.n} ({100 * termines / res.n:.0f} %) |",
+        f"| Rapports en revue sans apprentissage | {res.revue['en_revue_sans_apprentissage']} |",
+        f"| Interventions humaines avec alias | {res.revue['interventions']} |",
+        f"| **Interventions économisées par les alias** | **{res.revue['economisees']}** |",
+        f"| Coût IA estimé par rapport (reprises comprises) | "
+        f"{res.cout['cout_par_rapport_avec_reprises'] * 100:.2f} cent(s) |",
+        "",
+    ]
+    lines += [
+        "## 1. Précision de l'extraction",
+        "",
+        "Chaque valeur extraite est comparée à ce qui est **écrit** dans le PDF (vérité terrain "
+        "`attendu`) : texte insensible à la casse et aux espaces, nombres à l'identique, unités "
+        "comparées après normalisation de l'écriture (pas de conversion). Les points de contrôle "
+        "et matériaux sont appariés par code / libellé.",
+        "",
+        "### Par source",
+        "",
+        "| Source | Champs exacts | Total |",
+        "|---|---|---|",
+    ]
+    for src, s in sorted(res.par_source.items()):
+        lines.append(f"| {src} | {_pct(s)} | {s.total} |")
+    lines += [
+        "",
+        "### Par type de diagnostic",
+        "",
+        "| Type | Champs exacts | Total |",
+        "|---|---|---|",
+    ]
+    for t, s in sorted(res.par_type.items()):
+        lines.append(f"| {t} | {_pct(s)} | {s.total} |")
+    lines += ["", "### Par champ", "", "| Champ | Exact | Total |", "|---|---|---|"]
+    for f, s in sorted(res.par_champ.items(), key=lambda kv: (kv[1].pct, kv[0])):
+        lines.append(f"| `{f}` | {_pct(s)} | {s.total} |")
+    rv_ = res.revue
+    lines += [
+        "",
+        "## 2. Pipeline et validation automatique",
+        "",
+        "Après un premier passage sans aucune intervention : "
+        + ", ".join(f"{k} = {v}" for k, v in sorted(st.items()))
+        + f" (en {res.pipeline['duree_s']} s ; reprises : {res.pipeline['reprises_structure']} "
+        f"de structure, {res.pipeline['reprises_donnees']} de données).",
+        "",
+        f"**Taux de validation automatique : {100 * termines / res.n:.1f} %.** Les rapports en "
+        "revue le sont surtout pour des désaccords d'identité avec la base de référence "
+        "(variantes d'écriture systématiques d'un cabinet ou d'une ville, faute dans la "
+        "référence) : la règle « fiabilité d'abord » les fait arbitrer par un humain.",
+        "",
+        "## 3. Revue humaine qui apprend",
+        "",
+        "Un relecteur simulé traite la file dans l'ordre, en prenant pour chaque désaccord la "
+        "décision qu'impose la vérité terrain (mémoriser la variante quand le champ s'y prête). "
+        "Après chaque décision, les alias sont propagés aux autres rapports en revue.",
+        "",
+        "| Mesure | Valeur |",
+        "|---|---|",
+        f"| Rapports en revue sans apprentissage (une intervention chacun) | {rv_['en_revue_sans_apprentissage']} |",
+        f"| Rapports réellement ouverts par le relecteur | {rv_['interventions']} |",
+        f"| **Interventions économisées** | **{rv_['economisees']}** |",
+        f"| Rapports corrigés par propagation d'une décision | {rv_['corriges_par_propagation']} |",
+        f"| … dont sortis de la file sans être ouverts | {rv_['sortis_par_propagation']} |",
+        f"| Alias créés | {rv_['alias']} |",
+        f"| Valeurs corrigées automatiquement par alias | {rv_['utilisations_alias']} |",
+        f"| Validations forcées / rejets | {rv_['validations_forcees']} / {rv_['rejets']} |",
+        "",
+        "Décisions prises : "
+        + ", ".join(f"{k} = {v}" for k, v in sorted(rv_["decisions"].items()))
+        + ".",
+        "",
+        "## 4. Exactitude de la base finale",
+        "",
+        "Diagnostics versés (vue `v_diagnostics_complets`) comparés à la vérité **canonique** "
+        "(noms de la référence, unités canoniques, classe recalculée si le document se trompait). "
+        "Tolérance de 5 % sur les nombres.",
+        "",
+        "| Champ | Exact | Diagnostics |",
+        "|---|---|---|",
+    ]
+    for f, s in sorted(res.base.items()):
+        lines.append(f"| {f} | {_pct(s)} | {s.total} |")
+    c = res.cout
+    lines += [
+        "",
+        "## 5. Coût IA estimé",
+        "",
+        f"Estimation au prix configuré ({c['prix_entree']} $ / million de jetons en entrée, "
+        f"{c['prix_sortie']} $ en sortie ; variables `DIAGBASE_AI_PRICE_*`). En mode mock les "
+        "jetons sont estimés (4 caractères par jeton) sur le prompt réellement construit.",
+        "",
+        "| Mesure | Valeur |",
+        "|---|---|",
+        f"| Jetons d'entrée par rapport | {c['tokens_entree_par_rapport']:.0f} |",
+        f"| Jetons de sortie par rapport | {c['tokens_sortie_par_rapport']:.0f} |",
+        f"| Coût d'un passage | {c['cout_par_rapport_un_passage'] * 100:.2f} cent(s) |",
+        f"| Coût avec les reprises de la pipeline | {c['cout_par_rapport_avec_reprises'] * 100:.2f} cent(s) |",
+        "",
+        "## 6. Mode réel",
+        "",
+    ]
+    if not res.reel:
+        lines.append(
+            "Non demandé (`--reel` pour mesurer un vrai modèle si une clé d'API est présente)."
+        )
+    elif "absent" in res.reel:
+        lines.append(f"Non exécuté : {res.reel['absent']}.")
+    else:
+        r = res.reel
+        lines += [
+            f"Modèle `{r['modele']}` sur {r['n']} PDF : {r['valides']} sorties valides, coût "
+            f"{r['cout_par_rapport'] * 100:.2f} cent(s) par rapport.",
+            "",
+            "| Source | Champs exacts |",
+            "|---|---|",
+        ]
+        lines += [f"| {k} | {_pct(v)} |" for k, v in sorted(r["par_source"].items())]
+    lines += [
+        "",
+        "## Limites",
+        "",
+        "- Le mode mock connaît le vocabulaire des quatre cabinets fictifs : sa précision sur les "
+        "PDF texte mesure surtout la chaîne (texte, routage, schéma, qualité), pas une IA.",
+        "- Les reprises du mode mock sont déterministes : relancer ne change pas le résultat. "
+        "Elles restent comptées dans le coût, comme elles le seraient avec un vrai modèle.",
+        "- Une classe énergie imprimée en contradiction avec la consommation (erreur volontaire "
+        "du générateur) est versée **telle qu'écrite** : l'IA ne corrige jamais un verdict. Le "
+        "moteur qualité la signale (critère de cohérence) ; c'est l'écart visible sur "
+        "`classe_energie` en section 4.",
+        "- Les reprises « données » (section 2) rejouent une extraction identique en mode mock ; "
+        "avec un vrai modèle, elles ont une chance de corriger une lecture.",
+        "- Le relecteur simulé ne se trompe jamais ; un humain réel peut créer un mauvais alias "
+        "(supprimable en administration).",
+        "",
+    ]
+    return "\n".join(lines)

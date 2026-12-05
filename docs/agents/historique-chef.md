@@ -1,0 +1,21 @@
+# Historique des échanges entre Alexandre et le chef de projet
+
+Résumé chronologique et fidèle, pour qu'une session chef neuve ne perde rien.
+La référence reste `docs/agents/chef.md` (procédures, état, décisions).
+
+## 5–16 novembre — première construction
+- Spécification `docs/SPEC.md` et règles d'origine (projet original, données synthétiques, tests, IA mockée).
+- Les 13 étapes de la spec livrées (voir `docs/ETAT.md`), benchmark sur 200 PDF, CI verte.
+
+## 5 décembre — reprise
+- Demande : reprendre l'organisation du calendrier de l'Avent (`Elysios05/chrismas-calendar`) pour DiagBase.
+- Le chef pose d'abord une structure neuve sur `main` (qui ne contenait que la spec) : 7 équipes, briefs,
+  contrats, CI. Issue #1 « Questions pour Alexandre ».
+- « Tu es sûr pour l'interface ? Prends un framework que je pourrai maîtriser, pareil pour la base. » →
+  **React + TypeScript** (au lieu de HTMX) et **PostgreSQL + SQLAlchemy**.
+- Feu vert, lot 1 lancé, puis : « je ne veux pas que les sessions Claude apparaissent, supprime la mention de
+  ton utilisation dans les commits » → règle 7 de `CLAUDE.md`, historique réécrit.
+- Le chef découvre la branche de construction du 5–16 nov (537 tests). Lot 1 arrêté. Choix d'Alexandre :
+  **repartir de ce code**, rangé par équipes, interface refaite en React.
+- « Tu as aussi dans `reference-stage` ce que j'avais fait pendant le stage : cela te donne un horizon, mais on
+  va améliorer le système. » → section « Horizon » de `chef.md` (générique, rien n'est repris).

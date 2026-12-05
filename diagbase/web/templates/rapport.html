@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Rapport n° {{ r.id }}{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/suivi">Suivi</a> / rapport n° {{ r.id }}</p>
+<h1>{{ r.fichier_source }}</h1>
+<div class="facts">
+  <span class="badge tone-{{ r.statut|statut_tone }}">{{ r.statut|statut_label }}</span>
+  <span>{{ r.type_detecte|type_label }}</span>
+  <span>Score {{ r.score_qualite if r.score_qualite is not none else '—' }}/100</span>
+  <span title="reprises structure / données">Reprises {{ r.retry_structure }} / {{ r.retry_donnees }}</span>
+  {% if r.ocr_utilise %}<span class="tag">texte obtenu par OCR</span>{% endif %}
+  <span>Déposé par {{ r.depose_par }} le {{ r.depose_le|fr_date }}</span>
+  <a href="/api/rapports/{{ r.id }}/pdf" target="_blank" rel="noopener">Ouvrir le PDF</a>
+</div>
+{% if r.message_erreur %}<div class="flash flash-erreur">{{ r.message_erreur }}</div>{% endif %}
+{% if is_relecteur %}
+<div class="actions">
+  {% if r.statut == 'REVIEW_REQUIRED' %}<a class="btn btn-primary" href="/revue/{{ r.id }}">Réviser ce rapport</a>{% endif %}
+  {% if r.statut in ['REVIEW_REQUIRED', 'ERROR'] %}
+  <form method="post" action="/revue/{{ r.id }}/relancer"><button class="btn" type="submit">{% if r.statut == 'ERROR' %}Relancer le versement{% else %}Relancer l'extraction{% endif %}</button></form>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grid-2">
+  {% if r.evaluation %}
+  <section class="panel">
+    <h2>Score détaillé</h2>
+    <table class="compact">
+      <thead><tr><th>Critère</th><th class="num">Obtenu</th><th class="num">Poids</th></tr></thead>
+      <tbody>
+      {% for c in r.evaluation.criteres %}
+        <tr><td>{{ c.libelle }}{% if c.applicable is defined and not c.applicable %} <small class="muted">(non applicable)</small>{% endif %}</td><td class="num">{{ c.obtenu|fr_number(1) }}</td><td class="num">{{ c.poids }}</td></tr>
+      {% endfor %}
+      {% for p in r.evaluation.penalites %}<tr><td>Pénalité : {{ p.motif }}</td><td class="num">−{{ p.points }}</td><td></td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% if r.evaluation.erreurs_bloquantes %}
+      <h3>Erreurs bloquantes</h3>
+      <ul class="issues">{% for b in r.evaluation.erreurs_bloquantes %}<li>{{ b }}</li>{% endfor %}</ul>
+    {% endif %}
+    <details><summary>Contrôles un par un</summary>
+      {% for c in r.evaluation.criteres %}
+        <h4>{{ c.libelle }}</h4>
+        <ul class="checks">{% for k in c.checks %}<li class="{{ 'ok' if k.ok else 'ko' }}">{{ k.libelle }}{% if k.detail %} — {{ k.detail }}{% endif %}</li>{% endfor %}</ul>
+      {% endfor %}
+    </details>
+  </section>
+  {% endif %}
+  <section class="panel">
+    <h2>Diagnostics versés</h2>
+    {% for d in diagnostics %}
+      <dl class="kv">
+        <dt>Type</dt><dd>{{ d.type_diagnostic|type_label }} {% if d.statut != 'actif' %}<small class="muted">({{ d.statut }})</small>{% endif %}</dd>
+        <dt>Bien</dt><dd>{{ d.bien.adresse }}, {{ d.bien.code_postal }} {{ d.bien.ville }}{% if d.bien.lot %}, lot {{ d.bien.lot }}{% endif %}</dd>
+        <dt>Visite</dt><dd>{{ d.date_visite|fr_date }}</dd>
+        <dt>Validité</dt><dd>{% if d.date_validite %}jusqu'au {{ d.date_validite|fr_date }}{% elif d.validite_illimitee %}illimitée{% else %}inconnue{% endif %}</dd>
+        {% if d.classe %}<dt>Classe</dt><dd><span class="lbl-chip c-{{ d.classe }}">{{ d.classe }}</span> {{ d.valeur|fr_number }} {{ d.unite or '' }}</dd>
+        {% elif d.valeur is not none %}<dt>Valeur</dt><dd>{{ d.valeur|show }} {{ d.unite or '' }}</dd>{% endif %}
+        {% if d.resultat_binaire is not none %}<dt>Résultat</dt><dd>{{ 'présence' if d.resultat_binaire else 'absence' }}</dd>{% endif %}
+        {% if d.points_controle %}<dt>Points</dt><dd>{{ d.points_controle|length }} contrôlés, {{ d.points_controle|selectattr('resultat', 'equalto', 'ANOMALIE')|list|length }} en anomalie</dd>{% endif %}
+        <dt>Extrait</dt><dd><q>{{ d.extrait_justificatif }}</q></dd>
+      </dl>
+    {% else %}<p class="muted">Rien n'est encore versé pour ce rapport.</p>{% endfor %}
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Journal</h2>
+  <ol class="timeline">
+  {% for j in journal %}
+    <li><time>{{ j.horodatage|fr_date }}</time> <strong>{% if j.etat_apres %}{{ j.etat_avant|statut_label if j.etat_avant else 'Dépôt' }} → {{ j.etat_apres|statut_label }}{% else %}{{ j.evenement }}{% endif %}</strong> <span class="muted">par {{ j.acteur }}</span>{% if j.detail %}<br><span>{{ j.detail }}</span>{% endif %}</li>
+  {% endfor %}
+  </ol>
+</section>
+{% if r.json_extrait %}
+<details class="panel"><summary>JSON extrait</summary><pre>{{ r.json_extrait|tojson(indent=2) }}</pre></details>
+{% endif %}
+{% endblock %}
