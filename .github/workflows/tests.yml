@@ -12,6 +12,24 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: diagbase
+          POSTGRES_PASSWORD: diagbase_ci
+          POSTGRES_DB: diagbase_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U diagbase -d diagbase_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Base jetable du service ci-dessus : active les tests marqués `postgres`
+      DIAGBASE_TEST_DATABASE_URL: postgresql+psycopg://diagbase:diagbase_ci@localhost:5432/diagbase_test
+      DIAGBASE_LLM_MODEL: mock
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,8 +41,9 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Types
         run: mypy
-      - name: Tests (sans réseau, IA mockée)
-        run: pytest --cov=diagbase --cov-report=term-missing
+      - name: Tests (SQLite + PostgreSQL 16, sans réseau, IA mockée)
+        # Seuil de couverture prudent au démarrage ; à relever avec le projet (voir docs/qa/README.md)
+        run: pytest --cov=diagbase --cov-report=term-missing --cov-fail-under=70
 
   web:
     # Interface React : les étapes s'activent dès que web/package.json existe

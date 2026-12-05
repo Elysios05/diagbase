@@ -1,0 +1,33 @@
+# Environnement local DiagBase. Aucun secret réel : mots de passe de développement uniquement.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: diagbase
+      POSTGRES_PASSWORD: diagbase_dev
+      POSTGRES_DB: diagbase
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U diagbase -d diagbase"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DIAGBASE_DATABASE_URL: postgresql+psycopg://diagbase:diagbase_dev@db:5432/diagbase
+      DIAGBASE_TEST_DATABASE_URL: postgresql+psycopg://diagbase:diagbase_dev@db:5432/diagbase
+      DIAGBASE_LLM_MODEL: mock
+    # L'API n'existe pas encore : on lance les tests. Pour un shell :
+    #   docker compose run --rm app bash
+    command: ["pytest"]
+
+volumes:
+  dbdata:

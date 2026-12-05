@@ -19,3 +19,7 @@ Seuil de couverture visé.
 ## Journal
 - 5 déc : équipe créée par le chef. Première CI (ruff, mypy, pytest) posée par le chef dans
   `.github/workflows/tests.yml` ; elle t'appartient désormais.
+- 5 déc (lot 1, branche `qualite/ci-postgres-docker`) : service PostgreSQL 16 dans la CI
+  (`DIAGBASE_TEST_DATABASE_URL`), `Dockerfile`, `docker-compose.yml` (db + app qui lance pytest), `docs/qa/README.md`.
+  Seuil de couverture appliqué en attente d'Alexandre : `--cov-fail-under=70` (options 60 / 70 / 85 postées
+  sur l'issue #1, recommandation 70). Reste : E2E, tests de sécurité, workers dans compose quand ils existeront.
