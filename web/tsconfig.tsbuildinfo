@@ -1,1 +1,0 @@
-{"root":["./src/App.tsx","./src/labels.ts","./src/main.tsx","./src/test-setup.ts","./src/test-utils.tsx","./src/useMoi.ts","./src/api/client.ts","./src/api/schema.d.ts","./src/components/Layout.tsx","./src/screens/ConnexionPage.test.tsx","./src/screens/ConnexionPage.tsx","./src/screens/SuiviPage.test.tsx","./src/screens/SuiviPage.tsx","./vite.config.ts"],"version":"5.9.3"}
