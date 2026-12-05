@@ -1,0 +1,97 @@
+# Interface React de DiagBase
+
+Nouvelle interface (React 19 + TypeScript strict + Vite). Elle remplace écran par écran l'interface
+HTMX (`diagbase/web/`), qui reste en place tant que l'écran React équivalent n'existe pas.
+Elle ne contient aucune règle métier ni aucun contrôle de droits : **c'est le serveur qui décide**
+(rôles vérifiés par l'API, SPEC §8). L'interface se contente d'afficher ce que l'API renvoie.
+
+Écrans disponibles : **connexion** et **suivi des rapports par état** (lecture seule).
+
+## Lancer en développement
+
+Deux terminaux, depuis la racine du dépôt :
+
+```bash
+# 1. l'API (port 8000), avec une base de démo
+diagbase init && diagbase demo --n 30
+uvicorn diagbase.main:app --reload
+```
+
+```bash
+# 2. l'interface (port 5173), rechargée à chaque sauvegarde
+cd web
+npm install
+npm run dev        # http://localhost:5173/app/
+```
+
+Vite sert les écrans et **relaie les appels `/api/…` vers le port 8000** (réglage `server.proxy`
+dans `vite.config.ts`) : le navigateur croit parler à un seul serveur, le cookie de session marche.
+
+Comptes de démo : `lecteur`, `relecteur`, `admin` (mot de passe = identifiant).
+
+## Construire pour FastAPI
+
+```bash
+cd web && npm run build      # produit web/dist/
+```
+
+FastAPI sert ensuite `web/dist/` sous **http://localhost:8000/app/** (`diagbase/api/spa.py`).
+Toute adresse `/app/…` qui n'est pas un fichier renvoie `index.html` : c'est React Router qui choisit
+l'écran. Pour servir un autre dossier : variable `DIAGBASE_WEB_DIST`.
+
+## Commandes
+
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | serveur de développement |
+| `npm run build` | vérifie les types (`tsc`) puis construit `dist/` |
+| `npm run lint` | oxlint (erreurs React, accessibilité, tests) |
+| `npm test` | tests Vitest en continu (`npm test -- --run` : une seule fois) |
+| `npm run gen:api` | régénère `src/api/schema.d.ts` depuis l'OpenAPI de FastAPI |
+| `python web/scripts/captures.py URL dossier [chrome]` | captures 390×844 et 1280×800 (serveur lancé) |
+
+## Structure
+
+```
+web/
+├── index.html              page unique ; React s'accroche à <div id="root">
+├── vite.config.ts          base /app/, proxy /api, réglages de Vitest
+├── scripts/
+│   ├── gen-api.mjs         OpenAPI (Python) -> types TypeScript
+│   └── captures.py         captures d'écran pour les PR
+└── src/
+    ├── main.tsx            démarrage : cache TanStack Query + routeur
+    ├── App.tsx             la liste des écrans (une <Route> par écran)
+    ├── api/
+    │   ├── schema.d.ts     GÉNÉRÉ — ne pas modifier à la main
+    │   └── client.ts       une fonction par appel d'API, types tirés du schéma
+    ├── components/         morceaux réutilisés (Layout = en-tête + écran courant)
+    ├── screens/            un fichier par écran, et son test à côté (*.test.tsx)
+    ├── labels.ts           libellés français (états, types de diagnostic, dates)
+    ├── useMoi.ts           « qui suis-je ? » (GET /api/moi)
+    ├── styles.css          tout le style, en CSS simple
+    └── test-utils.tsx      rendu avec les fournisseurs + faux fetch() pour les tests
+```
+
+## Les idées à connaître
+
+- **Composant** : une fonction qui renvoie du JSX (`function SuiviPage() { return <h1>…</h1>; }`).
+- **`useState`** : une valeur qui, quand elle change, redessine le composant (champs du formulaire).
+- **TanStack Query** : `useQuery` lit l'API et met le résultat en cache (`queryKey` = nom du cache,
+  `refetchInterval` = rafraîchissement) ; `useMutation` envoie une action (connexion) ;
+  `invalidateQueries` force la relecture d'un cache (l'en-tête après connexion).
+- **React Router** : `<Route path="suivi">` associe une adresse à un écran ; `useSearchParams` lit et
+  écrit `?statut=…` dans l'adresse (un filtre peut ainsi être mis en favori).
+- **Types générés** : le serveur décrit ses réponses (modèles Pydantic) ; `npm run gen:api` en fait des
+  types TypeScript. Si l'API change, `tsc` signale aussitôt les écrans à adapter.
+
+## Ajouter un écran
+
+1. Si l'API n'a pas la route JSON : l'ajouter dans `diagbase/api/` avec **un modèle Pydantic en
+   retour**, son rôle déclaré (`Depends(lecteur)`…) et son test, puis `npm run gen:api`.
+2. Ajouter la fonction d'appel dans `src/api/client.ts`.
+3. Créer `src/screens/MonEcranPage.tsx` (`useQuery` pour lire, `useMutation` pour agir).
+4. L'enregistrer dans `src/App.tsx` (`<Route path="mon-ecran" element={<MonEcranPage />} />`) et
+   ajouter le lien dans `components/Layout.tsx`.
+5. Écrire `src/screens/MonEcranPage.test.tsx` avec `renderApp()` et `mockFetch()` (aucun appel réseau).
+6. `npm run lint && npm run build && npm test -- --run`, puis les captures pour la PR.
