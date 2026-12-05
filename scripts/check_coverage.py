@@ -1,4 +1,4 @@
-"""Fail if the core (pipeline, quality, review, SQL guard) or the whole package is below the threshold.
+"""Fail if the core (pipeline, quality, review, SQL guard) or the whole package is under threshold.
 
 Run after ``pytest --cov``; reads the ``.coverage`` data file.
 """
