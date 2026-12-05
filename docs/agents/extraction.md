@@ -21,3 +21,23 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
+- 5 déc — **Précision des scans** (branche `extraction/precision-scans`, **PR #9**, en attente de relecture).
+  - Mesure : `scripts/benchmark.py --n 200 --seed 42` (sortie hors `docs/`) + 4 jeux de contrôle
+    (graines 1 à 4, 300 rapports, scans seuls) pour éviter de régler « sur mesure » la graine 42.
+  - **Scans, comparaison corrigée des risques ERP** : graine 42 : 88,6 % → 97,3 % ; 5 jeux (4 024 champs) :
+    81,6 % → 95,7 % ; jeux jamais regardés pendant le réglage (graines 3 et 4) : 77,0 → 94,5 % et 82,8 → 93,9 %.
+    Benchmark officiel tel quel : 79,8 % → 88,9 % (écart dû au bug ci-dessous). PDF texte : 100 % (4 975/4 975,
+    et 7 735/7 735 sur la graine 3). Localisation 89,3 → 99,1 %, observation 89,3 → 98,3 % (233 points).
+  - Ce qui a changé : OCR — lignes tesseract d'une même rangée recollées après correction de l'inclinaison
+    (en-têtes de grille coupés en deux), bordures « | » ignorées dans les grilles, mots sûrs (≥ 80 %) lus par une
+    seule des deux passes psm 4/6 ajoutés (psm 4 perdait des « NON » devant « EXPOSÉ » : verdict inversé).
+    Lecture — grilles lues par le **nom de colonne** de l'en-tête (localisation et observation ne se mélangent
+    plus, même quand l'une est vide ou que la colonne Résultat a disparu), ligne « Localisation : … - Observation
+    : … » sous un point, puces narratives OCR (« — EO1 », « EOS », « = RO2 »), bruit de pointillés en fin de
+    libellé, valeurs de formulaire nettoyées, « CI. » → « Cl. ».
+  - Bug trouvé dans le benchmark (équipe Qualité) : les risques ERP ne sont jamais appariés → issue #8.
+  - Objectif chiffré : options postées sur l'issue #1 (recommandé : 95 % sur scans et aucun verdict faux), en attente d'Alexandre.
+  - Reste (prochaine étape) : les erreurs restantes sont surtout des mots mal lus par tesseract (codes
+    effacés, « Crae 1 » pour « Chambre 1 ») dans les tableaux à bordures. Piste testée, non livrée : effacer les
+    traits du tableau avant OCR (Pillow seul) — gros gain sur certains scans, perte sur d'autres ; à reprendre
+    comme 3e passe choisie par score. Le mode IA réel n'est toujours pas mesuré.

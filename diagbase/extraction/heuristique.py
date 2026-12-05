@@ -50,7 +50,7 @@ LABELS: dict[str, list[str]] = {
         "Consommation énergie primaire",
         "Conso. EP",
     ],
-    "classe_energie": ["Classe énergie", "Étiquette énergie", "Cl. én."],
+    "classe_energie": ["Classe énergie", "Étiquette énergie", "Cl. én.", "Cl. én"],
     "emissions": ["Émissions de gaz à effet de serre", "Émissions GES", "Émis. GES"],
     "classe_ges": ["Classe GES", "Étiquette climat", "Cl. GES"],
     "conclusion_amiante": ["Résultat du repérage", "Conclusion", "Concl."],
@@ -93,6 +93,7 @@ def clean_ocr(text: str) -> str:
     t = re.sub(r"\bcm(?:°\?|2\?|°|\?)(?![A-Za-z0-9])", "cm²", t)
     t = re.sub(r"\bug/cm", "µg/cm", t)
     t = t.replace("’", "'").replace("‘", "'")
+    t = re.sub(r"\bCI\. ", "Cl. ", t)  # « Cl. » (classe) read with a capital I
     return t
 
 
@@ -156,10 +157,10 @@ PUNCT_ONLY = re.compile(r"^[\W_]*$")
 
 def normalize_code(raw: str, letters: str) -> str | None:
     """« Go01 », « RO1 », « -G04. », « E 03 » -> « G01 », « R01 », « G04 », « E03 »."""
-    m = re.match(rf"^[\W_]*([{letters}])\s*([0-9oOIl|]{{1,3}})[\W_]*$", raw.strip())
-    if not m:
+    m = re.match(rf"^[\W_]*([{letters}])\s*([0-9oOIl|S]{{1,3}})[\W_]*$", raw.strip())
+    if not m or not re.search(r"[0-9oO]", m.group(2)):
         return None
-    digits = m.group(2).translate(str.maketrans("oOIl|", "00111"))
+    digits = m.group(2).translate(str.maketrans("oOIl|S", "001115"))
     digits = digits[-2:].rjust(2, "0")
     return f"{m.group(1)}{digits}"
 
@@ -202,6 +203,7 @@ COMPACT_ONLY = {
     "Rapp.",
     "Conso. EP",
     "Cl. én.",
+    "Cl. én",
     "Émis. GES",
     "Cl. GES",
     "Concl.",
@@ -210,17 +212,48 @@ COMPACT_ONLY = {
 }
 
 
+BULLET_START = re.compile(r"^[-–—=_]+\s")  # OCR may read the dash as « = » / « _ »
+
+
+COMPACT_SEGMENT = re.compile(r"(?:^|\|)\s*[^:|]{1,25}:\s*[^\s|]")
+NOISE_TOKEN = re.compile(r"^(?:[^\w]+|[a-zé])$")
+
+
+def clean_value(value: str) -> str:
+    """Value of a « Label   value » line read by OCR: the table borders become « | » and
+    specks become stray marks (« ‘ | LYS-22-5660 | », « - A34 », « c ‘Montclair »). Keep the
+    last bordered cell that has content, then drop leading / trailing marks."""
+    if "|" in value:
+        cells = [c.strip() for c in value.split("|")]
+        value = next((c for c in reversed(cells) if re.search(r"\w", c)), value)
+    tokens = value.split()
+    while tokens and NOISE_TOKEN.match(tokens[0]) and tokens[0] != "à":
+        tokens.pop(0)
+    while tokens and re.fullmatch(r"[^\w]+", tokens[-1]):
+        tokens.pop()
+    return " ".join(tokens).lstrip("'").strip(" :")
+
+
+def _is_bullet(line: str) -> bool:
+    """« – E03 - Libellé : … »: a dash, then an inner « - » separator. A lone OCR speck read
+    as a dash before an ordinary line (« - Cadastre XP 0075 ») is not a bullet."""
+    return bool(BULLET_START.match(line) and re.search(r"\S\s+[-–—]\s+\S", line[2:]))
+
+
 def _merge_wrapped(lines: list[str]) -> list[str]:
     """Narrative bullets wrap over several lines: glue the continuation back."""
     out: list[str] = []
     for line in lines:
         if (
             out
-            and out[-1].startswith(("– ", "- "))
-            and not line.startswith(("– ", "- ", "[page", "Document fictif"))
-            and not out[-1].rstrip().endswith(".")
-        ) or (out and out[-1].startswith(("– ", "- ")) and line[:1].islower()):
-            out[-1] = f"{out[-1]} {line}"
+            and _is_bullet(out[-1])
+            and not BULLET_START.match(line)
+            and not line.startswith(("[page", "Document fictif"))
+            and not out[-1].rstrip(" |").endswith(".")
+        ) or (
+            out and _is_bullet(out[-1]) and (line[:1].islower() or line.startswith("Observation :"))
+        ):
+            out[-1] = f"{out[-1].rstrip(' |')} {line}"
         else:
             out.append(line)
     return out
@@ -239,11 +272,12 @@ class Document:
             ((lab, f) for f, labs in LABELS.items() for lab in labs), key=lambda x: -len(x[0])
         )
         for line in self.lines:
-            if "|" in line and ":" in line:  # compact « Abbr.: value | Abbr.: value »
+            if len(COMPACT_SEGMENT.findall(line)) >= 2:  # compact « Abbr.: value | Abbr.: value »
                 for seg in line.split("|"):
                     self._match(seg.strip(), labels, line, require_colon=True)
                 continue
-            leader = re.sub(r"\s*\.{3,}\s*", " :: ", line)
+            # OCR specks / table borders before the label: « . Classe énergie | F »
+            leader = re.sub(r"\s*\.{3,}\s*", " :: ", re.sub(r"^[^\w(]+\s*", "", line))
             self._match(leader, labels, line, require_colon=False)
 
     def _match(
@@ -260,6 +294,8 @@ class Document:
             if not sep.group(0) and rest[:1].isalnum():
                 continue  # « Lot » must not match « Localisation »
             value = rest[sep.end() :].strip(" :|")
+            if not require_colon:
+                value = clean_value(value)
             if value and field not in self.kv:
                 self.kv[field] = value
                 self.source_line[field] = line
@@ -374,13 +410,13 @@ def _dpe(doc: Document) -> tuple[dict[str, Any], str | None]:
     em = doc.get("emissions")
     cg = doc.get("classe_ges")
     if conso is None:
-        m = doc.search(r"s'élève à (.+?), ce qui correspond")
+        m = doc.search(r"s'élève à (.+?)(?:, ce qui correspond|\.(?= |$))")
         conso = m.group(1) if m else None
     if ce is None:
         m = doc.search(r"classe énergie ([A-G])\b")
         ce = m.group(1) if m else None
     if em is None:
-        m = doc.search(r"estimées à (.+?), soit")
+        m = doc.search(r"estimées à (.+?)(?:, soit|\.(?= |$))")
         em = m.group(1) if m else None
     if cg is None:
         m = doc.search(r"classe GES ([A-G])\b")
@@ -422,7 +458,7 @@ def _amiante(doc: Document) -> tuple[dict[str, Any], str | None]:
         if in_grid and len(cells) >= 3:
             materiaux.append(
                 {
-                    "materiau": cells[0],
+                    "materiau": strip_leader_noise(cells[0]),
                     "localisation": cells[1] or None,
                     "resultat": PRESENCE.get(
                         fold(cells[2]), f"AUTRE: {cells[2]}" if cells[2] else None
@@ -431,7 +467,8 @@ def _amiante(doc: Document) -> tuple[dict[str, Any], str | None]:
             )
             continue
         in_grid = False
-        m = re.match(r"^(.+?) \(([^)]+)\)\s*(?:\.{3,}|::)?\s*(PRÉSENCE|ABSENCE|PRESENCE)$", line)
+        # « Enduit (Cuisine) ...... ABSENCE »; OCR turns the leader into « . » / « : » noise.
+        m = re.match(r"^(.+?) \(([^)]+)\)[\s.:;|']*(PRÉSENCE|ABSENCE|PRESENCE)[\s.|]*$", line)
         if m:
             materiaux.append(
                 {
@@ -451,7 +488,7 @@ def _amiante(doc: Document) -> tuple[dict[str, Any], str | None]:
                 }
             )
             continue
-        m = re.match(r"^[–-] (.+?) - (.+?) : (présence|absence) d'amiante", line)
+        m = re.match(r"^[-–—_]+\s*(.+?)\s+[-–—]\s+(.+?)\s*:\s*(présence|absence) d'amiante", line)
         if m:
             materiaux.append(
                 {
@@ -495,16 +532,72 @@ RESULT_WORDS = (
 )
 
 
+OCR_CODE = r"[\W_]*[{p}]?\s?[0-9oOIlS]{{1,3}}"
+# Narrative bullet read by OCR: « — EO1 - Libellé : non vérifiable (localisation : Cave).
+# Observation : Appareil hors service. | » (dash, code digits and borders are noisy).
+OCR_BULLET = (
+    r"^[-–—=_\s]*(?P<code>{code})\s*[-–—]\s*(?P<lib>.+?)\s*:\s*"
+    r"(?P<res>conforme|anomalie constat[ée]e|non v[ée]rifiable)"
+    r"(?:\s*\(\s*localisation\s*:\s*(?P<loc>[^)]+?)\s*\))?\s*[.,]?"
+    r"(?:\s*Observation\s*:?\s*(?P<obs>.+?))?[\s.|]*$"
+)
+# Location / observation printed on the line under the point (dotted-leader forms).
+CONTINUATION = re.compile(
+    r"^[\W_]*(?:Localisation\s*:\s*(?P<loc>.+?))?\s*(?:[-–—]\s*)?"
+    r"(?:Observation\s*:?\s*(?P<obs>.+?))?[\s.:;|]*$"
+)
+# A result word printed at the end of a cell (grid whose « Résultat » column was lost by OCR).
+TRAILING_RESULT = re.compile(r"^(.+?)[\s.:|\[\]-]+((?i:conforme|anomalie|non v[ée]rifiable)|NV)$")
+
+
+def _code(raw: str, prefix: str) -> str | None:
+    """Normalized code; OCR sometimes drops the type letter of a bullet (« — 10 - … »)."""
+    code = normalize_code(raw, prefix)
+    if code is None and re.fullmatch(r"[\W_]*\d{2}", raw.strip()):
+        code = normalize_code(f"{prefix}{raw.strip(' -–—.')}", prefix)
+    return code
+
+
+def strip_leader_noise(label: str) -> str | None:
+    """OCR reads the dotted leader between a label and its result as a stray short token
+    (« d'eau Le », « combustion c », « argiles .e »): drop trailing punctuation and
+    1-2 letter lowercase fragments or a lone capital, never a real word."""
+    tokens = label.split()
+    while tokens and (
+        PUNCT_ONLY.match(tokens[-1])
+        or re.fullmatch(r"[\W_]*(?:[A-Za-zé]?[a-zé]|[A-Z])[\W_]*", tokens[-1])
+    ):
+        tokens.pop()
+    return " ".join(tokens).strip(" .:|") or None
+
+
+def _continuation(line: str) -> tuple[str | None, str | None] | None:
+    if not re.match(r"^[\W_]*(Localisation\s*:|Observation\b)", line):
+        return None
+    m = CONTINUATION.match(line)
+    if not m:
+        return None
+    loc, obs = (g.strip(" .:;|") if g else None for g in (m.group("loc"), m.group("obs")))
+    return loc or None, obs or None
+
+
 def _points(doc: Document, prefix: str) -> tuple[dict[str, Any], str | None]:
     points: list[dict[str, Any]] = []
     code_re = rf"{prefix}\s?\d{{2}}"
+    ocr_code = OCR_CODE.format(p=prefix)
     lines = doc.lines
+    roles: list[str] | None = None
     for i, line in enumerate(lines):
+        nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        header = grid_header(line) if "|" in line else None
+        if header is not None:
+            roles = header
+            continue
         row = split_row(line, prefix) if "|" in line else None
         if row is not None:  # grid row (text layer or OCR)
-            point = _grid_point(row)
+            point = _grid_point(row, roles)
             if point is not None:
-                points.append(point)
+                points.append(_with_continuation(point, nxt))
                 continue
         m = re.match(
             rf"^[–-] ({code_re}) - (.+?) : (conforme|anomalie constatée|non vérifiable)"
@@ -526,37 +619,50 @@ def _points(doc: Document, prefix: str) -> tuple[dict[str, Any], str | None]:
             rf"^({code_re})\s+(.+?)\s*(?:\.{{3,}}|::)\s*(CONFORME|ANOMALIE|NON VÉRIFIABLE)$", line
         )
         if m:
-            loc = obs = None
-            if i + 1 < len(lines):
-                nxt = lines[i + 1]
-                m2 = re.match(
-                    r"^(?:Localisation : (.+?))?(?:\s*-\s*)?(?:Observation : (.+))?$", nxt
+            points.append(
+                _with_continuation(
+                    {
+                        "code": m.group(1),
+                        "libelle": m.group(2).strip(),
+                        "resultat": _resultat_point(m.group(3)),
+                        "localisation": None,
+                        "commentaire": None,
+                    },
+                    nxt,
                 )
-                if m2 and (nxt.startswith("Localisation :") or nxt.startswith("Observation :")):
-                    loc = m2.group(1).strip() if m2.group(1) else None
-                    obs = m2.group(2).strip() if m2.group(2) else None
+            )
+            continue
+        # OCR: narrative bullet with a noisy dash / code
+        m = re.match(OCR_BULLET.format(code=ocr_code), line, re.IGNORECASE)
+        code = _code(m.group("code"), prefix) if m else None
+        if m and code:
             points.append(
                 {
-                    "code": m.group(1),
-                    "libelle": m.group(2).strip(),
-                    "resultat": _resultat_point(m.group(3)),
-                    "localisation": loc,
-                    "commentaire": obs,
+                    "code": code,
+                    "libelle": strip_leader_noise(m.group("lib")),
+                    "resultat": _resultat_point(m.group("res")),
+                    "localisation": m.group("loc"),
+                    "commentaire": (m.group("obs") or "").strip(" .|") or None,
                 }
             )
             continue
         # OCR fallback: « E03 Libellé … NV Salle de bains Partie non accessible »
-        m = re.match(rf"^({code_re})[\s|.]+(.+?)[\s|]+{RESULT_WORDS}(?:[\s|]+(.*))?$", line)
-        if m:
-            reste = (m.group(4) or "").strip(" |") or None
+        m = re.match(rf"^({ocr_code})[\s|.]+(.+?)[\s|.:]+{RESULT_WORDS}(?:[\s|]+(.*))?$", line)
+        code = normalize_code(m.group(1), prefix) if m else None
+        if m and code:
+            reste = [c.strip(" .:;|") for c in (m.group(4) or "").split("|")]
+            reste = [c for c in reste if c and not PUNCT_ONLY.match(c)]
             points.append(
-                {
-                    "code": m.group(1).replace(" ", ""),
-                    "libelle": m.group(2).strip(" |."),
-                    "resultat": _resultat_point(m.group(3)),
-                    "localisation": reste,
-                    "commentaire": None,
-                }
+                _with_continuation(
+                    {
+                        "code": code,
+                        "libelle": strip_leader_noise(m.group(2)),
+                        "resultat": _resultat_point(m.group(3)),
+                        "localisation": reste[0] if reste else None,
+                        "commentaire": " ".join(reste[1:]) or None,
+                    },
+                    nxt,
+                )
             )
     extrait = next(
         (
@@ -567,6 +673,15 @@ def _points(doc: Document, prefix: str) -> tuple[dict[str, Any], str | None]:
         next((ln for ln in lines if re.match(code_re, ln)), None),
     )
     return {"points_controle": points}, extrait
+
+
+def _with_continuation(point: dict[str, Any], nxt: str) -> dict[str, Any]:
+    """Fill location / observation from a « Localisation : … - Observation : … » line."""
+    if point["localisation"] is None and point["commentaire"] is None:
+        cont = _continuation(nxt)
+        if cont is not None:
+            point["localisation"], point["commentaire"] = cont
+    return point
 
 
 def _termites(doc: Document) -> tuple[dict[str, Any], str | None]:
@@ -610,6 +725,13 @@ def _int_or_none(raw: str | None) -> int | None:
 EXPO_RE = re.compile(r"(?:\.{3,}|::|\s|^)(non exposé|exposé|oui|non)\s*$", re.IGNORECASE)
 
 
+ERP_OCR_BULLET = re.compile(
+    r"^[-–—=_\s]*(?P<code>R\s?[0-9oOIlS]{1,3})\s*[-–—]\s*(?P<lib>.+?)\s*:\s*"
+    r"bien\s+(?P<expo>non\s+expos[ée]|expos[ée])[\s.|]*$",
+    re.IGNORECASE,
+)
+
+
 def _erp_row(row: tuple[str, list[str]]) -> dict[str, Any] | None:
     code, cells = row
     text = " | ".join(c for c in cells if not PUNCT_ONLY.match(c))
@@ -617,7 +739,7 @@ def _erp_row(row: tuple[str, list[str]]) -> dict[str, Any] | None:
     m = EXPO_RE.search(flat)
     if not m:
         return None
-    libelle = flat[: m.start()].strip(" .:|") or None
+    libelle = strip_leader_noise(flat[: m.start()])
     return {"code": code, "libelle": libelle, "exposition": EXPO[fold(m.group(1))]}
 
 
@@ -632,7 +754,18 @@ def _erp(doc: Document) -> tuple[dict[str, Any], str | None]:
         radon = int(m.group(1)) if m else None
     risques: list[dict[str, Any]] = []
     for line in doc.lines:
-        row = None if line.startswith(("– ", "- ")) else split_row(line, "R")
+        m = ERP_OCR_BULLET.match(line) if BULLET_START.match(line) else None
+        code = normalize_code(m.group("code"), "R") if m else None
+        if m and code:  # « — ROI - Inondation : bien non exposé. » (OCR)
+            risques.append(
+                {
+                    "code": code,
+                    "libelle": strip_leader_noise(m.group("lib")),
+                    "exposition": EXPO[fold(re.sub(r"\s+", " ", m.group("expo")))],
+                }
+            )
+            continue
+        row = None if BULLET_START.match(line) else split_row(line, "R")
         if row is not None:
             risque = _erp_row(row)
             if risque is not None:
@@ -678,16 +811,85 @@ def _carrez(doc: Document) -> tuple[dict[str, Any], str | None]:
     }, extrait
 
 
-def _grid_point(row: tuple[str, list[str]]) -> dict[str, Any] | None:
-    """Code | libellé | résultat | localisation | observation, cells located by content:
-    the result is the first cell in the controlled vocabulary; empty / noise cells from the
-    table borders are ignored, but the original column index separates location from
-    observation when only one of them is filled."""
+# Grid header cell -> field (accents folded). Lets a row be read by column name, so that a
+# location and an observation stay apart even when one of them, or the result, is empty.
+HEADER_ROLES = {
+    "code": "code",
+    "point de controle": "libelle",
+    "libelle": "libelle",
+    "resultat": "resultat",
+    "res.": "resultat",
+    "localisation": "localisation",
+    "loc.": "localisation",
+    "observation": "commentaire",
+    "obs.": "commentaire",
+}
+
+
+def grid_header(line: str) -> list[str] | None:
+    """Roles of the columns of a control-point grid header, or None for any other line."""
+    roles = [HEADER_ROLES.get(fold(c)) for c in line.split("|")]
+    if len(roles) >= 3 and roles[0] == "code" and None not in roles:
+        return [r for r in roles if r is not None]
+    return None
+
+
+def _result_key(cell: str) -> str | None:
+    """Controlled result word of a cell, tolerant to border marks (« [NV », « C. »)."""
+    key = fold(cell).strip(" .[](){}|-")
+    return key if key in RESULTATS else None
+
+
+def _grid_point(
+    row: tuple[str, list[str]], roles: list[str] | None = None
+) -> dict[str, Any] | None:
+    """Code | libellé | résultat | localisation | observation. With the header's column roles,
+    cells are read by column; otherwise (or if the row does not fit the header) by content."""
     code, cells = row
-    idx = next((i for i, c in enumerate(cells) if fold(c).rstrip(".") in RESULTATS), None)
-    if idx is None:
+    if roles is not None and len(cells) <= len(roles) - 1:
+        point = _grid_point_by_column(code, cells, roles[1:])
+        if point is not None:
+            return point
+    return _grid_point_by_content(code, cells)
+
+
+def _clean_cell(cell: str | None) -> str | None:
+    if cell is None or PUNCT_ONLY.match(cell):
         return None
-    libelle = " ".join(c for c in cells[:idx] if not PUNCT_ONLY.match(c)).strip() or None
+    return cell.strip(" .:;|[]") or None
+
+
+def _grid_point_by_column(code: str, cells: list[str], roles: list[str]) -> dict[str, Any] | None:
+    by_role = dict(zip(roles, [*cells, *[""] * (len(roles) - len(cells))], strict=True))
+    libelle = by_role.get("libelle", "")
+    result = _result_key(by_role.get("resultat", ""))
+    if result is None:  # result printed / read at the end of the label cell
+        m = TRAILING_RESULT.match(libelle)
+        if m is None:
+            return None
+        libelle, result = m.group(1), _result_key(m.group(2))
+    return {
+        "code": code,
+        "libelle": strip_leader_noise(libelle),
+        "resultat": RESULTATS.get(result or ""),
+        "localisation": _clean_cell(by_role.get("localisation")),
+        "commentaire": _clean_cell(by_role.get("commentaire")),
+    }
+
+
+def _grid_point_by_content(code: str, cells: list[str]) -> dict[str, Any] | None:
+    """The result is the first cell in the controlled vocabulary; empty / noise cells from
+    the table borders are ignored, but the original column index separates location from
+    observation when only one of them is filled."""
+    idx = next((i for i, c in enumerate(cells) if _result_key(c)), None)
+    if idx is None:
+        glued = next(((i, m) for i, c in enumerate(cells) if (m := TRAILING_RESULT.match(c))), None)
+        if glued is None:
+            return None
+        i, m = glued
+        cells = [*cells[:i], m.group(1), m.group(2), *cells[i + 1 :]]
+        idx = i + 1
+    libelle = strip_leader_noise(" ".join(c for c in cells[:idx] if not PUNCT_ONLY.match(c)))
     after = [(j, c) for j, c in enumerate(cells[idx + 1 :]) if not PUNCT_ONLY.match(c)]
     loc = obs = None
     if len(after) >= 2:
@@ -701,7 +903,7 @@ def _grid_point(row: tuple[str, list[str]]) -> dict[str, Any] | None:
     return {
         "code": code,
         "libelle": libelle,
-        "resultat": _resultat_point(cells[idx]),
+        "resultat": RESULTATS.get(_result_key(cells[idx]) or ""),
         "localisation": loc,
         "commentaire": obs,
     }
