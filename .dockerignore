@@ -8,3 +8,5 @@ test-results
 .ruff_cache
 **/__pycache__
 *.db
+web/node_modules
+web/dist

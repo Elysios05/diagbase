@@ -41,3 +41,18 @@ def test_benchmark_bout_en_bout(tmp_path, monkeypatch):
     )
     assert "# Résultats du benchmark" in md and "Interventions économisées" in md
     assert "mode réel non exécuté" in md or "Modèle" in md
+
+
+def test_compare_apparie_les_risques_erp_par_code():
+    exp = {
+        "resultat": {
+            "risques": [
+                {"code": "INONDATION", "libelle": "Inondation", "exposition": "OUI"},
+                {"code": "SEISME", "libelle": "Séisme", "exposition": "NON"},
+            ]
+        }
+    }
+    got = {"resultat": {"risques": list(reversed(exp["resultat"]["risques"]))}}
+    res = compare(exp, got)
+    assert all(ok for _, ok in res)
+    assert ("resultat.risques[].code", True) in res
