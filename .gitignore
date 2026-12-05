@@ -11,3 +11,6 @@ htmlcov/
 *.sqlite
 /demo/
 test-results/
+
+# Cache de compilation TypeScript
+*.tsbuildinfo
