@@ -46,7 +46,7 @@ En attente (issue #1, lot 2) : enchaînement après une décision de revue ; act
   puis revue). API : `GET /api/rapports/{id}/score` (Lecteur, 404/409, modèle `ScoreExplique`, issue #5) ;
   détail typé `RapportDetail` (bien d'après le document, diagnostics versés, extrait, journal avec états) ;
   `GET /api/revue` suit `review.priorite.file_de_revue` (rang, impact, en revue depuis, phrase `regle`) ;
-  `/api/revue/suivant` appelle `review.service.next_report` (Contrôle y branche la priorité, pas touché) ;
+  `/api/revue/suivant` appelle `review.service.next_report` (priorité branchée par Contrôle, PR #11 fusionnée) ;
   écran, verrou, décision typés. Écrans React : `/rapports/:id` (composant `ScoreExplique`), `/revue`,
   `/revue/:id` (verrou pris à l'ouverture, reprise journalisée, 4 décisions, message serveur
   « N autres rapports corrigés… » ou avertissement si la propagation échoue, bouton « Rapport suivant »).
