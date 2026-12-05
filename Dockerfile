@@ -1,3 +1,12 @@
+# Stage 1: build the React interface (web/dist).
+FROM node:22-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+# Stage 2: Python application.
 FROM python:3.12-slim
 
 RUN apt-get update \
@@ -12,11 +21,14 @@ RUN pip install --no-cache-dir . && pip uninstall -y diagbase
 COPY . .
 RUN pip install --no-cache-dir --no-deps .
 # The 200 fictitious demo PDFs are generated at build time (deterministic, seed 42).
+# The React build is served by FastAPI under /app/ (see diagbase/api/spa.py).
+COPY --from=web /web/dist /app/web-dist
 RUN python scripts/generer_demo.py --out /app/demo --n 200 --seed 42
 
 ENV DIAGBASE_DATA_DIR=/data \
     DIAGBASE_INBOX_DIR=/data/inbox \
     DIAGBASE_REFERENCE_DIR=/app/demo/reference \
+    DIAGBASE_WEB_DIST=/app/web-dist \
     PYTHONUNBUFFERED=1
 EXPOSE 8000
 CMD ["sh", "docker/entrypoint.sh"]
