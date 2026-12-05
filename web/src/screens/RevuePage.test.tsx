@@ -98,6 +98,9 @@ describe("RevuePage", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "3 autre(s) rapport(s) corrigé(s) grâce à votre décision",
     );
+    expect(
+      screen.getByText("Variante(s) mémorisée(s) : diagnostiqueur « Diag. Hirondelle » → « Diagnostics Hirondelle »"),
+    ).toBeInTheDocument();
     const envoi = fetchMock.mock.calls.find(([u]) => String(u).endsWith("/decisions"));
     expect(JSON.parse(String(envoi?.[1]?.body))).toEqual({
       decisions: [

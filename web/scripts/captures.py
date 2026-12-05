@@ -43,6 +43,29 @@ with sync_playwright() as p:
         page.wait_for_url("**statut=REVIEW_REQUIRED")
         page.wait_for_timeout(300)
         page.screenshot(path=OUT / f"suivi-filtre-{name}.png")
+
+        # Detail of a report under review, with its explained score (whole page).
+        page.locator("table.data tbody tr a").first.click()
+        page.get_by_role("heading", name="Score qualité expliqué").wait_for()
+        page.locator(".score-synthese").wait_for()
+        page.screenshot(path=OUT / f"detail-{name}.png", full_page=True)
+
+        # Review queue, then the first report of the queue.
+        page.get_by_role("link", name="Revue", exact=True).click()
+        page.get_by_role("heading", name="File de revue").wait_for()
+        page.locator("table.data tbody tr").first.wait_for()
+        page.screenshot(path=OUT / f"revue-file-{name}.png")
+
+        page.locator("table.data tbody tr a").first.click()
+        page.locator("fieldset.desaccord").first.wait_for()
+        page.wait_for_timeout(500)  # lock taken, choices enabled
+        page.screenshot(path=OUT / f"revue-{name}.png")
+
+        for radio in page.locator("fieldset.desaccord").all():
+            radio.get_by_role("radio").first.check()
+        page.get_by_role("button", name="Enregistrer la décision").click()
+        page.get_by_role("status").wait_for()
+        page.screenshot(path=OUT / f"revue-resultat-{name}.png")
         page.close()
     browser.close()
 print(f"captures écrites dans {OUT}")
