@@ -36,7 +36,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     : … » sous un point, puces narratives OCR (« — EO1 », « EOS », « = RO2 »), bruit de pointillés en fin de
     libellé, valeurs de formulaire nettoyées, « CI. » → « Cl. ».
   - Bug trouvé dans le benchmark (équipe Qualité) : les risques ERP ne sont jamais appariés → issue #8.
-  - Objectif chiffré : options postées sur l'issue #1 (en attente d'Alexandre).
+  - Objectif chiffré : options postées sur l'issue #1 (recommandé : 95 % sur scans et aucun verdict faux), en attente d'Alexandre.
   - Reste (prochaine étape) : les erreurs restantes sont surtout des mots mal lus par tesseract (codes
     effacés, « Crae 1 » pour « Chambre 1 ») dans les tableaux à bordures. Piste testée, non livrée : effacer les
     traits du tableau avant OCR (Pillow seul) — gros gain sur certains scans, perte sur d'autres ; à reprendre
