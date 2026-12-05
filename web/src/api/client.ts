@@ -10,6 +10,19 @@ export type Connecte = Schemas["Connecte"];
 export type Statut = Schemas["Statut"];
 export type RapportResume = Schemas["RapportResume"];
 export type ListeRapports = Schemas["ListeRapports"];
+export type RapportDetail = Schemas["RapportDetail"];
+export type BienIdentite = Schemas["BienIdentite"];
+export type DiagnosticVerse = Schemas["DiagnosticVerse"];
+export type EvenementJournal = Schemas["EvenementJournal"];
+export type ScoreExplique = Schemas["ScoreExplique"];
+export type CritereExplique = Schemas["CritereExplique"];
+export type FileRevue = Schemas["FileRevue"];
+export type EntreeRevue = Schemas["EntreeRevue"];
+export type EcranRevue = Schemas["EcranRevue"];
+export type Desaccord = Schemas["Desaccord"];
+export type Choix = Schemas["Choix"];
+export type DecisionIn = Schemas["DecisionIn"];
+export type ResultatRevue = Schemas["ResultatRevue"];
 
 /** An API error, with the French message written by the server (`detail`). */
 export class ApiError extends Error {
@@ -19,6 +32,11 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+/** Path of the source PDF (opened by the browser itself, not by fetch). */
+export function pdfUrl(rapportId: number): string {
+  return `/api/rapports/${rapportId}/pdf`;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -59,5 +77,23 @@ export const api = {
     const params = new URLSearchParams({ limite: "300" });
     if (statut) params.set("statut", statut);
     return request<ListeRapports>(`/api/rapports?${params}`);
+  },
+  rapport: (id: number) => request<RapportDetail>(`/api/rapports/${id}`),
+  score: (id: number) => request<ScoreExplique>(`/api/rapports/${id}/score`),
+
+  // Review (role "relecteur", checked by the server).
+  fileRevue: () => request<FileRevue>("/api/revue"),
+  ecranRevue: (id: number) => request<EcranRevue>(`/api/revue/${id}`),
+  /** Takes the review lock; `reprendre` takes it over from a colleague (journaled). */
+  verrouiller: (id: number, reprendre: boolean) =>
+    postJson<{ verrou_par: string }>(`/api/revue/${id}/verrou?reprendre=${reprendre}`, {}),
+  liberer: (id: number) =>
+    request<{ statut: string }>(`/api/revue/${id}/verrou`, { method: "DELETE" }),
+  decider: (id: number, decisions: DecisionIn[]) =>
+    postJson<ResultatRevue>(`/api/revue/${id}/decisions`, { decisions }),
+  /** Next report to review after `apres` (null: the queue is empty). */
+  suivant: (apres: number | null) => {
+    const params = apres === null ? "" : `?apres=${apres}`;
+    return request<{ rapport_id: number | null }>(`/api/revue/suivant${params}`);
   },
 };

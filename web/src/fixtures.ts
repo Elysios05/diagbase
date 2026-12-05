@@ -1,0 +1,198 @@
+// Synthetic API answers shared by the tests (fictitious data only).
+import type {
+  EcranRevue,
+  EntreeRevue,
+  RapportDetail,
+  RapportResume,
+  ScoreExplique,
+} from "./api/client";
+
+export const RELECTEUR = {
+  login: "relecteur",
+  nom: "Relecteur démo",
+  role: "relecteur",
+  authentifie: true,
+  mdp_a_changer: false,
+};
+
+export function resume(id: number, over: Partial<RapportResume> = {}): RapportResume {
+  return {
+    id,
+    fichier: `rapport_${String(id).padStart(4, "0")}.pdf`,
+    statut: "REVIEW_REQUIRED",
+    type: "DPE",
+    score: 52,
+    retry_structure: 0,
+    retry_donnees: 1,
+    depose_le: "2026-12-05T10:00:00",
+    depose_par: "relecteur",
+    maj_le: "2026-12-05T10:05:00",
+    nb_desaccords: 1,
+    erreurs_bloquantes: [],
+    verrou_par: null,
+    ocr: false,
+    cout_ia: 0.01,
+    message: null,
+    ...over,
+  };
+}
+
+export function detail(id: number): RapportDetail {
+  return {
+    ...resume(id),
+    bien: {
+      adresse: "12 rue des Tilleuls",
+      code_postal: "99001",
+      ville: "Valbrune",
+      lot: "12",
+      type_bien: "APPARTEMENT",
+      annee_construction: 1975,
+      surface: 64,
+      reference_cadastrale: "VB 0042",
+    },
+    extrait_justificatif: "Classe énergie : D (230 kWh/m²/an)",
+    alertes: [],
+    json_extrait: { type_diagnostic: "DPE" },
+    evaluation: {},
+    neutralisations: [],
+    diagnostics: [],
+    journal: [
+      {
+        horodatage: "2026-12-05T10:00:00",
+        evenement: "transition",
+        transition: "∅ → DISCOVERED",
+        etat_avant: null,
+        etat_apres: "DISCOVERED",
+        acteur: "relecteur",
+        detail: "dépôt",
+      },
+      {
+        horodatage: "2026-12-05T10:05:00",
+        evenement: "transition",
+        transition: "PARSED → REVIEW_REQUIRED",
+        etat_avant: "PARSED",
+        etat_apres: "REVIEW_REQUIRED",
+        acteur: "worker",
+        detail: "score 52 sous le seuil",
+      },
+    ],
+  };
+}
+
+export const SCORE: ScoreExplique = {
+  rapport_id: 1,
+  score: 52,
+  seuil: 60,
+  valide: false,
+  synthese: "Score 52/100, sous le seuil de 60 : le rapport n'est pas validable en l'état.",
+  criteres: [
+    {
+      code: "concordance_reference",
+      libelle: "Concordance avec la référence",
+      poids: 30,
+      applicable: true,
+      poids_effectif: 40,
+      points: 20,
+      points_perdus: 20,
+      nb_controles: 2,
+      nb_reussis: 1,
+      raison: "1/2 contrôles réussis, 20 point(s) perdu(s) : Diagnostiqueur connu (inconnu).",
+      champs_en_cause: ["diagnostiqueur.raison_sociale"],
+      controles: [
+        {
+          libelle: "Diagnostiqueur connu",
+          reussi: false,
+          neutralise: false,
+          points_perdus: 20,
+          detail: "inconnu",
+          champs: ["diagnostiqueur.raison_sociale"],
+        },
+        {
+          libelle: "Ville connue",
+          reussi: true,
+          neutralise: false,
+          points_perdus: 0,
+          detail: "",
+          champs: ["bien.ville"],
+        },
+      ],
+    },
+    {
+      code: "mesures",
+      libelle: "Mesures cohérentes",
+      poids: 20,
+      applicable: false,
+      poids_effectif: 0,
+      points: 0,
+      points_perdus: 0,
+      nb_controles: 0,
+      nb_reussis: 0,
+      raison: "Non applicable : aucun contrôle de ce critère ne s'applique à ce rapport.",
+      champs_en_cause: [],
+      controles: [],
+    },
+    {
+      code: "completude",
+      libelle: "Complétude",
+      poids: 45,
+      applicable: true,
+      poids_effectif: 60,
+      points: 37,
+      points_perdus: 23,
+      nb_controles: 5,
+      nb_reussis: 3,
+      raison: "3/5 contrôles réussis.",
+      champs_en_cause: [],
+      controles: [],
+    },
+  ],
+  penalites: [{ motif: "date de visite dans le futur", points: 5 }],
+  ajustement: 0,
+  ajustement_motif: "",
+  erreurs_bloquantes: ["Date de visite absente"],
+  champs_en_cause: ["diagnostiqueur.raison_sociale"],
+  version_moteur: "1",
+  total_criteres: 57,
+  total_penalites: 5,
+  somme: 52,
+};
+
+export function entree(id: number, rang: number, impact: number): EntreeRevue {
+  return { ...resume(id), rang, impact, en_revue_depuis: "2026-12-05T10:05:00" };
+}
+
+export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
+  return {
+    rapport_id: id,
+    fichier: `rapport_${String(id).padStart(4, "0")}.pdf`,
+    statut: "REVIEW_REQUIRED",
+    raison: "données",
+    score: 52,
+    retry_structure: 0,
+    retry_donnees: 1,
+    message_erreur: null,
+    erreurs_bloquantes: [],
+    criteres: [],
+    penalites: [],
+    desaccords: [
+      {
+        champ: "diagnostiqueur.raison_sociale",
+        valeur_ia: "Diag. Hirondelle",
+        valeur_reference: "Diagnostics Hirondelle",
+        critere: "concordance_reference",
+        message: "Le document indique « Diag. Hirondelle », la référence « Diagnostics Hirondelle ».",
+        reference: null,
+        extrait: "Société : Diag. Hirondelle",
+        alias_possible: true,
+      },
+    ],
+    champs: [
+      { champ: "bien.ville", valeur: "Valbrune", extrait: "Ville : Valbrune", en_desaccord: false },
+    ],
+    extrait_justificatif: null,
+    alertes: [],
+    verrou_par: null,
+    choix: {},
+    ...over,
+  };
+}

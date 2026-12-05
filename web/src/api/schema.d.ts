@@ -124,6 +124,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rapports/{rapport_id}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Score
+         * @description Explained quality score: criteria, points, reasons, fields at fault, penalties.
+         */
+        get: operations["score_api_rapports__rapport_id__score_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rapports/{rapport_id}/pdf": {
         parameters: {
             query?: never;
@@ -714,10 +734,43 @@ export interface components {
             /** Actif */
             actif: boolean;
         };
+        /**
+         * BienIdentite
+         * @description Identity of a property, as written in the document or as stored in the base.
+         */
+        BienIdentite: {
+            /** Adresse */
+            adresse?: string | null;
+            /** Code Postal */
+            code_postal?: string | null;
+            /** Ville */
+            ville?: string | null;
+            /** Lot */
+            lot?: string | null;
+            /** Type Bien */
+            type_bien?: string | null;
+            /** Annee Construction */
+            annee_construction?: number | null;
+            /** Surface */
+            surface?: number | null;
+            /** Reference Cadastrale */
+            reference_cadastrale?: string | null;
+        };
         /** Body_deposer_api_rapports_post */
         Body_deposer_api_rapports_post: {
             /** Fichiers */
             fichiers: string[];
+        };
+        /** ChampExtrait */
+        ChampExtrait: {
+            /** Champ */
+            champ: string;
+            /** Valeur */
+            valeur: unknown;
+            /** Extrait */
+            extrait: string | null;
+            /** En Desaccord */
+            en_desaccord: boolean;
         };
         /** ChangementMdp */
         ChangementMdp: {
@@ -755,6 +808,48 @@ export interface components {
             /** Jeton */
             jeton: string;
         };
+        /** ControleExplique */
+        ControleExplique: {
+            /** Libelle */
+            libelle: string;
+            /** Reussi */
+            reussi: boolean;
+            /** Neutralise */
+            neutralise: boolean;
+            /** Points Perdus */
+            points_perdus: number;
+            /** Detail */
+            detail: string;
+            /** Champs */
+            champs: string[];
+        };
+        /** CritereExplique */
+        CritereExplique: {
+            /** Code */
+            code: string;
+            /** Libelle */
+            libelle: string;
+            /** Poids */
+            poids: number;
+            /** Applicable */
+            applicable: boolean;
+            /** Poids Effectif */
+            poids_effectif: number;
+            /** Points */
+            points: number;
+            /** Points Perdus */
+            points_perdus: number;
+            /** Nb Controles */
+            nb_controles: number;
+            /** Nb Reussis */
+            nb_reussis: number;
+            /** Raison */
+            raison: string;
+            /** Champs En Cause */
+            champs_en_cause: string[];
+            /** Controles */
+            controles: components["schemas"]["ControleExplique"][];
+        };
         /** DecisionIn */
         DecisionIn: {
             /** Champ */
@@ -771,6 +866,166 @@ export interface components {
         DecisionsIn: {
             /** Decisions */
             decisions?: components["schemas"]["DecisionIn"][];
+        };
+        /** Desaccord */
+        Desaccord: {
+            /** Champ */
+            champ: string;
+            /** Valeur Ia */
+            valeur_ia: string | null;
+            /** Valeur Reference */
+            valeur_reference: string | null;
+            /** Critere */
+            critere: string;
+            /** Message */
+            message: string;
+            /** Reference */
+            reference?: string | null;
+            /** Extrait */
+            extrait: string | null;
+            /** Alias Possible */
+            alias_possible: boolean;
+        };
+        /**
+         * DiagnosticVerse
+         * @description A diagnostic committed to the base from this report.
+         */
+        DiagnosticVerse: {
+            /** Id */
+            id: number;
+            /** Type Diagnostic */
+            type_diagnostic: string;
+            /** Statut */
+            statut: string;
+            /** Date Visite */
+            date_visite: string;
+            /** Date Validite */
+            date_validite: string | null;
+            /** Validite Illimitee */
+            validite_illimitee: boolean;
+            /** Classe */
+            classe: string | null;
+            /** Valeur */
+            valeur: number | null;
+            /** Unite */
+            unite: string | null;
+            /** Resultat Binaire */
+            resultat_binaire: boolean | null;
+            /** Nb Points Controle */
+            nb_points_controle: number;
+            /** Nb Anomalies */
+            nb_anomalies: number;
+            /** Synthese */
+            synthese: string | null;
+            /** Extrait Justificatif */
+            extrait_justificatif: string | null;
+            bien: components["schemas"]["BienIdentite"];
+        };
+        /**
+         * EcranRevue
+         * @description Data of the review screen (``review.service.review_screen``).
+         */
+        EcranRevue: {
+            /** Rapport Id */
+            rapport_id: number;
+            /** Fichier */
+            fichier: string;
+            statut: components["schemas"]["Statut"];
+            /** Raison */
+            raison: string;
+            /** Score */
+            score: number | null;
+            /** Retry Structure */
+            retry_structure: number;
+            /** Retry Donnees */
+            retry_donnees: number;
+            /** Message Erreur */
+            message_erreur: string | null;
+            /** Erreurs Bloquantes */
+            erreurs_bloquantes: string[];
+            /** Criteres */
+            criteres: {
+                [key: string]: unknown;
+            }[];
+            /** Penalites */
+            penalites: {
+                [key: string]: unknown;
+            }[];
+            /** Desaccords */
+            desaccords: components["schemas"]["Desaccord"][];
+            /** Champs */
+            champs: components["schemas"]["ChampExtrait"][];
+            /** Extrait Justificatif */
+            extrait_justificatif: string | null;
+            /** Alertes */
+            alertes: string[];
+            /** Verrou Par */
+            verrou_par: string | null;
+            /** Choix */
+            choix: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * EntreeRevue
+         * @description A report of the review queue, with why it comes at this rank.
+         */
+        EntreeRevue: {
+            /** Id */
+            id: number;
+            /** Fichier */
+            fichier: string;
+            statut: components["schemas"]["Statut"];
+            /** Type */
+            type: string | null;
+            /** Score */
+            score: number | null;
+            /** Retry Structure */
+            retry_structure: number;
+            /** Retry Donnees */
+            retry_donnees: number;
+            /** Depose Le */
+            depose_le: string;
+            /** Depose Par */
+            depose_par: string | null;
+            /** Maj Le */
+            maj_le: string | null;
+            /** Nb Desaccords */
+            nb_desaccords: number;
+            /** Erreurs Bloquantes */
+            erreurs_bloquantes: string[];
+            /** Verrou Par */
+            verrou_par: string | null;
+            /** Ocr */
+            ocr: boolean;
+            /** Cout Ia */
+            cout_ia: number;
+            /** Message */
+            message: string | null;
+            /** Rang */
+            rang: number;
+            /** Impact */
+            impact: number;
+            /** En Revue Depuis */
+            en_revue_depuis: string;
+        };
+        /**
+         * EvenementJournal
+         * @description One line of a report's journal (a status change or another event).
+         */
+        EvenementJournal: {
+            /** Horodatage */
+            horodatage: string;
+            /** Evenement */
+            evenement: string;
+            /** Transition */
+            transition: string;
+            etat_avant: components["schemas"]["Statut"] | null;
+            etat_apres: components["schemas"]["Statut"] | null;
+            /** Acteur */
+            acteur: string;
+            /** Detail */
+            detail: string | null;
         };
         /** ExpertIn */
         ExpertIn: {
@@ -799,6 +1054,16 @@ export interface components {
             tri?: components["schemas"]["Tri"][] | null;
             /** Limite */
             limite?: number | null;
+        };
+        /**
+         * FileRevue
+         * @description The review queue, most urgent first (rule: ``diagbase.review.priorite``).
+         */
+        FileRevue: {
+            /** Regle */
+            regle: string;
+            /** Rapports */
+            rapports: components["schemas"]["EntreeRevue"][];
         };
         /** Filtre */
         Filtre: {
@@ -883,12 +1148,75 @@ export interface components {
             /** Seuil Qualite */
             seuil_qualite: number;
         };
+        /** PenaliteExpliquee */
+        PenaliteExpliquee: {
+            /** Motif */
+            motif: string;
+            /** Points */
+            points: number;
+        };
         /** QuestionIn */
         QuestionIn: {
             /** Question */
             question: string;
             /** Variantes Retenues */
             variantes_retenues?: components["schemas"]["VarianteIn"][] | null;
+        };
+        /**
+         * RapportDetail
+         * @description Everything the detail screen shows about one report.
+         */
+        RapportDetail: {
+            /** Id */
+            id: number;
+            /** Fichier */
+            fichier: string;
+            statut: components["schemas"]["Statut"];
+            /** Type */
+            type: string | null;
+            /** Score */
+            score: number | null;
+            /** Retry Structure */
+            retry_structure: number;
+            /** Retry Donnees */
+            retry_donnees: number;
+            /** Depose Le */
+            depose_le: string;
+            /** Depose Par */
+            depose_par: string | null;
+            /** Maj Le */
+            maj_le: string | null;
+            /** Nb Desaccords */
+            nb_desaccords: number;
+            /** Erreurs Bloquantes */
+            erreurs_bloquantes: string[];
+            /** Verrou Par */
+            verrou_par: string | null;
+            /** Ocr */
+            ocr: boolean;
+            /** Cout Ia */
+            cout_ia: number;
+            /** Message */
+            message: string | null;
+            bien: components["schemas"]["BienIdentite"] | null;
+            /** Extrait Justificatif */
+            extrait_justificatif: string | null;
+            /** Alertes */
+            alertes: string[];
+            /** Json Extrait */
+            json_extrait: {
+                [key: string]: unknown;
+            } | null;
+            /** Evaluation */
+            evaluation: {
+                [key: string]: unknown;
+            } | null;
+            /** Neutralisations */
+            neutralisations: string[];
+            /** Diagnostics */
+            diagnostics: components["schemas"]["DiagnosticVerse"][];
+            /** Journal */
+            journal: components["schemas"]["EvenementJournal"][];
         };
         /**
          * RapportResume
@@ -933,6 +1261,28 @@ export interface components {
             motif: string;
         };
         /**
+         * ResultatRevue
+         * @description Outcome of a decision: stage 1 always done; stage 2 (propagation) may have failed.
+         */
+        ResultatRevue: {
+            /** Rapport Id */
+            rapport_id: number;
+            /** Statut */
+            statut: string;
+            /** Decisions */
+            decisions: number;
+            /** Alias Crees */
+            alias_crees: string[];
+            /** Autres Corriges */
+            autres_corriges: number;
+            /** Autres Sortis De Revue */
+            autres_sortis_de_revue: number;
+            /** Propagation Ok */
+            propagation_ok: boolean;
+            /** Message */
+            message: string;
+        };
+        /**
          * Role
          * @enum {string}
          */
@@ -940,6 +1290,44 @@ export interface components {
         /** RoleIn */
         RoleIn: {
             role: components["schemas"]["Role"];
+        };
+        /**
+         * ScoreExplique
+         * @description Readable explanation of the stored score (``diagbase.quality.explication``).
+         *
+         *     ``total_criteres - total_penalites + ajustement == somme == score``.
+         */
+        ScoreExplique: {
+            /** Rapport Id */
+            rapport_id: number | null;
+            /** Score */
+            score: number;
+            /** Seuil */
+            seuil: number;
+            /** Valide */
+            valide: boolean;
+            /** Synthese */
+            synthese: string;
+            /** Criteres */
+            criteres: components["schemas"]["CritereExplique"][];
+            /** Penalites */
+            penalites: components["schemas"]["PenaliteExpliquee"][];
+            /** Ajustement */
+            ajustement: number;
+            /** Ajustement Motif */
+            ajustement_motif: string;
+            /** Erreurs Bloquantes */
+            erreurs_bloquantes: string[];
+            /** Champs En Cause */
+            champs_en_cause: string[];
+            /** Version Moteur */
+            version_moteur: string | null;
+            /** Total Criteres */
+            total_criteres: number;
+            /** Total Penalites */
+            total_penalites: number;
+            /** Somme */
+            somme: number;
         };
         /** StandardIn */
         StandardIn: {
@@ -965,6 +1353,11 @@ export interface components {
          * @enum {string}
          */
         Statut: "DISCOVERED" | "EXTRACTING" | "EXTRACTED" | "PARSED" | "VALIDATED" | "COMMITTED" | "ARCHIVED" | "REVIEW_REQUIRED" | "REJECTED" | "ERROR";
+        /** Suivant */
+        Suivant: {
+            /** Rapport Id */
+            rapport_id: number | null;
+        };
         /** Tri */
         Tri: {
             /** Colonne */
@@ -995,6 +1388,11 @@ export interface components {
             colonne: string;
             /** Valeur */
             valeur: string;
+        };
+        /** Verrou */
+        Verrou: {
+            /** Verrou Par */
+            verrou_par: string;
         };
     };
     responses: never;
@@ -1221,10 +1619,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RapportDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    score_api_rapports__rapport_id__score_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rapport_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreExplique"];
+                };
+            };
+            /** @description Rapport introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pas de score */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -1316,9 +1757,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["FileRevue"];
                 };
             };
         };
@@ -1397,9 +1836,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: number | null;
-                    };
+                    "application/json": components["schemas"]["Suivant"];
                 };
             };
             /** @description Validation Error */
@@ -1430,9 +1867,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["EcranRevue"];
                 };
             };
             /** @description Validation Error */
@@ -1465,9 +1900,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["Verrou"];
                 };
             };
             /** @description Validation Error */
@@ -1535,9 +1968,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ResultatRevue"];
                 };
             };
             /** @description Validation Error */
