@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -39,6 +40,34 @@ def rapport_summary(r: m.Rapport) -> dict[str, Any]:
         "cout_ia": round(r.cout_ia_estime, 5),
         "message": r.message_erreur,
     }
+
+
+class RapportResume(BaseModel):
+    """One line of the follow-up list (same keys as :func:`rapport_summary`)."""
+
+    id: int
+    fichier: str
+    statut: m.Statut
+    type: str | None
+    score: int | None
+    retry_structure: int
+    retry_donnees: int
+    depose_le: str
+    depose_par: str | None
+    maj_le: str | None
+    nb_desaccords: int
+    erreurs_bloquantes: list[str]
+    verrou_par: str | None
+    ocr: bool
+    cout_ia: float
+    message: str | None
+
+
+class ListeRapports(BaseModel):
+    """Counters for every status (zeros included) and the most recently updated reports."""
+
+    compteurs: dict[m.Statut, int]
+    rapports: list[RapportResume]
 
 
 @router.post("")
@@ -74,17 +103,17 @@ def lister(
     limite: int = 100,
     session: Session = Depends(get_session),
     _u: CurrentUser = Depends(lecteur),
-) -> dict[str, Any]:
+) -> ListeRapports:
     q = select(m.Rapport).order_by(m.Rapport.maj_le.desc()).limit(min(limite, 1000))
     if statut:
         q = q.where(m.Rapport.statut == statut)
     counts = dict(
         session.execute(select(m.Rapport.statut, func.count()).group_by(m.Rapport.statut)).all()
     )
-    return {
-        "compteurs": {s.value: counts.get(s.value, 0) for s in m.Statut},
-        "rapports": [rapport_summary(r) for r in session.scalars(q).all()],
-    }
+    return ListeRapports(
+        compteurs={s: counts.get(s.value, 0) for s in m.Statut},
+        rapports=[RapportResume(**rapport_summary(r)) for r in session.scalars(q).all()],
+    )
 
 
 def _get(session: Session, rapport_id: int) -> m.Rapport:

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from diagbase.auth import COOKIE_NAME, CurrentUser, lecteur, publique
 from diagbase.config import get_settings
 from diagbase.db import get_session
-from diagbase.models import Utilisateur
+from diagbase.models import Role, Utilisateur
 from diagbase.security import sign_token, verify_password
 
 router = APIRouter(prefix="/api", tags=["authentification"])
@@ -21,13 +21,32 @@ class Identifiants(BaseModel):
     mot_de_passe: str
 
 
+class Connecte(BaseModel):
+    """Answer to a successful login (the session cookie is also set)."""
+
+    login: str
+    nom: str
+    role: Role
+    jeton: str
+
+
+class Moi(BaseModel):
+    """Who is calling: an anonymous visitor is a *lecteur* with ``authentifie`` false."""
+
+    login: str
+    nom: str
+    role: Role
+    authentifie: bool
+    mdp_a_changer: bool
+
+
 @router.post("/connexion")
 def connexion(
     body: Identifiants,
     response: Response,
     session: Session = Depends(get_session),
     _u: CurrentUser = Depends(publique),
-) -> dict[str, str]:
+) -> Connecte:
     user = session.scalar(select(Utilisateur).where(Utilisateur.login == body.login))
     if (
         user is None
@@ -37,7 +56,7 @@ def connexion(
         raise HTTPException(401, "Identifiant ou mot de passe incorrect.")
     token = sign_token({"sub": user.login}, get_settings().secret_key)
     response.set_cookie(COOKIE_NAME, token, httponly=True, samesite="lax")
-    return {"login": user.login, "nom": user.nom, "role": user.role, "jeton": token}
+    return Connecte(login=user.login, nom=user.nom, role=Role(user.role), jeton=token)
 
 
 @router.post("/deconnexion")
@@ -47,14 +66,14 @@ def deconnexion(response: Response, _u: CurrentUser = Depends(publique)) -> dict
 
 
 @router.get("/moi")
-def moi(user: CurrentUser = Depends(lecteur)) -> dict[str, object]:
-    return {
-        "login": user.login,
-        "nom": user.nom,
-        "role": user.role.value,
-        "authentifie": user.authentifie,
-        "mdp_a_changer": user.mdp_a_changer,
-    }
+def moi(user: CurrentUser = Depends(lecteur)) -> Moi:
+    return Moi(
+        login=user.login,
+        nom=user.nom,
+        role=user.role,
+        authentifie=user.authentifie,
+        mdp_a_changer=user.mdp_a_changer,
+    )
 
 
 class ChangementMdp(BaseModel):

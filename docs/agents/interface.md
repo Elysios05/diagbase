@@ -24,7 +24,20 @@ administration, comptes), rôles vérifiés par un test par endpoint. Captures :
 4. Retirer `diagbase/web/` quand tout est remplacé (avec l'équipe Qualité pour l'e2e).
 
 ## Questions à poser à Alexandre
-Style visuel (2–3 maquettes avec captures) ; ordre des écrans.
+Style visuel (posée sur l'issue #1 le 5 déc, en attente) ; ordre des écrans.
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
+- 5 déc — tâche 1 (`interface/squelette-react`, PR #7) : `web/` créé (Vite 8, React 19, TS 5 strict,
+  oxlint, Vitest 5 + Testing Library + jsdom, React Router 8, TanStack Query 5, openapi-typescript).
+  TypeScript reste en 5.x : openapi-typescript 7 n'accepte pas TS 6/7. Écrans React : connexion et suivi
+  par état (lecture seule, filtre dans l'URL `?statut=`, rafraîchi toutes les 5 s) ; le détail d'un
+  rapport renvoie encore vers la page HTMX `/rapports/{id}`. Build servi sous `/app/` par
+  `diagbase/api/spa.py` (route publique, repli sur `index.html`, dossier `DIAGBASE_WEB_DIST`).
+  Session = cookie httpOnly posé par `/api/connexion` (aucun jeton stocké côté navigateur).
+  Modèles Pydantic de réponse ajoutés (`Moi`, `Connecte`, `ListeRapports`, `RapportResume`) pour des
+  types générés utiles ; JSON inchangé. Tests : `tests/interface/test_react.py`, `web/src/**/*.test.tsx`.
+  Captures : `docs/captures/react/` (script `web/scripts/captures.py`, Chrome système ici).
+  Style provisoire = palette « pétrole » de l'HTMX ; 3 directions proposées sur l'issue #1 (en attente).
+  Prochaine étape : selon la réponse d'Alexandre (style, ordre des écrans), écran détail d'un rapport
+  puis dépôt. À signaler à Qualité : l'image Docker doit construire `web/dist` (étape Node).
