@@ -1,0 +1,133 @@
+import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router";
+import { api, type ListeRapports, type RapportResume, type Statut } from "../api/client";
+import { STATUT_LABELS, STATUTS, frDate, statutTone, typeLabel } from "../labels";
+
+const REFRESH_MS = 5000; // the queue moves while workers run: refresh like the HTMX page
+
+/** Read-only follow-up of the reports, filtered by status (?statut=… in the URL). */
+export function SuiviPage() {
+  // The filter lives in the URL so that a filtered list can be bookmarked or shared.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statut = parseStatut(searchParams.get("statut"));
+
+  const query = useQuery({
+    queryKey: ["rapports", statut],
+    queryFn: () => api.rapports(statut),
+    refetchInterval: REFRESH_MS,
+  });
+
+  function choisir(next: Statut | null) {
+    setSearchParams(next ? { statut: next } : {});
+  }
+
+  return (
+    <>
+      <h1>Suivi des rapports</h1>
+      {query.isPending && <p className="hint">Chargement…</p>}
+      {query.isError && (
+        <p role="alert" className="alert">
+          {query.error.message}
+        </p>
+      )}
+      {query.data && (
+        <>
+          <FiltresStatut compteurs={query.data.compteurs} actif={statut} onChoisir={choisir} />
+          <TableRapports rapports={query.data.rapports} />
+        </>
+      )}
+    </>
+  );
+}
+
+function parseStatut(value: string | null): Statut | null {
+  return STATUTS.find((s) => s === value) ?? null;
+}
+
+type FiltresProps = {
+  compteurs: ListeRapports["compteurs"];
+  actif: Statut | null;
+  onChoisir: (statut: Statut | null) => void;
+};
+
+/** One button per status with its count; the pressed one is the current filter. */
+function FiltresStatut({ compteurs, actif, onChoisir }: FiltresProps) {
+  const total = Object.values(compteurs).reduce((sum, n) => sum + n, 0);
+  return (
+    <fieldset className="filtres">
+      <legend className="sr-only">Filtrer par état</legend>
+      <button type="button" aria-pressed={actif === null} onClick={() => onChoisir(null)}>
+        Tous <span className="count">{total}</span>
+      </button>
+      {STATUTS.map((s) => (
+        <button
+          key={s}
+          type="button"
+          aria-pressed={actif === s}
+          className={`tone-${statutTone(s)}`}
+          onClick={() => onChoisir(s)}
+        >
+          {STATUT_LABELS[s]} <span className="count">{compteurs[s] ?? 0}</span>
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+function TableRapports({ rapports }: { rapports: RapportResume[] }) {
+  return (
+    <>
+      <p className="hint" aria-live="polite">
+        {rapports.length} rapport(s) affiché(s) · actualisé automatiquement
+      </p>
+      <div className="table-scroll">
+        <table className="data">
+          <thead>
+            <tr>
+              <th className="num">N°</th>
+              <th>Fichier</th>
+              <th>État</th>
+              <th>Type</th>
+              <th className="num">Score</th>
+              <th className="num" title="structure / données">
+                Reprises
+              </th>
+              <th>Mis à jour</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rapports.map((r) => (
+              <tr key={r.id}>
+                <td className="num">{r.id}</td>
+                <td>
+                  {/* The detail page is still the HTMX one: a plain link leaves the React app. */}
+                  <a href={`/rapports/${r.id}`}>{r.fichier}</a>
+                  {r.ocr && <span className="tag">OCR</span>}
+                </td>
+                <td>
+                  <span className={`badge tone-${statutTone(r.statut)}`}>
+                    {STATUT_LABELS[r.statut]}
+                  </span>
+                  {r.verrou_par && <span className="tag">en revue : {r.verrou_par}</span>}
+                </td>
+                <td>{typeLabel(r.type)}</td>
+                <td className="num">{r.score ?? "—"}</td>
+                <td className="num">
+                  {r.retry_structure} / {r.retry_donnees}
+                </td>
+                <td>{frDate(r.maj_le)}</td>
+              </tr>
+            ))}
+            {rapports.length === 0 && (
+              <tr>
+                <td colSpan={7} className="empty">
+                  Aucun rapport pour ce filtre.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
