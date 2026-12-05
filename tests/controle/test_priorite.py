@@ -5,7 +5,8 @@ from typing import Any
 
 from diagbase import models as m
 from diagbase.models import Statut
-from diagbase.review.priorite import EntreeFile, cle_priorite, file_de_revue
+from diagbase.review import service as rv
+from diagbase.review.priorite import EntreeFile, cle_priorite, file_de_revue, rapport_suivant
 
 T0 = datetime(2026, 11, 1, 9, 0)
 
@@ -118,3 +119,52 @@ def test_cle_priorite():
     e2 = EntreeFile(2, 3, T0, 50, 1, None)
     e3 = EntreeFile(3, 5, T0 + timedelta(days=3), 50, 1, None)
     assert sorted([e1, e2, e3], key=cle_priorite) == [e3, e2, e1]
+
+
+def _verrouille(session, rid: int, par: str, jusqua: datetime) -> None:
+    r = session.get(m.Rapport, rid)
+    r.verrou_par, r.verrou_jusqua = par, jusqua
+    session.flush()
+
+
+def test_rapport_suivant_suit_la_priorite(session):
+    seul_ancien = _rapport(session, 1, [SOCIETE], T0)
+    groupe_a = _rapport(session, 2, [VILLE], T0 + timedelta(hours=2))
+    groupe_b = _rapport(session, 3, [VILLE], T0 + timedelta(hours=1))
+    groupe_c = _rapport(session, 4, [VILLE, SOCIETE], T0 + timedelta(hours=3))
+    now = T0 + timedelta(days=1)
+    # Same order as the queue: impact, then age, not the id order.
+    assert rapport_suivant(session, "u", now=now) == groupe_b
+    assert rapport_suivant(session, "u", groupe_b, now=now) == groupe_a
+    assert rapport_suivant(session, "u", groupe_c, now=now) == seul_ancien
+    assert rapport_suivant(session, "u", seul_ancien, now=now) == groupe_b  # wraps
+    # The public entry point used by the API and the pages gives the same answer.
+    assert rv.next_report(session, "u") == groupe_b
+
+
+def test_rapport_suivant_respecte_le_verrou(session):
+    a = _rapport(session, 1, [VILLE], T0)
+    b = _rapport(session, 2, [VILLE], T0 + timedelta(hours=1))
+    c = _rapport(session, 3, [SOCIETE], T0)
+    now = T0 + timedelta(days=1)
+    _verrouille(session, a, "collegue", now + timedelta(minutes=10))
+    _verrouille(session, b, "u", now + timedelta(minutes=10))
+    assert rapport_suivant(session, "u", now=now) == b  # own lock kept, colleague's skipped
+    assert rapport_suivant(session, "collegue", now=now) == a
+    assert rapport_suivant(session, "u", b, now=now) == c
+    assert rapport_suivant(session, "u", c, now=now) == b
+    # Expired lock: the report is available again.
+    assert rapport_suivant(session, "u", now=now + timedelta(hours=1)) == a
+
+
+def test_rapport_suivant_decide_et_file_vide(session):
+    a = _rapport(session, 1, [VILLE], T0)
+    b = _rapport(session, 2, [VILLE], T0 + timedelta(hours=1))
+    # a has just been decided: it left the queue, the most urgent remaining one comes next.
+    session.get(m.Rapport, a).statut = Statut.COMMITTED.value
+    session.flush()
+    assert rapport_suivant(session, "u", a, now=T0) == b
+    assert rapport_suivant(session, "u", b, now=T0) is None  # only itself left
+    session.get(m.Rapport, b).statut = Statut.COMMITTED.value
+    session.flush()
+    assert rapport_suivant(session, "u", now=T0) is None
