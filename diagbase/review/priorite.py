@@ -1,6 +1,6 @@
 """Order of the review queue: which report a reviewer should open first.
 
-Current rule (recommended to Alexandre, issue #1, pending his confirmation):
+Current rule (chosen by Alexandre on 5 Dec, issue #1):
 
 1. **impact** — reports whose disagreement is shared by the most reports first, because one
    alias decision then repairs the whole group (SPEC §6, "N autres rapports corrigés") ;
@@ -9,6 +9,7 @@ Current rule (recommended to Alexandre, issue #1, pending his confirmation):
 
 The rule lives in :func:`cle_priorite` only: to change it, write another key function and pass it
 to :func:`file_de_revue` (or replace the default). Everything it needs is in :class:`EntreeFile`.
+:func:`rapport_suivant` (behind ``service.next_report``) walks the queue in that same order.
 """
 
 from __future__ import annotations
@@ -102,3 +103,26 @@ def file_de_revue(
         for r in rapports
     ]
     return sorted(entrees, key=cle)
+
+
+def rapport_suivant(
+    session: Session,
+    user: str,
+    apres: int | None = None,
+    cle: CleDePriorite = cle_priorite,
+    now: datetime | None = None,
+) -> int | None:
+    """Next report for ``user`` in the queue ordered by ``cle`` (see :func:`next_report`).
+
+    Skips reports under an active lock held by someone else; the user's own lock is kept.
+    """
+    ids = [
+        e.rapport_id
+        for e in file_de_revue(session, cle=cle, now=now)
+        if e.verrou_par in (None, user)
+    ]
+    if apres is None or apres not in ids:
+        return ids[0] if ids else None
+    i = ids.index(apres)
+    suivants = ids[i + 1 :] + ids[:i]
+    return suivants[0] if suivants else None
