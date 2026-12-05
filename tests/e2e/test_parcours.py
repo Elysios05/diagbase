@@ -18,7 +18,13 @@ import pytest
 pytestmark = pytest.mark.e2e
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "test-results"
-LOCAL_CHROMIUM = Path("/opt/pw-browsers/chromium-1243/chrome-linux64/chrome")
+# Chromium installed by « playwright install » is used by default; set
+# PLAYWRIGHT_CHROMIUM_EXECUTABLE to use another binary (e.g. a pre-installed one).
+LOCAL_CHROMIUM = Path(
+    os.environ.get(
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"
+    )
+)
 
 
 def _free_port() -> int:
@@ -48,6 +54,7 @@ def server(demo, tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         DIAGBASE_REFERENCE_DIR=str(out / "reference"),
         DIAGBASE_AI_PROVIDER="mock",
         DIAGBASE_EMBEDDED_WORKER="true",
+        DIAGBASE_DEMO_ACCOUNTS="true",
         DIAGBASE_WORKER_POLL_S="0.5",
     )
     subprocess.run([sys.executable, "-m", "diagbase.cli", "init"], env=env, check=True, cwd=ROOT)

@@ -11,3 +11,4 @@ htmlcov/
 *.sqlite
 /demo/
 test-results/
+*.egg-info/

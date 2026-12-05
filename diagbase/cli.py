@@ -39,10 +39,25 @@ def init() -> None:
     migrate(settings.database_url)
     with session_factory()() as s:
         sync_referentiel(s)
-        ensure_demo_users(s)
+        if settings.demo_accounts:
+            ensure_demo_users(s)  # lecteur/relecteur/admin, password = login: demo only
         if s.query(RefBien).first() is None:
             load_reference(s, settings.reference_dir)
         s.commit()
+
+
+def creer_compte(login: str, nom: str, role: str, mot_de_passe: str | None) -> None:
+    """Create an account from the command line (first administrator of a fresh base)."""
+    import getpass
+
+    from diagbase.comptes import create_user
+    from diagbase.models import Role
+
+    pwd = mot_de_passe or getpass.getpass(f"Mot de passe provisoire pour {login} : ")
+    with session_factory()() as s:
+        create_user(s, login, nom, Role(role), pwd, "ligne-de-commande")
+        s.commit()
+    print(f"Compte {login} ({role}) créé ; mot de passe à changer à la première connexion.")
 
 
 def main() -> None:
@@ -51,7 +66,16 @@ def main() -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     w = sub.add_parser("worker", help="boucle des workers de la pipeline + dossier surveillé")
     w.add_argument("--once", action="store_true")
-    sub.add_parser("init", help="migrations, référentiel, comptes de démo, base de référence")
+    sub.add_parser(
+        "init",
+        help="migrations, référentiel, base de référence (+ comptes de démo si "
+        "DIAGBASE_DEMO_ACCOUNTS=true)",
+    )
+    c = sub.add_parser("creer-compte", help="crée un compte (ex. le premier administrateur)")
+    c.add_argument("--login", required=True)
+    c.add_argument("--nom", required=True)
+    c.add_argument("--role", default="admin", choices=["lecteur", "relecteur", "admin"])
+    c.add_argument("--mot-de-passe", default=None, help="sinon demandé au clavier")
     d = sub.add_parser("demo", help="charge les données de démo si la base est vide")
     d.add_argument("--n", type=int, default=200)
     d.add_argument("--source", type=Path, default=None, help="PDF déjà générés")
@@ -61,6 +85,8 @@ def main() -> None:
         worker(args.once)
     elif args.cmd == "init":
         init()
+    elif args.cmd == "creer-compte":
+        creer_compte(args.login, args.nom, args.role, args.mot_de_passe)
     elif args.cmd == "demo":
         from diagbase.demo_seed import seed_demo
 

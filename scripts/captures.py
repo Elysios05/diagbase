@@ -21,7 +21,13 @@ import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "captures"
-LOCAL_CHROMIUM = Path("/opt/pw-browsers/chromium-1243/chrome-linux64/chrome")
+# Chromium installed by « playwright install » is used by default; set
+# PLAYWRIGHT_CHROMIUM_EXECUTABLE to use another binary (e.g. a pre-installed one).
+LOCAL_CHROMIUM = Path(
+    os.environ.get(
+        "PLAYWRIGHT_CHROMIUM_EXECUTABLE", "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome"
+    )
+)
 
 
 def free_port() -> int:

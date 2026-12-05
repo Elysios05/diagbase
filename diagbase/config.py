@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     sql_timeout_ms: int = 5000
 
     secret_key: str = "dev-secret-change-me"
+    # Demo accounts lecteur/relecteur/admin with password = login. NEVER in production.
+    demo_accounts: bool = False
     # When true, trust the X-Utilisateur header (only behind an authenticating proxy).
     auth_trust_header: bool = False
 

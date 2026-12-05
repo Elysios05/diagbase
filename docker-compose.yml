@@ -25,6 +25,8 @@ services:
       DIAGBASE_AI_PROVIDER: ${DIAGBASE_AI_PROVIDER:-mock}
       DIAGBASE_AI_MODEL: ${DIAGBASE_AI_MODEL:-anthropic/claude-sonnet-5-5}
       DIAGBASE_SECRET_KEY: ${DIAGBASE_SECRET_KEY:-demo-secret-a-changer}
+      # Demo only: accounts lecteur/relecteur/admin (password = login). False in production.
+      DIAGBASE_DEMO_ACCOUNTS: ${DIAGBASE_DEMO_ACCOUNTS:-true}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
       - "8000:8000"
