@@ -1,0 +1,232 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link, useParams } from "react-router";
+import {
+  api,
+  pdfUrl,
+  type BienIdentite,
+  type DiagnosticVerse,
+  type EvenementJournal,
+  type RapportDetail,
+} from "../api/client";
+import { ScoreExplique } from "../components/ScoreExplique";
+import {
+  STATUT_LABELS,
+  TYPE_BIEN_LABELS,
+  frDate,
+  frJour,
+  frNombre,
+  statutTone,
+  typeLabel,
+} from "../labels";
+import { useMoi } from "../useMoi";
+
+const REFRESH_MS = 5000; // the report may still be moving through the pipeline
+
+/** Everything about one report: property, score explained, committed diagnostics, journal. */
+export function RapportPage() {
+  // useParams reads the ":id" part of the address /rapports/:id (always a string).
+  const id = Number(useParams().id);
+  const query = useQuery({
+    queryKey: ["rapport", id],
+    queryFn: () => api.rapport(id),
+    refetchInterval: REFRESH_MS,
+    enabled: Number.isInteger(id),
+  });
+
+  if (!Number.isInteger(id)) return <p>Numéro de rapport invalide.</p>;
+  if (query.isPending) return <p className="hint">Chargement…</p>;
+  if (query.isError) {
+    return (
+      <p role="alert" className="alert">
+        {query.error.message}
+      </p>
+    );
+  }
+  return <Detail rapport={query.data} />;
+}
+
+function Detail({ rapport: r }: { rapport: RapportDetail }) {
+  const moi = useMoi();
+  const peutReviser = moi.data?.role === "relecteur" || moi.data?.role === "admin";
+
+  return (
+    <>
+      <p className="crumbs">
+        <Link to="/suivi">Suivi</Link> / rapport n° {r.id}
+      </p>
+      <h1>{r.fichier}</h1>
+      <div className="facts">
+        <span className={`badge tone-${statutTone(r.statut)}`}>{STATUT_LABELS[r.statut]}</span>
+        <span>{typeLabel(r.type)}</span>
+        <span>Score {r.score ?? "—"}/100</span>
+        {r.ocr && <span className="tag">texte obtenu par OCR</span>}
+        <span>
+          Déposé par {r.depose_par ?? "—"} le {frDate(r.depose_le)}
+        </span>
+        <a href={pdfUrl(r.id)} target="_blank" rel="noopener">
+          Ouvrir le PDF
+        </a>
+      </div>
+      {r.message && (
+        <p role="alert" className="alert">
+          {r.message}
+        </p>
+      )}
+      {peutReviser && r.statut === "REVIEW_REQUIRED" && (
+        <p>
+          <Link className="btn btn-primary" to={`/revue/${r.id}`}>
+            Réviser ce rapport
+          </Link>
+        </p>
+      )}
+
+      <div className="grid-2">
+        <section className="panel">
+          <h2>Le bien, d'après le document</h2>
+          {r.bien ? <Bien bien={r.bien} /> : <p className="hint">Pas encore extrait.</p>}
+          {r.extrait_justificatif && (
+            <>
+              <h3>Extrait justificatif</h3>
+              <blockquote className="excerpt">{r.extrait_justificatif}</blockquote>
+            </>
+          )}
+          {r.alertes.length > 0 && (
+            <p className="hint">Alertes de l'extraction : {r.alertes.join(" ; ")}</p>
+          )}
+        </section>
+
+        <section className="panel">
+          <h2>Diagnostics versés</h2>
+          {r.diagnostics.length === 0 ? (
+            <p className="hint">Rien n'est encore versé pour ce rapport.</p>
+          ) : (
+            r.diagnostics.map((d) => <Diagnostic key={d.id} diagnostic={d} />)
+          )}
+        </section>
+      </div>
+
+      <section className="panel">
+        <h2>Score qualité expliqué</h2>
+        {/* maj_le changes when the report is re-scored: the explanation is then re-read. */}
+        <ScoreExplique rapportId={r.id} version={r.maj_le} />
+      </section>
+
+      <section className="panel">
+        <h2>Journal</h2>
+        <Journal evenements={r.journal} />
+      </section>
+
+      {r.json_extrait && (
+        <details className="panel">
+          <summary>Données extraites (JSON)</summary>
+          <pre>{JSON.stringify(r.json_extrait, null, 2)}</pre>
+        </details>
+      )}
+    </>
+  );
+}
+
+function Bien({ bien }: { bien: BienIdentite }) {
+  const typeBien = bien.type_bien ? (TYPE_BIEN_LABELS[bien.type_bien] ?? bien.type_bien) : "—";
+  return (
+    <dl className="kv">
+      <dt>Adresse</dt>
+      <dd>
+        {bien.adresse ?? "—"}, {bien.code_postal ?? ""} {bien.ville ?? ""}
+      </dd>
+      {bien.lot && (
+        <>
+          <dt>Lot</dt>
+          <dd>{bien.lot}</dd>
+        </>
+      )}
+      <dt>Type</dt>
+      <dd>{typeBien}</dd>
+      <dt>Construit en</dt>
+      <dd>{bien.annee_construction ?? "—"}</dd>
+      <dt>Surface</dt>
+      <dd>{bien.surface === null || bien.surface === undefined ? "—" : `${frNombre(bien.surface)} m²`}</dd>
+      <dt>Cadastre</dt>
+      <dd>{bien.reference_cadastrale ?? "—"}</dd>
+    </dl>
+  );
+}
+
+function Diagnostic({ diagnostic: d }: { diagnostic: DiagnosticVerse }) {
+  let validite = "inconnue";
+  if (d.date_validite) validite = `jusqu'au ${frJour(d.date_validite)}`;
+  else if (d.validite_illimitee) validite = "illimitée";
+  return (
+    <dl className="kv">
+      <dt>Type</dt>
+      <dd>
+        {typeLabel(d.type_diagnostic)}
+        {d.statut !== "actif" && <span className="tag">{d.statut}</span>}
+      </dd>
+      <dt>Visite</dt>
+      <dd>{frJour(d.date_visite)}</dd>
+      <dt>Validité</dt>
+      <dd>{validite}</dd>
+      {d.classe ? (
+        <>
+          <dt>Classe</dt>
+          <dd>
+            <span className={`classe c-${d.classe}`}>{d.classe}</span>{" "}
+            {d.valeur !== null && `${frNombre(d.valeur)} ${d.unite ?? ""}`}
+          </dd>
+        </>
+      ) : (
+        d.valeur !== null && (
+          <>
+            <dt>Valeur</dt>
+            <dd>
+              {frNombre(d.valeur)} {d.unite ?? ""}
+            </dd>
+          </>
+        )
+      )}
+      {d.resultat_binaire !== null && (
+        <>
+          <dt>Résultat</dt>
+          <dd>{d.resultat_binaire ? "présence" : "absence"}</dd>
+        </>
+      )}
+      {d.nb_points_controle > 0 && (
+        <>
+          <dt>Points</dt>
+          <dd>
+            {d.nb_points_controle} contrôlés, {d.nb_anomalies} en anomalie
+          </dd>
+        </>
+      )}
+      {d.extrait_justificatif && (
+        <>
+          <dt>Extrait</dt>
+          <dd>
+            <q>{d.extrait_justificatif}</q>
+          </dd>
+        </>
+      )}
+    </dl>
+  );
+}
+
+function Journal({ evenements }: { evenements: EvenementJournal[] }) {
+  return (
+    <ol className="timeline">
+      {evenements.map((j, i) => (
+        // The journal has no id in the API; its order never changes, so the index is a safe key.
+        <li key={i}>
+          <time dateTime={j.horodatage}>{frDate(j.horodatage)}</time>{" "}
+          <strong>
+            {j.etat_apres
+              ? `${j.etat_avant ? STATUT_LABELS[j.etat_avant] : "Dépôt"} → ${STATUT_LABELS[j.etat_apres]}`
+              : j.evenement}
+          </strong>{" "}
+          <span className="hint">par {j.acteur}</span>
+          {j.detail && <div>{j.detail}</div>}
+        </li>
+      ))}
+    </ol>
+  );
+}

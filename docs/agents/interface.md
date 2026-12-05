@@ -24,7 +24,8 @@ administration, comptes), rôles vérifiés par un test par endpoint. Captures :
 4. Retirer `diagbase/web/` quand tout est remplacé (avec l'équipe Qualité pour l'e2e).
 
 ## Questions à poser à Alexandre
-Style visuel (posée sur l'issue #1 le 5 déc, en attente) ; ordre des écrans.
+Réponses reçues le 5 déc : style « pétrole », ordre détail → revue → dépôt → questions → administration.
+En attente (issue #1, lot 2) : enchaînement après une décision de revue ; actions secondaires de la revue.
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
@@ -41,3 +42,19 @@ Style visuel (posée sur l'issue #1 le 5 déc, en attente) ; ordre des écrans.
   Style provisoire = palette « pétrole » de l'HTMX ; 3 directions proposées sur l'issue #1 (en attente).
   Prochaine étape : selon la réponse d'Alexandre (style, ordre des écrans), écran détail d'un rapport
   puis dépôt. À signaler à Qualité : l'image Docker doit construire `web/dist` (étape Node).
+- 5 déc — lot 2 (`interface/detail-et-revue`) : décisions d'Alexandre appliquées (style pétrole, détail
+  puis revue). API : `GET /api/rapports/{id}/score` (Lecteur, 404/409, modèle `ScoreExplique`, issue #5) ;
+  détail typé `RapportDetail` (bien d'après le document, diagnostics versés, extrait, journal avec états) ;
+  `GET /api/revue` suit `review.priorite.file_de_revue` (rang, impact, en revue depuis, phrase `regle`) ;
+  `/api/revue/suivant` appelle `review.service.next_report` (priorité branchée par Contrôle, PR #11 fusionnée) ;
+  écran, verrou, décision typés. Écrans React : `/rapports/:id` (composant `ScoreExplique`), `/revue`,
+  `/revue/:id` (verrou pris à l'ouverture, reprise journalisée, 4 décisions, message serveur
+  « N autres rapports corrigés… » ou avertissement si la propagation échoue, bouton « Rapport suivant »).
+  Le suivi ouvre le détail React. Lien « Revue » affiché aux relecteurs (le serveur vérifie toujours).
+  Choix provisoires (question posée sur #1) : après une décision on reste sur l'écran avec le message et
+  « Rapport suivant » (l'HTMX enchaîne directement) ; forcer / corriger à la main / relancer / rejeter /
+  décision par lot renvoient vers l'ancien écran HTMX. Tests : `tests/interface/test_api_detail_revue.py`,
+  `web/src/screens/{RapportPage,RevuePage}.test.tsx`. Captures : `docs/captures/react/` (detail, revue-*).
+  Remarque pour Contrôle : les raisons et erreurs bloquantes du moteur citent le chemin brut du champ
+  (`diagnostiqueur.raison_sociale`) ; un libellé serait plus lisible.
+  Prochaine étape : selon la réponse d'Alexandre, actions secondaires de la revue en React, puis dépôt.

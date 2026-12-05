@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { api, type ListeRapports, type RapportResume, type Statut } from "../api/client";
 import { STATUT_LABELS, STATUTS, frDate, statutTone, typeLabel } from "../labels";
 
@@ -100,8 +100,7 @@ function TableRapports({ rapports }: { rapports: RapportResume[] }) {
               <tr key={r.id}>
                 <td className="num">{r.id}</td>
                 <td>
-                  {/* The detail page is still the HTMX one: a plain link leaves the React app. */}
-                  <a href={`/rapports/${r.id}`}>{r.fichier}</a>
+                  <Link to={`/rapports/${r.id}`}>{r.fichier}</Link>
                   {r.ocr && <span className="tag">OCR</span>}
                 </td>
                 <td>

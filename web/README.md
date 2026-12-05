@@ -5,7 +5,8 @@ HTMX (`diagbase/web/`), qui reste en place tant que l'écran React équivalent n
 Elle ne contient aucune règle métier ni aucun contrôle de droits : **c'est le serveur qui décide**
 (rôles vérifiés par l'API, SPEC §8). L'interface se contente d'afficher ce que l'API renvoie.
 
-Écrans disponibles : **connexion** et **suivi des rapports par état** (lecture seule).
+Écrans disponibles : **connexion**, **suivi des rapports par état**, **détail d'un rapport** (avec le
+score qualité expliqué) et **revue** (file triée par priorité, puis décision champ par champ).
 
 ## Lancer en développement
 
@@ -65,9 +66,11 @@ web/
     ├── api/
     │   ├── schema.d.ts     GÉNÉRÉ — ne pas modifier à la main
     │   └── client.ts       une fonction par appel d'API, types tirés du schéma
-    ├── components/         morceaux réutilisés (Layout = en-tête + écran courant)
+    ├── components/         morceaux réutilisés (Layout = en-tête + écran courant,
+    │                       ScoreExplique = le score critère par critère)
     ├── screens/            un fichier par écran, et son test à côté (*.test.tsx)
-    ├── labels.ts           libellés français (états, types de diagnostic, dates)
+    ├── labels.ts           libellés français (états, types, champs, dates, nombres)
+    ├── fixtures.ts         fausses réponses de l'API pour les tests (données fictives)
     ├── useMoi.ts           « qui suis-je ? » (GET /api/moi)
     ├── styles.css          tout le style, en CSS simple
     └── test-utils.tsx      rendu avec les fournisseurs + faux fetch() pour les tests
@@ -82,6 +85,18 @@ web/
   `invalidateQueries` force la relecture d'un cache (l'en-tête après connexion).
 - **React Router** : `<Route path="suivi">` associe une adresse à un écran ; `useSearchParams` lit et
   écrit `?statut=…` dans l'adresse (un filtre peut ainsi être mis en favori).
+- **Paramètre d'adresse** : `<Route path="rapports/:id">` ; dans l'écran, `useParams().id` donne
+  le numéro (toujours une chaîne : on le convertit avec `Number(…)`).
+- **Requête qui dépend d'une autre** : le score expliqué a une clé de cache qui contient la date de
+  mise à jour du rapport (`["rapport", id, "score", maj_le]`) ; quand le rapport est re-noté, la clé
+  change et TanStack Query relit le score tout seul.
+- **`useEffect`** : lancer une action quand l'écran s'ouvre. L'écran de revue prend le verrou à
+  l'ouverture (`useEffect(() => prendreVerrou(…), [id, …])`). En développement, `StrictMode` joue
+  l'effet deux fois pour débusquer les oublis : ici c'est sans danger (reprendre son propre verrou
+  est permis).
+- **État d'un formulaire** : `useState<Record<number, Choix>>({})` garde la décision choisie pour
+  chaque désaccord ; le bouton reste grisé tant qu'il en manque une. La `key` donnée à un composant
+  (`<Decisions key={id} …>`) le remet à zéro quand on passe au rapport suivant.
 - **Types générés** : le serveur décrit ses réponses (modèles Pydantic) ; `npm run gen:api` en fait des
   types TypeScript. Si l'API change, `tsc` signale aussitôt les écrans à adapter.
 
