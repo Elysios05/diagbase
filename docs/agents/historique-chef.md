@@ -19,3 +19,6 @@ La référence reste `docs/agents/chef.md` (procédures, état, décisions).
   **repartir de ce code**, rangé par équipes, interface refaite en React.
 - « Tu as aussi dans `reference-stage` ce que j'avais fait pendant le stage : cela te donne un horizon, mais on
   va améliorer le système. » → section « Horizon » de `chef.md` (générique, rien n'est repris).
+- Lot 1 de la reprise lancé puis fusionné (#4, #6, #7, #9). Réponses d'Alexandre aux équipes : style **pétrole**,
+  écrans **détail → revue → dépôt → questions → administration**, file de revue **impact puis ancienneté**,
+  couverture globale **80 %**.
