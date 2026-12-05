@@ -9,4 +9,4 @@ depuis des PDF vers une base PostgreSQL interrogeable en français.
 - Questions en langage naturel → SQL en lecture seule, vérifié côté serveur
 - Rôles, journal, tableau de bord, données de démo 100 % synthétiques
 
-Spécification : [`docs/SPEC.md`](docs/SPEC.md). Statut : en construction.
+Spécification : [`docs/SPEC.md`](docs/SPEC.md). Organisation du travail : [`CLAUDE.md`](CLAUDE.md). Statut : en construction.

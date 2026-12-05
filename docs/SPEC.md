@@ -139,7 +139,7 @@ correction), standardisation d'un champ, archivage.
 
 Python 3.12, FastAPI, SQLAlchemy 2 + Alembic, PostgreSQL 16 (SQLite pour tests), Pydantic v2,
 litellm, pdfplumber/pypdfium2 (+ OCR), RQ/Redis ou workers en base, pytest (+ couverture),
-ruff + mypy, front léger (HTMX + Jinja ou React/Vite), Docker Compose, GitHub Actions.
+ruff + mypy, front React + TypeScript + Vite (décision du 5 déc), Docker Compose, GitHub Actions.
 Données de démo **100 % synthétiques** générées par script (PDF de diagnostics fictifs de
 plusieurs « diagnostiqueurs » aux mises en page différentes, avec erreurs volontaires pour
 alimenter la revue).
