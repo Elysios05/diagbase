@@ -26,7 +26,7 @@ from diagbase.config import Settings
 from diagbase.normalisation import normalize_key
 from diagbase.unites import UnknownUnit, to_canonical, unit_key
 
-LIST_KEYS = {"points_controle": "code", "materiaux": "materiau"}
+LIST_KEYS = {"points_controle": "code", "materiaux": "materiau", "risques": "code"}
 FIELD_KIND = {
     "consommation_energie": "energie_surfacique",
     "emissions_ges": "ges_surfacique",

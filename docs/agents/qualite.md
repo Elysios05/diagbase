@@ -17,7 +17,7 @@ PDF (mode mock). **Jamais vérifié** : `docker compose up --build` sur un vrai 
 3. Rapport de relecture des PR à la demande du chef (`docs/qa/`).
 
 ## Questions à poser à Alexandre
-Seuil de couverture global (en plus du cœur).
+Aucune en attente (seuil de couverture tranché : global 80 %).
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
@@ -25,3 +25,10 @@ Seuil de couverture global (en plus du cœur).
   écrit d'après Dockerfile/docker-compose (aucun bug trouvé, Docker non exécuté ici). Options de seuil de
   couverture global postées sur l'issue #1, en attente d'Alexandre. Prochaine étape : e2e qui suit la bascule
   React ; retour d'Alexandre sur le guide Docker.
+- 5 déc (lot 2, branche `qualite/benchmark-erp-docker-web`) : benchmark corrigé (issue #8 : `risques` apparié par
+  `code`, test ajouté) et `docs/resultats.md` régénéré (200 PDF, seed 42 : texte 100 %, scans 98,0 %, ERP 100 %,
+  termites 99,7 %, Carrez 99,8 %). Couverture : `scripts/check_coverage.py` contrôle aussi le global 80 %
+  (décision d'Alexandre ; mesuré 94,5 % global, 97,4 % cœur). Docker : étape Node multi-stage, `web/dist`
+  copié dans `/app/web-dist` + `DIAGBASE_WEB_DIST`, `.dockerignore` mis à jour, guide `docs/qa/docker.md`
+  complété (`/app/`). Vérifié : `docker compose config`. **Non vérifié** : la construction de l'image elle-même.
+  Prochaine étape : e2e Playwright qui suit la bascule React ; retour d'Alexandre sur le guide Docker.
