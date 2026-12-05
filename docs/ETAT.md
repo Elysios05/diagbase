@@ -26,8 +26,7 @@ DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app
 
 ## Ce qui marche
 
-Les 13 étapes demandées sont livrées, chacune dans un commit de la branche
-`claude/zealous-thompson-cvopl9`, tests compris.
+Les 13 étapes demandées sont livrées (5–16 nov), chacune dans un commit, tests compris.
 
 | Étape | État | Où |
 |---|---|---|
@@ -101,7 +100,7 @@ service PostgreSQL 16, seuil de couverture du cœur) et job `e2e` (Playwright).
 
 ## Organisation du travail
 
-Sept sous-agents sont définis dans `.claude/agents/` (architecte, backend, ia-extraction,
-qualite-donnees, frontend, qa, docs). Le générateur de données (étape 2) et la base du module
-langage naturel → SQL (étape 8) ont été produits par des sous-agents en parallèle ; les autres
-étapes ont été réalisées directement, après l'interruption des agents en cours.
+Depuis le 5 décembre, le travail est organisé en sept équipes et un chef de projet (`CLAUDE.md`,
+`.claude/agents/`, briefs et journaux dans `docs/agents/`). Le chef tient `docs/agents/chef.md` : décisions,
+horizon, ordre de travail. La suite prévue : interface refaite en React + TypeScript, score expliqué,
+notifications, documents Word, meilleur OCR.

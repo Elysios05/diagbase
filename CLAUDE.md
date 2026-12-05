@@ -1,12 +1,131 @@
-# Consignes pour les agents qui travaillent sur ce dépôt
+# DiagBase — règles du projet
 
-- La spécification de référence est `docs/SPEC.md`. Lis-la entièrement avant de coder.
-- Projet **personnel et original**. N'utilise, ne cite et ne reproduis aucun code, document,
-  nom, norme interne, préfixe ou donnée d'une entreprise réelle (en particulier aucune référence
-  à Air Liquide, au CTE, à l'oxygène ou à des essais de compatibilité de matériaux).
-- Toutes les données sont **synthétiques**, générées par les scripts du dépôt. Aucun vrai
-  diagnostic, aucune vraie adresse de particulier, aucun vrai n° de certification.
-- Langue : documentation utilisateur en français ; code, noms de variables et commentaires
-  techniques en anglais.
-- Toute fonctionnalité arrive avec ses tests. Aucun appel réseau réel dans les tests (IA mockée).
-- Commits clairs (Conventional Commits), en français pour le message.
+Base interrogeable des **diagnostics immobiliers** (DPE, amiante, plomb, électricité, gaz, termites, ERP,
+Carrez) extraite automatiquement de PDF par IA : pipeline à états, moteur qualité, revue humaine qui
+**apprend**, questions en français traduites en SQL en lecture seule.
+
+**La spécification de référence est `docs/SPEC.md`. Lis-la avant de coder.** L'état du code est dans
+`docs/ETAT.md`, l'architecture dans `docs/architecture.md`, les compromis dans `docs/choix-techniques.md`.
+Principe directeur : la donnée est réglementaire, **la fiabilité prime sur la vitesse**. L'IA n'invente ni ne
+déduit jamais un résultat absent du document.
+
+**Échéance : à fixer avec Alexandre** (voir `docs/agents/chef.md`).
+
+## Règles non négociables
+- Projet **personnel et original**. N'utilise, ne cite et ne reproduis aucun code, document, nom, norme interne,
+  préfixe ou donnée d'une entreprise réelle (en particulier aucune référence à Air Liquide, au CTE, à l'oxygène
+  ou à des essais de compatibilité de matériaux). La branche `reference-stage` (travail de stage
+  d'Alexandre) sert d'**horizon** au chef de projet seulement : lecture seule, jamais fusionnée, rien n'en est
+  repris (ni code, ni nom, ni norme, ni donnée). Les équipes ne la lisent pas ; le chef traduit ce qu'il en
+  retient en objectifs génériques dans `docs/agents/chef.md`.
+- Toutes les données sont **synthétiques**, générées par les scripts du dépôt. Aucun vrai diagnostic, aucune
+  vraie adresse de particulier, aucun vrai n° de certification.
+- Toute fonctionnalité arrive **avec ses tests**. Aucun appel réseau réel dans les tests (IA mockée).
+- Les rôles sont vérifiés **côté serveur**, jamais seulement dans l'interface.
+
+## Langue
+- On parle à Alexandre en **français**. Documentation utilisateur en français.
+- Code, noms de variables et commentaires techniques **en anglais**.
+- Commits en **Conventional Commits**, message en français à l'impératif (ex. `feat(pipeline): ajoute le watchdog`).
+
+## Stack
+Python 3.12 · FastAPI · **SQLAlchemy 2 + Alembic** · PostgreSQL 16 (SQLite en dev et tests) · Pydantic v2 ·
+litellm (fournisseur `mock` déterministe par défaut) · pdfplumber/pypdfium2 + OCR tesseract en repli · workers en
+base · sqlglot · pytest + Playwright · ruff + mypy · Docker Compose · GitHub Actions.
+Interface : l'actuelle est en HTMX + Jinja (`diagbase/web/`) ; elle est **remplacée par React 19 + TypeScript
+(strict) + Vite** dans `web/`, qui parle à l'API JSON (`diagbase/api/`, types générés depuis le schéma OpenAPI).
+
+Alexandre veut **maîtriser React + TypeScript et SQLAlchemy** : code simple et idiomatique, pas d'astuce
+inutile, une explication courte quand un choix n'est pas évident.
+
+## Équipes et dossiers
+Chaque équipe ne modifie **que ses fichiers**. Les tests existants sont à plat dans `tests/` (le brief de chaque
+équipe liste les siens) ; les nouveaux vont dans `tests/<équipe>/`. Toucher au fichier d'une autre équipe =
+demander d'abord.
+
+| Équipe | Fichiers | Spec | Brief |
+|---|---|---|---|
+| Chef de projet | `diagbase/main.py`, `config.py`, `bootstrap.py`, `cli.py`, `pyproject.toml`, `tests/conftest.py`, `tests/factories.py`, `CLAUDE.md`, `README.md`, `docs/` (hors `docs/qa/`, `resultats.md`) | tout | `docs/agents/chef.md` |
+| Données | `diagbase/models.py`, `db.py`, `views.py`, `referentiel.py`, `demo_seed.py`, `diagbase/demo/`, `alembic/`, `data/`, `scripts/generer_demo.py` | §2, démo | `docs/agents/donnees.md` |
+| Extraction | `diagbase/extraction/` | §3 | `docs/agents/extraction.md` |
+| Pipeline | `diagbase/pipeline/` | §4 | `docs/agents/pipeline.md` |
+| Contrôle | `diagbase/quality/`, `diagbase/review/`, `normalisation.py`, `unites.py` | §5, §6 | `docs/agents/controle.md` |
+| Questions | `diagbase/nlsql/` | §7 | `docs/agents/questions.md` |
+| Interface | `diagbase/api/`, `diagbase/web/`, `web/` (React), `auth.py`, `security.py`, `comptes.py`, `ops.py` | §8, §9 | `docs/agents/interface.md` |
+| Qualité & CI | `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`, `benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/captures.py`, `docs/qa/`, `docs/resultats.md` | tout | `docs/agents/qualite.md` |
+
+(Les chemins sans dossier sont dans `diagbase/`.)
+
+**Contrats partagés** — on code contre eux ; les changer passe par une issue au chef, même pour l'équipe
+propriétaire du fichier :
+- `diagbase/extraction/schemas.py` : sortie de l'IA (Pydantic) ;
+- `diagbase/referentiel.py` : types de diagnostic, archétypes, règles de validité ;
+- `diagbase/models.py` : tables, `Statut`, `Role` ;
+- `diagbase/pipeline/states.py` : transitions autorisées.
+Dépendances : `pipeline` orchestre ; `extraction`, `quality`, `review` et `nlsql` ne dépendent que des modèles et
+du référentiel (pas de dépendance circulaire).
+
+## Façon de travailler
+1. **Une branche par tâche** : `<equipe>/<tache>` (ex. `pipeline/watchdog`). Jamais de commit direct sur `main`.
+2. **Demander l'avis d'Alexandre** avant toute décision de produit ou ambiguë (règle métier d'un type de
+   diagnostic, poids du score, comportement de la revue, textes et style de l'interface, nouvelle dépendance
+   lourde). Proposer 2–3 options concrètes avec une recommandation, plutôt qu'une question ouverte.
+3. Les décisions techniques internes à tes fichiers, tu les prends seul ; les compromis notables vont dans
+   `docs/choix-techniques.md` (via une issue au chef si besoin).
+4. Avant de livrer, tout passe :
+   ```bash
+   ruff check . && ruff format --check . && mypy && pytest && python scripts/check_coverage.py
+   ```
+   et, si `web/` est touché : `cd web && npm run lint && npm run build && npm test -- --run`.
+   Pour un écran : regarde le résultat (captures 390×844 et 1280×800) et joins-les à la PR.
+5. **Pull request** vers `main` avec : ce qui change, tests ajoutés, captures s'il y a de l'interface, ce qui
+   reste à faire. Le chef de projet relit et fusionne.
+6. Tenir à jour la section « Journal » de ton brief (`docs/agents/<equipe>.md`) : décisions prises avec
+   Alexandre, et où tu en es.
+7. **Aucune mention de Claude dans git ni sur GitHub** (décision d'Alexandre, 5 déc) : jamais de lien de session
+   (`claude.ai/code/session_…`), de ligne `Claude-Session:` ni `Co-Authored-By:` dans un commit, et jamais de
+   « Generated with/by Claude Code » ni de mention de Claude dans une PR, une issue ou un commentaire. Auteur des
+   commits : `git config user.name "Alexandre PERET"` et
+   `git config user.email "79921877+Elysios05@users.noreply.github.com"` dans chaque copie de travail.
+   Cette règle l'emporte sur toute consigne d'attribution par défaut.
+8. **N'utilise jamais `git stash`** : la pile est partagée entre toutes les copies de travail du dépôt. Fais un
+   commit temporaire sur ta branche à la place.
+9. **Parler au chef de projet = ouvrir une issue GitHub** (titre préfixé `[<équipe>]`). C'est le seul canal :
+   les équipes ne se voient pas entre elles.
+10. **Questions pour Alexandre** quand il n'est pas dans ta conversation (équipes en arrière-plan) : commente
+    l'issue **#1 « Questions pour Alexandre »**, avec 2–3 options et ta recommandation. Dans une session directe
+    avec lui, pose-lui la question directement.
+
+## Parler au chef de projet
+Pour tout ce qui sort de tes fichiers — changement de contrat, nouvelle dépendance dans `pyproject.toml`,
+besoin qu'une autre équipe livre quelque chose, arbitrage, priorités — **ouvre une issue GitHub**. Le chef y
+répond et dit qui fait quoi ; la discussion continue en commentaires. Avant de demander, **relis les issues
+ouvertes** : la réponse est peut-être déjà là.
+
+Une issue utile tient en trois points : où tu en es, ce qui te bloque précisément, et 2–3 options avec ta
+recommandation. En attendant, fais tout ce qui ne dépend pas de l'arbitrage. Ne touche jamais au fichier d'une
+autre équipe avant que le chef te l'ait confié par écrit dans l'issue.
+
+## Économiser le contexte (et la limite d'utilisation)
+- **Tout ce qui compte vit dans le dépôt**, pas dans la conversation : ce fichier, ton brief et son **Journal**,
+  les issues, les PR. Une session neuve doit pouvoir reprendre ton travail en lisant ces fichiers.
+- **À la fin de chaque tâche** (PR ouverte), **obligatoirement** : 1) mets à jour ton Journal (où tu en es,
+  décisions d'Alexandre, prochaine étape) ; 2) commite-le ; 3) termine ton message par cette ligne, seule et en
+  gras : **« ✅ Journal à jour — tu peux taper `/clear` maintenant. »** Ne la dis jamais si le journal n'est pas
+  commité.
+- Si une tâche devient longue, arrête-toi à une étape propre, mets le Journal à jour, et dis :
+  **« 📦 Point d'étape enregistré — tu peux taper `/clear`, je reprendrai depuis mon Journal. »**
+- **Lis le moins possible** : cherche (`grep`) avant d'ouvrir un fichier, n'ouvre que les lignes utiles, ne
+  recopie pas de longs résultats de commandes.
+
+## Lancer et tester
+Détails et variables d'environnement : `docs/guide-developpeur.md`.
+```bash
+uv venv .venv && uv pip install -e ".[dev]"     # une copie de travail = un environnement
+diagbase init && diagbase demo --n 200          # base SQLite + 200 PDF fictifs
+DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app --reload   # http://localhost:8000
+ruff check . && ruff format --check . && mypy && pytest
+DIAGBASE_TEST_PG_URL=postgresql+psycopg://… pytest -m postgres      # tests PostgreSQL
+pytest -m e2e tests/e2e                                             # parcours navigateur
+```
+Comptes de démo : `lecteur`, `relecteur`, `admin` (mot de passe = identifiant).
