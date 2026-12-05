@@ -103,6 +103,14 @@ par écrit dans l'issue.
 - **Lis le moins possible** : cherche (`grep`) avant d'ouvrir un fichier, n'ouvre que les lignes utiles, ne
   recopie pas de longs résultats de commandes.
 
+## Conventions communes
+- Base de test : SQLite en mémoire par défaut. Les tests qui exigent PostgreSQL portent le marqueur
+  `@pytest.mark.postgres` et lisent `DIAGBASE_TEST_DATABASE_URL` ; sans cette variable, ils sont sautés.
+- Base de l'application : variable `DIAGBASE_DATABASE_URL`. Modèle IA : `DIAGBASE_LLM_MODEL` ; valeur `mock` = mock.
+- `reportlab` (dev) sert à fabriquer des PDF synthétiques ; `litellm` et `ocrmypdf` sont des extras
+  (`.[llm]`, `.[ocr]`) : le code doit fonctionner et ses tests passer sans eux.
+- Chaque copie de travail a son environnement : `uv venv .venv && uv pip install -e ".[dev]"`.
+
 ## Lancer et tester
 ```bash
 python -m venv .venv && . .venv/bin/activate
