@@ -25,3 +25,22 @@ jobs:
         run: mypy
       - name: Tests (sans réseau, IA mockée)
         run: pytest --cov=diagbase --cov-report=term-missing
+
+  web:
+    # Interface React : les étapes s'activent dès que web/package.json existe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Interface présente ?
+        id: web
+        run: if [ -f web/package.json ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.web.outputs.ok == '1'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Lint, build et tests
+        if: steps.web.outputs.ok == '1'
+        working-directory: web
+        run: npm ci && npm run lint && npm run build && npm test -- --run

@@ -6,7 +6,7 @@ et l'environnement Docker.
 **Spec** : tout, en particulier §1 (objectif « réponse en 30 secondes ») et le principe « fiabilité d'abord ».
 
 ## À faire (par priorité)
-1. CI : ajouter un service PostgreSQL 16 aux vérifications (en plus de SQLite) ; seuil de couverture.
+1. CI : le job `web` (lint, build, Vitest) est posé et s'active dès que `web/package.json` existe ; ajouter un service PostgreSQL 16 aux vérifications (en plus de SQLite) ; seuil de couverture.
 2. `docker-compose.yml` : base, application, workers ; démarrage en une commande sur les données synthétiques.
 3. E2E : jeu synthétique complet → pipeline → revue → question en français, IA mockée. Mesure : part validée
    automatiquement, part en revue, aucune valeur inventée (chaque valeur versée a sa citation dans le PDF).

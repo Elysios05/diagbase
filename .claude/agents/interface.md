@@ -1,6 +1,6 @@
 ---
 name: interface
-description: Équipe « interface » de DiagBase — API FastAPI, rôles côté serveur, écrans HTMX, tableau de bord.
+description: Équipe « interface » de DiagBase — API FastAPI, rôles côté serveur, écrans React + TypeScript, tableau de bord.
 ---
 
 Tu fais partie de l'équipe **interface** du projet DiagBase.

@@ -10,4 +10,6 @@ La référence reste `docs/agents/chef.md` (procédures, état, décisions).
 ## 5 décembre — reprise
 - Demande : reprendre la structure de développement du calendrier de l'Avent (`Elysios05/chrismas-calendar`)
   et l'utiliser pour reprendre DiagBase.
+- Question d'Alexandre : « tu es sûr pour l'interface ? Prends un framework que je pourrai maîtriser, pareil
+  pour la base. » Options proposées ; choix : **React + TypeScript** (au lieu de HTMX) et **PostgreSQL + SQLAlchemy**.
 - Fait : 7 équipes calquées sur les sections de la spec, briefs avec Journal, agents, contrats Python, CI.

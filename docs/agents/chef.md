@@ -52,8 +52,11 @@ une branche par tâche, PR relues par le chef).
 - Règles de `CLAUDE.md` d'origine conservées : projet personnel et original, données 100 % synthétiques,
   aucune référence à une entreprise réelle, tests obligatoires, IA mockée, code en anglais, doc en français.
 
+- 5 déc : interface en **React + TypeScript + Vite** (dans `web/`), base **PostgreSQL + SQLAlchemy 2 + Alembic**.
+  Alexandre veut maîtriser ces deux outils : code simple et idiomatique (consigne dans `CLAUDE.md`).
+  Serveur en Python/FastAPI conservé (extraction IA et PDF).
+
 ## Choix par défaut du chef, à confirmer par Alexandre
-- Front **HTMX + Jinja** (plutôt que React/Vite) : un seul langage, moins de surface.
 - File de tâches **en base** (`SKIP LOCKED`) plutôt que RQ/Redis : un service de moins.
 - `ERROR` est terminal dans `ALLOWED_TRANSITIONS` (la spec ne dit pas comment en sortir).
 - Pas d'échéance fixée.
@@ -66,3 +69,4 @@ une branche par tâche, PR relues par le chef).
 
 ## Journal
 - 5 déc : structure du calendrier transposée ; issue #1 « Questions pour Alexandre » créée.
+- 5 déc : Alexandre remplace HTMX par React + TS et garde SQLAlchemy ; CLAUDE.md, briefs Interface/Données/Qualité et CI mis à jour.

@@ -5,6 +5,10 @@ de référence de démo, et le **générateur de données 100 % synthétiques** 
 **Dossiers** : `diagbase/db/`, `migrations/` (Alembic), `diagbase/synth/`, `data/`. Tests : `tests/donnees/`.
 **Spec** : §2, §10 (données de démo).
 
+Alexandre veut **maîtriser SQLAlchemy** : style SQLAlchemy 2 (`Mapped[...]`, `mapped_column`, `select()`),
+un modèle par table, relations explicites, migrations Alembic relues (jamais d'autogénération non vérifiée),
+pas de SQL brut sauf pour la vue et le rôle en lecture seule.
+
 ## À faire (par priorité)
 1. Modèles SQLAlchemy 2 : `biens`, `diagnostiqueurs`, `rapports`, `diagnostics` (pivot), `points_controle`,
    `mesures`, `alias`, `journal`, `types_diagnostic`. Contraintes d'unicité : empreinte SHA-256 du rapport,

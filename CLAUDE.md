@@ -27,8 +27,12 @@ déduit jamais un résultat absent du document.
 ## Stack
 Python 3.12 · FastAPI · SQLAlchemy 2 + Alembic · PostgreSQL 16 (SQLite pour les tests) · Pydantic v2 · litellm
 (mode **mock** déterministe sans clé) · pdfplumber/pypdfium2 + OCR en repli · workers en base
-(`SELECT … FOR UPDATE SKIP LOCKED`) · sqlglot · pytest · ruff + mypy (strict) · front HTMX + Jinja ·
-Docker Compose · GitHub Actions.
+(`SELECT … FOR UPDATE SKIP LOCKED`) · sqlglot · pytest · ruff + mypy (strict) ·
+front **React 19 + TypeScript (strict) + Vite** dans `web/`, qui parle à l'API FastAPI (types générés depuis
+le schéma OpenAPI) · Docker Compose · GitHub Actions.
+
+Alexandre veut **maîtriser React + TypeScript et SQLAlchemy** : code simple et idiomatique, pas d'astuce
+inutile, une explication courte quand un choix n'est pas évident.
 
 ## Équipes et dossiers
 Chaque équipe ne modifie **que ses dossiers** (et ses tests dans `tests/<équipe>/`). Toucher au dossier d'une
@@ -42,7 +46,7 @@ autre équipe = demander d'abord.
 | Pipeline | `diagbase/pipeline/` | §4 | `docs/agents/pipeline.md` |
 | Contrôle | `diagbase/scoring/`, `diagbase/review/` | §5, §6 | `docs/agents/controle.md` |
 | Questions | `diagbase/nlsql/` | §7 | `docs/agents/questions.md` |
-| Interface | `diagbase/api/`, `diagbase/web/` | §8, §9 | `docs/agents/interface.md` |
+| Interface | `diagbase/api/`, `web/` (React) | §8, §9 | `docs/agents/interface.md` |
 | Qualité & CI | `tests/e2e/`, `docs/qa/`, `.github/`, `Dockerfile`, `docker-compose.yml` | tout | `docs/agents/qualite.md` |
 
 Les **contrats partagés** sont dans `diagbase/core/contracts.py` (statuts et transitions, archétypes, rôles,
@@ -60,6 +64,7 @@ contrat → le demander au chef de projet.
    ```bash
    ruff check . && ruff format --check . && mypy && pytest
    ```
+   et, si `web/` est touché : `cd web && npm run lint && npm run build` (+ tests Vitest).
    Pour un écran web : regarde le résultat (captures 390×844 et 1280×800) et joins-les à la PR.
 5. **Pull request** vers `main` avec : ce qui change, tests ajoutés, captures s'il y a de l'interface, ce qui
    reste à faire. Le chef de projet relit et fusionne.
@@ -103,4 +108,8 @@ par écrit dans l'issue.
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 ruff check . && ruff format --check . && mypy && pytest
+
+# Interface (dès que web/ existe)
+cd web && npm install && npm run dev   # http://localhost:5173
+npm run lint && npm run build
 ```
