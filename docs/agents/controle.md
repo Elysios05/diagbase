@@ -35,6 +35,6 @@ Règle de priorité de la file (posée sur #1, en attente) ; seuil de dérive.
     règle recommandée (impact = taille du plus gros groupe de cause partagé, puis ancienneté en revue lue
     dans le journal, puis id). Question posée à Alexandre sur #1 ; **pas encore branchée** sur
     `next_report` ni sur l'API tant qu'il n'a pas tranché.
-  - Route JSON du score expliqué demandée au chef par issue (l'équipe Interface la branchera).
+  - Route JSON du score expliqué demandée au chef (issue #5). PR #6.
   - Prochaine étape : selon la réponse d'Alexandre, brancher la priorité dans `next_report` ; puis alerte
     de dérive.
