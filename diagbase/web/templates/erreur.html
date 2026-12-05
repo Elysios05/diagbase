@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Accès refusé{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{% if code == 403 %}Action réservée{% else %}Erreur {{ code }}{% endif %}</h1>
+  <p class="lede">{{ message }}</p>
+  <p><a class="btn" href="/connexion">Changer de compte</a> <a class="btn btn-ghost" href="/">Revenir au tableau de bord</a></p>
+</section>
+{% endblock %}

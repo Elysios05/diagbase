@@ -1,0 +1,117 @@
+ref_bien,adresse,code_postal,ville,type_bien,annee_construction,surface_m2,lot,reference_cadastrale
+B0001,73 allée des Tisserelles,47310,Valbrune,APPARTEMENT,1881,83.4,A31,SP 0483
+B0002,134 impasse des Pierres-Chantantes,38470,Montclair-sur-Ondine,APPARTEMENT,1903,94.1,C29,ZN 0578
+B0003,94 chemin de la Ventolière,71240,Saint-Corvelin,APPARTEMENT,1889,38.6,32,DH 0121
+B0004,1 bis rue des Carmilles,56620,Brisemarre,MAISON,2018,78.6,,KM 0844
+B0005,15 impasse des Ambrettes,24350,Fontvalière-les-Brumes,APPARTEMENT,1944,18.3,B16,BA 0762
+B0006,107 avenue des Ambrettes,63790,Ambrelune-sur-Lise,APPARTEMENT,1934,37.0,C22,MA 0088
+B0007,134 avenue du Pré-Gaudin,88160,Cendrebois-la-Haute,APPARTEMENT,1984,81.3,37,RN 0018
+B0008,75 rue des Carmilles,17590,Vergemonde,APPARTEMENT,1936,99.3,179,XV 0208
+B0009,3 rue de la Grange-Ombrée,45730,Saint-Orbelin-des-Prés,LOCAL,1971,260.1,,SR 0490
+B0010,59 place des Tisserelles,29480,Lesquenoult,APPARTEMENT,1980,46.3,165,CC 0408
+B0011,16 chemin de la Ventolière,84720,Mirevaux-en-Arcelle,APPARTEMENT,1980,50.3,C24,VN 0599
+B0012,42 rue du Clos-Ravelin,02390,Sorbelune,APPARTEMENT,1915,43.0,148,AR 0179
+B0013,44 rue du Moulin-Fendu,63790,Ambrelune-sur-Lise,MAISON,1914,196.2,,AZ 0849
+B0014,118 rue des Brumevents,84720,Mirevaux-en-Arcelle,MAISON,2021,154.6,,TK 0081
+B0015,74 rue de la Ventolière,38470,Montclair-sur-Ondine,APPARTEMENT,1976,68.4,C21,RK 0858
+B0016,10 avenue de la Combe-Arsène,47310,Valbrune,MAISON,1970,175.8,,VT 0982
+B0017,8 avenue des Lavandières-Hautes,02390,Sorbelune,APPARTEMENT,1893,65.1,A34,ZL 0213
+B0018,103 rue de la Grange-Ombrée,17590,Vergemonde,APPARTEMENT,1921,57.0,7,BZ 0032
+B0019,30 boulevard des Mésangeaux,63790,Ambrelune-sur-Lise,MAISON,2017,85.2,,DB 0760
+B0020,77 boulevard des Quatre-Lucioles,88160,Cendrebois-la-Haute,APPARTEMENT,1910,65.2,C44,KZ 0828
+B0021,27 rue des Tisserelles,63790,Ambrelune-sur-Lise,APPARTEMENT,1928,27.7,B57,LZ 0709
+B0022,137 avenue du Clos-Ravelin,29480,Lesquenoult,MAISON,2017,117.8,,SP 0951
+B0023,99 rue de la Combe-Arsène,71240,Saint-Corvelin,APPARTEMENT,1990,47.6,173,AL 0436
+B0024,35 place des Sablerolles,38470,Montclair-sur-Ondine,APPARTEMENT,2011,43.8,A9,HE 0855
+B0025,93 rue des Brumevents,47310,Valbrune,MAISON,1909,99.5,,VZ 0753
+B0026,37 avenue du Clos-Ravelin,47310,Valbrune,APPARTEMENT,1990,61.5,12,EL 0077
+B0027,55 allée des Ambrettes,29480,Lesquenoult,MAISON,2002,187.3,,BP 0943
+B0028,137 rue des Brumevents,71240,Saint-Corvelin,APPARTEMENT,2020,36.2,A13,WE 0743
+B0029,8 rue de la Fontaine-Bleuie,29480,Lesquenoult,APPARTEMENT,1938,98.0,166,MD 0129
+B0030,56 rue du Haut-Perrier,02390,Sorbelune,APPARTEMENT,1908,47.4,94,HD 0230
+B0031,75 place des Ambrettes,56620,Brisemarre,APPARTEMENT,1908,31.7,B19,AP 0453
+B0032,111 place des Lavandières-Hautes,84720,Mirevaux-en-Arcelle,MAISON,1963,125.5,,NK 0422
+B0033,112 rue de la Grange-Ombrée,88160,Cendrebois-la-Haute,APPARTEMENT,2005,82.9,A16,AD 0351
+B0034,120 rue de la Grange-Ombrée,38470,Montclair-sur-Ondine,MAISON,1891,111.4,,LS 0004
+B0035,98 rue du Pré-Gaudin,47310,Valbrune,APPARTEMENT,2017,68.6,163,PD 0117
+B0036,2 impasse des Glycinettes,56620,Brisemarre,MAISON,1920,55.6,,LR 0768
+B0037,66 impasse des Brumevents,38470,Montclair-sur-Ondine,APPARTEMENT,1913,63.1,85,TH 0421
+B0038,14 bis impasse des Lavandières-Hautes,45730,Saint-Orbelin-des-Prés,APPARTEMENT,1956,109.6,74,EV 0532
+B0039,106 rue du Moulin-Fendu,17590,Vergemonde,APPARTEMENT,1941,84.7,179,CL 0597
+B0040,37 rue des Quatre-Lucioles,24350,Fontvalière-les-Brumes,APPARTEMENT,2019,18.2,A50,CB 0407
+B0041,112 avenue du Clos-Ravelin,17590,Vergemonde,MAISON,1978,175.8,,MH 0019
+B0042,129 chemin des Mésangeaux,02390,Sorbelune,APPARTEMENT,2006,104.1,33,DX 0640
+B0043,40 allée de la Grange-Ombrée,56620,Brisemarre,APPARTEMENT,1964,100.5,B33,DE 0253
+B0044,14 chemin des Oriolles,45730,Saint-Orbelin-des-Prés,APPARTEMENT,1950,95.3,127,EL 0181
+B0046,87 rue des Oriolles,29480,Lesquenoult,MAISON,2001,132.9,,DA 0885
+B0047,120 allée du Clos-Ravelin,02390,Sorbelune,MAISON,1912,136.6,,EZ 0574
+B0048,14 boulevard de la Fontaine-Bleuie,56620,Brisemarre,APPARTEMENT,1993,66.4,A8,TL 0974
+B0050,62 rue des Ambrettes,17590,Vergemonde,MAISON,2001,208.7,,EC 0704
+B0051,81 rue des Brumevents,84720,Mirevaux-en-Arcelle,APPARTEMENT,1953,71.8,19,ZL 0812
+B0052,16 avenue des Quatre-Lucioles,38470,Montclair-sur-Ondine,APPARTEMENT,1955,39.6,175,RE 0219
+B0053,48 allée de la Fontaine-Bleuie,88160,Cendrebois-la-Haute,APPARTEMENT,2017,77.4,129,BR 0411
+B0054,111 boulevard de la Combe-Arsène,71240,Saint-Corvelin,MAISON,1959,120.9,,TH 0689
+B0055,105 chemin de la Combe-Arsène,17590,Vergemonde,MAISON,1921,198.7,,PC 0110
+B0056,72 impasse de l'Échauguette,84720,Mirevaux-en-Arcelle,APPARTEMENT,1882,108.5,107,DB 0632
+B0057,62 place des Tisserelles,88160,Cendrebois-la-Haute,MAISON,1891,95.2,,DE 0196
+B0058,42 rue du Pré-Gaudin,63790,Ambrelune-sur-Lise,APPARTEMENT,1928,74.3,73,KK 0491
+B0059,73 place des Pierres-Chantantes,45730,Saint-Orbelin-des-Prés,MAISON,2004,63.5,,XN 0431
+B0060,25 place du Pré-Gaudin,47310,Valbrune,APPARTEMENT,1967,69.4,146,RK 0464
+B0061,52 boulevard des Pierres-Chantantes,29480,Lesquenoult,APPARTEMENT,2022,99.4,133,EX 0730
+B0062,125 rue des Ambrettes,63790,Ambrelune-sur-Lise,MAISON,1959,119.2,,EA 0810
+B0063,38 chemin des Lavandières-Hautes,29480,Lesquenoult,APPARTEMENT,1917,42.8,B29,CD 0979
+B0064,31 rue de la Grange-Ombrée,84720,Mirevaux-en-Arcelle,APPARTEMENT,1904,38.2,128,MB 0933
+B0065,125 avenue de la Grange-Ombrée,24350,Fontvalière-les-Brumes,MAISON,1906,192.2,,MP 0893
+B0066,74 rue de la Fontaine-Bleuie,02390,Sorbelune,APPARTEMENT,2000,100.2,138,WA 0613
+B0067,12 avenue de l'Échauguette,24350,Fontvalière-les-Brumes,MAISON,1963,134.7,,ST 0650
+B0068,17 chemin de la Grange-Ombrée,47310,Valbrune,MAISON,1952,136.0,,BE 0608
+B0069,22 chemin de la Fontaine-Bleuie,71240,Saint-Corvelin,MAISON,1914,84.8,,KE 0472
+B0070,112 rue du Clos-Ravelin,63790,Ambrelune-sur-Lise,APPARTEMENT,1903,79.6,B38,VC 0317
+B0071,93 avenue du Haut-Perrier,38470,Montclair-sur-Ondine,APPARTEMENT,2006,20.0,20,ZM 0815
+B0072,127 rue des Oriolles,56620,Brisemarre,MAISON,1912,157.6,,KD 0875
+B0073,131 rue du Pré-Gaudin,56620,Brisemarre,APPARTEMENT,1908,47.0,168,PS 0307
+B0074,4 avenue du Moulin-Fendu,88160,Cendrebois-la-Haute,MAISON,1961,187.9,,SH 0507
+B0075,9 impasse des Carmilles,88160,Cendrebois-la-Haute,MAISON,1949,106.3,,TN 0101
+B0076,86 rue des Sablerolles,84720,Mirevaux-en-Arcelle,APPARTEMENT,1880,70.7,C3,KS 0185
+B0077,92 rue des Oriolles,45730,Saint-Orbelin-des-Prés,APPARTEMENT,1899,62.4,62,KN 0834
+B0078,100 place des Tisserelles,47310,Valbrune,MAISON,2022,116.1,,CT 0463
+B0079,139 chemin du Haut-Perrier,47310,Valbrune,APPARTEMENT,2007,78.2,C50,DB 0676
+B0080,61 rue des Mésangeaux,63790,Ambrelune-sur-Lise,LOCAL,1950,163.2,12,ZZ 0072
+B0081,138 boulevard du Pré-Gaudin,63790,Ambrelune-sur-Lise,MAISON,1950,160.0,,AA 0238
+B0082,34 place des Brumevents,29480,Lesquenoult,MAISON,1964,72.1,,XW 0817
+B0084,115 rue de l'Échauguette,45730,Saint-Orbelin-des-Prés,MAISON,1988,64.9,,CE 0173
+B0085,49 bis avenue des Pierres-Chantantes,45730,Saint-Orbelin-des-Prés,APPARTEMENT,1900,101.4,C26,ER 0062
+B0086,101 allée de la Grange-Ombrée,84720,Mirevaux-en-Arcelle,LOCAL,1880,97.8,3,MC 0207
+B0087,48 allée des Tisserelles,02390,Sorbelune,APPARTEMENT,1964,66.8,96,LV 0124
+B0088,16 bis chemin de l'Échauguette,38470,Montclair-sur-Ondine,APPARTEMENT,2008,90.5,153,LL 0338
+B0089,13 rue des Tisserelles,24350,Fontvalière-les-Brumes,APPARTEMENT,2020,19.1,A34,EH 0115
+B0090,94 boulevard de la Combe-Arsène,63790,Ambrelune-sur-Lise,LOCAL,1967,188.8,16,BH 0052
+B0091,1 rue des Carmilles,29480,Lesquenoult,APPARTEMENT,1931,20.6,68,DN 0772
+B0092,64 avenue des Pierres-Chantantes,24350,Fontvalière-les-Brumes,APPARTEMENT,1955,37.1,C23,XN 0031
+B0093,83 rue des Quatre-Lucioles,45730,Saint-Orbelin-des-Prés,MAISON,1943,143.3,,VC 0640
+B0094,3 chemin du Moulin-Fendu,38470,Montclair-sur-Ondine,MAISON,1892,130.6,,PZ 0825
+B0095,104 impasse des Carmilles,71240,Saint-Corvelin,APPARTEMENT,1967,106.3,91,XE 0071
+B0097,53 impasse des Sablerolles,71240,Saint-Corvelin,MAISON,1977,204.7,,MV 0170
+B0098,40 rue des Carmilles,17590,Vergemonde,LOCAL,1922,277.3,,AL 0385
+B0099,36 chemin des Oriolles,88160,Cendrebois-la-Haute,APPARTEMENT,1929,81.5,A56,AZ 0893
+B0100,7 rue des Sablerolles,56620,Brisemarre,MAISON,1920,156.1,,PL 0535
+B0101,56 impasse de la Fontaine-Bleuie,71240,Saint-Corvelin,APPARTEMENT,1899,68.9,40,KE 0882
+B0102,19 avenue des Glycinettes,24350,Fontvalière-les-Brumes,APPARTEMENT,1994,103.9,70,ST 0132
+B0103,94 place des Mésangeaux,88160,Cendrebois-la-Haute,APPARTEMENT,1984,70.4,7,RS 0654
+B0104,20 rue des Ambrettes,24350,Fontvalière-les-Brumes,APPARTEMENT,1995,80.9,B51,BK 0363
+B0105,63 rue des Quatre-Lucioles,45730,Saint-Orbelin-des-Prés,MAISON,1998,58.2,,WP 0826
+B0106,7 impasse des Ambrettes,24350,Fontvalière-les-Brumes,LOCAL,1886,163.5,,RN 0404
+B0107,121 avenue du Haut-Perrier,84720,Mirevaux-en-Arcelle,MAISON,2005,78.3,,EE 0975
+B0108,21 rue des Ambrettes,02390,Sorbelune,MAISON,1972,126.2,,HN 0141
+B0109,66 rue de la Grange-Ombrée,84720,Mirevaux-en-Arcelle,MAISON,1947,152.4,,TP 0375
+B0110,122 avenue de la Ventolière,17590,Vergemonde,LOCAL,2018,269.2,,WZ 0429
+B0111,28 allée des Brumevents,71240,Saint-Corvelin,APPARTEMENT,1927,39.3,178,ES 0662
+B0112,29 avenue de la Fontaine-Bleuie,24350,Fontvalière-les-Brumes,LOCAL,1936,138.8,12,ZS 0227
+B0113,118 rue des Mésangeaux,29480,Lesquenoult,MAISON,1953,72.8,,KB 0298
+B0114,74 allée du Clos-Ravelin,24350,Fontvalière-les-Brumes,MAISON,1964,61.0,,KK 0994
+B0115,63 boulevard des Mésangeaux,24350,Fontvalière-les-Brumes,MAISON,1989,108.7,,XB 0463
+B0116,115 place des Brumevents,17590,Vergemonde,APPARTEMENT,1967,57.4,A46,LH 0218
+B0117,61 place des Glycinettes,84720,Mirevaux-en-Arcelle,APPARTEMENT,1989,104.9,82,RA 0396
+B0118,1 boulevard des Ambrettes,02390,Sorbelune,MAISON,1881,90.4,,PK 0598
+B0119,18 chemin des Oriolles,38470,Montclair-sur-Ondine,APPARTEMENT,2004,41.4,C23,BH 0181
+B0120,12 rue des Oriolles,63790,Ambrelune-sur-Lise,APPARTEMENT,1884,86.8,142,VV 0322

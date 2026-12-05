@@ -1,0 +1,340 @@
+"""ORM models (SPEC §2).
+
+One pivot table ``diagnostics``; views rather than copies (``v_diagnostics_complets``, see
+``diagbase.views``) so that a value is corrected in exactly one place.
+"""
+
+from __future__ import annotations
+
+import enum
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    false,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from diagbase.db import Base
+
+JsonType = JSON().with_variant(JSONB(), "postgresql")
+
+
+class Statut(enum.StrEnum):
+    DISCOVERED = "DISCOVERED"
+    EXTRACTING = "EXTRACTING"
+    EXTRACTED = "EXTRACTED"
+    PARSED = "PARSED"
+    VALIDATED = "VALIDATED"
+    COMMITTED = "COMMITTED"
+    ARCHIVED = "ARCHIVED"
+    REVIEW_REQUIRED = "REVIEW_REQUIRED"
+    REJECTED = "REJECTED"
+    ERROR = "ERROR"
+
+
+class Role(enum.StrEnum):
+    LECTEUR = "lecteur"
+    RELECTEUR = "relecteur"
+    ADMIN = "admin"
+
+
+def utcnow() -> datetime:
+    from datetime import UTC
+
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
+class TypeDiagnosticRow(Base):
+    __tablename__ = "types_diagnostic"
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    libelle: Mapped[str] = mapped_column(String(200))
+    archetype: Mapped[str] = mapped_column(String(16))
+    champs_obligatoires: Mapped[list[str]] = mapped_column(JsonType, default=list)
+    validite_mois: Mapped[int | None] = mapped_column(Integer)
+    validite_mois_si_positif: Mapped[int | None] = mapped_column(Integer)
+    regle_validite: Mapped[str] = mapped_column(String(200), default="")
+    unite_canonique: Mapped[str | None] = mapped_column(String(32))
+
+
+class Bien(Base):
+    __tablename__ = "biens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    adresse: Mapped[str] = mapped_column(String(300))
+    adresse_normalisee: Mapped[str] = mapped_column(String(300), index=True)
+    code_postal: Mapped[str | None] = mapped_column(String(10))
+    ville: Mapped[str | None] = mapped_column(String(120))
+    type_bien: Mapped[str | None] = mapped_column(String(40))
+    annee_construction: Mapped[int | None] = mapped_column(Integer)
+    surface: Mapped[float | None] = mapped_column(Float)
+    lot: Mapped[str | None] = mapped_column(String(40))
+    reference_cadastrale: Mapped[str | None] = mapped_column(String(60))
+    cle_identite: Mapped[str] = mapped_column(String(400), unique=True)
+
+    diagnostics: Mapped[list[Diagnostic]] = relationship(back_populates="bien")
+
+
+class Diagnostiqueur(Base):
+    __tablename__ = "diagnostiqueurs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    raison_sociale: Mapped[str] = mapped_column(String(200))
+    numero_certification: Mapped[str] = mapped_column(String(80), unique=True)
+    organisme_certificateur: Mapped[str | None] = mapped_column(String(200))
+    nom_operateur: Mapped[str | None] = mapped_column(String(200))
+
+
+class Rapport(Base):
+    __tablename__ = "rapports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fichier_source: Mapped[str] = mapped_column(String(300))
+    chemin_stockage: Mapped[str] = mapped_column(String(500))
+    empreinte_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    depose_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    depose_par: Mapped[str] = mapped_column(String(80))
+    statut: Mapped[str] = mapped_column(String(24), default=Statut.DISCOVERED, index=True)
+    retry_structure: Mapped[int] = mapped_column(Integer, default=0)
+    retry_donnees: Mapped[int] = mapped_column(Integer, default=0)
+    score_qualite: Mapped[int | None] = mapped_column(Integer)
+    type_detecte: Mapped[str | None] = mapped_column(String(32))
+    texte_pdf: Mapped[str | None] = mapped_column(Text)
+    ocr_utilise: Mapped[bool] = mapped_column(Boolean, default=False)
+    sortie_brute: Mapped[str | None] = mapped_column(Text)
+    json_extrait: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    evaluation: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    neutralisations: Mapped[list[str]] = mapped_column(JsonType, default=list)
+    revu_par_humain: Mapped[bool] = mapped_column(Boolean, default=False)
+    extraction_debut: Mapped[datetime | None] = mapped_column(DateTime)
+    verrou_par: Mapped[str | None] = mapped_column(String(80))
+    verrou_jusqua: Mapped[datetime | None] = mapped_column(DateTime)
+    tokens_entree: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_sortie: Mapped[int] = mapped_column(Integer, default=0)
+    cout_ia_estime: Mapped[float] = mapped_column(Float, default=0.0)
+    message_erreur: Mapped[str | None] = mapped_column(Text)
+    maj_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    diagnostics: Mapped[list[Diagnostic]] = relationship(back_populates="rapport")
+
+
+class Diagnostic(Base):
+    __tablename__ = "diagnostics"
+    __table_args__ = (
+        # Identity key (anti-duplicate): re-filing a report updates, never duplicates.
+        UniqueConstraint(
+            "bien_id",
+            "type_diagnostic",
+            "date_visite",
+            "diagnostiqueur_id",
+            name="uq_diagnostics_identite",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rapport_id: Mapped[int] = mapped_column(ForeignKey("rapports.id"), index=True)
+    bien_id: Mapped[int] = mapped_column(ForeignKey("biens.id"), index=True)
+    diagnostiqueur_id: Mapped[int] = mapped_column(ForeignKey("diagnostiqueurs.id"))
+    type_diagnostic: Mapped[str] = mapped_column(ForeignKey("types_diagnostic.code"))
+    date_visite: Mapped[date] = mapped_column(Date)
+    date_validite: Mapped[date | None] = mapped_column(Date)
+    # True when the type's rule grants unlimited validity for this result. A NULL
+    # date_validite with validite_illimitee False means "unknown", never "valid".
+    validite_illimitee: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    archetype: Mapped[str] = mapped_column(String(16))
+    resultat_binaire: Mapped[bool | None] = mapped_column(Boolean)
+    valeur: Mapped[float | None] = mapped_column(Float)
+    unite: Mapped[str | None] = mapped_column(String(32))
+    classe: Mapped[str | None] = mapped_column(String(8))
+    synthese: Mapped[str | None] = mapped_column(Text)
+    niveau_confiance: Mapped[float | None] = mapped_column(Float)
+    extrait_justificatif: Mapped[str | None] = mapped_column(Text)
+    statut: Mapped[str] = mapped_column(String(16), default="actif")
+    maj_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    rapport: Mapped[Rapport] = relationship(back_populates="diagnostics")
+    bien: Mapped[Bien] = relationship(back_populates="diagnostics")
+    diagnostiqueur: Mapped[Diagnostiqueur] = relationship()
+    points_controle: Mapped[list[PointControle]] = relationship(
+        back_populates="diagnostic", cascade="all, delete-orphan"
+    )
+    mesures: Mapped[list[Mesure]] = relationship(
+        back_populates="diagnostic", cascade="all, delete-orphan"
+    )
+
+
+class PointControle(Base):
+    __tablename__ = "points_controle"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    diagnostic_id: Mapped[int] = mapped_column(
+        ForeignKey("diagnostics.id", ondelete="CASCADE"), index=True
+    )
+    code: Mapped[str | None] = mapped_column(String(40))
+    libelle: Mapped[str | None] = mapped_column(String(300))
+    resultat: Mapped[str] = mapped_column(String(80))
+    commentaire: Mapped[str | None] = mapped_column(Text)
+    localisation: Mapped[str | None] = mapped_column(String(200))
+
+    diagnostic: Mapped[Diagnostic] = relationship(back_populates="points_controle")
+
+
+class Mesure(Base):
+    __tablename__ = "mesures"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    diagnostic_id: Mapped[int] = mapped_column(
+        ForeignKey("diagnostics.id", ondelete="CASCADE"), index=True
+    )
+    parametre: Mapped[str] = mapped_column(String(80))
+    valeur: Mapped[float | None] = mapped_column(Float)
+    valeur_texte: Mapped[str | None] = mapped_column(String(200))
+    unite: Mapped[str | None] = mapped_column(String(32))
+    valeur_origine: Mapped[float | None] = mapped_column(Float)
+    unite_origine: Mapped[str | None] = mapped_column(String(32))
+
+    diagnostic: Mapped[Diagnostic] = relationship(back_populates="mesures")
+
+
+class Alias(Base):
+    __tablename__ = "alias"
+    __table_args__ = (UniqueConstraint("champ", "cle_variante", name="uq_alias_champ_variante"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    champ: Mapped[str] = mapped_column(String(80))
+    valeur_variante: Mapped[str] = mapped_column(String(300))
+    cle_variante: Mapped[str] = mapped_column(String(300))  # normalised lookup key
+    valeur_canonique: Mapped[str] = mapped_column(String(300))
+    cree_par: Mapped[str] = mapped_column(String(80))
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    nb_utilisations: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Journal(Base):
+    __tablename__ = "journal"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    horodatage: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    rapport_id: Mapped[int | None] = mapped_column(ForeignKey("rapports.id"), index=True)
+    evenement: Mapped[str] = mapped_column(String(40), default="transition")
+    etat_avant: Mapped[str | None] = mapped_column(String(24))
+    etat_apres: Mapped[str | None] = mapped_column(String(24))
+    acteur: Mapped[str] = mapped_column(String(80))
+    detail: Mapped[str | None] = mapped_column(Text)
+
+    @property
+    def transition(self) -> str:
+        return f"{self.etat_avant or '∅'} → {self.etat_apres or '∅'}"
+
+
+class ScoreHistorique(Base):
+    __tablename__ = "scores_historique"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rapport_id: Mapped[int] = mapped_column(ForeignKey("rapports.id"), index=True)
+    calcule_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    score: Mapped[int] = mapped_column(Integer)
+    type_diagnostic: Mapped[str | None] = mapped_column(String(32))
+    nb_erreurs_bloquantes: Mapped[int] = mapped_column(Integer, default=0)
+    detail: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    version_moteur: Mapped[str] = mapped_column(String(16))
+
+
+class DecisionRevue(Base):
+    __tablename__ = "decisions_revue"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rapport_id: Mapped[int] = mapped_column(ForeignKey("rapports.id"), index=True)
+    champ: Mapped[str] = mapped_column(String(80))
+    decision: Mapped[str] = mapped_column(String(40))
+    valeur_ia: Mapped[str | None] = mapped_column(String(300))
+    valeur_reference: Mapped[str | None] = mapped_column(String(300))
+    valeur_retenue: Mapped[str | None] = mapped_column(String(300))
+    alias_id: Mapped[int | None] = mapped_column(ForeignKey("alias.id"))
+    relecteur: Mapped[str] = mapped_column(String(80))
+    horodatage: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class RefBien(Base):
+    """Reference registry of properties (demo CSV)."""
+
+    __tablename__ = "ref_biens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ref_bien: Mapped[str] = mapped_column(String(40), unique=True)
+    adresse: Mapped[str] = mapped_column(String(300))
+    adresse_normalisee: Mapped[str] = mapped_column(String(300), index=True)
+    code_postal: Mapped[str | None] = mapped_column(String(10), index=True)
+    ville: Mapped[str | None] = mapped_column(String(120))
+    type_bien: Mapped[str | None] = mapped_column(String(40))
+    annee_construction: Mapped[int | None] = mapped_column(Integer)
+    surface: Mapped[float | None] = mapped_column(Float)
+    lot: Mapped[str | None] = mapped_column(String(40))
+    reference_cadastrale: Mapped[str | None] = mapped_column(String(60))
+
+
+class RefDiagnostiqueur(Base):
+    """Reference registry of certified diagnosticians (demo CSV)."""
+
+    __tablename__ = "ref_diagnostiqueurs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    raison_sociale: Mapped[str] = mapped_column(String(200))
+    numero_certification: Mapped[str] = mapped_column(String(80), unique=True)
+    organisme_certificateur: Mapped[str | None] = mapped_column(String(200))
+    certification_valide_jusqu_au: Mapped[date | None] = mapped_column(Date)
+
+
+class Utilisateur(Base):
+    __tablename__ = "utilisateurs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    login: Mapped[str] = mapped_column(String(80), unique=True)
+    nom: Mapped[str] = mapped_column(String(120))
+    role: Mapped[str] = mapped_column(String(16), default=Role.LECTEUR)
+    mot_de_passe_hash: Mapped[str] = mapped_column(String(300))
+    actif: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Created or reset by an administrator: must be changed at next login.
+    mdp_a_changer: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+
+
+class RequeteJournal(Base):
+    """Audit log of natural-language / expert queries."""
+
+    __tablename__ = "requetes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    horodatage: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    utilisateur: Mapped[str] = mapped_column(String(80))
+    question: Mapped[str | None] = mapped_column(Text)
+    sql: Mapped[str | None] = mapped_column(Text)
+    accepte: Mapped[bool] = mapped_column(Boolean)
+    motif_refus: Mapped[str | None] = mapped_column(Text)
+    nb_lignes: Mapped[int | None] = mapped_column(Integer)
+
+
+class Parametre(Base):
+    """Runtime configuration editable by administrators (e.g. quality threshold)."""
+
+    __tablename__ = "parametres"
+
+    cle: Mapped[str] = mapped_column(String(80), primary_key=True)
+    valeur: Mapped[str] = mapped_column(String(500))
+    maj_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow, server_default=func.now())
+
+
+Index("ix_diagnostics_type_validite", Diagnostic.type_diagnostic, Diagnostic.date_validite)

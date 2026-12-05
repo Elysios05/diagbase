@@ -1,0 +1,378 @@
+"""Reports: deposit, queue, details, source PDF."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from diagbase import models as m
+from diagbase.auth import CurrentUser, lecteur, relecteur
+from diagbase.config import get_settings
+from diagbase.db import get_session
+from diagbase.pipeline.depot import DepotRefuse, deposit
+from diagbase.quality import explication as ex
+
+router = APIRouter(prefix="/api/rapports", tags=["rapports"])
+
+
+def rapport_summary(r: m.Rapport) -> dict[str, Any]:
+    ev = r.evaluation or {}
+    return {
+        "id": r.id,
+        "fichier": r.fichier_source,
+        "statut": r.statut,
+        "type": r.type_detecte,
+        "score": r.score_qualite,
+        "retry_structure": r.retry_structure,
+        "retry_donnees": r.retry_donnees,
+        "depose_le": r.depose_le.isoformat(timespec="seconds"),
+        "depose_par": r.depose_par,
+        "maj_le": r.maj_le.isoformat(timespec="seconds") if r.maj_le else None,
+        "nb_desaccords": len(ev.get("desaccords", [])),
+        "erreurs_bloquantes": ev.get("erreurs_bloquantes", []),
+        "verrou_par": r.verrou_par,
+        "ocr": r.ocr_utilise,
+        "cout_ia": round(r.cout_ia_estime, 5),
+        "message": r.message_erreur,
+    }
+
+
+class RapportResume(BaseModel):
+    """One line of the follow-up list (same keys as :func:`rapport_summary`)."""
+
+    id: int
+    fichier: str
+    statut: m.Statut
+    type: str | None
+    score: int | None
+    retry_structure: int
+    retry_donnees: int
+    depose_le: str
+    depose_par: str | None
+    maj_le: str | None
+    nb_desaccords: int
+    erreurs_bloquantes: list[str]
+    verrou_par: str | None
+    ocr: bool
+    cout_ia: float
+    message: str | None
+
+
+class ListeRapports(BaseModel):
+    """Counters for every status (zeros included) and the most recently updated reports."""
+
+    compteurs: dict[m.Statut, int]
+    rapports: list[RapportResume]
+
+
+@router.post("")
+async def deposer(
+    fichiers: list[UploadFile] = File(...),
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(relecteur),
+) -> dict[str, Any]:
+    settings = get_settings()
+    resultats = []
+    for f in fichiers:
+        content = await f.read()
+        try:
+            res = deposit(session, f.filename or "rapport.pdf", content, user.login, settings)
+            session.commit()
+            resultats.append(
+                {
+                    "fichier": f.filename,
+                    "action": res.action,
+                    "rapport_id": res.rapport.id,
+                    "message": res.message,
+                }
+            )
+        except DepotRefuse as exc:
+            session.rollback()
+            resultats.append({"fichier": f.filename, "action": "refuse", "message": str(exc)})
+    return {"resultats": resultats}
+
+
+@router.get("")
+def lister(
+    statut: str | None = None,
+    limite: int = 100,
+    session: Session = Depends(get_session),
+    _u: CurrentUser = Depends(lecteur),
+) -> ListeRapports:
+    q = select(m.Rapport).order_by(m.Rapport.maj_le.desc()).limit(min(limite, 1000))
+    if statut:
+        q = q.where(m.Rapport.statut == statut)
+    counts = dict(
+        session.execute(select(m.Rapport.statut, func.count()).group_by(m.Rapport.statut)).all()
+    )
+    return ListeRapports(
+        compteurs={s: counts.get(s.value, 0) for s in m.Statut},
+        rapports=[RapportResume(**rapport_summary(r)) for r in session.scalars(q).all()],
+    )
+
+
+def _get(session: Session, rapport_id: int) -> m.Rapport:
+    r = session.get(m.Rapport, rapport_id)
+    if r is None:
+        raise HTTPException(404, f"Rapport n° {rapport_id} introuvable.")
+    return r
+
+
+class EvenementJournal(BaseModel):
+    """One line of a report's journal (a status change or another event)."""
+
+    horodatage: str
+    evenement: str
+    transition: str
+    etat_avant: m.Statut | None
+    etat_apres: m.Statut | None
+    acteur: str
+    detail: str | None
+
+
+class BienIdentite(BaseModel):
+    """Identity of a property, as written in the document or as stored in the base."""
+
+    adresse: str | None = None
+    code_postal: str | None = None
+    ville: str | None = None
+    lot: str | None = None
+    type_bien: str | None = None
+    annee_construction: int | None = None
+    surface: float | None = None  # m²
+    reference_cadastrale: str | None = None
+
+
+class DiagnosticVerse(BaseModel):
+    """A diagnostic committed to the base from this report."""
+
+    id: int
+    type_diagnostic: str
+    statut: str
+    date_visite: str
+    date_validite: str | None
+    validite_illimitee: bool
+    classe: str | None
+    valeur: float | None
+    unite: str | None
+    resultat_binaire: bool | None
+    nb_points_controle: int
+    nb_anomalies: int
+    synthese: str | None
+    extrait_justificatif: str | None
+    bien: BienIdentite
+
+
+class RapportDetail(RapportResume):
+    """Everything the detail screen shows about one report."""
+
+    bien: BienIdentite | None  # as extracted from the document (None before extraction)
+    extrait_justificatif: str | None
+    alertes: list[str]
+    json_extrait: dict[str, Any] | None
+    evaluation: dict[str, Any] | None
+    neutralisations: list[str]
+    diagnostics: list[DiagnosticVerse]
+    journal: list[EvenementJournal]
+
+
+def _statut(value: str | None) -> m.Statut | None:
+    try:
+        return m.Statut(value) if value else None
+    except ValueError:  # an older status name: show the raw transition text only
+        return None
+
+
+def _bien_extrait(payload: dict[str, Any] | None) -> BienIdentite | None:
+    bien = (payload or {}).get("bien")
+    if not isinstance(bien, dict):
+        return None
+    surface = bien.get("surface")
+    if isinstance(surface, dict):  # {"valeur": 64.0, "unite": "m²"}
+        surface = surface.get("valeur")
+    annee = bien.get("annee_construction")
+    return BienIdentite(
+        adresse=bien.get("adresse"),
+        code_postal=bien.get("code_postal"),
+        ville=bien.get("ville"),
+        lot=None if bien.get("lot") is None else str(bien.get("lot")),
+        type_bien=bien.get("type_bien"),
+        annee_construction=annee if isinstance(annee, int) else None,
+        surface=surface if isinstance(surface, int | float) else None,
+        reference_cadastrale=bien.get("reference_cadastrale"),
+    )
+
+
+def _diagnostic(d: m.Diagnostic) -> DiagnosticVerse:
+    b = d.bien
+    return DiagnosticVerse(
+        id=d.id,
+        type_diagnostic=d.type_diagnostic,
+        statut=d.statut,
+        date_visite=d.date_visite.isoformat(),
+        date_validite=d.date_validite.isoformat() if d.date_validite else None,
+        validite_illimitee=d.validite_illimitee,
+        classe=d.classe,
+        valeur=d.valeur,
+        unite=d.unite,
+        resultat_binaire=d.resultat_binaire,
+        nb_points_controle=len(d.points_controle),
+        nb_anomalies=sum(1 for p in d.points_controle if p.resultat == "ANOMALIE"),
+        synthese=d.synthese,
+        extrait_justificatif=d.extrait_justificatif,
+        bien=BienIdentite(
+            adresse=b.adresse,
+            code_postal=b.code_postal,
+            ville=b.ville,
+            lot=b.lot,
+            type_bien=b.type_bien,
+            annee_construction=b.annee_construction,
+            surface=b.surface,
+            reference_cadastrale=b.reference_cadastrale,
+        ),
+    )
+
+
+@router.get("/{rapport_id}")
+def detail(
+    rapport_id: int, session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
+) -> RapportDetail:
+    r = _get(session, rapport_id)
+    journal = session.scalars(
+        select(m.Journal).where(m.Journal.rapport_id == r.id).order_by(m.Journal.id)
+    ).all()
+    diagnostics = session.scalars(
+        select(m.Diagnostic).where(m.Diagnostic.rapport_id == r.id).order_by(m.Diagnostic.id)
+    ).all()
+    payload = r.json_extrait
+    return RapportDetail(
+        **rapport_summary(r),
+        bien=_bien_extrait(payload),
+        extrait_justificatif=(payload or {}).get("extrait_justificatif"),
+        alertes=[str(a) for a in (payload or {}).get("alertes") or []],
+        json_extrait=payload,
+        evaluation=r.evaluation,
+        neutralisations=list(r.neutralisations or []),
+        diagnostics=[_diagnostic(d) for d in diagnostics],
+        journal=[
+            EvenementJournal(
+                horodatage=j.horodatage.isoformat(timespec="seconds"),
+                evenement=j.evenement,
+                transition=j.transition,
+                etat_avant=_statut(j.etat_avant),
+                etat_apres=_statut(j.etat_apres),
+                acteur=j.acteur,
+                detail=j.detail,
+            )
+            for j in journal
+        ],
+    )
+
+
+# --- Explained quality score (issue #5) -------------------------------------------------
+
+
+class ControleExplique(BaseModel):
+    libelle: str
+    reussi: bool
+    neutralise: bool  # neutralised by a reviewer: counted as passed
+    points_perdus: float
+    detail: str
+    champs: list[str]
+
+
+class CritereExplique(BaseModel):
+    code: str
+    libelle: str
+    poids: int
+    applicable: bool
+    poids_effectif: float  # share of the 100 points once non-applicable criteria are removed
+    points: float
+    points_perdus: float
+    nb_controles: int
+    nb_reussis: int
+    raison: str
+    champs_en_cause: list[str]
+    controles: list[ControleExplique]
+
+
+class PenaliteExpliquee(BaseModel):
+    motif: str
+    points: int
+
+
+class ScoreExplique(BaseModel):
+    """Readable explanation of the stored score (``diagbase.quality.explication``).
+
+    ``total_criteres - total_penalites + ajustement == somme == score``.
+    """
+
+    rapport_id: int | None
+    score: int
+    seuil: int
+    valide: bool
+    synthese: str
+    criteres: list[CritereExplique]
+    penalites: list[PenaliteExpliquee]
+    ajustement: float
+    ajustement_motif: str
+    erreurs_bloquantes: list[str]
+    champs_en_cause: list[str]
+    version_moteur: str | None
+    total_criteres: float
+    total_penalites: int
+    somme: float
+
+
+@router.get(
+    "/{rapport_id}/score",
+    responses={404: {"description": "Rapport introuvable"}, 409: {"description": "Pas de score"}},
+)
+def score(
+    rapport_id: int, session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
+) -> ScoreExplique:
+    """Explained quality score: criteria, points, reasons, fields at fault, penalties."""
+    r = _get(session, rapport_id)
+    try:
+        explication = ex.expliquer_score(r)
+    except ex.ScoreIndisponible:
+        raise HTTPException(
+            409, f"Le rapport n° {rapport_id} n'a pas encore de score qualité."
+        ) from None
+    except ex.EvaluationIncoherente as exc:
+        raise HTTPException(
+            409,
+            f"Le score du rapport n° {rapport_id} ne peut pas être expliqué : l'évaluation "
+            f"enregistrée ne correspond plus au score ({exc}). Relancez l'extraction.",
+        ) from exc
+    return ScoreExplique.model_validate(explication.to_dict())
+
+
+@router.get("/{rapport_id}/pdf")
+def pdf(
+    rapport_id: int, session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
+) -> FileResponse:
+    r = _get(session, rapport_id)
+    path = Path(r.chemin_stockage)
+    if not path.exists():
+        raise HTTPException(404, "Fichier source introuvable sur le disque.")
+    return FileResponse(
+        path,
+        media_type="application/pdf",
+        filename=r.fichier_source,
+        content_disposition_type="inline",
+    )
+
+
+@router.get("/{rapport_id}/texte")
+def texte(
+    rapport_id: int, session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
+) -> dict[str, Any]:
+    r = _get(session, rapport_id)
+    return {"texte": r.texte_pdf or "", "ocr": r.ocr_utilise}

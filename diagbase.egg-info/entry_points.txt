@@ -1,0 +1,2 @@
+[console_scripts]
+diagbase = diagbase.cli:main

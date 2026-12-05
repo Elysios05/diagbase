@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: diagbase
+      POSTGRES_PASSWORD: diagbase
+      POSTGRES_DB: diagbase
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U diagbase"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &env
+      DIAGBASE_DATABASE_URL: postgresql+psycopg://diagbase:diagbase@db:5432/diagbase
+      # Natural-language queries run as this read-only role (created by the migrations).
+      DIAGBASE_READONLY_DATABASE_URL: postgresql+psycopg://diagbase_lecture:lecture@db:5432/diagbase
+      DIAGBASE_AI_PROVIDER: ${DIAGBASE_AI_PROVIDER:-mock}
+      DIAGBASE_AI_MODEL: ${DIAGBASE_AI_MODEL:-anthropic/claude-sonnet-5-5}
+      DIAGBASE_SECRET_KEY: ${DIAGBASE_SECRET_KEY:-demo-secret-a-changer}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - appdata:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  worker:
+    build: .
+    command: ["sh", "docker/worker.sh"]
+    depends_on:
+      app:
+        condition: service_healthy
+    environment: *env
+    volumes:
+      - appdata:/data
+
+volumes:
+  pgdata:
+  appdata:

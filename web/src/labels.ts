@@ -1,0 +1,135 @@
+// French labels shown on screen (same wording as the HTMX pages, diagbase/web/templating.py).
+import type { Statut } from "./api/client";
+
+export const STATUT_LABELS: Record<Statut, string> = {
+  DISCOVERED: "Déposé",
+  EXTRACTING: "Extraction en cours",
+  EXTRACTED: "Extrait",
+  PARSED: "Structuré",
+  VALIDATED: "Validé",
+  COMMITTED: "Versé",
+  ARCHIVED: "Archivé",
+  REVIEW_REQUIRED: "À revoir",
+  REJECTED: "Rejeté",
+  ERROR: "Erreur",
+};
+
+// Order of the status filters: the pipeline from deposit to archive, then the side exits.
+export const STATUTS: Statut[] = [
+  "DISCOVERED",
+  "EXTRACTING",
+  "EXTRACTED",
+  "PARSED",
+  "VALIDATED",
+  "COMMITTED",
+  "ARCHIVED",
+  "REVIEW_REQUIRED",
+  "REJECTED",
+  "ERROR",
+];
+
+/** Colour family of a status badge (see `.badge-*` in styles.css). */
+export function statutTone(statut: Statut): "signal" | "danger" | "muted" | "ok" | "neutral" {
+  switch (statut) {
+    case "REVIEW_REQUIRED":
+      return "signal";
+    case "ERROR":
+      return "danger";
+    case "REJECTED":
+    case "ARCHIVED":
+      return "muted";
+    case "COMMITTED":
+      return "ok";
+    default:
+      return "neutral";
+  }
+}
+
+export const TYPE_LABELS: Record<string, string> = {
+  DPE: "DPE",
+  AMIANTE: "Amiante",
+  PLOMB: "Plomb",
+  ELECTRICITE: "Électricité",
+  GAZ: "Gaz",
+  TERMITES: "Termites",
+  ERP: "ERP",
+  CARREZ: "Carrez",
+};
+
+export const TYPE_BIEN_LABELS: Record<string, string> = {
+  APPARTEMENT: "Appartement",
+  MAISON: "Maison",
+  LOCAL: "Local",
+  IMMEUBLE: "Immeuble",
+};
+
+export function typeLabel(type: string | null): string {
+  if (!type) return "—";
+  return TYPE_LABELS[type] ?? type;
+}
+
+/** "2026-12-05T14:03:00" -> "05/12/2026 14:03". */
+export function frDate(iso: string | null): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+}
+
+/** "2024-03-12" -> "12/03/2024" (a day, without time). */
+export function frJour(iso: string | null): string {
+  if (!iso) return "—";
+  const [annee, mois, jour] = iso.slice(0, 10).split("-");
+  return annee && mois && jour ? `${jour}/${mois}/${annee}` : iso;
+}
+
+/** 12.5 -> "12,5" ; 30 -> "30" (at most 2 decimals, French comma). */
+export function frNombre(n: number): string {
+  return n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+}
+
+// Names of the extracted fields (same wording as the HTMX pages).
+export const CHAMP_LABELS: Record<string, string> = {
+  type_diagnostic: "Type de diagnostic",
+  date_visite: "Date de visite",
+  "bien.adresse": "Adresse",
+  "bien.code_postal": "Code postal",
+  "bien.ville": "Ville",
+  "bien.lot": "Lot",
+  "bien.type_bien": "Type de bien",
+  "bien.annee_construction": "Année de construction",
+  "bien.surface": "Surface",
+  "bien.reference_cadastrale": "Référence cadastrale",
+  "diagnostiqueur.raison_sociale": "Diagnostiqueur",
+  "diagnostiqueur.numero_certification": "N° de certification",
+  "diagnostiqueur.organisme_certificateur": "Organisme certificateur",
+  "resultat.classe_energie": "Classe énergie",
+  "resultat.classe_ges": "Classe GES",
+  "resultat.consommation_energie": "Consommation",
+  "resultat.emissions_ges": "Émissions de GES",
+  "resultat.presence_amiante": "Amiante",
+  "resultat.materiaux": "Matériaux",
+  "resultat.concentration_max": "Concentration max.",
+  "resultat.nombre_unites_diagnostiquees": "Unités diagnostiquées",
+  "resultat.presence_plomb": "Plomb au-delà du seuil",
+  "resultat.points_controle": "Points de contrôle",
+  "resultat.presence_termites": "Termites",
+};
+
+export function champLabel(champ: string): string {
+  return CHAMP_LABELS[champ] ?? champ;
+}
+
+/** Any extracted value as short text: {valeur, unite} -> "64 m²", list -> "3 élément(s)". */
+export function valeurTexte(valeur: unknown): string {
+  if (valeur === null || valeur === undefined || valeur === "") return "—";
+  if (typeof valeur === "boolean") return valeur ? "oui" : "non";
+  if (typeof valeur === "number") return frNombre(valeur);
+  if (Array.isArray(valeur)) return `${valeur.length} élément(s)`;
+  if (typeof valeur === "object") {
+    const { valeur: v, unite } = valeur as { valeur?: unknown; unite?: unknown };
+    if (v !== undefined) return `${valeurTexte(v)}${typeof unite === "string" ? ` ${unite}` : ""}`;
+    return JSON.stringify(valeur);
+  }
+  return String(valeur);
+}

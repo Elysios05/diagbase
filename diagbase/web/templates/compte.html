@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Mon compte{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>Mon compte</h1>
+  <dl class="kv"><dt>Identifiant</dt><dd>{{ user.login }}</dd><dt>Nom</dt><dd>{{ user.nom }}</dd><dt>Rôle</dt><dd>{{ user.role.value }}</dd></dl>
+  <h2>Changer de mot de passe</h2>
+  <form method="post" action="/compte" class="stack">
+    <label>Mot de passe actuel <input type="password" name="actuel" autocomplete="current-password" required></label>
+    <label>Nouveau mot de passe <input type="password" name="nouveau" autocomplete="new-password" minlength="10" required></label>
+    <label>Confirmation <input type="password" name="confirmation" autocomplete="new-password" minlength="10" required></label>
+    <p class="hint">Au moins 10 caractères, en mêlant lettres et chiffres ou symboles.</p>
+    <button class="btn btn-primary" type="submit">Changer le mot de passe</button>
+  </form>
+</section>
+{% endblock %}
