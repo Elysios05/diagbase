@@ -28,7 +28,7 @@ Style visuel (posée sur l'issue #1 le 5 déc, en attente) ; ordre des écrans.
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
-- 5 déc — tâche 1 (`interface/squelette-react`, PR ouverte) : `web/` créé (Vite 8, React 19, TS 5 strict,
+- 5 déc — tâche 1 (`interface/squelette-react`, PR #7) : `web/` créé (Vite 8, React 19, TS 5 strict,
   oxlint, Vitest 5 + Testing Library + jsdom, React Router 8, TanStack Query 5, openapi-typescript).
   TypeScript reste en 5.x : openapi-typescript 7 n'accepte pas TS 6/7. Écrans React : connexion et suivi
   par état (lecture seule, filtre dans l'URL `?statut=`, rafraîchi toutes les 5 s) ; le détail d'un
