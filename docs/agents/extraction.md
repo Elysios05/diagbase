@@ -21,7 +21,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
-- 5 déc — **Précision des scans** (branche `extraction/precision-scans`, PR vers main).
+- 5 déc — **Précision des scans** (branche `extraction/precision-scans`, **PR #9**, en attente de relecture).
   - Mesure : `scripts/benchmark.py --n 200 --seed 42` (sortie hors `docs/`) + 4 jeux de contrôle
     (graines 1 à 4, 300 rapports, scans seuls) pour éviter de régler « sur mesure » la graine 42.
   - **Scans, comparaison corrigée des risques ERP** : graine 42 : 88,6 % → 97,3 % ; 5 jeux (4 024 champs) :
