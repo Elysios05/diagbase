@@ -290,7 +290,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Decider */
+        /**
+         * Decider
+         * @description The four decisions of SPEC §6 on disagreements, plus fields corrected by hand.
+         */
         post: operations["decider_api_revue__rapport_id__decisions_post"];
         delete?: never;
         options?: never;
@@ -771,6 +774,8 @@ export interface components {
             extrait: string | null;
             /** En Desaccord */
             en_desaccord: boolean;
+            /** Modifiable */
+            modifiable: boolean;
         };
         /** ChangementMdp */
         ChangementMdp: {
@@ -822,6 +827,8 @@ export interface components {
             detail: string;
             /** Champs */
             champs: string[];
+            /** Champs Libelles */
+            champs_libelles: string[];
         };
         /** CritereExplique */
         CritereExplique: {
@@ -847,6 +854,8 @@ export interface components {
             raison: string;
             /** Champs En Cause */
             champs_en_cause: string[];
+            /** Champs En Cause Libelles */
+            champs_en_cause_libelles: string[];
             /** Controles */
             controles: components["schemas"]["ControleExplique"][];
         };
@@ -1079,7 +1088,10 @@ export interface components {
         };
         /** ForceIn */
         ForceIn: {
-            /** Motif */
+            /**
+             * Motif
+             * @default
+             */
             motif: string;
         };
         /** FusionIn */
@@ -1088,6 +1100,26 @@ export interface components {
             source_id: number;
             /** Cible Id */
             cible_id: number;
+        };
+        /**
+         * GroupeCause
+         * @description One cause of the queue: same field, same document value, same reference value.
+         */
+        GroupeCause: {
+            /** Champ */
+            champ: string;
+            /** Valeur Ia */
+            valeur_ia: string | null;
+            /** Valeur Reference */
+            valeur_reference: string | null;
+            /** Alias Possible */
+            alias_possible: boolean;
+            /** Rapports */
+            rapports: number[];
+            /** Nb */
+            nb: number;
+            /** Verrouilles */
+            verrouilles: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1257,8 +1289,25 @@ export interface components {
         };
         /** RejetIn */
         RejetIn: {
-            /** Motif */
+            /**
+             * Motif
+             * @default
+             */
             motif: string;
+        };
+        /**
+         * ResultatLot
+         * @description Outcome of a decision applied to every report of a cause.
+         */
+        ResultatLot: {
+            /** Traites */
+            traites: number;
+            /** Verrouilles Ignores */
+            verrouilles_ignores: number;
+            /** Corriges Par Propagation */
+            corriges_par_propagation: number;
+            /** Message */
+            message: string;
         };
         /**
          * ResultatRevue
@@ -1320,6 +1369,8 @@ export interface components {
             erreurs_bloquantes: string[];
             /** Champs En Cause */
             champs_en_cause: string[];
+            /** Champs En Cause Libelles */
+            champs_en_cause_libelles: string[];
             /** Version Moteur */
             version_moteur: string | null;
             /** Total Criteres */
@@ -1368,6 +1419,18 @@ export interface components {
              * @enum {string}
              */
             sens: "asc" | "desc";
+        };
+        /**
+         * Triage
+         * @description The review queue grouped by cause (``review.service.triage``), largest first.
+         */
+        Triage: {
+            /** Groupes */
+            groupes: components["schemas"]["GroupeCause"][];
+            /** Structure Inexploitable */
+            structure_inexploitable: number[];
+            /** Autres Causes */
+            autres_causes: number[];
         };
         /** ValidationError */
         ValidationError: {
@@ -1777,9 +1840,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Triage"];
                 };
             };
         };
@@ -1803,9 +1864,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ResultatLot"];
                 };
             };
             /** @description Validation Error */
@@ -2003,9 +2062,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ResultatRevue"];
                 };
             };
             /** @description Validation Error */
@@ -2036,9 +2093,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RapportResume"];
                 };
             };
             /** @description Validation Error */
@@ -2073,9 +2128,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RapportResume"];
                 };
             };
             /** @description Validation Error */
