@@ -30,3 +30,10 @@ Questions types pour les tests d'acceptation.
   alias_terme=None, alias_valeur=None)` ; `statistiques_retours(session, derniers=10)` ; `lister_alias(session,
   statut="propose")` ; `decider_alias(session, alias_id, accepter, admin)`.
   Reste : endpoints + bouton côté Interface (retour = Lecteur, décision d'alias = Administrateur).
+- 6 déc (issue #43, PR « complétude par colonne ») : `completude` de la réponse gagne la clé **`detail_colonnes`**
+  (ajout seul, les clés existantes sont inchangées). Calcul en mémoire sur les lignes déjà renvoyées (aucune requête
+  en plus, garde-fou SQL intact). Une entrée par colonne ayant au moins un vide ; « vide » = NULL ou texte blanc.
+  Exemple : `"detail_colonnes": [{"colonne": "lot", "nb_vides": 2, "nb_lignes": 8, "pourcentage": 25.0}]`
+  (pourcentage arrondi à 0,1 ; calculé sur les lignes renvoyées, donc sur la page tronquée si `tronque`).
+  Reste (Interface) : le modèle `Completude` de `diagbase/api/requetes.py` ne déclare pas encore la clé, elle est
+  donc filtrée par l'API ; ajouter le champ + l'affichage (issue `[interface]` ouverte).
