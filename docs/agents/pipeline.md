@@ -35,3 +35,17 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
   - **À trancher par Alexandre** (commentaire sur l'issue #36) : règle de priorité, débit par défaut,
     délai de reprise après arrêt (watchdog 10 min). Défauts actuels = mes recommandations.
   - Prochaine étape : issue #35 (alerte quand un worker ne bat plus) ou #37 selon le chef.
+- 6 déc — issue #51 (dépôt Word), option A retenue (recommandée dans l'issue). `diagbase/pipeline/depot.py` :
+  - le format est reconnu **au contenu** : `%PDF-` → PDF ; zip contenant `word/document.xml` → .docx. Le nom
+    du fichier ne compte pas (un .docx nommé `.pdf` est accepté et stocké `.docx`).
+  - stockage `<empreinte>.pdf` ou `<empreinte>.docx` selon le contenu ; l'archivage garde le nom, donc l'extension.
+  - dossier surveillé : `.pdf`, `.docx`, et `.doc` (ramassé seulement pour être refusé, motif écrit à côté
+    dans `refuses/`). Les autres extensions restent ignorées.
+  - messages de refus (français) : `.doc` → « format Word 97-2003 (.doc) non pris en charge : enregistrer le
+    document en .docx » ; autre → « n'est ni un PDF ni un document Word (.docx) : formats acceptés : PDF, .docx ».
+    Texte proposé, à valider par Alexandre si l'interface l'affiche telle quelle.
+  - **pour l'Interface (issue #52)**, fonctions publiques : `detect_format(content: bytes) -> "pdf" | "docx" | None`,
+    `refusal_reason(name: str, content: bytes) -> str | None`, constante `ACCEPTED_FORMATS` (`{"pdf": "PDF",
+    "docx": "Word (.docx)"}`). Le type MIME d'un fichier stocké se déduit de l'extension de `chemin_stockage`.
+    `deposit()` lève toujours `DepotRefuse` avec le motif.
+  - Tests : `tests/pipeline/test_depot_word.py`.

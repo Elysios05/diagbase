@@ -7,7 +7,7 @@ One pivot table ``diagnostics``; views rather than copies (``v_diagnostics_compl
 from __future__ import annotations
 
 import enum
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import (
@@ -53,8 +53,7 @@ class Role(enum.StrEnum):
 
 
 def utcnow() -> datetime:
-    from datetime import UTC
-
+    """Current UTC time as a naive datetime (the columns store no time zone)."""
     return datetime.now(UTC).replace(tzinfo=None)
 
 
