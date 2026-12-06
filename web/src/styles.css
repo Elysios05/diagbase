@@ -1051,3 +1051,46 @@ progress {
 .wrap-non {
   white-space: nowrap;
 }
+.completude-detail {
+  margin: 0.4rem 0 0.8rem;
+}
+.completude-detail summary {
+  cursor: pointer;
+  color: var(--petrol);
+}
+.champ-suggestions {
+  position: relative;
+}
+.champ-suggestions textarea {
+  width: 100%;
+}
+.suggestions {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  margin: 0.2rem 0 0;
+  padding: 0.2rem 0;
+  list-style: none;
+  max-height: 16rem;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+}
+.suggestions li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+}
+.suggestions li.actif,
+.suggestions li:hover {
+  background: var(--ok-bg);
+}
+.suggestions .type {
+  color: var(--muted, #666);
+  font-size: 0.85rem;
+}

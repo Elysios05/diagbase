@@ -8,6 +8,7 @@ import {
   type ReponseRequete,
   type VarianteIn,
 } from "../api/client";
+import { ChampQuestion } from "../components/ChampQuestion";
 import { FiltresExpert } from "../components/FiltresExpert";
 import { RefusAffiche, ResultatRequete } from "../components/ResultatRequete";
 import { frDate } from "../labels";
@@ -61,14 +62,7 @@ export function QuestionsPage() {
         <div className="questions-principal">
           <form className="panel stack" onSubmit={poser}>
             <label htmlFor="question">Votre question</label>
-            <textarea
-              id="question"
-              rows={2}
-              required
-              placeholder="Ce bien a-t-il déjà été diagnostiqué pour l'amiante, avec quel résultat ?"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-            />
+            <ChampQuestion valeur={question} onChange={setQuestion} />
             <div className="actions-ligne">
               <button className="btn btn-primary" type="submit" disabled={requete.isPending}>
                 Poser la question

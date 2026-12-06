@@ -171,3 +171,16 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   fraîche, qui contient 3 groupes de doublons ; le refus est provoqué en modifiant le bien conservé dans la
   base). Reste : la page HTMX n'a pas de bouton d'annulation (remplacée par React) ; fusion des
   diagnostiqueurs toujours en attente de la réponse sur #22. PR #83 ouverte.
+- 6 déc, issues #59 et #68 (`interface/issue-59-questions-completude`, une PR) : **détail de complétude** et
+  **suggestions pendant la frappe**. API (`diagbase/api/requetes.py`) : `Completude.detail_colonnes`
+  (`DetailColonne` : colonne, nb_vides, nb_lignes, pourcentage), clé obligatoire ; `GET /api/requetes/suggestions?q=`
+  (Lecteur, `Suggestions`) appelle `suggerer(None, q, dictionnaire=…)`. Cache du dictionnaire : 60 s
+  (`DICTIONNAIRE_TTL_S`), en mémoire du processus, rattaché au moteur de base (donc isolé entre tests ;
+  `vider_cache_dictionnaire()`). Choix techniques : un alias validé par un administrateur apparaît dans les
+  suggestions au plus 60 s plus tard. Écran : liste repliable « Détail par colonne » sous le résumé (« Lot : vide
+  sur 2 ligne(s) sur 6 (33,3 %) », rappel « calculé sur les lignes affichées » si `tronque`) ; composant
+  `ChampQuestion` (anti-rebond 150 ms via `useTemporise`, rien sous 2 lettres, flèches / Entrée / Échap,
+  souris ; Entrée garde son sens habituel tant qu'on n'est pas entré dans la liste), règles oxlint
+  `prefer-tag-over-role` désactivées pour ce seul fichier (motif ARIA combobox). Tests :
+  `tests/interface/test_api_requetes.py`, `web/src/screens/QuestionsPage.test.tsx`. Captures `suggestions-*`,
+  `completude-detail-*` (script `web/scripts/captures_suggestions.py`). Aucune question à Alexandre.

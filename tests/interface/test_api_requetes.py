@@ -14,6 +14,7 @@ from diagbase.api.requetes import (
     RefusRequete,
     ReponseRequete,
     SchemaRequetes,
+    Suggestions,
 )
 from tests.interface.test_api_detail_revue import login
 
@@ -107,3 +108,53 @@ def test_openapi_decrit_les_reponses_et_le_refus(client: TestClient) -> None:
     assert question["400"]["content"]["application/json"]["schema"]["$ref"].endswith(
         "/RefusRequete"
     )
+
+
+def test_completude_detail_colonnes_declare(client: TestClient, lect: dict[str, str]) -> None:
+    r = client.post(
+        "/api/requetes/question", json={"question": "diagnostics à Valbrune"}, headers=lect
+    )
+    rep = ReponseRequete.model_validate(r.json())
+    detail = rep.completude.detail_colonnes
+    assert detail, "la clé du moteur ne doit plus être filtrée"
+    assert {d.colonne for d in detail} == set(rep.completude.colonnes_avec_vides)
+    assert all(d.nb_lignes == rep.nb_lignes and 0 < d.pourcentage <= 100 for d in detail)
+
+
+def test_suggestions_valeurs_et_questions(client: TestClient, lect: dict[str, str]) -> None:
+    r = client.get("/api/requetes/suggestions", params={"q": "diagnostics à Valb"}, headers=lect)
+    assert r.status_code == 200
+    out = Suggestions.model_validate(r.json()).suggestions
+    ville = next(s for s in out if s.type == "valeur" and s.texte == "Valbrune")
+    assert ville.colonne == "ville" and ville.remplacement == "diagnostics à Valbrune"
+    assert all(s.type in ("valeur", "alias", "question") for s in out)
+
+
+def test_suggestions_rien_sous_deux_lettres(client: TestClient, lect: dict[str, str]) -> None:
+    for q in ("", "v", "diagnostics v"):
+        r = client.get("/api/requetes/suggestions", params={"q": q}, headers=lect)
+        assert r.status_code == 200 and r.json() == {"suggestions": []}
+
+
+def test_suggestions_dictionnaire_en_cache(
+    client: TestClient, lect: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from diagbase.api import requetes
+
+    requetes.vider_cache_dictionnaire()
+    appels: list[int] = []
+    vrai = requetes.build_value_dictionary
+
+    def compte(session: Any) -> dict[str, Any]:
+        appels.append(1)
+        return vrai(session)
+
+    monkeypatch.setattr(requetes, "build_value_dictionary", compte)
+    for q in ("val", "valb", "valbr"):
+        client.get("/api/requetes/suggestions", params={"q": q}, headers=lect)
+    assert len(appels) == 1
+    # Past the delay, the dictionary is read again.
+    monkeypatch.setattr(requetes, "DICTIONNAIRE_TTL_S", -1.0)
+    client.get("/api/requetes/suggestions", params={"q": "valb"}, headers=lect)
+    assert len(appels) == 2
+    requetes.vider_cache_dictionnaire()
