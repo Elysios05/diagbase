@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from PIL import Image, ImageDraw, ImageFilter
+
 log = logging.getLogger(__name__)
 
 MIN_CHARS_PER_PAGE = 40
@@ -49,6 +51,11 @@ COLUMN_TOLERANCE = 3.0
 ROW_TOLERANCE = 4.0
 MAX_SKEW = 0.05  # |slope| above this is not a scan skew but a misread line
 NOISE = re.compile(r"^[|!¦]+$")  # vertical table borders read as characters
+# Rule erasing (third OCR reading), page rendered at OCR_DPI, grey levels 0-255.
+INK_LEVEL = 160  # darker = ink (scan speckles are lighter or isolated)
+SHADING_LEVEL = 200  # lighter = paper or header shading
+PAPER_LEVEL = 246
+MIN_RULE_PX = 100  # ~8.5 mm at 300 dpi: longer than any straight stroke of a glyph
 
 
 @dataclass
@@ -57,6 +64,7 @@ class Word:
     x0: float
     top: float
     x1: float | None = None  # right edge, when known (OCR boxes)
+    conf: float = 100.0  # tesseract confidence (0-100); text layer words are certain
 
     @property
     def right(self) -> float:
@@ -138,17 +146,67 @@ def render_ocr_data(data: dict[str, list[Any]], scale: float) -> str:
     """Text from tesseract word boxes: tesseract's own line grouping (robust to a slight skew),
     lines on the same visual row merged back, then the same column assignment as the text
     layer for grid rows."""
+    rows, _slope = _ocr_rows(data, scale)
+    return _render(rows)
+
+
+def _ocr_rows(data: dict[str, list[Any]], scale: float) -> tuple[list[list[Word]], float]:
+    """Visual rows of a tesseract pass (in PDF points) and the scan skew."""
     groups: dict[tuple[int, int, int], list[Word]] = {}
     for i, text in enumerate(data["text"]):
-        if not str(text).strip() or float(data["conf"][i]) < 0:
+        conf = float(data["conf"][i])
+        if not str(text).strip() or conf < 0:
             continue
         key = (int(data["block_num"][i]), int(data["par_num"][i]), int(data["line_num"][i]))
         left = data["left"][i] * scale
         width = data["width"][i] * scale if "width" in data else None
-        word = Word(str(text), left, data["top"][i] * scale, left + width if width else None)
+        word = Word(str(text), left, data["top"][i] * scale, left + width if width else None, conf)
         groups.setdefault(key, []).append(word)
     lines = [sorted(g, key=lambda w: w.x0) for g in groups.values()]
-    return _render(_merge_rows(lines, _skew(lines)))
+    slope = _skew(lines)
+    return _merge_rows(lines, slope), slope
+
+
+def render_best_rows(
+    primary: dict[str, list[Any]], secondary: dict[str, list[Any]], scale: float
+) -> str:
+    """Text of ``primary`` where each visual row is replaced by the same row of ``secondary``
+    when tesseract is more confident there (mean word confidence of the row).
+
+    ``secondary`` is the reading of the same page with the table rules erased: on some rows
+    the rules make tesseract misread the words (« Crae 1 » for « Chambre 1 »), on others the
+    rules help it (column limits). Choosing row by row keeps the better reading of each; a
+    row is taken whole, never mixed word by word (mixed rows were worse when measured). Rows
+    that only ``secondary`` read are ignored: the primary reading decides what is on the page.
+    """
+    rows, slope = _ocr_rows(primary, scale)
+    others, _ = _ocr_rows(secondary, scale)
+
+    def row_y(row: list[Word]) -> float:
+        return statistics.fmean(w.top - slope * w.x0 for w in row)
+
+    def score(row: list[Word]) -> float:
+        return statistics.fmean(w.conf for w in row)
+
+    def same_row(a: list[Word], b: list[Word]) -> bool:
+        if abs(row_y(a) - row_y(b)) > ROW_TOLERANCE:
+            return False
+        a0, a1 = min(w.x0 for w in a), max(w.right for w in a)
+        b0, b1 = min(w.x0 for w in b), max(w.right for w in b)
+        return min(a1, b1) - max(a0, b0) > 0.5 * min(a1 - a0, b1 - b0)
+
+    used: set[int] = set()
+    out: list[list[Word]] = []
+    for row in rows:
+        match = next(
+            (j for j, other in enumerate(others) if j not in used and same_row(row, other)), None
+        )
+        if match is None:
+            out.append(row)
+            continue
+        used.add(match)
+        out.append(others[match] if score(others[match]) > score(row) else row)
+    return _render(sorted(out, key=row_y))
 
 
 def _skew(lines: list[list[Word]]) -> float:
@@ -268,6 +326,40 @@ def ocr_available() -> bool:
     return shutil.which("tesseract") is not None
 
 
+def erase_rules(image: Image.Image) -> Image.Image:
+    """Grey copy of a page image without its table rules nor its light grey (header shading).
+
+    A rule is a straight run of ink longer than any glyph stroke (:data:`MIN_RULE_PX`),
+    found row by row (horizontal rules) then column by column (vertical rules) with a regular
+    expression over the pixel bytes: Pillow only, fast enough (< 1 s a page). The ink is
+    grown by one pixel first, so that a thin rule of a slightly rotated scan stays one long
+    run. Pages without rules get the light grey cleaning only: measured, that alone gives
+    tesseract a useful second opinion on some form pages."""
+    gray = image.convert("L")
+    ink = gray.point(lambda v: 0 if v < INK_LEVEL else 255).filter(ImageFilter.MinFilter(3))
+    horizontal = _ink_runs(ink)
+    vertical = _ink_runs(ink.transpose(Image.Transpose.TRANSPOSE))
+    out = gray.point(lambda v: PAPER_LEVEL if v >= SHADING_LEVEL else v)
+    draw = ImageDraw.Draw(out)
+    for y, x0, x1 in horizontal:
+        draw.rectangle((x0, y - 1, x1, y + 1), fill=PAPER_LEVEL)
+    for x, y0, y1 in vertical:
+        draw.rectangle((x - 1, y0, x + 1, y1), fill=PAPER_LEVEL)
+    return out
+
+
+def _ink_runs(ink: Image.Image) -> list[tuple[int, int, int]]:
+    """(row, start, end) of every horizontal run of ink at least MIN_RULE_PX long."""
+    width, height = ink.size
+    data = ink.tobytes()
+    rule = re.compile(rb"\x00{%d,}" % MIN_RULE_PX)
+    return [
+        (y, m.start() - y * width, m.end() - y * width)
+        for y in range(height)
+        for m in rule.finditer(data, y * width, (y + 1) * width)
+    ]
+
+
 def _ocr_page(path: Path, index: int, lang: str) -> str:
     import pypdfium2 as pdfium
     import pytesseract
@@ -282,12 +374,10 @@ def _ocr_page(path: Path, index: int, lang: str) -> str:
     # the confident words that only the other pass read.
     from diagbase.extraction.heuristique import Document
 
-    scale = 72 / OCR_DPI  # back to PDF points, same geometry as the text layer
-    passes: list[tuple[int, dict[str, list[Any]]]] = []
-    for psm in (4, 6):
+    def read(img: Image.Image, psm: int) -> dict[str, list[Any]] | None:
         try:
-            data = pytesseract.image_to_data(
-                image,
+            data: dict[str, list[Any]] = pytesseract.image_to_data(
+                img,
                 lang=lang,
                 config=f"--psm {psm}",
                 timeout=OCR_TIMEOUT_S,
@@ -295,15 +385,27 @@ def _ocr_page(path: Path, index: int, lang: str) -> str:
             )
         except RuntimeError:  # pytesseract raises RuntimeError on timeout
             log.warning("OCR psm %s timed out after %s s", psm, OCR_TIMEOUT_S)
-            continue
-        passes.append((len(Document(render_ocr_data(data, scale)).kv), data))
+            return None
+        return data
+
+    scale = 72 / OCR_DPI  # back to PDF points, same geometry as the text layer
+    passes: list[tuple[int, dict[str, list[Any]]]] = []
+    for psm in (4, 6):
+        data = read(image, psm)
+        if data is not None:
+            passes.append((len(Document(render_ocr_data(data, scale)).kv), data))
     if not passes:
         return ""
     passes.sort(key=lambda p: -p[0])  # stable: psm 4 wins a tie
     best = passes[0][1]
     for _, other in passes[1:]:
         best = union_ocr_words(best, other)
-    return render_ocr_data(best, scale)
+    # Third reading, without the table rules (psm 4: measured as good as psm 4 + 6 here),
+    # kept row by row where tesseract is more confident.
+    third = read(erase_rules(image), 4)
+    if third is None:
+        return render_ocr_data(best, scale)
+    return render_best_rows(best, third, scale)
 
 
 @dataclass
