@@ -74,8 +74,10 @@ function Depot({ limites }: { limites: LimitesDepot }) {
     await queryClient.invalidateQueries({ queryKey: ["rapports"] });
   }
 
+  // The results come first: on a phone they are visible without scrolling past the forms.
   return (
     <>
+      {envois.length > 0 && <Resultats envois={envois} />}
       <div className="grid-2">
         <section className="panel">
           <h2>Envoyer des PDF</h2>
@@ -129,7 +131,6 @@ function Depot({ limites }: { limites: LimitesDepot }) {
           </p>
         </section>
       </div>
-      {envois.length > 0 && <Resultats envois={envois} />}
     </>
   );
 }
