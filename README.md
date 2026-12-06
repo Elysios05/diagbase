@@ -70,7 +70,7 @@ Sur les 200 PDF de démonstration ([détail](docs/resultats.md), `python scripts
 ## Pile technique
 
 Python 3.12 · FastAPI · SQLAlchemy 2 + Alembic · PostgreSQL 16 (SQLite pour les tests) ·
-Pydantic v2 · litellm · pdfplumber, pypdfium2, tesseract · sqlglot · Jinja2 + HTMX ·
+Pydantic v2 · litellm · pdfplumber, pypdfium2, tesseract · sqlglot · React 19 + TypeScript + Vite ·
 pytest, Playwright · ruff, mypy · Docker Compose · GitHub Actions.
 
 Toutes les données sont **100 % synthétiques**, produites par `scripts/generer_demo.py` :
