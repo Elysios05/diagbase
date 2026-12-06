@@ -16,7 +16,6 @@ import {
 } from "../../labels";
 import { ErreurServeur } from "../ErreurServeur";
 import { DOUBLONS_KEY, FUSIONS_KEY } from "./cles";
-import { HistoriqueFusions } from "./HistoriqueFusions";
 
 const GROUPES_AFFICHES = 20; // same limit as the HTMX page
 
@@ -60,7 +59,6 @@ export function Doublons() {
           </p>
         </>
       )}
-      <HistoriqueFusions />
     </section>
   );
 }

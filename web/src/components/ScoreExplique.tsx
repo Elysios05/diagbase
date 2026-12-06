@@ -1,5 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, type CritereExplique, type ScoreExplique as Score } from "../api/client";
+import {
+  api,
+  type CritereExplique,
+  type ScoreExplique as Score,
+} from "../api/client";
 import { frNombre } from "../labels";
 
 type Props = {
@@ -43,7 +47,9 @@ function Explication({ score }: { score: Score }) {
       {score.erreurs_bloquantes.length > 0 && (
         <div className="bloquantes">
           <h3>Erreurs bloquantes</h3>
-          <p className="hint">Elles empêchent la validation quel que soit le score.</p>
+          <p className="hint">
+            Elles empêchent la validation quel que soit le score.
+          </p>
           <ul>
             {score.erreurs_bloquantes.map((e) => (
               <li key={e}>{e}</li>
@@ -96,7 +102,11 @@ function Jauge({ score, seuil }: { score: number; seuil: number }) {
   return (
     <div className="jauge" aria-hidden="true">
       <div className="jauge-remplie" style={{ width: `${score}%` }} />
-      <div className="jauge-seuil" style={{ left: `${seuil}%` }} title={`Seuil ${seuil}`} />
+      <div
+        className="jauge-seuil"
+        style={{ left: `${seuil}%` }}
+        title={`Seuil ${seuil}`}
+      />
     </div>
   );
 }
@@ -138,15 +148,21 @@ function Critere({ critere: c }: { critere: CritereExplique }) {
         </p>
       )}
       <details>
-        <summary>Contrôles un par un ({c.nb_reussis}/{c.nb_controles} réussis)</summary>
+        <summary>
+          Contrôles un par un ({c.nb_reussis}/{c.nb_controles} réussis)
+        </summary>
         <ul className="controles">
           {c.controles.map((k, i) => (
             // Two checks may share a label: the index keeps the keys unique.
             <li key={`${k.libelle}-${i}`} className={k.reussi ? "ok" : "ko"}>
-              <span className="sr-only">{k.reussi ? "Réussi : " : "Échoué : "}</span>
+              <span className="sr-only">
+                {k.reussi ? "Réussi : " : "Échoué : "}
+              </span>
               {k.libelle}
               {k.detail && <> — {k.detail}</>}
-              {k.neutralise && <span className="tag">neutralisé par un relecteur</span>}
+              {k.neutralise && (
+                <span className="tag">neutralisé par un relecteur</span>
+              )}
             </li>
           ))}
         </ul>

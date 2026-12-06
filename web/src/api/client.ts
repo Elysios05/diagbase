@@ -51,6 +51,12 @@ export type FicheBien = Schemas["FicheBien"];
 export type ResultatFusion = Schemas["ResultatFusion"];
 export type FusionHistorique = Schemas["FusionHistorique"];
 export type ListeFusions = Schemas["ListeFusions"];
+export type DoublonsDiagnostiqueurs = Schemas["DoublonsDiagnostiqueurs"];
+export type GroupeDiagnostiqueurs = Schemas["GroupeDiagnostiqueurs"];
+export type MembreDiagnostiqueur = Schemas["MembreDiagnostiqueur"];
+export type ApercuDiagnostiqueurs = Schemas["ApercuDiagnostiqueurs"];
+export type ResultatFusionDiagnostiqueurs = Schemas["ResultatFusionDiagnostiqueurs"];
+export type AttenteRelecteur = Schemas["AttenteRelecteur"];
 export type ResultatStandardisation = Schemas["ResultatStandardisation"];
 export type ListeAlias = Schemas["ListeAlias"];
 export type AliasAppris = Schemas["AliasAppris"];
@@ -176,6 +182,8 @@ export const api = {
 
   // Review (role "relecteur", checked by the server).
   fileRevue: () => request<FileRevue>("/api/revue"),
+  /** The counter of the header: reports in review, how many a colleague has open. */
+  attenteRelecteur: () => request<AttenteRelecteur>("/api/relecteur/attente"),
   ecranRevue: (id: number) => request<EcranRevue>(`/api/revue/${id}`),
   /** Takes the review lock; `reprendre` takes it over from a colleague (journaled). */
   verrouiller: (id: number, reprendre: boolean) =>
@@ -262,6 +270,20 @@ export const api = {
     postJson<ResultatFusion>("/api/admin/biens/fusionner", {
       source_id: sourceId,
       cible_id: cibleId,
+    }),
+  doublonsDiagnostiqueurs: () =>
+    request<DoublonsDiagnostiqueurs>("/api/admin/diagnostiqueurs/doublons"),
+  /** What merging two diagnosticians would do; nothing is changed. */
+  apercuDiagnostiqueurs: (sourceId: number, cibleId: number) =>
+    request<ApercuDiagnostiqueurs>(
+      `/api/admin/diagnostiqueurs/fusion-apercu?source_id=${sourceId}&cible_id=${cibleId}`,
+    ),
+  /** Always sent with `confirme: true`: the screen calls it only after the preview. */
+  fusionnerDiagnostiqueurs: (sourceId: number, cibleId: number) =>
+    postJson<ResultatFusionDiagnostiqueurs>("/api/admin/diagnostiqueurs/fusionner", {
+      source_id: sourceId,
+      cible_id: cibleId,
+      confirme: true,
     }),
   /** Merge history, most recent first (undone ones included). */
   fusions: () => request<ListeFusions>("/api/admin/fusions"),
