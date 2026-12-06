@@ -26,7 +26,7 @@ describe("RapportPage", () => {
     expect(critere).not.toBeNull();
     expect(within(critere as HTMLElement).getByText("20 / 40 pts")).toBeInTheDocument();
     expect(within(critere as HTMLElement).getByText(/Diagnostiqueur connu \(inconnu\)/)).toBeInTheDocument();
-    expect(within(critere as HTMLElement).getByText("Diagnostiqueur")).toBeInTheDocument();
+    expect(within(critere as HTMLElement).getByText("raison sociale du diagnostiqueur")).toBeInTheDocument();
     expect(screen.getByText("non applicable")).toBeInTheDocument();
     expect(screen.getByText("Pénalité : date de visite dans le futur")).toBeInTheDocument();
     expect(screen.getByText("Date de visite absente")).toBeInTheDocument();

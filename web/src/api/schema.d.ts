@@ -827,6 +827,8 @@ export interface components {
             detail: string;
             /** Champs */
             champs: string[];
+            /** Champs Libelles */
+            champs_libelles: string[];
         };
         /** CritereExplique */
         CritereExplique: {
@@ -852,6 +854,8 @@ export interface components {
             raison: string;
             /** Champs En Cause */
             champs_en_cause: string[];
+            /** Champs En Cause Libelles */
+            champs_en_cause_libelles: string[];
             /** Controles */
             controles: components["schemas"]["ControleExplique"][];
         };
@@ -1365,6 +1369,8 @@ export interface components {
             erreurs_bloquantes: string[];
             /** Champs En Cause */
             champs_en_cause: string[];
+            /** Champs En Cause Libelles */
+            champs_en_cause_libelles: string[];
             /** Version Moteur */
             version_moteur: string | null;
             /** Total Criteres */

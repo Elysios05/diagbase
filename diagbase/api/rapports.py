@@ -285,6 +285,7 @@ class ControleExplique(BaseModel):
     points_perdus: float
     detail: str
     champs: list[str]
+    champs_libelles: list[str]  # same fields, in plain French (diagbase.quality.libelles)
 
 
 class CritereExplique(BaseModel):
@@ -299,6 +300,7 @@ class CritereExplique(BaseModel):
     nb_reussis: int
     raison: str
     champs_en_cause: list[str]
+    champs_en_cause_libelles: list[str]  # same fields, in plain French
     controles: list[ControleExplique]
 
 
@@ -324,6 +326,7 @@ class ScoreExplique(BaseModel):
     ajustement_motif: str
     erreurs_bloquantes: list[str]
     champs_en_cause: list[str]
+    champs_en_cause_libelles: list[str]  # same fields, in plain French
     version_moteur: str | None
     total_criteres: float
     total_penalites: int

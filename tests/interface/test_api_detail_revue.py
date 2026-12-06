@@ -91,6 +91,10 @@ def test_score_explique_lisible_par_un_lecteur(
     perdus = [c for c in body["criteres"] if c["points_perdus"] > 0]
     assert perdus and all(c["raison"] for c in perdus)
     assert "diagnostiqueur.raison_sociale" in body["champs_en_cause"]
+    # Each technical path comes with its readable label, in the same order.
+    assert "raison sociale du diagnostiqueur" in body["champs_en_cause_libelles"]
+    for c in body["criteres"]:
+        assert len(c["champs_en_cause_libelles"]) == len(c["champs_en_cause"])
 
 
 def test_score_409_sans_evaluation(
