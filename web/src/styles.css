@@ -394,13 +394,29 @@ pre {
   padding: 0 0.3rem;
   background: var(--ink-soft);
 }
-.c-A { background: #2b8a55; }
-.c-B { background: #55a84a; }
-.c-C { background: #a3c444; color: var(--ink); }
-.c-D { background: #f1d03b; color: var(--ink); }
-.c-E { background: #efa23a; }
-.c-F { background: #e26c2c; }
-.c-G { background: #c5302b; }
+.c-A {
+  background: #2b8a55;
+}
+.c-B {
+  background: #55a84a;
+}
+.c-C {
+  background: #a3c444;
+  color: var(--ink);
+}
+.c-D {
+  background: #f1d03b;
+  color: var(--ink);
+}
+.c-E {
+  background: #efa23a;
+}
+.c-F {
+  background: #e26c2c;
+}
+.c-G {
+  background: #c5302b;
+}
 .wrap {
   white-space: normal !important;
   min-width: 12rem;
@@ -1128,4 +1144,59 @@ progress {
 }
 .bandeau-signal a {
   color: inherit;
+}
+
+/* Guided tour (issue #27): a light backdrop and a small dialog. */
+.visite-fond {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(20, 42, 47, 0.45);
+}
+.visite {
+  position: static;
+  margin: 0;
+  color: var(--ink);
+  width: 100%;
+  max-width: 28rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 28px rgba(20, 42, 47, 0.3);
+}
+.visite:focus {
+  outline: none;
+}
+.visite h2 {
+  margin: 0 0 0.5rem;
+  color: var(--petrol-deep);
+}
+.visite-compteur {
+  margin: 0 0 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+.visite-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.visite-boutons {
+  display: flex;
+  gap: 0.5rem;
+}
+.stack label.check {
+  flex-direction: row;
+  align-items: center;
+  font-weight: normal;
+}
+.visite-compte {
+  margin-top: 1.5rem;
 }

@@ -56,7 +56,8 @@ export type DoublonsDiagnostiqueurs = Schemas["DoublonsDiagnostiqueurs"];
 export type GroupeDiagnostiqueurs = Schemas["GroupeDiagnostiqueurs"];
 export type MembreDiagnostiqueur = Schemas["MembreDiagnostiqueur"];
 export type ApercuDiagnostiqueurs = Schemas["ApercuDiagnostiqueurs"];
-export type ResultatFusionDiagnostiqueurs = Schemas["ResultatFusionDiagnostiqueurs"];
+export type ResultatFusionDiagnostiqueurs =
+  Schemas["ResultatFusionDiagnostiqueurs"];
 export type AttenteRelecteur = Schemas["AttenteRelecteur"];
 export type ResultatStandardisation = Schemas["ResultatStandardisation"];
 export type ListeAlias = Schemas["ListeAlias"];
@@ -310,11 +311,14 @@ export const api = {
     ),
   /** Always sent with `confirme: true`: the screen calls it only after the preview. */
   fusionnerDiagnostiqueurs: (sourceId: number, cibleId: number) =>
-    postJson<ResultatFusionDiagnostiqueurs>("/api/admin/diagnostiqueurs/fusionner", {
-      source_id: sourceId,
-      cible_id: cibleId,
-      confirme: true,
-    }),
+    postJson<ResultatFusionDiagnostiqueurs>(
+      "/api/admin/diagnostiqueurs/fusionner",
+      {
+        source_id: sourceId,
+        cible_id: cibleId,
+        confirme: true,
+      },
+    ),
   /** Merge history, most recent first (undone ones included). */
   fusions: () => request<ListeFusions>("/api/admin/fusions"),
   /** Refused by the server (409, with the reason) if the data changed since the merge. */

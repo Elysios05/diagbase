@@ -8,7 +8,9 @@ import { App } from "./App";
 
 /** Renders the whole app at `url` (path inside /app/). */
 export function renderApp(url: string) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[url]}>
@@ -18,7 +20,10 @@ export function renderApp(url: string) {
   );
 }
 
-type Route = (url: URL, init?: RequestInit) => { status?: number; body: unknown };
+type Route = (
+  url: URL,
+  init?: RequestInit,
+) => { status?: number; body: unknown };
 
 /** Replaces fetch() by `handler`; returns the mock to inspect the calls. */
 export function mockFetch(handler: Route) {

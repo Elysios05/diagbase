@@ -1,7 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
-import { api, type ListeRapports, type RapportResume, type Statut } from "../api/client";
-import { STATUT_LABELS, STATUTS, frDate, statutTone, typeLabel } from "../labels";
+import {
+  api,
+  type ListeRapports,
+  type RapportResume,
+  type Statut,
+} from "../api/client";
+import {
+  STATUT_LABELS,
+  STATUTS,
+  frDate,
+  statutTone,
+  typeLabel,
+} from "../labels";
 
 const REFRESH_MS = 5000; // the queue moves while workers run: refresh like the HTMX page
 
@@ -32,7 +43,11 @@ export function SuiviPage() {
       )}
       {query.data && (
         <>
-          <FiltresStatut compteurs={query.data.compteurs} actif={statut} onChoisir={choisir} />
+          <FiltresStatut
+            compteurs={query.data.compteurs}
+            actif={statut}
+            onChoisir={choisir}
+          />
           <TableRapports rapports={query.data.rapports} />
         </>
       )}
@@ -56,7 +71,11 @@ function FiltresStatut({ compteurs, actif, onChoisir }: FiltresProps) {
   return (
     <fieldset className="filtres">
       <legend className="sr-only">Filtrer par état</legend>
-      <button type="button" aria-pressed={actif === null} onClick={() => onChoisir(null)}>
+      <button
+        type="button"
+        aria-pressed={actif === null}
+        onClick={() => onChoisir(null)}
+      >
         Tous <span className="count">{total}</span>
       </button>
       {STATUTS.map((s) => (
@@ -107,7 +126,9 @@ function TableRapports({ rapports }: { rapports: RapportResume[] }) {
                   <span className={`badge tone-${statutTone(r.statut)}`}>
                     {STATUT_LABELS[r.statut]}
                   </span>
-                  {r.verrou_par && <span className="tag">en revue : {r.verrou_par}</span>}
+                  {r.verrou_par && (
+                    <span className="tag">en revue : {r.verrou_par}</span>
+                  )}
                 </td>
                 <td>{typeLabel(r.type)}</td>
                 <td className="num">{r.score ?? "—"}</td>

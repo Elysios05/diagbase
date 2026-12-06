@@ -28,8 +28,8 @@ export function ConnexionPage() {
     <section className="narrow">
       <h1>Se connecter</h1>
       <p className="lede">
-        Sans compte, vous pouvez consulter et interroger la base. Déposer et réviser des rapports
-        demande un compte relecteur.
+        Sans compte, vous pouvez consulter et interroger la base. Déposer et
+        réviser des rapports demande un compte relecteur.
       </p>
       <form className="stack" onSubmit={onSubmit}>
         <label>
@@ -58,13 +58,17 @@ export function ConnexionPage() {
             {connexion.error.message}
           </p>
         )}
-        <button className="btn btn-primary" type="submit" disabled={connexion.isPending}>
+        <button
+          className="btn btn-primary"
+          type="submit"
+          disabled={connexion.isPending}
+        >
           {connexion.isPending ? "Connexion…" : "Se connecter"}
         </button>
       </form>
       <p className="hint">
-        Comptes de démonstration : <code>lecteur</code>, <code>relecteur</code>, <code>admin</code>{" "}
-        — le mot de passe est identique à l'identifiant.
+        Comptes de démonstration : <code>lecteur</code>, <code>relecteur</code>,{" "}
+        <code>admin</code> — le mot de passe est identique à l'identifiant.
       </p>
     </section>
   );

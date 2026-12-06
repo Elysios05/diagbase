@@ -51,12 +51,15 @@ export function RevueFilePage() {
         )}
       </div>
       {commencer.data?.rapport_id === null && (
-        <p className="hint">Tous les rapports en attente sont ouverts par des collègues.</p>
+        <p className="hint">
+          Tous les rapports en attente sont ouverts par des collègues.
+        </p>
       )}
       {rapports.length === 0 ? (
         <p className="lede">
-          Aucun rapport n'attend de décision. Les nouveaux dépôts arrivent ici quand le score est
-          sous le seuil ou qu'un désaccord avec la référence doit être arbitré.
+          Aucun rapport n'attend de décision. Les nouveaux dépôts arrivent ici
+          quand le score est sous le seuil ou qu'un désaccord avec la référence
+          doit être arbitré.
         </p>
       ) : (
         <>
@@ -90,7 +93,8 @@ function TableFile({ rapports }: { rapports: EntreeRevue[] }) {
         </thead>
         <tbody>
           {rapports.map((r) => {
-            const ouvertParAutre = r.verrou_par !== null && r.verrou_par !== moi.data?.login;
+            const ouvertParAutre =
+              r.verrou_par !== null && r.verrou_par !== moi.data?.login;
             return (
               <tr key={r.id} className={ouvertParAutre ? "locked" : undefined}>
                 <td className="num">{r.rang}</td>
@@ -117,8 +121,10 @@ function TableFile({ rapports }: { rapports: EntreeRevue[] }) {
 /** Same reason as the HTMX queue: first blocking error, else disagreements, else the score. */
 function raison(r: EntreeRevue): string {
   const [premiere, ...autres] = r.erreurs_bloquantes;
-  if (premiere) return autres.length ? `${premiere} (+${autres.length})` : premiere;
-  if (r.nb_desaccords > 0) return `${r.nb_desaccords} désaccord(s) avec la référence`;
+  if (premiere)
+    return autres.length ? `${premiere} (+${autres.length})` : premiere;
+  if (r.nb_desaccords > 0)
+    return `${r.nb_desaccords} désaccord(s) avec la référence`;
   if (r.score === null) return "extraction inexploitable";
   return "score sous le seuil";
 }

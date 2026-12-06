@@ -149,7 +149,9 @@ export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
         rapportId={id}
         typeActuel={r.type}
         desactive={desactive}
-        onFait={(message) => onFait({ message, avertissement: false, alias: [] })}
+        onFait={(message) =>
+          onFait({ message, avertissement: false, alias: [] })
+        }
       />
 
       <div className="actions-ligne">

@@ -18,7 +18,10 @@ import { DECISIONS, champLabel, typeLabel, valeurTexte } from "../labels";
 export function RevuePage() {
   const id = Number(useParams().id);
   const queryClient = useQueryClient();
-  const ecran = useQuery({ queryKey: ["revue", id], queryFn: () => api.ecranRevue(id) });
+  const ecran = useQuery({
+    queryKey: ["revue", id],
+    queryFn: () => api.ecranRevue(id),
+  });
 
   // The lock (one report, one reviewer) is taken by the server when the screen opens.
   // `mutate` is stable, so the effect runs once per report (twice in dev: StrictMode
@@ -26,7 +29,8 @@ export function RevuePage() {
   const verrou = useMutation({
     mutationFn: (v: { rapportId: number; reprendre: boolean }) =>
       api.verrouiller(v.rapportId, v.reprendre),
-    onSuccess: (_data, v) => queryClient.invalidateQueries({ queryKey: ["revue", v.rapportId] }),
+    onSuccess: (_data, v) =>
+      queryClient.invalidateQueries({ queryKey: ["revue", v.rapportId] }),
   });
   const { mutate: prendreVerrou, reset: oublierVerrou } = verrou;
   useEffect(() => {
@@ -55,11 +59,19 @@ export function RevuePage() {
 
       {verrou.isError && (
         <div role="alert" className="alert">
-          <p>Impossible de prendre le verrou de revue : {verrou.error.message}.</p>
+          <p>
+            Impossible de prendre le verrou de revue : {verrou.error.message}.
+          </p>
           {r.verrou_par && r.statut === "REVIEW_REQUIRED" && (
             <p>
               Vous pouvez consulter ce rapport ; pour décider à sa place,{" "}
-              <button type="button" className="btn-link" onClick={() => verrou.mutate({ rapportId: id, reprendre: true })}>
+              <button
+                type="button"
+                className="btn-link"
+                onClick={() =>
+                  verrou.mutate({ rapportId: id, reprendre: true })
+                }
+              >
                 reprendre le verrou
               </button>{" "}
               (la reprise est journalisée).
@@ -73,7 +85,10 @@ export function RevuePage() {
           {/* No sandbox: a sandboxed iframe cannot show the browser's PDF viewer. The PDF comes
               from our own server (same origin). */}
           {/* oxlint-disable-next-line react/iframe-missing-sandbox */}
-          <iframe src={`${pdfUrl(r.rapport_id)}#view=FitH`} title={`PDF du rapport ${r.fichier}`} />
+          <iframe
+            src={`${pdfUrl(r.rapport_id)}#view=FitH`}
+            title={`PDF du rapport ${r.fichier}`}
+          />
         </section>
         <section className="decisions">
           <p>
@@ -81,7 +96,11 @@ export function RevuePage() {
               Ouvrir le PDF dans un nouvel onglet
             </a>
           </p>
-          <Decisions key={r.rapport_id} ecran={r} verrouille={verrou.isSuccess} />
+          <Decisions
+            key={r.rapport_id}
+            ecran={r}
+            verrouille={verrou.isSuccess}
+          />
           <details className="panel">
             <summary>Pourquoi ce rapport est en revue (score expliqué)</summary>
             <ScoreExplique rapportId={r.rapport_id} version={String(r.score)} />
@@ -129,16 +148,28 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
         };
         // Only an alias needs the confirmation; the server checks which one is concerned.
         const alias = c === "reference_alias" || c === "ia_alias";
-        return [confirmation && alias ? { ...decision, confirmation_alias: confirmation } : decision];
+        return [
+          confirmation && alias
+            ? { ...decision, confirmation_alias: confirmation }
+            : decision,
+        ];
       });
       // A field corrected by hand is one more decision, "manuel", with the typed value.
       const manuelles: DecisionIn[] = Object.entries(saisies)
         .filter(([, valeur]) => valeur.trim() !== "")
-        .map(([champ, valeur]) => ({ champ, choix: "manuel", valeur_saisie: valeur.trim() }));
+        .map(([champ, valeur]) => ({
+          champ,
+          choix: "manuel",
+          valeur_saisie: valeur.trim(),
+        }));
       return api.decider(r.rapport_id, [...surDesaccords, ...manuelles]);
     },
     onSuccess: (res) =>
-      terminer({ message: res.message, avertissement: !res.propagation_ok, alias: res.alias_crees }),
+      terminer({
+        message: res.message,
+        avertissement: !res.propagation_ok,
+        alias: res.alias_crees,
+      }),
   });
 
   if (issue) {
@@ -185,8 +216,9 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
       {r.raison === "structure" ? (
         <>
           <p className="lede">
-            L'extraction n'a pas produit de données exploitables après {r.retry_structure}{" "}
-            essai(s) : relancez l'extraction ou rejetez le rapport.
+            L'extraction n'a pas produit de données exploitables après{" "}
+            {r.retry_structure} essai(s) : relancez l'extraction ou rejetez le
+            rapport.
           </p>
           {r.message_erreur && <p className="hint">{r.message_erreur}</p>}
         </>
@@ -198,8 +230,8 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
             </h2>
           ) : (
             <p className="lede">
-              Aucun désaccord avec la référence : enregistrer renvoie le rapport au contrôle
-              qualité.
+              Aucun désaccord avec la référence : enregistrer renvoie le rapport
+              au contrôle qualité.
             </p>
           )}
           {r.desaccords.map((d, i) => (
@@ -217,7 +249,8 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
             correction={{
               saisies,
               desactive: !verrouille,
-              onSaisir: (champ, valeur) => setSaisies({ ...saisies, [champ]: valeur }),
+              onSaisir: (champ, valeur) =>
+                setSaisies({ ...saisies, [champ]: valeur }),
             }}
           />
           {decider.isError && (
@@ -239,7 +272,9 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
                 <button
                   type="button"
                   className="btn"
-                  disabled={!verrouille || motifAlias.trim() === "" || decider.isPending}
+                  disabled={
+                    !verrouille || motifAlias.trim() === "" || decider.isPending
+                  }
                   onClick={onConfirmerAlias}
                 >
                   Confirmer quand même
@@ -255,7 +290,11 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
             >
               Enregistrer la décision
             </button>
-            {!verrouille && <span className="hint">Il faut le verrou de revue pour décider.</span>}
+            {!verrouille && (
+              <span className="hint">
+                Il faut le verrou de revue pour décider.
+              </span>
+            )}
           </div>
         </form>
       )}
@@ -274,7 +313,13 @@ type DesaccordProps = {
 };
 
 /** One disagreement: document value vs reference value, PDF excerpt, the decisions. */
-function DesaccordChoix({ desaccord: d, index, choix, desactive, onChoisir }: DesaccordProps) {
+function DesaccordChoix({
+  desaccord: d,
+  index,
+  choix,
+  desactive,
+  onChoisir,
+}: DesaccordProps) {
   // "Remember the variant" only exists for fields that accept aliases (names, bodies…).
   const options = DECISIONS.filter((o) => d.alias_possible || !o.alias);
   return (
@@ -293,7 +338,9 @@ function DesaccordChoix({ desaccord: d, index, choix, desactive, onChoisir }: De
       {d.extrait ? (
         <blockquote className="excerpt">{d.extrait}</blockquote>
       ) : (
-        <p className="hint">Valeur introuvable telle quelle dans le texte du PDF.</p>
+        <p className="hint">
+          Valeur introuvable telle quelle dans le texte du PDF.
+        </p>
       )}
       <div className="choices">
         {options.map((o) => (
@@ -339,7 +386,9 @@ function Resultat({ issue, rapportId }: { issue: Issue; rapportId: number }) {
         <output className="flash-ok">{issue.message}</output>
       )}
       {issue.alias.length > 0 && (
-        <p className="hint">Variante(s) mémorisée(s) : {issue.alias.map(aliasLisible).join(" ; ")}</p>
+        <p className="hint">
+          Variante(s) mémorisée(s) : {issue.alias.map(aliasLisible).join(" ; ")}
+        </p>
       )}
       {suivant.data?.rapport_id === null ? (
         <p>
@@ -373,14 +422,23 @@ type Correction = {
 
 /** Every extracted field, with its excerpt. With `correction`, the fields the server marks
  * `modifiable` get a box to type a new value (sent with the decision, choice "manuel"). */
-function ChampsExtraits({ ecran: r, correction }: { ecran: EcranRevue; correction?: Correction }) {
+function ChampsExtraits({
+  ecran: r,
+  correction,
+}: {
+  ecran: EcranRevue;
+  correction?: Correction;
+}) {
   return (
-    <details className="panel" open={r.desaccords.length === 0 && r.raison !== "structure"}>
+    <details
+      className="panel"
+      open={r.desaccords.length === 0 && r.raison !== "structure"}
+    >
       <summary>Tous les champs extraits</summary>
       {correction && (
         <p className="hint">
-          Saisissez une valeur seulement pour corriger le champ ; laissez vide pour garder la
-          valeur extraite.
+          Saisissez une valeur seulement pour corriger le champ ; laissez vide
+          pour garder la valeur extraite.
         </p>
       )}
       <div className="table-scroll">
@@ -395,10 +453,15 @@ function ChampsExtraits({ ecran: r, correction }: { ecran: EcranRevue; correctio
           </thead>
           <tbody>
             {r.champs.map((c) => (
-              <tr key={c.champ} className={c.en_desaccord ? "disagree" : undefined}>
+              <tr
+                key={c.champ}
+                className={c.en_desaccord ? "disagree" : undefined}
+              >
                 <td>{champLabel(c.champ)}</td>
                 <td>
-                  {c.champ === "type_diagnostic" ? typeLabel(String(c.valeur ?? "")) : valeurTexte(c.valeur)}
+                  {c.champ === "type_diagnostic"
+                    ? typeLabel(String(c.valeur ?? ""))
+                    : valeurTexte(c.valeur)}
                 </td>
                 <td className="wrap">{c.extrait ? <q>{c.extrait}</q> : "—"}</td>
                 {correction && (
@@ -409,7 +472,9 @@ function ChampsExtraits({ ecran: r, correction }: { ecran: EcranRevue; correctio
                         size={14}
                         disabled={correction.desactive}
                         value={correction.saisies[c.champ] ?? ""}
-                        onChange={(e) => correction.onSaisir(c.champ, e.target.value)}
+                        onChange={(e) =>
+                          correction.onSaisir(c.champ, e.target.value)
+                        }
                       />
                     )}
                   </td>
@@ -421,11 +486,14 @@ function ChampsExtraits({ ecran: r, correction }: { ecran: EcranRevue; correctio
       </div>
       {r.extrait_justificatif && (
         <p className="hint">
-          Extrait justificatif retenu par l'extraction : <q>{r.extrait_justificatif}</q>
+          Extrait justificatif retenu par l'extraction :{" "}
+          <q>{r.extrait_justificatif}</q>
         </p>
       )}
       {r.alertes.length > 0 && (
-        <p className="hint">Alertes de l'extraction : {r.alertes.join(" ; ")}</p>
+        <p className="hint">
+          Alertes de l'extraction : {r.alertes.join(" ; ")}
+        </p>
       )}
     </details>
   );
