@@ -304,6 +304,12 @@ def _detect_cities(a: _Analyse, dictionary: dict[str, Any]) -> None:
         if k and f" {k} " in space:
             found.append(ville)
             space = space.replace(f" {k} ", " ")
+    # Aliases validated by an administrator (learned from user feedback).
+    aliases = dictionary.get("alias", {}).get("ville", {}) if isinstance(dictionary, dict) else {}
+    for terme, valeur in aliases.items():
+        if f" {terme} " in space and valeur not in found:
+            found.append(valeur)
+            space = space.replace(f" {terme} ", " ")
     if found:
         a.add(_eq_or_in("ville", found), f"à {_ou(found)}")
         return
@@ -607,8 +613,9 @@ def system_prompt(dictionary: dict[str, Any], dialect: str, max_rows: int = 500)
         "Tu traduis des questions en français sur des diagnostics immobiliers en SQL.\n"
         f"Base cible : {moteur} (le SQL doit aussi fonctionner sur l'autre moteur).\n\n"
         f"Vue autorisée : {VIEW_NAME}\nColonnes :\n{colonnes}\n\n"
-        f"Dictionnaire des valeurs réelles (JSON) :\n{dico}\n\n"
-        + PROMPT_RULES.format(vue=VIEW_NAME, limite=max_rows)
+        f"Dictionnaire des valeurs réelles (JSON) :\n{dico}\n"
+        "(« alias » : mots que les utilisateurs emploient pour une valeur réelle, validés ; "
+        "utilise la valeur réelle.)\n\n" + PROMPT_RULES.format(vue=VIEW_NAME, limite=max_rows)
     )
 
 
