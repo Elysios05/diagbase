@@ -25,3 +25,4 @@ La référence reste `docs/agents/chef.md` (procédures, état, décisions).
 - Lot 2 fusionné (#10, #11, #12). 6 déc : « je dois faire quelque chose ? » → réponses : écran qui reste après une
   décision, actions secondaires de la revue en React d'abord, scans 95 % et zéro verdict faux, dérive à −10 points.
 - Lot 3 fusionné (#13, #14, #16). Réponses : verdict illisible → toujours en revue ; confirmation avant « Relancer ».
+- Lot 4 fusionné (#18, #19). Réponses : point de contrôle illisible signalé → revue ; « Déjà connu » ; alerte 50 Mo côté navigateur.
