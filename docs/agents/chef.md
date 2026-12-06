@@ -62,6 +62,12 @@ une branche par tâche, PR relues par le chef).
   l'extraction avec l'alerte « verdict illisible » → le rapport part en revue (même règle que #15) ; dépôt :
   libellé **« Déjà connu »** pour un fichier déjà traité ; le navigateur **signale avant l'envoi** un fichier de
   plus de 50 Mo (le serveur garde le dernier mot).
+- 6 déc (midi) : le **tableau de bord est la page d'accueil** ; le réglage du plafond de débit va dans
+  **Administration → Réglages** (#76). Annulation d'une fusion (#28) : **refusée si les données ont changé**
+  depuis, avec explication (choix du chef, mandaté). Diagnostiqueurs en double (#22) : détection par raison
+  sociale normalisée + organisme certificateur, fusion seulement après aperçu et confirmation, annulable (#77).
+  Arriéré (#36) : **le présent d'abord** (dépôts faits par une personne prioritaires) tout en évacuant l'arriéré
+  (un quart de chaque lot lui reste réservé), débit **sans plafond** par défaut, watchdog 10 min.
 - Règles d'origine conservées : projet personnel et original, données 100 % synthétiques, aucune référence à
   une entreprise réelle, tests obligatoires, IA mockée, code en anglais, doc en français.
 
@@ -132,3 +138,5 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   Interface (triage `verdicts_illisibles`, libellé « Déjà connu », alerte 50 Mo, écran questions).
 - 6 déc (matin) : #20 (écran questions) et #21 (points illisibles) fusionnés ; demande d'Alexandre : plan global en
   issues par équipe (#22–#45), équipes lancées sur leurs issues de priorité 1, le chef vérifie et fusionne.
+- 6 déc (midi) : #58, #60–#62, #64, #67, #69–#71 fusionnés ; limite d'utilisation atteinte vers 6 h, équipes relancées
+  à 13 h 45 ; réponses d'Alexandre sur #23, #56, #28, #22, #36 ; issues #76 et #77 créées.

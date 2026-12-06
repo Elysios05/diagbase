@@ -28,3 +28,5 @@ La référence reste `docs/agents/chef.md` (procédures, état, décisions).
 - Lot 4 fusionné (#18, #19). Réponses : point de contrôle illisible signalé → revue ; « Déjà connu » ; alerte 50 Mo côté navigateur.
 - 6 déc, 5 h 45 : « crée des issues pour le plan global assignées à chaque agent et laisse-les travailler ; tu vérifies
   et fais les PR » → issues #22–#45, section « Travail par issues » dans `CLAUDE.md`.
+- 6 déc, 13 h 45 : tableau de bord = page d'accueil ; débit réglé dans les paramètres ; #28 et #22 laissés au chef ;
+  arriéré : « on priorise le présent et on évacue l'arriéré, choisis toi-même ».
