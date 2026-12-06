@@ -573,6 +573,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/biens/fusion-apercu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Apercu Fusion
+         * @description Before/after of a merge, nothing is changed (shown before the confirmation).
+         */
+        get: operations["apercu_fusion_api_admin_biens_fusion_apercu_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/biens/fusionner": {
         parameters: {
             query?: never;
@@ -584,6 +604,23 @@ export interface paths {
         put?: never;
         /** Fusionner */
         post: operations["fusionner_api_admin_biens_fusionner_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/standardisation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Champs Standardisables */
+        get: operations["champs_standardisables_api_admin_standardisation_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -754,6 +791,62 @@ export interface components {
             /** Actif */
             actif: boolean;
         };
+        /** AliasAppris */
+        AliasAppris: {
+            /** Id */
+            id: number;
+            /** Champ */
+            champ: string;
+            /** Variante */
+            variante: string;
+            /** Canonique */
+            canonique: string;
+            /** Cree Par */
+            cree_par: string;
+            /** Cree Le */
+            cree_le: string;
+            /** Nb Utilisations */
+            nb_utilisations: number;
+        };
+        /** AliasSupprime */
+        AliasSupprime: {
+            /** Statut */
+            statut: string;
+        };
+        /** ApercuFusion */
+        ApercuFusion: {
+            source: components["schemas"]["FicheBien"];
+            cible_avant: components["schemas"]["FicheBien"];
+            cible_apres: components["schemas"]["FicheBien"];
+            /** Champs Completes */
+            champs_completes: string[];
+            /** Diagnostics */
+            diagnostics: components["schemas"]["DiagnosticFusion"][];
+            /** Deplaces */
+            deplaces: number;
+            /** Fusionnes */
+            fusionnes: number;
+        };
+        /** Archivage */
+        Archivage: {
+            /** Archives */
+            archives: number;
+        };
+        /** BienDoublon */
+        BienDoublon: {
+            /** Id */
+            id: number;
+            /** Adresse */
+            adresse: string;
+            /** Code Postal */
+            code_postal: string | null;
+            /** Ville */
+            ville: string | null;
+            /** Lot */
+            lot: string | null;
+            /** Nb Diagnostics */
+            nb_diagnostics: number;
+        };
         /**
          * BienIdentite
          * @description Identity of a property, as written in the document or as stored in the base.
@@ -794,6 +887,11 @@ export interface components {
             /** Modifiable */
             modifiable: boolean;
         };
+        /** ChampsStandardisables */
+        ChampsStandardisables: {
+            /** Champs */
+            champs: string[];
+        };
         /** ChangementMdp */
         ChangementMdp: {
             /** Actuel */
@@ -828,6 +926,13 @@ export interface components {
             /** Colonnes Avec Vides */
             colonnes_avec_vides: string[];
         };
+        /** CompteActif */
+        CompteActif: {
+            /** Login */
+            login: string;
+            /** Actif */
+            actif: boolean;
+        };
         /** CompteIn */
         CompteIn: {
             /** Login */
@@ -838,6 +943,31 @@ export interface components {
             role: components["schemas"]["Role"];
             /** Mot De Passe */
             mot_de_passe: string;
+        };
+        /** CompteRole */
+        CompteRole: {
+            /** Login */
+            login: string;
+            role: components["schemas"]["Role"];
+        };
+        /** CompteStatut */
+        CompteStatut: {
+            /** Login */
+            login: string;
+            /** Statut */
+            statut: string;
+        };
+        /** CompteUtilisateur */
+        CompteUtilisateur: {
+            /** Login */
+            login: string;
+            /** Nom */
+            nom: string;
+            role: components["schemas"]["Role"];
+            /** Actif */
+            actif: boolean;
+            /** Mdp A Changer */
+            mdp_a_changer: boolean;
         };
         /**
          * Connecte
@@ -934,6 +1064,24 @@ export interface components {
             /** Alias Possible */
             alias_possible: boolean;
         };
+        /** DiagnosticFusion */
+        DiagnosticFusion: {
+            /** Id */
+            id: number;
+            /** Type Diagnostic */
+            type_diagnostic: string;
+            /** Date Visite */
+            date_visite: string;
+            /** Rapport Id */
+            rapport_id: number;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "deplace" | "fusionne";
+            /** Rapport Conserve Id */
+            rapport_conserve_id: number;
+        };
         /**
          * DiagnosticVerse
          * @description A diagnostic committed to the base from this report.
@@ -988,6 +1136,20 @@ export interface components {
             tronque: string[];
             /** Genere Le */
             genere_le: string;
+        };
+        /**
+         * Doublons
+         * @description Measure before correcting: how many properties look duplicated, grouped.
+         */
+        Doublons: {
+            /** Nb Biens */
+            nb_biens: number;
+            /** Nb Groupes */
+            nb_groupes: number;
+            /** Nb Biens Concernes */
+            nb_biens_concernes: number;
+            /** Groupes */
+            groupes: components["schemas"]["BienDoublon"][][];
         };
         /**
          * EcranRevue
@@ -1142,6 +1304,29 @@ export interface components {
             /** Limite */
             limite?: number | null;
         };
+        /** FicheBien */
+        FicheBien: {
+            /** Id */
+            id: number;
+            /** Adresse */
+            adresse: string;
+            /** Code Postal */
+            code_postal: string | null;
+            /** Ville */
+            ville: string | null;
+            /** Lot */
+            lot: string | null;
+            /** Type Bien */
+            type_bien: string | null;
+            /** Annee Construction */
+            annee_construction: number | null;
+            /** Surface */
+            surface: number | null;
+            /** Reference Cadastrale */
+            reference_cadastrale: string | null;
+            /** Nb Diagnostics */
+            nb_diagnostics: number;
+        };
         /**
          * FileRevue
          * @description The review queue, most urgent first (rule: ``diagbase.review.priorite``).
@@ -1249,6 +1434,11 @@ export interface components {
             /** Dossier Surveille */
             dossier_surveille: string;
         };
+        /** ListeAlias */
+        ListeAlias: {
+            /** Alias */
+            alias: components["schemas"]["AliasAppris"][];
+        };
         /**
          * ListeRapports
          * @description Counters for every status (zeros included) and the most recently updated reports.
@@ -1260,6 +1450,13 @@ export interface components {
             };
             /** Rapports */
             rapports: components["schemas"]["RapportResume"][];
+        };
+        /** ListeUtilisateurs */
+        ListeUtilisateurs: {
+            /** Utilisateurs */
+            utilisateurs: components["schemas"]["CompteUtilisateur"][];
+            /** Roles */
+            roles: components["schemas"]["Role"][];
         };
         /** LotIn */
         LotIn: {
@@ -1290,6 +1487,21 @@ export interface components {
             authentifie: boolean;
             /** Mdp A Changer */
             mdp_a_changer: boolean;
+        };
+        /** Parametres */
+        Parametres: {
+            /** Seuil Qualite */
+            seuil_qualite: number;
+            /** Fournisseur Ia */
+            fournisseur_ia: string;
+            /** Modele Ia */
+            modele_ia: string;
+            /** Max Retry Structure */
+            max_retry_structure: number;
+            /** Max Retry Donnees */
+            max_retry_donnees: number;
+            /** Watchdog S */
+            watchdog_s: number;
         };
         /** ParametresIn */
         ParametresIn: {
@@ -1493,6 +1705,17 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** ResultatFusion */
+        ResultatFusion: {
+            /** Deplaces */
+            deplaces: number;
+            /** Fusionnes */
+            fusionnes: number;
+            /** Groupes Avant */
+            groupes_avant: number;
+            /** Groupes Apres */
+            groupes_apres: number;
+        };
         /**
          * ResultatLot
          * @description Outcome of a decision applied to every report of a cause.
@@ -1528,6 +1751,15 @@ export interface components {
             propagation_ok: boolean;
             /** Message */
             message: string;
+        };
+        /** ResultatStandardisation */
+        ResultatStandardisation: {
+            /** Champ */
+            champ: string;
+            /** Lignes Concernees */
+            lignes_concernees: number;
+            /** Applique */
+            applique: boolean;
         };
         /**
          * Role
@@ -1592,6 +1824,11 @@ export interface components {
             total_penalites: number;
             /** Somme */
             somme: number;
+        };
+        /** SeuilEnregistre */
+        SeuilEnregistre: {
+            /** Seuil Qualite */
+            seuil_qualite: number;
         };
         /** StandardIn */
         StandardIn: {
@@ -2724,9 +2961,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ListeAlias"];
                 };
             };
         };
@@ -2748,9 +2983,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["AliasSupprime"];
                 };
             };
             /** @description Validation Error */
@@ -2781,9 +3014,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Doublons"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apercu_fusion_api_admin_biens_fusion_apercu_get: {
+        parameters: {
+            query: {
+                source_id: number;
+                cible_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuFusion"];
                 };
             };
             /** @description Validation Error */
@@ -2816,9 +3079,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ResultatFusion"];
                 };
             };
             /** @description Validation Error */
@@ -2828,6 +3089,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    champs_standardisables_api_admin_standardisation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChampsStandardisables"];
                 };
             };
         };
@@ -2851,9 +3132,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ResultatStandardisation"];
                 };
             };
             /** @description Validation Error */
@@ -2882,9 +3161,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Parametres"];
                 };
             };
         };
@@ -2908,9 +3185,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SeuilEnregistre"];
                 };
             };
             /** @description Validation Error */
@@ -2939,9 +3214,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ListeUtilisateurs"];
                 };
             };
         };
@@ -2965,9 +3238,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["CompteRole"];
                 };
             };
             /** @description Validation Error */
@@ -3002,9 +3273,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["CompteRole"];
                 };
             };
             /** @description Validation Error */
@@ -3039,9 +3308,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CompteActif"];
                 };
             };
             /** @description Validation Error */
@@ -3076,9 +3343,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["CompteStatut"];
                 };
             };
             /** @description Validation Error */
@@ -3107,9 +3372,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
+                    "application/json": components["schemas"]["Archivage"];
                 };
             };
         };

@@ -3,7 +3,8 @@
 Needs a running server with the build: `npm run build` then
 `uvicorn diagbase.main:app --port 8765`, and a fresh demo base (`diagbase demo --n 80`: the
 step "decision per cause" needs several causes; it consumes them, so rebuild the base
-before running the script again).
+before running the script again). The administration part merges one group of probable
+duplicate properties per size: the base needs two such groups.
 Usage: python web/scripts/captures.py [base_url] [out_dir] [chrome_path]
 """
 
@@ -155,6 +156,38 @@ with sync_playwright() as p:
         page.get_by_role("region", name="Réponse").get_by_role("alert").wait_for()
         page.get_by_role("region", name="Réponse").scroll_into_view_if_needed()
         page.screenshot(path=OUT / f"questions-refus-{name}.png")
+        page.close()
+
+        # Administration, as the administrator: the page, then a merge preview and its result.
+        # Each size merges one group: the base needs two groups of probable duplicates.
+        page = browser.new_page(viewport={"width": width, "height": height})
+        page.goto(f"{BASE}/app/connexion")
+        page.get_by_label("Identifiant").fill("admin")
+        page.get_by_label("Mot de passe").fill("admin")
+        page.get_by_role("button", name="Se connecter").click()
+        page.get_by_role("heading", name="Suivi des rapports").wait_for()
+        page.get_by_role("link", name="Administration").click()
+        page.get_by_role("heading", name="Administration", exact=True).wait_for()
+        doublons = page.get_by_role("region", name="Biens en double probable")
+        doublons.get_by_text("mesure avant correction").wait_for()
+        page.get_by_role("region", name="Comptes et droits").locator("tbody tr").first.wait_for()
+        page.screenshot(path=OUT / f"admin-{name}.png", full_page=True)
+
+        # Keep the second property of the first group (the sparser one), remove the first.
+        groupe = doublons.locator(".dupgroup").first
+        groupe.get_by_role("radio", name="Conserver").nth(1).check()
+        groupe.get_by_role("radio", name="Supprimer").nth(0).check()
+        groupe.get_by_role("button", name="Voir l'aperçu").click()
+        apercu = groupe.get_by_label("Aperçu de la fusion")
+        apercu.wait_for()
+        apercu.scroll_into_view_if_needed()
+        page.screenshot(path=OUT / f"admin-apercu-{name}.png")
+
+        page.once("dialog", lambda dialog: dialog.accept())
+        apercu.get_by_role("button", name="Confirmer la fusion").click()
+        doublons.get_by_text("Fusion faite").wait_for()
+        doublons.scroll_into_view_if_needed()
+        page.screenshot(path=OUT / f"admin-fusion-{name}.png")
         page.close()
     browser.close()
 print(f"captures écrites dans {OUT}")

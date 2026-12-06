@@ -115,3 +115,23 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Choix provisoires (questions posées dans le rapport) : en-têtes du tableau = nom de colonne mis en forme
   (« Date visite », « Annee construction » : sans accents) ; libellés des opérateurs du mode expert.
   Prochaine étape : écran d'administration (ordre décidé).
+- 6 déc — issue #22 (`interface/issue-22-administration`) : écran React **`/admin`** (lien « Administration »
+  pour les administrateurs ; un autre rôle voit « réservée aux administrateurs », le serveur refuse de toute
+  façon). API (`diagbase/api/exploitation.py`) : routes d'administration typées, JSON inchangé (`Doublons`,
+  `ResultatFusion`, `ResultatStandardisation`, `ListeAlias`, `Parametres`, `ListeUtilisateurs` + clé
+  `roles`, `CompteRole`/`CompteActif`/`CompteStatut`, `Archivage`) ; nouvelles routes
+  `GET /api/admin/biens/fusion-apercu` (aperçu sans rien changer, `ops.preview_merge_biens` : bien conservé
+  avant/après, champs complétés, sort de chaque diagnostic déplacé/fusionné) et
+  `GET /api/admin/standardisation` (champs standardisables). Toutes testées « admin seulement » (lecteur,
+  relecteur, anonyme refusés). Écran : doublons (mesure avant correction, choix conserver/supprimer,
+  « Voir l'aperçu », « Confirmer la fusion » + confirmation du navigateur, mesure avant → après),
+  standardisation (Prévisualiser puis « Appliquer à N ligne(s) » confirmé), alias (suppression confirmée),
+  comptes (rôle, désactiver confirmé, créer, réinitialiser ; refus du serveur affiché sur la ligne), seuil,
+  archivage confirmé, lien de sauvegarde. Auto-test et journal laissés à l'écran tableau de bord (#23).
+  Bouton « annuler une fusion » : PR suivante, après #28 (Données). Tests :
+  `tests/interface/test_api_admin.py`, `web/src/screens/AdminPage.test.tsx`. Captures `admin-*` (le script
+  demande deux groupes de doublons : la démo n'en contient aucun, ajoutés à la main pour les captures ;
+  issue #54 ouverte pour Données). Correctif : la barre de navigation passe à la ligne sur téléphone.
+  Question posée sur #22 : fusion des **diagnostiqueurs** (A : issue séparée, recommandé ; B : règle « même
+  raison sociale et même organisme » ; C : choix libre dans une liste) + 3 choix provisoires de l'écran.
+  PR #57 ouverte. Main fusionnée (#28 arrivé : `diagbase/fusions.py` pas encore branché sur `ops.merge_biens`). Prochaine étape : réponse d'Alexandre sur #22, bouton d'annulation (brancher `fusions.enregistrer_fusion` dans la fusion), puis #23.

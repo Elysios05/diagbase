@@ -275,6 +275,87 @@ def find_duplicate_biens(session: Session, seuil: float = 0.9) -> dict[str, Any]
     }
 
 
+# Fields of the kept property that a merge fills in from the removed one when they are empty.
+MERGE_FILLED_FIELDS = (
+    "type_bien",
+    "annee_construction",
+    "surface",
+    "reference_cadastrale",
+    "ville",
+)
+
+BIEN_SHEET_FIELDS = (
+    "adresse",
+    "code_postal",
+    "ville",
+    "lot",
+    "type_bien",
+    "annee_construction",
+    "surface",
+    "reference_cadastrale",
+)
+
+
+def _bien_sheet(b: m.Bien, nb_diagnostics: int) -> dict[str, Any]:
+    return {
+        "id": b.id,
+        **{attr: getattr(b, attr) for attr in BIEN_SHEET_FIELDS},
+        "nb_diagnostics": nb_diagnostics,
+    }
+
+
+def preview_merge_biens(session: Session, source_id: int, cible_id: int) -> dict[str, Any]:
+    """What ``merge_biens`` would do, without changing anything: the kept property before and
+    after, the fields filled in, and the fate of each diagnostic of the removed property."""
+    if source_id == cible_id:
+        raise ValueError("source et cible identiques")
+    source, cible = session.get(m.Bien, source_id), session.get(m.Bien, cible_id)
+    if source is None or cible is None:
+        raise ValueError("bien introuvable")
+    target_keys = {
+        (d.type_diagnostic, d.date_visite, d.diagnostiqueur_id): d for d in cible.diagnostics
+    }
+    diagnostics = []
+    moved = merged = 0
+    for diag in sorted(source.diagnostics, key=lambda d: d.id):
+        key = (diag.type_diagnostic, diag.date_visite, diag.diagnostiqueur_id)
+        clash = target_keys.get(key)
+        if clash is None:
+            moved += 1
+            target_keys[key] = diag
+        else:  # same identity key: merge_biens keeps the most recent report
+            merged += 1
+            target_keys[key] = diag if diag.rapport_id > clash.rapport_id else clash
+        kept_report = target_keys[key].rapport_id
+        diagnostics.append(
+            {
+                "id": diag.id,
+                "type_diagnostic": diag.type_diagnostic,
+                "date_visite": diag.date_visite.isoformat(),
+                "rapport_id": diag.rapport_id,
+                "action": "deplace" if clash is None else "fusionne",
+                "rapport_conserve_id": kept_report,
+            }
+        )
+    filled = [
+        attr
+        for attr in MERGE_FILLED_FIELDS
+        if getattr(cible, attr) is None and getattr(source, attr) is not None
+    ]
+    after = _bien_sheet(cible, len(cible.diagnostics) + moved)
+    for attr in filled:
+        after[attr] = getattr(source, attr)
+    return {
+        "source": _bien_sheet(source, len(source.diagnostics)),
+        "cible_avant": _bien_sheet(cible, len(cible.diagnostics)),
+        "cible_apres": after,
+        "champs_completes": [f"bien.{attr}" for attr in filled],
+        "diagnostics": diagnostics,
+        "deplaces": moved,
+        "fusionnes": merged,
+    }
+
+
 def merge_biens(session: Session, source_id: int, cible_id: int, acteur: str) -> dict[str, int]:
     if source_id == cible_id:
         raise ValueError("source et cible identiques")
@@ -301,7 +382,7 @@ def merge_biens(session: Session, source_id: int, cible_id: int, acteur: str) ->
             diag.bien_id = cible.id
             moved += 1
     session.flush()
-    for attr in ("type_bien", "annee_construction", "surface", "reference_cadastrale", "ville"):
+    for attr in MERGE_FILLED_FIELDS:
         if getattr(cible, attr) is None and getattr(source, attr) is not None:
             setattr(cible, attr, getattr(source, attr))
     session.expire(source, ["diagnostics"])

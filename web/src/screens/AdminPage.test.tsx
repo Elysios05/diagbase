@@ -1,0 +1,414 @@
+// Administration screen: duplicates measured then merged after a preview, standardisation,
+// aliases, accounts, threshold, maintenance. The server's answers are faked (fictitious data).
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type {
+  ApercuFusion,
+  Doublons,
+  ListeAlias,
+  ListeUtilisateurs,
+  Parametres,
+} from "../api/client";
+import { RELECTEUR } from "../fixtures";
+import { mockFetch, renderApp } from "../test-utils";
+
+const ADMIN = { ...RELECTEUR, login: "admin", nom: "Admin démo", role: "admin" };
+
+const DOUBLONS: Doublons = {
+  nb_biens: 40,
+  nb_groupes: 1,
+  nb_biens_concernes: 2,
+  groupes: [
+    [
+      {
+        id: 3,
+        adresse: "12 rue des Tilleuls",
+        code_postal: "99001",
+        ville: null,
+        lot: "12",
+        nb_diagnostics: 1,
+      },
+      {
+        id: 8,
+        adresse: "12 rue des Tilleul",
+        code_postal: "99001",
+        ville: "Valbrune",
+        lot: "12",
+        nb_diagnostics: 2,
+      },
+    ],
+  ],
+};
+
+const FICHE = {
+  adresse: "12 rue des Tilleuls",
+  code_postal: "99001",
+  ville: null,
+  lot: "12",
+  type_bien: "APPARTEMENT",
+  annee_construction: 1975,
+  surface: null,
+  reference_cadastrale: null,
+};
+
+const APERCU: ApercuFusion = {
+  source: {
+    ...FICHE,
+    id: 8,
+    adresse: "12 rue des Tilleul",
+    ville: "Valbrune",
+    surface: 64,
+    nb_diagnostics: 2,
+  },
+  cible_avant: { ...FICHE, id: 3, nb_diagnostics: 1 },
+  cible_apres: { ...FICHE, id: 3, ville: "Valbrune", surface: 64, nb_diagnostics: 2 },
+  champs_completes: ["bien.surface", "bien.ville"],
+  diagnostics: [
+    {
+      id: 20,
+      type_diagnostic: "DPE",
+      date_visite: "2024-01-05",
+      rapport_id: 21,
+      action: "fusionne",
+      rapport_conserve_id: 21,
+    },
+    {
+      id: 22,
+      type_diagnostic: "AMIANTE",
+      date_visite: "2023-06-01",
+      rapport_id: 23,
+      action: "deplace",
+      rapport_conserve_id: 23,
+    },
+  ],
+  deplaces: 1,
+  fusionnes: 1,
+};
+
+const ALIAS: ListeAlias = {
+  alias: [
+    {
+      id: 5,
+      champ: "bien.ville",
+      variante: "VALBRUNE",
+      canonique: "Valbrune",
+      cree_par: "relecteur",
+      cree_le: "2026-12-05T10:00:00",
+      nb_utilisations: 4,
+    },
+  ],
+};
+
+const COMPTES: ListeUtilisateurs = {
+  roles: ["lecteur", "relecteur", "admin"],
+  utilisateurs: [
+    { login: "admin", nom: "Admin démo", role: "admin", actif: true, mdp_a_changer: false },
+    { login: "lecteur", nom: "Lecteur démo", role: "lecteur", actif: true, mdp_a_changer: true },
+  ],
+};
+
+const PARAMETRES: Parametres = {
+  seuil_qualite: 80,
+  fournisseur_ia: "mock",
+  modele_ia: "mock",
+  max_retry_structure: 2,
+  max_retry_donnees: 1,
+  watchdog_s: 600,
+};
+
+type Reponse = { status?: number; body: unknown };
+
+/** A fake server; `sur` overrides the answer of one "METHOD path". */
+function serveur(moi: unknown = ADMIN, sur: Record<string, Reponse> = {}) {
+  let doublons = DOUBLONS;
+  return mockFetch((url, init) => {
+    const cle = `${init?.method ?? "GET"} ${url.pathname}`;
+    if (sur[cle]) return sur[cle];
+    switch (cle) {
+      case "GET /api/moi":
+        return { body: moi };
+      case "GET /api/admin/doublons":
+        return { body: doublons };
+      case "GET /api/admin/biens/fusion-apercu":
+        return { body: APERCU };
+      case "POST /api/admin/biens/fusionner":
+        doublons = { ...DOUBLONS, nb_biens: 39, nb_groupes: 0, nb_biens_concernes: 0, groupes: [] };
+        return { body: { deplaces: 1, fusionnes: 1, groupes_avant: 1, groupes_apres: 0 } };
+      case "GET /api/admin/standardisation":
+        return { body: { champs: ["bien.ville", "diagnostiqueur.raison_sociale"] } };
+      case "POST /api/admin/standardiser": {
+        const corps = JSON.parse(String(init?.body)) as { champ: string; appliquer: boolean };
+        return { body: { champ: corps.champ, lignes_concernees: 3, applique: corps.appliquer } };
+      }
+      case "GET /api/admin/alias":
+        return { body: ALIAS };
+      case "DELETE /api/admin/alias/5":
+        return { body: { statut: "supprimé" } };
+      case "GET /api/admin/utilisateurs":
+        return { body: COMPTES };
+      case "GET /api/admin/parametres":
+        return { body: PARAMETRES };
+      case "POST /api/admin/archiver":
+        return { body: { archives: 2 } };
+    }
+    if (init?.method === "PUT" || init?.method === "POST") {
+      return { body: { login: "x", ...JSON.parse(String(init.body)) } };
+    }
+    return { status: 404, body: { detail: "inconnu" } };
+  });
+}
+
+/** Calls of the fake server, as "METHOD path?query" with their JSON body. */
+function appels(fetchMock: ReturnType<typeof serveur>, methode: string) {
+  return fetchMock.mock.calls
+    .filter(([, init]) => (init?.method ?? "GET") === methode)
+    .map(([input, init]) => {
+      const url = new URL(String(input), "http://localhost");
+      return {
+        url: url.pathname + url.search,
+        corps: init?.body ? JSON.parse(String(init.body)) : null,
+      };
+    });
+}
+
+describe("AdminPage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("n'est montrée qu'aux administrateurs (le serveur vérifie de son côté)", async () => {
+    const fetchMock = serveur(RELECTEUR);
+    renderApp("/admin");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Cette page est réservée aux administrateurs.",
+    );
+    expect(screen.queryByRole("link", { name: "Administration" })).not.toBeInTheDocument();
+    const urls = fetchMock.mock.calls.map(([input]) => String(input));
+    expect(urls.some((u) => u.includes("/api/admin/"))).toBe(false);
+  });
+
+  it("mesure les doublons, montre l'aperçu avant/après puis fusionne après confirmation", async () => {
+    const confirmer = vi
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    const fetchMock = serveur();
+    renderApp("/admin");
+
+    expect(await screen.findByRole("link", { name: "Administration" })).toBeInTheDocument();
+    const section = await screen.findByRole("region", { name: "Biens en double probable" });
+    expect(
+      await within(section).findByText(/concernant 2 bien\(s\) sur 40 \(mesure avant correction\)/),
+    ).toBeInTheDocument();
+    expect(within(section).getByLabelText("Conserver le bien n° 3")).toBeChecked();
+    expect(within(section).getByLabelText("Supprimer le bien n° 8")).toBeChecked();
+
+    fireEvent.click(within(section).getByRole("button", { name: "Voir l'aperçu" }));
+    const apercu = await within(section).findByLabelText("Aperçu de la fusion");
+    expect(appels(fetchMock, "GET").map((a) => a.url)).toContain(
+      "/api/admin/biens/fusion-apercu?source_id=8&cible_id=3",
+    );
+    const ville = within(apercu).getByRole("row", { name: /^Ville/ });
+    // Kept property before, after (filled in), removed property.
+    const cellules = within(ville).getAllByRole("cell");
+    expect(cellules.map((c) => c.textContent)).toEqual(["—", "Valbrunecomplété", "Valbrune"]);
+    expect(within(apercu).getByRole("row", { name: /^Surface/ })).toHaveTextContent("64 m²");
+    expect(within(apercu).getByRole("row", { name: /^Type de bien/ })).toHaveTextContent(
+      "Appartement",
+    );
+    expect(apercu).toHaveTextContent(
+      "DPE du 05/01/2024 (rapport n° 21) : fusionné, rapport n° 21 conservé",
+    );
+    expect(apercu).toHaveTextContent("Amiante du 01/06/2023 (rapport n° 23) : déplacé");
+
+    // First answer "Cancel" to the browser's question: nothing is sent.
+    fireEvent.click(within(apercu).getByRole("button", { name: "Confirmer la fusion" }));
+    expect(confirmer).toHaveBeenCalledTimes(1);
+    expect(appels(fetchMock, "POST")).toEqual([]);
+
+    fireEvent.click(within(apercu).getByRole("button", { name: "Confirmer la fusion" }));
+    expect(await within(section).findByRole("status")).toHaveTextContent(
+      "Fusion faite : 1 diagnostic(s) déplacé(s), 1 fusionné(s). Groupes de doublons : 1 → 0.",
+    );
+    expect(appels(fetchMock, "POST")).toEqual([
+      { url: "/api/admin/biens/fusionner", corps: { source_id: 8, cible_id: 3 } },
+    ]);
+    expect(await within(section).findByText("Aucun doublon détecté.")).toBeInTheDocument();
+  });
+
+  it("un autre choix efface l'aperçu ; deux fois le même bien est impossible", async () => {
+    serveur();
+    renderApp("/admin");
+    const section = await screen.findByRole("region", { name: "Biens en double probable" });
+    fireEvent.click(await within(section).findByRole("button", { name: "Voir l'aperçu" }));
+    await within(section).findByLabelText("Aperçu de la fusion");
+
+    fireEvent.click(within(section).getByLabelText("Supprimer le bien n° 3"));
+    expect(within(section).queryByLabelText("Aperçu de la fusion")).not.toBeInTheDocument();
+    expect(within(section).getByRole("button", { name: "Voir l'aperçu" })).toBeDisabled();
+    expect(within(section).getByText("Choisissez deux biens différents.")).toBeInTheDocument();
+  });
+
+  it("affiche le refus du serveur pour l'aperçu", async () => {
+    serveur(ADMIN, {
+      "GET /api/admin/biens/fusion-apercu": { status: 400, body: { detail: "bien introuvable" } },
+    });
+    renderApp("/admin");
+    const section = await screen.findByRole("region", { name: "Biens en double probable" });
+    fireEvent.click(await within(section).findByRole("button", { name: "Voir l'aperçu" }));
+    expect(await within(section).findByRole("alert")).toHaveTextContent("bien introuvable");
+  });
+
+  it("standardise : aperçu du nombre de lignes, puis application confirmée", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const fetchMock = serveur();
+    renderApp("/admin");
+    const section = await screen.findByRole("region", { name: "Standardiser une valeur" });
+    await within(section).findByRole("option", { name: "Diagnostiqueur" });
+
+    fireEvent.change(within(section).getByLabelText("Champ"), {
+      target: { value: "diagnostiqueur.raison_sociale" },
+    });
+    fireEvent.change(within(section).getByLabelText("Écriture à remplacer"), {
+      target: { value: " Diag Fictif " },
+    });
+    fireEvent.change(within(section).getByLabelText("Écriture retenue"), {
+      target: { value: "Diagnostics Fictifs" },
+    });
+    fireEvent.click(within(section).getByRole("button", { name: "Prévisualiser" }));
+    expect(await within(section).findByRole("status")).toHaveTextContent(
+      "Aperçu : 3 ligne(s) seraient modifiées (« Diag Fictif » → « Diagnostics Fictifs »).",
+    );
+
+    fireEvent.click(within(section).getByRole("button", { name: "Appliquer à 3 ligne(s)" }));
+    expect(await within(section).findByText(/3 ligne\(s\) standardisée\(s\)/)).toBeInTheDocument();
+    expect(appels(fetchMock, "POST").map((a) => a.corps)).toEqual([
+      {
+        champ: "diagnostiqueur.raison_sociale",
+        variante: "Diag Fictif",
+        canonique: "Diagnostics Fictifs",
+        appliquer: false,
+      },
+      {
+        champ: "diagnostiqueur.raison_sociale",
+        variante: "Diag Fictif",
+        canonique: "Diagnostics Fictifs",
+        appliquer: true,
+      },
+    ]);
+  });
+
+  it("supprime un alias après confirmation", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const fetchMock = serveur();
+    renderApp("/admin");
+    const section = await screen.findByRole("region", { name: /Alias appris/ });
+    const ligne = await within(section).findByRole("row", { name: /VALBRUNE/ });
+    expect(ligne).toHaveTextContent("Ville");
+    fireEvent.click(within(ligne).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() =>
+      expect(appels(fetchMock, "DELETE").map((a) => a.url)).toEqual(["/api/admin/alias/5"]),
+    );
+  });
+
+  it("gère les comptes et affiche le refus du serveur (dernier administrateur)", async () => {
+    const confirmer = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const fetchMock = serveur(ADMIN, {
+      "PUT /api/admin/utilisateurs/admin/role": {
+        status: 400,
+        body: { detail: "Impossible : c'est le dernier administrateur actif." },
+      },
+    });
+    renderApp("/admin");
+    const section = await screen.findByRole("region", { name: "Comptes et droits" });
+    const lecteur = await within(section).findByRole("row", { name: /Lecteur démo/ });
+    expect(lecteur).toHaveTextContent("mot de passe provisoire");
+
+    fireEvent.change(within(lecteur).getByLabelText("Rôle de lecteur"), {
+      target: { value: "relecteur" },
+    });
+    fireEvent.click(within(lecteur).getByRole("button", { name: "Changer" }));
+    expect(await within(section).findByRole("status")).toHaveTextContent(
+      "lecteur a maintenant le rôle Relecteur.",
+    );
+
+    fireEvent.click(within(lecteur).getByRole("button", { name: "Désactiver" }));
+    expect(confirmer).toHaveBeenCalledWith(
+      "Désactiver le compte lecteur ? Il ne pourra plus se connecter.",
+    );
+
+    const admin = within(section).getByRole("row", { name: /Admin démo/ });
+    fireEvent.change(within(admin).getByLabelText("Rôle de admin"), {
+      target: { value: "lecteur" },
+    });
+    fireEvent.click(within(admin).getByRole("button", { name: "Changer" }));
+    expect(await within(admin).findByRole("alert")).toHaveTextContent(
+      "Impossible : c'est le dernier administrateur actif.",
+    );
+
+    fireEvent.click(within(section).getByText("Créer un compte"));
+    fireEvent.change(within(section).getByLabelText("Identifiant"), {
+      target: { value: "nouveau" },
+    });
+    fireEvent.change(within(section).getByLabelText("Nom"), { target: { value: "Compte fictif" } });
+    fireEvent.change(within(section).getAllByLabelText("Rôle")[0] as HTMLElement, {
+      target: { value: "relecteur" },
+    });
+    fireEvent.change(within(section).getByLabelText("Mot de passe provisoire"), {
+      target: { value: "provisoire-123" },
+    });
+    fireEvent.click(within(section).getByRole("button", { name: "Créer le compte" }));
+
+    await waitFor(() =>
+      expect(appels(fetchMock, "PUT").map((a) => [a.url, a.corps])).toEqual([
+        ["/api/admin/utilisateurs/lecteur/role", { role: "relecteur" }],
+        ["/api/admin/utilisateurs/lecteur/actif", { actif: false }],
+        ["/api/admin/utilisateurs/admin/role", { role: "lecteur" }],
+      ]),
+    );
+    await waitFor(() =>
+      expect(appels(fetchMock, "POST")).toContainEqual({
+        url: "/api/admin/utilisateurs",
+        corps: {
+          login: "nouveau",
+          nom: "Compte fictif",
+          role: "relecteur",
+          mot_de_passe: "provisoire-123",
+        },
+      }),
+    );
+  });
+
+  it("enregistre le seuil et archive après confirmation ; lien de sauvegarde", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const fetchMock = serveur(ADMIN, {
+      "PUT /api/admin/parametres": { body: { seuil_qualite: 75 } },
+    });
+    renderApp("/admin");
+    const reglages = await screen.findByRole("region", { name: "Réglages" });
+    const seuil = await within(reglages).findByLabelText(/Seuil de validation automatique/);
+    expect(seuil).toHaveValue(80);
+    expect(within(reglages).getByRole("button", { name: "Enregistrer le seuil" })).toBeDisabled();
+    fireEvent.change(seuil, { target: { value: "75" } });
+    fireEvent.click(within(reglages).getByRole("button", { name: "Enregistrer le seuil" }));
+    expect(await within(reglages).findByRole("status")).toHaveTextContent(
+      "Seuil qualité : 80 → 75.",
+    );
+    expect(appels(fetchMock, "PUT")).toEqual([
+      { url: "/api/admin/parametres", corps: { seuil_qualite: 75 } },
+    ]);
+
+    const maintenance = screen.getByRole("region", { name: "Maintenance" });
+    fireEvent.click(
+      within(maintenance).getByRole("button", { name: "Archiver les rapports versés" }),
+    );
+    expect(await within(maintenance).findByRole("status")).toHaveTextContent(
+      "2 rapport(s) archivé(s).",
+    );
+    expect(
+      within(maintenance).getByRole("link", { name: "Télécharger une sauvegarde JSON" }),
+    ).toHaveAttribute("href", "/api/admin/sauvegarde");
+  });
+});
