@@ -127,3 +127,9 @@ def test_points_depuis_base(session):
         b,
         c,
     }
+
+
+def test_seuil_par_defaut_decide_a_moins_dix_points():
+    from diagbase.quality.derive import SEUIL_POINTS
+
+    assert SEUIL_POINTS == 10.0
