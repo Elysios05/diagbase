@@ -1,0 +1,160 @@
+// Deposit screen: choose or drop files, one request per file, the server's answer per file.
+import { fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { LimitesDepot, ResultatDepot } from "../api/client";
+import { RELECTEUR } from "../fixtures";
+import { ANONYME, mockFetch, renderApp } from "../test-utils";
+
+const LIMITES: LimitesDepot = {
+  formats: ["PDF"],
+  accept: "application/pdf,.pdf",
+  taille_max_mo: 50,
+  dossier_surveille: "var/inbox",
+};
+
+/** Synthetic answers of the server, by file name. */
+const REPONSES: Record<string, ResultatDepot> = {
+  "nouveau.pdf": {
+    fichier: "nouveau.pdf",
+    action: "cree",
+    rapport_id: 41,
+    message: "« nouveau.pdf » déposé (rapport n° 41).",
+  },
+  "copie.pdf": {
+    fichier: "copie.pdf",
+    action: "doublon",
+    rapport_id: 7,
+    message: "« copie.pdf » est déjà traité (rapport n° 7) : ignoré.",
+  },
+  "v2.pdf": {
+    fichier: "v2.pdf",
+    action: "remplace",
+    rapport_id: 9,
+    message: "« v2.pdf » était en revue : remplacé et relancé.",
+  },
+  "notes.txt": {
+    fichier: "notes.txt",
+    action: "refuse",
+    rapport_id: null,
+    message: "« notes.txt » n'est pas un PDF",
+  },
+};
+
+function pdf(nom: string): File {
+  return new File(["%PDF-1.4 fictif"], nom, { type: "application/pdf" });
+}
+
+/** Name of the single file sent in a POST /api/rapports. */
+function nomEnvoye(init?: RequestInit): string {
+  const form = init?.body as FormData;
+  const fichier = form.get("fichiers") as File;
+  return fichier.name;
+}
+
+function serveur(moi: unknown = RELECTEUR) {
+  return mockFetch((url, init) => {
+    if (url.pathname === "/api/moi") return { body: moi };
+    if (url.pathname === "/api/rapports/limites-depot") return { body: LIMITES };
+    if (url.pathname === "/api/rapports" && init?.method === "POST") {
+      const nom = nomEnvoye(init);
+      if (nom === "panne.pdf") return { status: 500, body: { detail: "Erreur interne." } };
+      return { body: { resultats: [REPONSES[nom]] } };
+    }
+    return { status: 404, body: { detail: "inconnu" } };
+  });
+}
+
+async function choisir(...fichiers: File[]) {
+  const input = await screen.findByLabelText("Choisir des fichiers");
+  fireEvent.change(input, { target: { files: fichiers } });
+}
+
+describe("DepotPage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("annonce les limites du serveur et le dossier surveillé", async () => {
+    serveur();
+    renderApp("/depot");
+
+    expect(await screen.findByText(/Formats acceptés : PDF · 50 Mo au plus/)).toBeInTheDocument();
+    expect(screen.getByText("var/inbox")).toBeInTheDocument();
+    expect(screen.getByLabelText("Choisir des fichiers")).toHaveAttribute(
+      "accept",
+      "application/pdf,.pdf",
+    );
+    expect(screen.getByRole("link", { name: "Dépôt" })).toBeInTheDocument();
+  });
+
+  it("envoie chaque fichier choisi ou glissé et affiche la réponse du serveur", async () => {
+    const fetchMock = serveur();
+    renderApp("/depot");
+
+    await choisir(pdf("nouveau.pdf"), pdf("copie.pdf"), pdf("oubli.pdf"));
+    const zone = screen.getByText(/Glissez les PDF ici/).parentElement as HTMLElement;
+    fireEvent.drop(zone, {
+      dataTransfer: { files: [pdf("v2.pdf"), new File(["texte"], "notes.txt")] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Retirer oubli.pdf" }));
+
+    const choisis = screen.getByRole("list", { name: "Fichiers choisis" });
+    expect(within(choisis).getAllByRole("listitem")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Déposer les 4 fichiers" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Terminé : 4 fichier(s) traité(s).",
+    );
+    const resultat = screen.getByRole("region", { name: "Résultat du dépôt" });
+    const lignes = within(resultat).getAllByRole("listitem");
+    expect(lignes.map((l) => within(l).getByText(/^(Déposé|Ignoré|Remplacé|Refusé)$/).textContent))
+      .toEqual(["Déposé", "Ignoré", "Remplacé", "Refusé"]);
+    expect(lignes[3]).toHaveTextContent("« notes.txt » n'est pas un PDF");
+    expect(within(lignes[0] as HTMLElement).getByRole("link")).toHaveAttribute(
+      "href",
+      "/rapports/41",
+    );
+    expect(within(lignes[3] as HTMLElement).queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Suivre la file" })).toHaveAttribute("href", "/suivi");
+
+    // One request per file, in order; the removed file is never sent.
+    const envois = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
+    expect(envois.map(([, init]) => nomEnvoye(init))).toEqual([
+      "nouveau.pdf",
+      "copie.pdf",
+      "v2.pdf",
+      "notes.txt",
+    ]);
+    expect(screen.queryByRole("list", { name: "Fichiers choisis" })).not.toBeInTheDocument();
+  });
+
+  it("continue après une erreur d'envoi et la montre sur la ligne du fichier", async () => {
+    serveur();
+    renderApp("/depot");
+
+    await choisir(pdf("panne.pdf"), pdf("nouveau.pdf"));
+    fireEvent.click(screen.getByRole("button", { name: "Déposer les 2 fichiers" }));
+
+    expect(await screen.findByText("Terminé : 2 fichier(s) traité(s).")).toBeInTheDocument();
+    expect(screen.getByText("Erreur")).toBeInTheDocument();
+    expect(screen.getByText("Erreur interne.")).toBeInTheDocument();
+    expect(screen.getByText("Déposé")).toBeInTheDocument();
+  });
+
+  it("affiche le refus du serveur à un lecteur, sans zone d'envoi", async () => {
+    mockFetch((url) =>
+      url.pathname === "/api/moi"
+        ? { body: ANONYME }
+        : {
+            status: 403,
+            body: { detail: "Action réservée au rôle « relecteur » (votre rôle : lecteur)." },
+          },
+    );
+    renderApp("/depot");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Action réservée au rôle");
+    expect(screen.queryByLabelText("Choisir des fichiers")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Dépôt" })).not.toBeInTheDocument();
+  });
+});

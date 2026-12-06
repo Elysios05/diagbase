@@ -1,7 +1,9 @@
 """Screenshots of the React screens (390x844 and 1280x800) for pull requests.
 
 Needs a running server with the build: `npm run build` then
-`uvicorn diagbase.main:app --port 8765`, and a demo base (`diagbase demo --n 30`).
+`uvicorn diagbase.main:app --port 8765`, and a fresh demo base (`diagbase demo --n 80`: the
+step "decision per cause" needs several causes; it consumes them, so rebuild the base
+before running the script again).
 Usage: python web/scripts/captures.py [base_url] [out_dir] [chrome_path]
 """
 
@@ -99,6 +101,25 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Appliquer à").first.click()
         page.locator("section.panel output.flash-ok").wait_for()
         page.screenshot(path=OUT / f"revue-lot-{name}.png")
+
+        # Deposit: a new PDF, a copy of an already filed report, a file that is not a PDF.
+        classe = page.request.get(f"{BASE}/api/rapports?statut=COMMITTED&limite=1").json()
+        copie = page.request.get(f"{BASE}/api/rapports/{classe['rapports'][0]['id']}/pdf").body()
+        nouveau = f"%PDF-1.4\n% capture {name}\n%%EOF\n".encode()
+        pdf = "application/pdf"
+        page.get_by_role("navigation").get_by_role("link", name="Dépôt").click()
+        page.get_by_role("heading", name="Déposer des rapports").wait_for()
+        page.get_by_label("Choisir des fichiers").set_input_files(
+            [
+                {"name": f"dpe_nouveau_{name}.pdf", "mimeType": pdf, "buffer": nouveau},
+                {"name": "copie_deja_classee.pdf", "mimeType": pdf, "buffer": copie},
+                {"name": "notes_visite.txt", "mimeType": "text/plain", "buffer": b"notes"},
+            ]
+        )
+        page.screenshot(path=OUT / f"depot-choix-{name}.png", full_page=True)
+        page.get_by_role("button", name="Déposer les 3 fichiers").click()
+        page.get_by_role("link", name="Suivre la file").wait_for()
+        page.screenshot(path=OUT / f"depot-resultat-{name}.png", full_page=True)
         page.close()
     browser.close()
 print(f"captures écrites dans {OUT}")

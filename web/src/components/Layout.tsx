@@ -13,7 +13,7 @@ export function Layout() {
         </Link>
         <nav aria-label="Navigation principale">
           <NavLink to="/suivi">Suivi</NavLink>
-          <LienRevue />
+          <LiensRelecteur />
         </nav>
         <Compte />
       </header>
@@ -25,11 +25,16 @@ export function Layout() {
 }
 
 /** Shown to reviewers only: a convenience, the server still checks the role on every call. */
-function LienRevue() {
+function LiensRelecteur() {
   const moi = useMoi();
   const role = moi.data?.role;
   if (role !== "relecteur" && role !== "admin") return null;
-  return <NavLink to="/revue">Revue</NavLink>;
+  return (
+    <>
+      <NavLink to="/depot">Dépôt</NavLink>
+      <NavLink to="/revue">Revue</NavLink>
+    </>
+  );
 }
 
 function Compte() {

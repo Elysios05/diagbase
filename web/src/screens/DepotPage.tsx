@@ -1,0 +1,251 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type ChangeEvent, type DragEvent, useRef, useState } from "react";
+import { Link } from "react-router";
+import { api, type LimitesDepot, type ResultatDepot } from "../api/client";
+import { formatTaille } from "../labels";
+
+/** A file chosen by the user; `cle` is a stable React key (two files may share a name). */
+type Choisi = { cle: number; fichier: File };
+
+/** One line of the last sending: waiting, being sent, then the server's answer (or an error). */
+type Envoi = Choisi & { resultat?: ResultatDepot; erreur?: string };
+
+const ACTIONS: Record<ResultatDepot["action"], { libelle: string; ton: string }> = {
+  cree: { libelle: "Déposé", ton: "tone-ok" },
+  remplace: { libelle: "Remplacé", ton: "tone-signal" },
+  doublon: { libelle: "Ignoré", ton: "tone-muted" },
+  refuse: { libelle: "Refusé", ton: "tone-danger" },
+};
+
+/** Deposit screen: choose or drop PDF files, send them, show the server's answer per file. */
+export function DepotPage() {
+  const limites = useQuery({ queryKey: ["depot", "limites"], queryFn: api.limitesDepot });
+
+  return (
+    <>
+      <h1>Déposer des rapports</h1>
+      {limites.isPending && <p>Chargement…</p>}
+      {limites.isError && (
+        <p role="alert" className="alert">
+          {limites.error.message}
+        </p>
+      )}
+      {limites.data && <Depot limites={limites.data} />}
+    </>
+  );
+}
+
+function Depot({ limites }: { limites: LimitesDepot }) {
+  const queryClient = useQueryClient();
+  const prochaineCle = useRef(0);
+  const [choisis, setChoisis] = useState<Choisi[]>([]);
+  const [envois, setEnvois] = useState<Envoi[]>([]);
+  const [enCours, setEnCours] = useState(false);
+
+  function ajouter(fichiers: FileList | null) {
+    if (!fichiers) return;
+    const nouveaux = Array.from(fichiers, (fichier) => ({ cle: prochaineCle.current++, fichier }));
+    setChoisis((avant) => [...avant, ...nouveaux]);
+  }
+
+  function retirer(cle: number) {
+    setChoisis((avant) => avant.filter((c) => c.cle !== cle));
+  }
+
+  // Files are sent one request at a time: each line gets its answer as soon as it arrives,
+  // which is the progress shown on screen (fetch() cannot report bytes sent).
+  async function envoyer() {
+    const lot: Envoi[] = choisis;
+    setChoisis([]);
+    setEnvois(lot);
+    setEnCours(true);
+    for (const ligne of lot) {
+      let maj: Partial<Envoi>;
+      try {
+        const reponse = await api.deposer([ligne.fichier]);
+        maj = { resultat: reponse.resultats[0] };
+      } catch (error) {
+        maj = { erreur: error instanceof Error ? error.message : "Envoi impossible." };
+      }
+      setEnvois((avant) => avant.map((e) => (e.cle === ligne.cle ? { ...e, ...maj } : e)));
+    }
+    setEnCours(false);
+    // The follow-up screen will show the new reports.
+    await queryClient.invalidateQueries({ queryKey: ["rapports"] });
+  }
+
+  // The results come first: on a phone they are visible without scrolling past the forms.
+  return (
+    <>
+      {envois.length > 0 && <Resultats envois={envois} />}
+      <div className="grid-2">
+        <section className="panel">
+          <h2>Envoyer des PDF</h2>
+          <ZoneDepot limites={limites} desactive={enCours} onFichiers={ajouter} />
+          {choisis.length > 0 && (
+            <>
+              <ul className="fichiers" aria-label="Fichiers choisis">
+                {choisis.map((c) => (
+                  <li key={c.cle}>
+                    <span className="nom">{c.fichier.name}</span>
+                    <span className="muted">{formatTaille(c.fichier.size)}</span>
+                    <button
+                      type="button"
+                      className="btn-link"
+                      onClick={() => retirer(c.cle)}
+                      aria-label={`Retirer ${c.fichier.name}`}
+                    >
+                      Retirer
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="actions-ligne">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={enCours}
+                  onClick={() => void envoyer()}
+                >
+                  Déposer {choisis.length > 1 ? `les ${choisis.length} fichiers` : "le fichier"}
+                </button>
+                <button type="button" className="btn-link" onClick={() => setChoisis([])}>
+                  Vider la liste
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+        <section className="panel">
+          <h2>Dossier surveillé</h2>
+          <p>
+            Pour un lot important, copiez les PDF dans le dossier surveillé ; ils sont déposés au
+            passage suivant des workers.
+          </p>
+          <p>
+            <code>{limites.dossier_surveille}</code>
+          </p>
+          <p className="hint">
+            Un fichier déjà traité est ignoré ; un fichier en revue, rejeté ou en erreur est remplacé
+            et relancé ; un fichier en cours de traitement est refusé.
+          </p>
+        </section>
+      </div>
+    </>
+  );
+}
+
+type ZoneProps = {
+  limites: LimitesDepot;
+  desactive: boolean;
+  onFichiers: (fichiers: FileList | null) => void;
+};
+
+/** Drop area with a classic file picker inside (keyboard and touch screens use the picker). */
+function ZoneDepot({ limites, desactive, onFichiers }: ZoneProps) {
+  const [survol, setSurvol] = useState(false);
+
+  // Without preventDefault() on dragover, the browser would open the dropped PDF itself.
+  function onDragOver(event: DragEvent) {
+    event.preventDefault();
+    setSurvol(true);
+  }
+  function onDrop(event: DragEvent) {
+    event.preventDefault();
+    setSurvol(false);
+    if (!desactive) onFichiers(event.dataTransfer.files);
+  }
+  function onChange(event: ChangeEvent<HTMLInputElement>) {
+    onFichiers(event.target.files);
+    event.target.value = ""; // choosing the same file again fires onChange again
+  }
+
+  return (
+    <div
+      className={survol ? "dropzone survol" : "dropzone"}
+      onDragOver={onDragOver}
+      onDragLeave={() => setSurvol(false)}
+      onDrop={onDrop}
+    >
+      <p>Glissez les PDF ici, ou</p>
+      <label className="btn">
+        Choisir des fichiers
+        <input
+          type="file"
+          className="sr-only"
+          multiple
+          accept={limites.accept}
+          disabled={desactive}
+          onChange={onChange}
+        />
+      </label>
+      <p className="hint">
+        Formats acceptés : {limites.formats.join(", ")} · {limites.taille_max_mo} Mo au plus par
+        fichier. Le serveur vérifie chaque fichier et dit pourquoi il en refuse un.
+      </p>
+    </div>
+  );
+}
+
+function Resultats({ envois }: { envois: Envoi[] }) {
+  const faits = envois.filter((e) => e.resultat || e.erreur).length;
+  const termine = faits === envois.length;
+  return (
+    <section className="panel" aria-label="Résultat du dépôt">
+      <h2>Résultat du dépôt</h2>
+      <p>
+        <progress value={faits} max={envois.length} aria-label="Progression de l'envoi" />{" "}
+        <output>
+          {termine
+            ? `Terminé : ${envois.length} fichier(s) traité(s).`
+            : `Envoi en cours : ${faits} sur ${envois.length}…`}
+        </output>
+      </p>
+      <ul className="fichiers resultats">
+        {envois.map((e) => (
+          <li key={e.cle}>
+            <LigneResultat envoi={e} />
+          </li>
+        ))}
+      </ul>
+      {termine && (
+        <p>
+          <Link className="btn" to="/suivi">
+            Suivre la file
+          </Link>
+        </p>
+      )}
+    </section>
+  );
+}
+
+function LigneResultat({ envoi }: { envoi: Envoi }) {
+  const { resultat, erreur, fichier } = envoi;
+  if (erreur) {
+    return (
+      <>
+        <span className="badge tone-danger">Erreur</span>
+        <span className="nom">{fichier.name}</span>
+        <span>{erreur}</span>
+      </>
+    );
+  }
+  if (!resultat) {
+    return (
+      <>
+        <span className="badge tone-muted">En attente</span>
+        <span className="nom">{fichier.name}</span>
+      </>
+    );
+  }
+  const action = ACTIONS[resultat.action];
+  return (
+    <>
+      <span className={`badge ${action.ton}`}>{action.libelle}</span>
+      <span>{resultat.message}</span>
+      {resultat.rapport_id !== null && (
+        <Link to={`/rapports/${resultat.rapport_id}`}>Voir le rapport n° {resultat.rapport_id}</Link>
+      )}
+    </>
+  );
+}

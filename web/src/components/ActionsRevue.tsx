@@ -44,7 +44,12 @@ export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
   const occupe = forcer.isPending || relancer.isPending || rejeter.isPending || liberer.isPending;
   const desactive = !verrouille || occupe;
 
-  // Forcing and rejecting cannot be undone from the screen: the browser asks first.
+  // Forcing, re-extracting and rejecting cannot be undone from the screen: the browser asks first.
+  function onRelancer() {
+    if (window.confirm(`Relancer l'extraction du rapport n° ${id} ? L'extraction actuelle sera abandonnée.`)) {
+      relancer.mutate();
+    }
+  }
   function onForcer(event: FormEvent) {
     event.preventDefault();
     if (window.confirm(`Forcer la validation du rapport n° ${id} ? Il sera versé malgré son score.`)) {
@@ -111,7 +116,7 @@ export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
       </details>
 
       <div className="actions-ligne">
-        <button type="button" className="btn" disabled={desactive} onClick={() => relancer.mutate()}>
+        <button type="button" className="btn" disabled={desactive} onClick={onRelancer}>
           Relancer l'extraction
         </button>
         <button

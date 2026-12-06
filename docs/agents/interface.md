@@ -26,7 +26,7 @@ administration, comptes), rôles vérifiés par un test par endpoint. Captures :
 ## Questions à poser à Alexandre
 Réponses reçues le 5 déc : style « pétrole », ordre détail → revue → dépôt → questions → administration.
 Réponses du 6 déc : après une décision on reste sur le rapport (message + « Rapport suivant ») ; actions
-secondaires de la revue en React avant le dépôt.
+secondaires de la revue en React avant le dépôt ; confirmation simple avant « Relancer l'extraction ».
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
@@ -78,3 +78,21 @@ secondaires de la revue en React avant le dépôt.
   À signaler à Contrôle : une année saisie invalide renvoie « valeur invalide pour … : invalid literal for
   int() … » (texte Python en anglais, vient de `review/service.py`).
   Prochaine étape : écran de dépôt.
+- 6 déc — lot 4 (`interface/depot-et-confirmation`) : décision d'Alexandre appliquée : confirmation du
+  navigateur avant « Relancer l'extraction » (« L'extraction actuelle sera abandonnée. »), comme forcer et
+  rejeter. API (`diagbase/api/rapports.py`) : `POST /api/rapports` typé (`ReponseDepot` / `ResultatDepot` :
+  `fichier`, `action` cree|remplace|doublon|refuse, `rapport_id` ou null, `message` du serveur) ; un fichier
+  trop gros est refusé avant d'être lu en mémoire (taille annoncée par le multipart) ; nouvelle route
+  `GET /api/rapports/limites-depot` (relecteur : formats, `accept`, taille max en Mo, dossier surveillé).
+  Écran React `/depot` (lien « Dépôt » pour les relecteurs) : glisser-déposer + « Choisir des fichiers »,
+  liste à retirer avant envoi, envoi **un fichier par requête** (progression = lignes traitées, barre
+  `<progress>`), résultat par fichier avec les libellés de l'HTMX (Déposé / Remplacé / Ignoré / Refusé),
+  lien « Voir le rapport n° … » et « Suivre la file » ; erreurs HTTP sur la ligne du fichier ; un lecteur
+  voit le refus du serveur. Le résultat s'affiche au-dessus du formulaire (visible sans défiler sur
+  téléphone). Aucun contrôle de type/taille dans le navigateur (le serveur décide). HTMX `/depot` inchangé.
+  Tests : `tests/interface/test_api_depot.py`, `web/src/screens/DepotPage.test.tsx`,
+  `RevueActions.test.tsx` (confirmation). Captures `depot-choix|resultat-*`. Le script de captures
+  demande une base neuve `diagbase demo --n 80` (l'étape « décision par cause » consomme les causes).
+  Questions possibles pour Alexandre (non bloquantes, posées dans le rapport) : libellé « Ignoré » vs
+  « Déjà connu » ; refuser dans le navigateur un fichier trop gros avant l'envoi.
+  Prochaine étape : écran questions (ordre décidé).
