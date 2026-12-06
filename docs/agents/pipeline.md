@@ -19,7 +19,7 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
-- 6 déc — issue #36 (gros arriéré), PR ouverte. Nouveau module `diagbase/pipeline/arriere.py` :
+- 6 déc — issue #36 (gros arriéré), PR #55. Mesure : 1 000 PDF démo en 196 s (~307/min), arrêt brutal inclus. Nouveau module `diagbase/pipeline/arriere.py` :
   - **priorités** : un dépôt fait par une personne (page, API) passe avant l'arriéré des sources
     automatiques (`dossier-surveille`, `demo`, `benchmark`) ; 1/4 de chaque lot reste réservé à l'arriéré
     (jamais affamé). Pas de nouvelle colonne : on s'appuie sur `depose_par`.
@@ -27,7 +27,7 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
     (table `parametres`, absent ou 0 = sans plafond), compté dans le journal (tient aux redémarrages et à
     plusieurs workers).
   - **progression** : `progression(session)` → nombres par état, terminés, en attente d'une personne,
-    en file, débit récent, temps restant estimé. Pas encore affiché (issue interface à créer/proposée).
+    en file, débit récent, temps restant estimé. Pas encore affiché : issue #56 (interface).
   - **reprise** : rien de spécial à faire (une étape = une transaction, watchdog). Corrigé : un fichier du
     dossier surveillé déjà enregistré au moment d'un arrêt est rangé au redémarrage, plus « refusé ».
   - Tests : `tests/pipeline/` ; charge courte (20 PDF de la démo, arrêt brutal à mi-course puis reprise)
