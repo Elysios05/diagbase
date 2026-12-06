@@ -7,10 +7,17 @@ import {
   type FicheBien,
   type ResultatFusion,
 } from "../../api/client";
-import { champLabel, frJour, TYPE_BIEN_LABELS, typeLabel, valeurTexte } from "../../labels";
+import {
+  champLabel,
+  frJour,
+  TYPE_BIEN_LABELS,
+  typeLabel,
+  valeurTexte,
+} from "../../labels";
 import { ErreurServeur } from "../ErreurServeur";
+import { DOUBLONS_KEY, FUSIONS_KEY } from "./cles";
+import { HistoriqueFusions } from "./HistoriqueFusions";
 
-const DOUBLONS_KEY = ["admin", "doublons"];
 const GROUPES_AFFICHES = 20; // same limit as the HTMX page
 
 /** Probable duplicate properties: the measure first, then one merge form per group. */
@@ -23,8 +30,9 @@ export function Doublons() {
       <h2 id="titre-doublons">Biens en double probable</h2>
       {fait && (
         <output className="flash-ok">
-          Fusion faite : {fait.deplaces} diagnostic(s) déplacé(s), {fait.fusionnes} fusionné(s).
-          Groupes de doublons : {fait.groupes_avant} → {fait.groupes_apres}.
+          Fusion faite : {fait.deplaces} diagnostic(s) déplacé(s),{" "}
+          {fait.fusionnes} fusionné(s). Groupes de doublons :{" "}
+          {fait.groupes_avant} → {fait.groupes_apres}.
         </output>
       )}
       <ErreurServeur erreur={doublons.error} />
@@ -32,10 +40,12 @@ export function Doublons() {
         <>
           <p>
             <strong>{doublons.data.nb_groupes}</strong> groupe(s) concernant{" "}
-            {doublons.data.nb_biens_concernes} bien(s) sur {doublons.data.nb_biens} (mesure avant
-            correction).
+            {doublons.data.nb_biens_concernes} bien(s) sur{" "}
+            {doublons.data.nb_biens} (mesure avant correction).
           </p>
-          {doublons.data.groupes.length === 0 && <p className="muted">Aucun doublon détecté.</p>}
+          {doublons.data.groupes.length === 0 && (
+            <p className="muted">Aucun doublon détecté.</p>
+          )}
           {doublons.data.groupes.slice(0, GROUPES_AFFICHES).map((groupe) => (
             // The ids of a group never change while it is shown: a stable key.
             <GroupeDoublon
@@ -45,11 +55,12 @@ export function Doublons() {
             />
           ))}
           <p className="hint">
-            Rien n'est fusionné automatiquement : l'aperçu montre le bien conservé avant et après,
-            puis vous confirmez.
+            Rien n'est fusionné automatiquement : l'aperçu montre le bien
+            conservé avant et après, puis vous confirmez.
           </p>
         </>
       )}
+      <HistoriqueFusions />
     </section>
   );
 }
@@ -75,7 +86,10 @@ function GroupeDoublon({ groupe, onFait }: GroupeProps) {
     mutationFn: () => api.fusionner(sourceId, cibleId),
     onSuccess: async (resultat) => {
       onFait(resultat);
-      await queryClient.invalidateQueries({ queryKey: DOUBLONS_KEY });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: DOUBLONS_KEY }),
+        queryClient.invalidateQueries({ queryKey: FUSIONS_KEY }),
+      ]);
     },
   });
 
@@ -90,7 +104,8 @@ function GroupeDoublon({ groupe, onFait }: GroupeProps) {
   function confirmer() {
     const question =
       `Fusionner le bien n° ${sourceId} dans le n° ${cibleId} ? ` +
-      "Ses diagnostics sont rattachés au bien conservé, puis il est supprimé.";
+      "Ses diagnostics sont rattachés au bien conservé, puis il est supprimé. " +
+      "La fusion pourra être annulée tant que ces biens ne sont pas modifiés.";
     if (window.confirm(question)) fusionner.mutate();
   }
 
@@ -148,7 +163,9 @@ function GroupeDoublon({ groupe, onFait }: GroupeProps) {
           >
             Voir l'aperçu
           </button>
-          {cibleId === sourceId && <span className="hint">Choisissez deux biens différents.</span>}
+          {cibleId === sourceId && (
+            <span className="hint">Choisissez deux biens différents.</span>
+          )}
         </div>
       )}
       <ErreurServeur erreur={voir.error} />
@@ -176,10 +193,15 @@ const CHAMPS_FICHE = [
   "reference_cadastrale",
 ] as const;
 
-function texteChamp(fiche: FicheBien, champ: (typeof CHAMPS_FICHE)[number]): string {
+function texteChamp(
+  fiche: FicheBien,
+  champ: (typeof CHAMPS_FICHE)[number],
+): string {
   const valeur = fiche[champ];
-  if (champ === "surface" && typeof valeur === "number") return `${valeurTexte(valeur)} m²`;
-  if (champ === "annee_construction" && typeof valeur === "number") return String(valeur);
+  if (champ === "surface" && typeof valeur === "number")
+    return `${valeurTexte(valeur)} m²`;
+  if (champ === "annee_construction" && typeof valeur === "number")
+    return String(valeur);
   if (champ === "type_bien" && typeof valeur === "string")
     return TYPE_BIEN_LABELS[valeur] ?? valeur;
   return valeurTexte(valeur);
@@ -193,12 +215,18 @@ type ApercuProps = {
 };
 
 /** The kept property before and after the merge, and what becomes of each diagnostic. */
-function ApercuAvantApres({ apercu: a, occupe, onConfirmer, onAnnuler }: ApercuProps) {
+function ApercuAvantApres({
+  apercu: a,
+  occupe,
+  onConfirmer,
+  onAnnuler,
+}: ApercuProps) {
   const completes = new Set(a.champs_completes);
   return (
     <div className="apercu-fusion" aria-label="Aperçu de la fusion">
       <h3>
-        Aperçu : le bien n° {a.source.id} sera fusionné dans le n° {a.cible_avant.id}
+        Aperçu : le bien n° {a.source.id} sera fusionné dans le n°{" "}
+        {a.cible_avant.id}
       </h3>
       <div className="table-scroll">
         <table className="compact">
@@ -219,7 +247,9 @@ function ApercuAvantApres({ apercu: a, occupe, onConfirmer, onAnnuler }: ApercuP
                   <td>{texteChamp(a.cible_avant, champ)}</td>
                   <td>
                     {texteChamp(a.cible_apres, champ)}
-                    {complete && <span className="badge tone-ok">complété</span>}
+                    {complete && (
+                      <span className="badge tone-ok">complété</span>
+                    )}
                   </td>
                   <td>{texteChamp(a.source, champ)}</td>
                 </tr>
@@ -235,15 +265,15 @@ function ApercuAvantApres({ apercu: a, occupe, onConfirmer, onAnnuler }: ApercuP
         </table>
       </div>
       <p>
-        {a.deplaces} diagnostic(s) déplacé(s), {a.fusionnes} fusionné(s) avec un diagnostic
-        identique déjà présent (le rapport le plus récent est gardé).
+        {a.deplaces} diagnostic(s) déplacé(s), {a.fusionnes} fusionné(s) avec un
+        diagnostic identique déjà présent (le rapport le plus récent est gardé).
       </p>
       {a.diagnostics.length > 0 && (
         <ul className="diagnostics-fusion">
           {a.diagnostics.map((d) => (
             <li key={d.id}>
-              {typeLabel(d.type_diagnostic)} du {frJour(d.date_visite)} (rapport n° {d.rapport_id})
-              {" : "}
+              {typeLabel(d.type_diagnostic)} du {frJour(d.date_visite)} (rapport
+              n° {d.rapport_id}){" : "}
               {d.action === "deplace"
                 ? "déplacé"
                 : `fusionné, rapport n° ${d.rapport_conserve_id} conservé`}
@@ -252,10 +282,20 @@ function ApercuAvantApres({ apercu: a, occupe, onConfirmer, onAnnuler }: ApercuP
         </ul>
       )}
       <div className="actions-ligne">
-        <button type="button" className="btn btn-primary" disabled={occupe} onClick={onConfirmer}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={occupe}
+          onClick={onConfirmer}
+        >
           Confirmer la fusion
         </button>
-        <button type="button" className="btn-link" disabled={occupe} onClick={onAnnuler}>
+        <button
+          type="button"
+          className="btn-link"
+          disabled={occupe}
+          onClick={onAnnuler}
+        >
           Annuler
         </button>
       </div>

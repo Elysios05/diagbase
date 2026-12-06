@@ -153,3 +153,21 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   (script `web/scripts/captures_tableau.py` ; données ajoutées à la main pour les captures : 24 rapports en
   file et un historique de scores en baisse). Questions posées sur #23 et #56 (textes, place du réglage,
   page d'accueil). Prochaine étape : réponses d'Alexandre, puis #35 côté affichage quand Pipeline l'aura livrée.
+- 6 déc — issues #50 et #63 (`interface/issue-50-annulation-fusion`, une PR) : **historique et annulation
+  des fusions**. `ops.fusionner_biens` (nouveau) = `fusions.capturer_etat` → `ops.merge_biens` (inchangé,
+  sans historique) → `fusions.enregistrer_fusion`, même transaction ; appelé par l'API React et la page HTMX.
+  Choix : enrober plutôt que modifier `merge_biens`, car le test de Données
+  (`tests/donnees/test_fusions.py::fusionner`) enregistre lui-même l'historique autour de `merge_biens`
+  (sinon double enregistrement et échec du test des fusions enchaînées). API : `ResultatFusion.fusion_id`,
+  `GET /api/admin/fusions` (100 dernières, adresses lues dans la copie d'avant fusion),
+  `POST /api/admin/fusions/{id}/annuler` (`FusionNonAnnulable` → 409, message du serveur tel quel ;
+  rollback). Écran : sous-section « Historique des fusions » dans « Biens en double probable » (date, bien
+  supprimé, bien conservé, par, « Annuler la fusion » + confirmation du navigateur, ou « Annulée le … par … »),
+  message « Fusion annulée : … », refus affiché sur la ligne ; fusion et annulation relisent les deux listes
+  (clés dans `components/admin/cles.ts`). Textes provisoires (pas de question posée : reprennent ceux de
+  #22). #63 : `find_duplicate_biens` compte les diagnostics en une requête groupée (test qui compte les
+  requêtes : constant, ≤ 2). Tests : `tests/interface/test_api_fusions.py`, `test_api_admin.py` (routes admin
+  seulement), `AdminPage.test.tsx`. Captures `fusions-*` (script `web/scripts/captures_fusions.py`, démo
+  fraîche, qui contient 3 groupes de doublons ; le refus est provoqué en modifiant le bien conservé dans la
+  base). Reste : la page HTMX n'a pas de bouton d'annulation (remplacée par React) ; fusion des
+  diagnostiqueurs toujours en attente de la réponse sur #22.
