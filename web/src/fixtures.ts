@@ -230,6 +230,7 @@ export const TRIAGE: Triage = {
       verrouilles: 1,
     },
   ],
+  verdicts_illisibles: [],
   structure_inexploitable: [9],
   autres_causes: [],
 };

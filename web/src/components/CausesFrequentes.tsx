@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { api, type Choix, type GroupeCause } from "../api/client";
+import { Link } from "react-router";
+import { api, type Choix, type GroupeCause, type GroupeIllisible } from "../api/client";
 import { DECISIONS, champLabel } from "../labels";
 
 const REFRESH_MS = 10000;
@@ -21,8 +22,8 @@ export function CausesFrequentes() {
   });
 
   if (!triage.data) return null; // the queue itself shows loading and errors
-  const { groupes, structure_inexploitable } = triage.data;
-  if (groupes.length === 0 && !lot.data) return null;
+  const { groupes, verdicts_illisibles, structure_inexploitable } = triage.data;
+  if (groupes.length === 0 && verdicts_illisibles.length === 0 && !lot.data) return null;
 
   return (
     <section className="panel">
@@ -62,6 +63,7 @@ export function CausesFrequentes() {
           </table>
         </div>
       )}
+      {verdicts_illisibles.length > 0 && <VerdictsIllisibles groupes={verdicts_illisibles} />}
       {structure_inexploitable.length > 0 && (
         <p className="hint">
           {structure_inexploitable.length} rapport(s) ont une extraction inexploitable : à
@@ -125,5 +127,47 @@ function LigneCause({ cause: g, occupe, onDecider }: LigneProps) {
         </form>
       </td>
     </tr>
+  );
+}
+
+/** Verdicts left empty because they were unreadable on the scan: no batch decision here,
+ *  each one has to be read on its own document (the server offers none either). */
+function VerdictsIllisibles({ groupes }: { groupes: GroupeIllisible[] }) {
+  return (
+    <div className="illisibles">
+      <h3>Résultat illisible sur le scan, à lire sur le document</h3>
+      <p className="hint">
+        Pas de décision groupée pour cette cause : ouvrez chaque rapport, lisez le résultat sur
+        le PDF et saisissez-le avec « Corriger ».
+      </p>
+      <div className="table-scroll">
+        <table className="data">
+          <thead>
+            <tr>
+              <th>Champ</th>
+              <th className="num">Rapports</th>
+              <th>À ouvrir</th>
+            </tr>
+          </thead>
+          <tbody>
+            {groupes.map((g) => (
+              <tr key={g.champ}>
+                <td>{champLabel(g.champ)}</td>
+                <td className="num">{g.nb}</td>
+                <td>
+                  <ul className="liens-rapports">
+                    {g.rapports.map((id) => (
+                      <li key={id}>
+                        <Link to={`/revue/${id}`}>n° {id}</Link>
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
