@@ -15,7 +15,8 @@ export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Navigate to="/suivi" replace />} />
+        {/* Home page: the dashboard (decision of 6 Dec, issue #76). */}
+        <Route index element={<Navigate to="/tableau-de-bord" replace />} />
         <Route path="connexion" element={<ConnexionPage />} />
         <Route path="suivi" element={<SuiviPage />} />
         <Route path="tableau-de-bord" element={<TableauPage />} />

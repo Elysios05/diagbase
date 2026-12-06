@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { api, type ResultatStandardisation } from "../../api/client";
+import { api, ApiError, type ResultatStandardisation } from "../../api/client";
 import { champLabel } from "../../labels";
 import { ErreurServeur } from "../ErreurServeur";
 
@@ -17,12 +17,20 @@ export function Standardisation() {
   // The preview belongs to the exact values it was computed for.
   const [apercu, setApercu] = useState<ResultatStandardisation | null>(null);
   const [fait, setFait] = useState<ResultatStandardisation | null>(null);
+  // Reason required by the server to rewrite a cadastral reference into a different one.
+  const [motif, setMotif] = useState("");
 
   const champChoisi = champ || champs.data?.champs[0] || "";
 
   const previsualiser = useMutation({
     mutationFn: () =>
-      api.standardiser(champChoisi, variante.trim(), canonique.trim(), false),
+      api.standardiser(
+        champChoisi,
+        variante.trim(),
+        canonique.trim(),
+        false,
+        motif.trim() || null,
+      ),
     onSuccess: (res) => {
       setApercu(res);
       setFait(null);
@@ -30,7 +38,13 @@ export function Standardisation() {
   });
   const appliquer = useMutation({
     mutationFn: () =>
-      api.standardiser(champChoisi, variante.trim(), canonique.trim(), true),
+      api.standardiser(
+        champChoisi,
+        variante.trim(),
+        canonique.trim(),
+        true,
+        motif.trim() || null,
+      ),
     onSuccess: async (res) => {
       setFait(res);
       setApercu(null);
@@ -42,7 +56,13 @@ export function Standardisation() {
   function modifier(setter: (v: string) => void, valeur: string) {
     setter(valeur);
     setApercu(null);
+    setMotif("");
   }
+
+  // 409: the server asks for a confirmation with a reason (two different parcels).
+  const erreur = previsualiser.error ?? appliquer.error;
+  const motifDemande =
+    (erreur instanceof ApiError && erreur.status === 409) || motif !== "";
 
   function onPrevisualiser(event: FormEvent) {
     event.preventDefault();
@@ -94,6 +114,12 @@ export function Standardisation() {
             onChange={(e) => modifier(setCanonique, e.target.value)}
           />
         </label>
+        {motifDemande && (
+          <label>
+            Motif de la confirmation (journalisé)
+            <input value={motif} onChange={(e) => setMotif(e.target.value)} />
+          </label>
+        )}
         <div className="actions-ligne">
           <button
             className="btn"
@@ -126,9 +152,7 @@ export function Standardisation() {
           aussi les prochains rapports.
         </output>
       )}
-      <ErreurServeur
-        erreur={champs.error ?? previsualiser.error ?? appliquer.error}
-      />
+      <ErreurServeur erreur={champs.error ?? erreur} />
       <p className="hint">
         L'application crée aussi un alias pour que les prochains rapports
         suivent.

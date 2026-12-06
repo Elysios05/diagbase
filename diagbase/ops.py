@@ -422,6 +422,7 @@ def merge_biens(session: Session, source_id: int, cible_id: int, acteur: str) ->
 STANDARDISABLE: dict[str, tuple[type[m.Base], str, str | None]] = {
     "bien.ville": (m.Bien, "ville", "bien.ville"),
     "bien.type_bien": (m.Bien, "type_bien", None),
+    "bien.reference_cadastrale": (m.Bien, "reference_cadastrale", "bien.reference_cadastrale"),
     "diagnostiqueur.raison_sociale": (
         m.Diagnostiqueur,
         "raison_sociale",

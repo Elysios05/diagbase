@@ -8,7 +8,7 @@ export function Layout() {
   return (
     <>
       <header className="topbar">
-        <Link to="/suivi" className="brand">
+        <Link to="/" className="brand">
           DiagBase
         </Link>
         <nav aria-label="Navigation principale">

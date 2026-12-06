@@ -1030,7 +1030,7 @@ progress {
   align-items: center;
   gap: 0.3rem 0.8rem;
 }
-.reglage-debit {
+.reglage-separe {
   border-top: 1px solid var(--line);
   padding-top: 0.8rem;
   margin-top: 0.8rem;
@@ -1047,6 +1047,11 @@ progress {
 }
 .alerte-derive p {
   margin: 0.2rem 0;
+}
+.alertes-workers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 .wrap-non {
   white-space: nowrap;

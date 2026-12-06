@@ -162,6 +162,8 @@ const PARAMETRES: Parametres = {
   max_retry_structure: 2,
   max_retry_donnees: 1,
   watchdog_s: 600,
+  debit_extractions_minute: null,
+  alerte_worker_delai_minutes: 5,
 };
 
 type Reponse = { status?: number; body: unknown };
@@ -210,13 +212,33 @@ function serveur(moi: unknown = ADMIN, sur: Record<string, Reponse> = {}) {
       }
       case "GET /api/admin/standardisation":
         return {
-          body: { champs: ["bien.ville", "diagnostiqueur.raison_sociale"] },
+          body: {
+            champs: [
+              "bien.ville",
+              "bien.reference_cadastrale",
+              "diagnostiqueur.raison_sociale",
+            ],
+          },
         };
       case "POST /api/admin/standardiser": {
         const corps = JSON.parse(String(init?.body)) as {
           champ: string;
           appliquer: boolean;
+          motif_confirmation: string | null;
         };
+        // Like the server: two different parcels need a reason (issue #74 policy).
+        if (
+          corps.champ === "bien.reference_cadastrale" &&
+          !corps.motif_confirmation
+        ) {
+          return {
+            status: 409,
+            body: {
+              detail:
+                "Cet alias relierait deux références cadastrales différentes.",
+            },
+          };
+        }
         return {
           body: {
             champ: corps.champ,
@@ -508,12 +530,14 @@ describe("AdminPage", () => {
         variante: "Diag Fictif",
         canonique: "Diagnostics Fictifs",
         appliquer: false,
+        motif_confirmation: null,
       },
       {
         champ: "diagnostiqueur.raison_sociale",
         variante: "Diag Fictif",
         canonique: "Diagnostics Fictifs",
         appliquer: true,
+        motif_confirmation: null,
       },
     ]);
   });
@@ -656,5 +680,95 @@ describe("AdminPage", () => {
         name: "Télécharger une sauvegarde JSON",
       }),
     ).toHaveAttribute("href", "/api/admin/sauvegarde");
+  });
+  it("standardise une référence cadastrale : le serveur exige un motif, renvoyé ensuite", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const fetchMock = serveur();
+    renderApp("/admin");
+    const section = await screen.findByRole("region", {
+      name: "Standardiser une valeur",
+    });
+    await within(section).findByRole("option", {
+      name: "Référence cadastrale",
+    });
+    fireEvent.change(within(section).getByLabelText("Champ"), {
+      target: { value: "bien.reference_cadastrale" },
+    });
+    fireEvent.change(within(section).getByLabelText("Écriture à remplacer"), {
+      target: { value: "MH 0019" },
+    });
+    fireEvent.change(within(section).getByLabelText("Écriture retenue"), {
+      target: { value: "SV 0306" },
+    });
+    expect(within(section).queryByLabelText(/Motif/)).not.toBeInTheDocument();
+    fireEvent.click(
+      within(section).getByRole("button", { name: "Prévisualiser" }),
+    );
+    expect(await within(section).findByRole("alert")).toHaveTextContent(
+      "deux références cadastrales différentes",
+    );
+
+    fireEvent.change(within(section).getByLabelText(/Motif/), {
+      target: { value: "parcelle renumérotée" },
+    });
+    fireEvent.click(
+      within(section).getByRole("button", { name: "Prévisualiser" }),
+    );
+    fireEvent.click(
+      await within(section).findByRole("button", {
+        name: "Appliquer à 3 ligne(s)",
+      }),
+    );
+    expect(
+      await within(section).findByText(/3 ligne\(s\) standardisée\(s\)/),
+    ).toBeInTheDocument();
+    expect(
+      appels(fetchMock, "POST").map((a) => a.corps.motif_confirmation),
+    ).toEqual([null, "parcelle renumérotée", "parcelle renumérotée"]);
+  });
+
+  it("règle le plafond d'extractions et le délai d'alerte dans Réglages", async () => {
+    const fetchMock = serveur(ADMIN, {
+      "PUT /api/admin/debit": { body: { debit_extractions_minute: 30 } },
+      "PUT /api/admin/alerte-worker": {
+        status: 400,
+        body: { detail: "Le délai doit être compris entre 1 et 1440 minutes." },
+      },
+    });
+    renderApp("/admin");
+    const reglages = await screen.findByRole("region", { name: "Réglages" });
+
+    const plafond = await within(reglages).findByLabelText(
+      /Extractions lancées par minute/,
+    );
+    expect(plafond).toHaveValue(0);
+    const boutonPlafond = within(reglages).getByRole("button", {
+      name: "Enregistrer le plafond",
+    });
+    expect(boutonPlafond).toBeDisabled();
+    fireEvent.change(plafond, { target: { value: "30" } });
+    fireEvent.click(boutonPlafond);
+    expect(
+      await within(reglages).findByText(
+        "Plafond enregistré : 30 extraction(s) par minute au plus.",
+      ),
+    ).toBeInTheDocument();
+
+    const delai = within(reglages).getByLabelText(
+      /Alerte « worker silencieux » après/,
+    );
+    expect(delai).toHaveValue(5);
+    fireEvent.change(delai, { target: { value: "2000" } });
+    fireEvent.submit(delai.closest("form")!);
+    expect(await within(reglages).findByRole("alert")).toHaveTextContent(
+      "Le délai doit être compris entre 1 et 1440 minutes.",
+    );
+    expect(appels(fetchMock, "PUT")).toEqual([
+      { url: "/api/admin/debit", corps: { debit_extractions_minute: 30 } },
+      {
+        url: "/api/admin/alerte-worker",
+        corps: { alerte_worker_delai_minutes: 2000 },
+      },
+    ]);
   });
 });

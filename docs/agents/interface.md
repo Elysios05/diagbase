@@ -184,3 +184,20 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   `prefer-tag-over-role` désactivées pour ce seul fichier (motif ARIA combobox). Tests :
   `tests/interface/test_api_requetes.py`, `web/src/screens/QuestionsPage.test.tsx`. Captures `suggestions-*`,
   `completude-detail-*` (script `web/scripts/captures_suggestions.py`). Aucune question à Alexandre.
+- 6 déc — issues #76, #75 et #73 (`interface/issue-76-accueil-reglages`, une PR). **Décisions d'Alexandre
+  (#76)** : le tableau de bord est la **page d'accueil** (`/` → `/tableau-de-bord`, lien « DiagBase » vers
+  `/`, après connexion → accueil) ; le réglage du plafond de débit va dans **Administration → Réglages**
+  (la progression garde l'affichage seul). #75 : `GET /api/tableau-de-bord` ajoute `alertes_workers`
+  (`pipeline/alerte.silent_workers`, phrases du serveur telles quelles) et `alerte_worker_delai_minutes` ;
+  `Sante.tsx` les affiche au-dessus du battement (badge « Worker silencieux »), avec le seuil en aide.
+  Délai réglable : `PUT /api/admin/alerte-worker` (admin, 1 à 1440, sinon 400 en français, journalisé
+  « délai d'alerte worker silencieux : 5 → 15 minutes »), lu dans `GET /api/admin/parametres`. Réglages :
+  composant `ReglageEntier` (plafond et délai, un bouton chacun). #73 : `bien.reference_cadastrale` dans
+  `ops.STANDARDISABLE` ; **choix provisoire** : la standardisation applique la même garde que la revue
+  (#74, `review/garde_alias.verifier_alias_cadastre`) : deux références bien formées différentes → 409,
+  champ « Motif de la confirmation (journalisé) » puis renvoi avec `motif_confirmation` ; la page HTMX
+  refuse simplement. Tests : `tests/interface/test_api_reglages.py`, `AdminPage.test.tsx`,
+  `TableauPage.test.tsx`, `ConnexionPage.test.tsx` ; e2e : URL après connexion = `/app/tableau-de-bord`.
+  Captures `accueil-*`, `sante-alerte-*`, `reglages-*`, `cadastre-motif-*` (`web/scripts/captures_reglages.py`,
+  battement ancien et référence `MH 0019` ajoutés à la main) ; `captures_tableau.py` adapté. Textes
+  provisoires, question posée sur #1. Prochaine étape : réponses d'Alexandre (textes, délai de #35).

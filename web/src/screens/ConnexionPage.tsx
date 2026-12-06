@@ -15,7 +15,7 @@ export function ConnexionPage() {
     mutationFn: () => api.connexion(login, motDePasse),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: MOI_KEY });
-      navigate("/suivi");
+      navigate("/"); // the home page
     },
   });
 

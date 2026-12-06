@@ -137,6 +137,7 @@ def test_plafond_hors_bornes_refuse_en_francais(client: TestClient, valeur: int)
     ("methode", "url", "corps"),
     [
         ("PUT", "/api/admin/debit", {"debit_extractions_minute": 5}),
+        ("PUT", "/api/admin/alerte-worker", {"alerte_worker_delai_minutes": 10}),
         ("GET", "/api/admin/autotest", None),
         ("GET", "/api/admin/journal", None),
     ],
