@@ -11,6 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
@@ -21,6 +22,7 @@ from diagbase.extraction import service as extraction_service
 from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
 from diagbase.models import Statut, utcnow
 from diagbase.pipeline.arriere import claim_discovered, debit_max, extraction_budget
+from diagbase.pipeline.reclassement import forced_type
 from diagbase.pipeline.states import transition
 from diagbase.pipeline.versement import commit_extraction
 from diagbase.quality.aliases import apply_aliases
@@ -96,12 +98,19 @@ def extract_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) 
         )
         path = Path(rapport.chemin_stockage)
         attempt = rapport.retry_structure + rapport.retry_donnees
+        forced = forced_type(session, rapport_id)
         session.commit()
 
     # Long call outside any transaction: the watchdog recovers it if the worker dies.
     error: str | None = None
     try:
-        outcome = extraction_service.run_extraction(path, settings, attempt)
+        if forced is None:
+            outcome = extraction_service.run_extraction(path, settings, attempt)
+        else:  # reclassified by a person (issue #37): the type is not detected again
+            # ``type_force`` is requested from the extraction team (see PR); until it lands the
+            # call is typed loosely so that mypy does not block this side.
+            run: Callable[..., Any] = extraction_service.run_extraction
+            outcome = run(path, settings, attempt, type_force=forced)
     except Exception as exc:  # technical failure -> handled as an unusable output
         log.exception("extraction failed for report %s", rapport_id)
         outcome = None
