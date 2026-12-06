@@ -82,6 +82,8 @@ ROUTES_ADMIN: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", "/api/admin/doublons", None),
     ("GET", "/api/admin/biens/fusion-apercu?source_id=1&cible_id=2", None),
     ("POST", "/api/admin/biens/fusionner", {"source_id": 1, "cible_id": 2}),
+    ("GET", "/api/admin/fusions", None),
+    ("POST", "/api/admin/fusions/1/annuler", None),
     ("GET", "/api/admin/standardisation", None),
     ("POST", "/api/admin/standardiser", {"champ": "bien.ville", "variante": "a", "canonique": "b"}),
     ("GET", "/api/admin/alias", None),
@@ -160,7 +162,9 @@ def test_apercu_avant_apres_sans_rien_changer(
         json={"source_id": source_id, "cible_id": cible_id},
         headers=adm,
     ).json()
+    fusion_id = res.pop("fusion_id")
     assert res == {"deplaces": 1, "fusionnes": 1, "groupes_avant": 1, "groupes_apres": 0}
+    assert session.get(m.Fusion, fusion_id) is not None  # recorded, so it can be undone
     session.expire_all()
     cible = session.get(m.Bien, cible_id)
     assert cible is not None and cible.ville == "Valbrune" and cible.surface == 64.0
