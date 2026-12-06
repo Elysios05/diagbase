@@ -81,6 +81,11 @@ Tiré de la lecture de `reference-stage`, reformulé sans rien en reprendre :
 - Le système de référence était limité par sa plateforme ; DiagBase a déjà une vraie base, des tests de bout en
   bout et un découpage propre : l'objectif est de **dépasser** ce niveau, pas de le reproduire.
 
+## Plan global
+Depuis le 6 déc, le plan est dans les **issues #22 à #45** (étiquettes `equipe:*`, `priorite:*`, `a-decider`).
+Le chef lance une instance d'équipe par issue, vérifie la PR, fusionne, puis relance l'équipe sur l'issue
+suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lots.
+
 ## Ordre de travail
 1. ~~Lot 1~~ (fait le 5 déc) : squelette React + connexion + suivi (#7), CI `web` + guide Docker (#4), score
    expliqué + priorité de la file (#6), précision des scans 81,6 → 95,7 % sur 5 jeux (#9).
@@ -125,3 +130,5 @@ Tiré de la lecture de `reference-stage`, reformulé sans rien en reprendre :
 - 6 déc : lot 4 fusionné (#18 dépôt React + confirmation « Relancer », #19 verdict illisible → revue, message
   d'année en français ; ligne de test Interface alignée par le chef, #17). Lot 5 lancé : Extraction (points illisibles),
   Interface (triage `verdicts_illisibles`, libellé « Déjà connu », alerte 50 Mo, écran questions).
+- 6 déc (matin) : #20 (écran questions) et #21 (points illisibles) fusionnés ; demande d'Alexandre : plan global en
+  issues par équipe (#22–#45), équipes lancées sur leurs issues de priorité 1, le chef vérifie et fusionne.

@@ -26,3 +26,5 @@ La référence reste `docs/agents/chef.md` (procédures, état, décisions).
   décision, actions secondaires de la revue en React d'abord, scans 95 % et zéro verdict faux, dérive à −10 points.
 - Lot 3 fusionné (#13, #14, #16). Réponses : verdict illisible → toujours en revue ; confirmation avant « Relancer ».
 - Lot 4 fusionné (#18, #19). Réponses : point de contrôle illisible signalé → revue ; « Déjà connu » ; alerte 50 Mo côté navigateur.
+- 6 déc, 5 h 45 : « crée des issues pour le plan global assignées à chaque agent et laisse-les travailler ; tu vérifies
+  et fais les PR » → issues #22–#45, section « Travail par issues » dans `CLAUDE.md`.
