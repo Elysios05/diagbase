@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { api } from "../api/client";
 import { MOI_KEY, useMoi } from "../useMoi";
+import { CompteurRevue } from "./CompteurRevue";
 
 /** Page frame: header with navigation and account, then the current screen (<Outlet />). */
 export function Layout() {
@@ -36,6 +37,7 @@ function LiensRelecteur() {
     <>
       <NavLink to="/depot">Dépôt</NavLink>
       <NavLink to="/revue">Revue</NavLink>
+      <CompteurRevue />
       {role === "admin" && <NavLink to="/admin">Administration</NavLink>}
     </>
   );
@@ -66,7 +68,11 @@ function Compte() {
       <span>
         {moi.data.nom} <span className="role">{moi.data.role}</span>
       </span>
-      <button type="button" className="btn-link" onClick={() => deconnexion.mutate()}>
+      <button
+        type="button"
+        className="btn-link"
+        onClick={() => deconnexion.mutate()}
+      >
         Se déconnecter
       </button>
     </div>

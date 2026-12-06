@@ -25,34 +25,56 @@ export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
 
   const forcer = useMutation({
     mutationFn: () => api.forcer(id, motifForce.trim()),
-    onSuccess: (res) => onFait({ message: res.message, avertissement: false, alias: [] }),
+    onSuccess: (res) =>
+      onFait({ message: res.message, avertissement: false, alias: [] }),
   });
   const relancer = useMutation({
     mutationFn: () => api.relancer(id),
     onSuccess: () =>
-      onFait({ message: `Rapport n° ${id} relancé en extraction.`, avertissement: false, alias: [] }),
+      onFait({
+        message: `Rapport n° ${id} relancé en extraction.`,
+        avertissement: false,
+        alias: [],
+      }),
   });
   const rejeter = useMutation({
     mutationFn: () => api.rejeter(id, motifRejet.trim()),
-    onSuccess: () => onFait({ message: `Rapport n° ${id} rejeté.`, avertissement: false, alias: [] }),
+    onSuccess: () =>
+      onFait({
+        message: `Rapport n° ${id} rejeté.`,
+        avertissement: false,
+        alias: [],
+      }),
   });
   const liberer = useMutation({
     mutationFn: () => api.liberer(id),
     onSuccess: () => navigate("/revue"),
   });
 
-  const occupe = forcer.isPending || relancer.isPending || rejeter.isPending || liberer.isPending;
+  const occupe =
+    forcer.isPending ||
+    relancer.isPending ||
+    rejeter.isPending ||
+    liberer.isPending;
   const desactive = !verrouille || occupe;
 
   // Forcing, re-extracting and rejecting cannot be undone from the screen: the browser asks first.
   function onRelancer() {
-    if (window.confirm(`Relancer l'extraction du rapport n° ${id} ? L'extraction actuelle sera abandonnée.`)) {
+    if (
+      window.confirm(
+        `Relancer l'extraction du rapport n° ${id} ? L'extraction actuelle sera abandonnée.`,
+      )
+    ) {
       relancer.mutate();
     }
   }
   function onForcer(event: FormEvent) {
     event.preventDefault();
-    if (window.confirm(`Forcer la validation du rapport n° ${id} ? Il sera versé malgré son score.`)) {
+    if (
+      window.confirm(
+        `Forcer la validation du rapport n° ${id} ? Il sera versé malgré son score.`,
+      )
+    ) {
       forcer.mutate();
     }
   }
@@ -87,7 +109,8 @@ export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
               </button>
             </div>
             <p className="hint">
-              Les erreurs techniques (date absente, unité inconnue…) bloquent toujours le versement.
+              Les erreurs techniques (date absente, unité inconnue…) bloquent
+              toujours le versement.
             </p>
           </form>
         </details>
@@ -107,16 +130,27 @@ export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
           </label>
           <Erreur mutation={rejeter} />
           <div>
-            <button className="btn btn-danger" type="submit" disabled={desactive}>
+            <button
+              className="btn btn-danger"
+              type="submit"
+              disabled={desactive}
+            >
               Rejeter ce rapport
             </button>
           </div>
-          <p className="hint">Rien n'est versé. Le fichier pourra être redéposé.</p>
+          <p className="hint">
+            Rien n'est versé. Le fichier pourra être redéposé.
+          </p>
         </form>
       </details>
 
       <div className="actions-ligne">
-        <button type="button" className="btn" disabled={desactive} onClick={onRelancer}>
+        <button
+          type="button"
+          className="btn"
+          disabled={desactive}
+          onClick={onRelancer}
+        >
           Relancer l'extraction
         </button>
         <button
@@ -135,7 +169,11 @@ export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
 }
 
 /** The server's refusal, word for word (missing lock, reason too short…). */
-function Erreur({ mutation }: { mutation: { isError: boolean; error: Error | null } }) {
+function Erreur({
+  mutation,
+}: {
+  mutation: { isError: boolean; error: Error | null };
+}) {
   if (!mutation.isError || !mutation.error) return null;
   return (
     <p role="alert" className="alert">

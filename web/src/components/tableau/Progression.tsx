@@ -23,10 +23,14 @@ export function Progression() {
       {p && (
         <>
           <p className="progression">
-            <progress value={p.pourcentage} max={100} aria-labelledby="pourcentage-traite" />{" "}
+            <progress
+              value={p.pourcentage}
+              max={100}
+              aria-labelledby="pourcentage-traite"
+            />{" "}
             <span id="pourcentage-traite">
-              <strong>{frNombre(p.pourcentage)} %</strong> des rapports ont quitté la file des
-              workers
+              <strong>{frNombre(p.pourcentage)} %</strong> des rapports ont
+              quitté la file des workers
             </span>
           </p>
           <dl className="kv">
@@ -38,13 +42,17 @@ export function Progression() {
             <dd>{p.termines} (versés, archivés ou rejetés)</dd>
             <dt>Débit récent</dt>
             <dd>
-              {frNombre(p.debit_par_minute)} rapport(s) par minute (moyenne sur {p.fenetre_minutes}{" "}
-              min)
+              {frNombre(p.debit_par_minute)} rapport(s) par minute (moyenne sur{" "}
+              {p.fenetre_minutes} min)
             </dd>
             <dt>Temps restant estimé</dt>
             <dd>{tempsRestant(p)}</dd>
             <dt>Plafond d'extractions</dt>
-            <dd>{p.debit_max === null ? "sans plafond" : `${p.debit_max} par minute au plus`}</dd>
+            <dd>
+              {p.debit_max === null
+                ? "sans plafond"
+                : `${p.debit_max} par minute au plus`}
+            </dd>
           </dl>
         </>
       )}

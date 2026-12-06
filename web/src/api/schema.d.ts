@@ -369,6 +369,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/relecteur/attente": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attente */
+        get: operations["attente_api_relecteur_attente_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/requetes/question": {
         parameters: {
             query?: never;
@@ -832,6 +849,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/diagnostiqueurs/doublons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Doublons */
+        get: operations["lister_doublons_api_admin_diagnostiqueurs_doublons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/diagnostiqueurs/fusion-apercu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Apercu
+         * @description What the merge would do. Changes nothing.
+         */
+        get: operations["apercu_api_admin_diagnostiqueurs_fusion_apercu_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/diagnostiqueurs/fusionner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fusionner */
+        post: operations["fusionner_api_admin_diagnostiqueurs_fusionner_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tableau-de-bord": {
         parameters: {
             query?: never;
@@ -980,6 +1051,21 @@ export interface components {
             /** Statut */
             statut: string;
         };
+        /** ApercuDiagnostiqueurs */
+        ApercuDiagnostiqueurs: {
+            source: components["schemas"]["MembreDiagnostiqueur"];
+            cible: components["schemas"]["MembreDiagnostiqueur"];
+            /** Doublon Probable */
+            doublon_probable: boolean;
+            /** Diagnostics Deplaces */
+            diagnostics_deplaces: number;
+            /** Diagnostics Fusionnes */
+            diagnostics_fusionnes: number;
+            /** Champs Completes */
+            champs_completes: string[];
+            /** Avertissements */
+            avertissements: string[];
+        };
         /** ApercuFusion */
         ApercuFusion: {
             source: components["schemas"]["FicheBien"];
@@ -998,6 +1084,15 @@ export interface components {
         Archivage: {
             /** Archives */
             archives: number;
+        };
+        /** AttenteRelecteur */
+        AttenteRelecteur: {
+            /** En Revue */
+            en_revue: number;
+            /** Disponibles */
+            disponibles: number;
+            /** Verrouilles */
+            verrouilles: number;
         };
         /** Autotest */
         Autotest: {
@@ -1370,6 +1465,13 @@ export interface components {
             /** Groupes */
             groupes: components["schemas"]["BienDoublon"][][];
         };
+        /** DoublonsDiagnostiqueurs */
+        DoublonsDiagnostiqueurs: {
+            /** Nb Groupes */
+            nb_groupes: number;
+            /** Groupes */
+            groupes: components["schemas"]["GroupeDiagnostiqueurs"][];
+        };
         /**
          * EcranRevue
          * @description Data of the review screen (``review.service.review_screen``).
@@ -1593,6 +1695,18 @@ export interface components {
              */
             motif: string;
         };
+        /** FusionDiagnostiqueursIn */
+        FusionDiagnostiqueursIn: {
+            /** Source Id */
+            source_id: number;
+            /** Cible Id */
+            cible_id: number;
+            /**
+             * Confirme
+             * @default false
+             */
+            confirme: boolean;
+        };
         /**
          * FusionHistorique
          * @description One entry of the merge history. The addresses come from the copy taken before the
@@ -1646,6 +1760,15 @@ export interface components {
             nb: number;
             /** Verrouilles */
             verrouilles: number;
+        };
+        /** GroupeDiagnostiqueurs */
+        GroupeDiagnostiqueurs: {
+            /** Cle */
+            cle: string;
+            /** Membres */
+            membres: components["schemas"]["MembreDiagnostiqueur"][];
+            /** Cible Suggeree Id */
+            cible_suggeree_id: number;
         };
         /**
          * GroupeIllisible
@@ -1745,6 +1868,19 @@ export interface components {
         MdpIn: {
             /** Mot De Passe */
             mot_de_passe: string;
+        };
+        /** MembreDiagnostiqueur */
+        MembreDiagnostiqueur: {
+            /** Id */
+            id: number;
+            /** Raison Sociale */
+            raison_sociale: string;
+            /** Numero Certification */
+            numero_certification: string;
+            /** Organisme Certificateur */
+            organisme_certificateur: string | null;
+            /** Nb Diagnostics */
+            nb_diagnostics: number;
         };
         /**
          * Moi
@@ -2020,6 +2156,15 @@ export interface components {
             groupes_avant: number;
             /** Groupes Apres */
             groupes_apres: number;
+            /** Fusion Id */
+            fusion_id: number;
+        };
+        /** ResultatFusionDiagnostiqueurs */
+        ResultatFusionDiagnostiqueurs: {
+            /** Deplaces */
+            deplaces: number;
+            /** Fusionnes */
+            fusionnes: number;
             /** Fusion Id */
             fusion_id: number;
         };
@@ -3055,6 +3200,26 @@ export interface operations {
             };
         };
     };
+    attente_api_relecteur_attente_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttenteRelecteur"];
+                };
+            };
+        };
+    };
     poser_question_api_requetes_question_post: {
         parameters: {
             query?: never;
@@ -3893,6 +4058,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    lister_doublons_api_admin_diagnostiqueurs_doublons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoublonsDiagnostiqueurs"];
+                };
+            };
+        };
+    };
+    apercu_api_admin_diagnostiqueurs_fusion_apercu_get: {
+        parameters: {
+            query: {
+                source_id: number;
+                cible_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuDiagnostiqueurs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fusionner_api_admin_diagnostiqueurs_fusionner_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FusionDiagnostiqueursIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultatFusionDiagnostiqueurs"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
