@@ -30,7 +30,7 @@ def seed_demo(
     source: Path | None = None,
 ) -> dict[str, int]:
     """``source``: a directory already produced by the generator (e.g. at image build time)."""
-    from diagbase.demo.generator import generate
+    from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
 
     settings = settings or get_settings()
     sf = session_factory()
@@ -49,7 +49,7 @@ def seed_demo(
         out = settings.data_dir / "demo"
         if out.exists():
             shutil.rmtree(out)
-        generate(out, n=n, seed=seed)
+        generate(out, n=n, seed=seed, docx_ratio=DEFAULT_DOCX_RATIO, n_doublons=None)
     with sf() as session:
         load_reference(session, out / "reference")
         session.commit()
@@ -60,10 +60,11 @@ def seed_demo(
             shutil.copy(csv_file, target)
 
     deposes = 0
-    for pdf in sorted(Path(out / "pdf").glob("*.pdf")):
+    reports = sorted(p for p in Path(out / "pdf").iterdir() if p.suffix in {".pdf", ".docx"})
+    for report in reports:
         with sf() as session:
             try:
-                deposit(session, pdf.name, pdf.read_bytes(), "demo", settings)
+                deposit(session, report.name, report.read_bytes(), "demo", settings)
                 session.commit()
                 deposes += 1
             except DepotRefuse as exc:
