@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api/client";
 import { MOI_KEY, useMoi } from "../useMoi";
 import { CompteurRevue } from "./CompteurRevue";
@@ -20,6 +20,7 @@ export function Layout() {
         </nav>
         <Compte />
       </header>
+      <BandeauMotDePasse />
       <main className="page">
         <Outlet />
       </main>
@@ -65,9 +66,10 @@ function Compte() {
   }
   return (
     <div className="compte">
-      <span>
+      {/* The name opens "Mon compte" (change one's own password), as in the HTMX header. */}
+      <Link to="/compte" className="moi">
         {moi.data.nom} <span className="role">{moi.data.role}</span>
-      </span>
+      </Link>
       <button
         type="button"
         className="btn-link"
@@ -76,5 +78,19 @@ function Compte() {
         Se déconnecter
       </button>
     </div>
+  );
+}
+
+/** Reminder shown on every screen (except "Mon compte" itself) while the password set by an
+ *  administrator is still provisional (`mdp_a_changer`, sent by the server). */
+function BandeauMotDePasse() {
+  const moi = useMoi();
+  const { pathname } = useLocation();
+  if (!moi.data?.mdp_a_changer || pathname === "/compte") return null;
+  return (
+    <p className="bandeau-signal">
+      Votre mot de passe est provisoire. <Link to="/compte">Choisissez-en un nouveau</Link> avant
+      de continuer.
+    </p>
   );
 }

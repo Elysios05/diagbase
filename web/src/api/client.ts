@@ -6,6 +6,7 @@ import type { components } from "./schema";
 // Types generated from the FastAPI schema (`npm run gen:api`).
 type Schemas = components["schemas"];
 export type Moi = Schemas["Moi"];
+export type ChangementMdp = Schemas["ChangementMdp"];
 export type Connecte = Schemas["Connecte"];
 export type Statut = Schemas["Statut"];
 export type RapportResume = Schemas["RapportResume"];
@@ -176,6 +177,8 @@ export const api = {
   connexion: (login: string, motDePasse: string) =>
     postJson<Connecte>("/api/connexion", { login, mot_de_passe: motDePasse }),
   deconnexion: () => postJson<{ statut: string }>("/api/deconnexion", {}),
+  changerMotDePasse: (body: ChangementMdp) =>
+    postJson<{ statut: string }>("/api/moi/mot-de-passe", body),
   rapports: (statut: Statut | null) => {
     const params = new URLSearchParams({ limite: "300" });
     if (statut) params.set("statut", statut);
