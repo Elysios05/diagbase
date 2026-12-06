@@ -131,7 +131,7 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Bouton « annuler une fusion » : PR suivante, après #28 (Données). Tests :
   `tests/interface/test_api_admin.py`, `web/src/screens/AdminPage.test.tsx`. Captures `admin-*` (le script
   demande deux groupes de doublons : la démo n'en contient aucun, ajoutés à la main pour les captures ;
-  issue ouverte pour Données). Correctif : la barre de navigation passe à la ligne sur téléphone.
+  issue #54 ouverte pour Données). Correctif : la barre de navigation passe à la ligne sur téléphone.
   Question posée sur #22 : fusion des **diagnostiqueurs** (A : issue séparée, recommandé ; B : règle « même
   raison sociale et même organisme » ; C : choix libre dans une liste) + 3 choix provisoires de l'écran.
   Prochaine étape : réponse d'Alexandre sur #22, bouton d'annulation après #28, puis #23.
