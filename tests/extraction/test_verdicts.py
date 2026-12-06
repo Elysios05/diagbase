@@ -187,10 +187,6 @@ def test_scans_generes_zero_verdict_faux(tmp_path):
 # --- What the quality engine does with an emptied verdict (issue #15) -------------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="issue #15 : le moteur qualité verse un rapport dont un verdict est illisible",
-)
 @pytest.mark.parametrize("cas", ["classe_ges", "point"])
 def test_verdict_illisible_part_en_revue(session, cas):
     from datetime import date
