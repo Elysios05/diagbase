@@ -40,3 +40,9 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   système hors ligne. Les e2e HTMX sont conservés (tant que l'HTMX existe). CI : le job e2e installe Node,
   construit `web/dist` et installe Chromium Playwright. **Reste** : l'écran d'administration (#22, Interface)
   quand il existera ; l'issue #44 reste ouverte jusque-là.
+- 6 déc (issue #44, branche `qualite/issue-44-e2e-administration`) : l'e2e React couvre maintenant
+  l'administration (`test_administration_react`) : accès refusé au relecteur (lien absent, message, API 403),
+  doublons (aperçu, annulation sans confirmation, fusion confirmée), standardisation (aperçu 2 lignes, application,
+  rien à remplacer ensuite), comptes (création, changement de rôle). La démo n'a pas de biens en double
+  (issue #54) : la fixture du test les crée dans la base du serveur (nouvelle fixture `var_dir`). Plus rien
+  à faire sur #44.
