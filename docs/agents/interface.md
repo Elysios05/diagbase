@@ -96,7 +96,7 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Questions possibles pour Alexandre (non bloquantes, posées dans le rapport) : libellé « Ignoré » vs
   « Déjà connu » ; refuser dans le navigateur un fichier trop gros avant l'envoi.
   Prochaine étape : écran questions (ordre décidé).
-- 6 déc — lot 5 (`interface/questions-et-finitions`) : décisions d'Alexandre appliquées : dépôt, libellé
+- 6 déc — lot 5 (`interface/questions-et-finitions`, PR #20) : décisions d'Alexandre appliquées : dépôt, libellé
   **« Déjà connu »** (React et HTMX) ; un fichier de plus de `taille_max_mo` (50 Mo, lu sur
   `/api/rapports/limites-depot`) est **signalé** dès qu'il est choisi (badge sur la ligne + alerte), l'envoi
   reste possible et le serveur refuse. Triage : modèle `GroupeIllisible` + clé `verdicts_illisibles` dans
