@@ -1,0 +1,623 @@
+[
+ {
+  "source": "seed42-n200/rapport_0035.pdf",
+  "type": "GAZ",
+  "texte": "[page 1]\nPERVENCHE DIAG SERVICES : Réf. PDS-23-1435 : GAZ\nÉtat de l'installation intérieure de gaz\nAdr.: 137 rue des Brumevents | CP: 71240 | Ville: Saint-Corvelin\nTyp.: App. | Constr.: 2020 | Surf.: 36,2 m? | Lot: A13\nDiag.: Pervenche Diag Services | Op.: Gaspard Lunel | Cert.: LYS-15-1382\nVisite: 2023-09-26 | Rapp.: 2023-10-08 -\nC = conforme : À = anomalie - NV = non vérifiable\nCode | Libellé | Rés. | Loc. | Obs.\nGo1 | Tuyauteries fixes d'alimentation | C\nGo2 | Robinets de commande des appareils | C\nG03 | Raccordement des appareils | C\nG05 | Ventilation du local d'installation | Ce\nGo6 | Évacuation des produits de combustion | C\nDocument fictif - données synthétiques générées pour la démonstration DiagBase PDS-23-1435 - page 1",
+  "attendu": {
+   "type_diagnostic": "GAZ",
+   "bien": {
+    "adresse": "137 rue des Brumevents",
+    "code_postal": "71240",
+    "ville": "Saint-Corvelin",
+    "type_bien": "APPARTEMENT",
+    "annee_construction": 2020,
+    "surface": {
+     "valeur": 36.2,
+     "unite": "m²"
+    },
+    "lot": "A13",
+    "reference_cadastrale": null
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Pervenche Diag Services",
+    "nom_operateur": "Gaspard Lunel",
+    "numero_certification": "LYS-15-1382",
+    "organisme_certificateur": null
+   },
+   "date_visite": "2023-09-26",
+   "date_rapport": "2023-10-08",
+   "resultat": {
+    "points_controle": [
+     {
+      "code": "G01",
+      "libelle": "Tuyauteries fixes d'alimentation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G02",
+      "libelle": "Robinets de commande des appareils",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G03",
+      "libelle": "Raccordement des appareils",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G05",
+      "libelle": "Ventilation du local d'installation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G06",
+      "libelle": "Évacuation des produits de combustion",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed2-n300/rapport_0217.pdf",
+  "type": "GAZ",
+  "texte": "[page 1]\nVENTELUNE EXPERTISES\nFormulaire de constat n° VTL-26-1623\nÉTAT DE L'INSTALLATION INTÉRIEURE DE GAZ\nIDENTIFICATION DU BIEN . |\nLocalisation - 29 place des Mésangeaux\nCode postal 84720\nVille ; Mirevaux-en-Arcelle\nNature du bien APPARTEMENT\nAnnée de construction 1898\nSuperficie 71,7 m?\nLot . : : 79\nCadastre : TW 0418\nSociété Ventelune Expertises\nTechnicien Noé Castagnet\nCertificat n° . : | : LYS-21-7784\nCertifié par : Lysandre Certification\nVisite effectuée le . 05.10.2026\nRapport émis le 07.10.2026\nTuyauteries fixes d'alimentation CONFORME\nG02 Robinets de commande des appareils - CONFORME\nG03 Raccordement des appareils : CONFORME\nG04 Flexibles et tuyaux souples : CONFORME\nVentilation du local d'installation CONFORME\nG06 Évacuation des produits de combustion | CONFORME\nG07 Étanchéité apparente de l'installation CONFORME\nG08 Organe de coupure générale CONFORME\nDocument fictif - données synthétiques générées pour la démonstration DiagBase VIL-26-1623 - page 1",
+  "attendu": {
+   "type_diagnostic": "GAZ",
+   "bien": {
+    "adresse": "29 place des Mésangeaux",
+    "code_postal": "84720",
+    "ville": "Mirevaux-en-Arcelle",
+    "type_bien": "APPARTEMENT",
+    "annee_construction": 1898,
+    "surface": {
+     "valeur": 71.7,
+     "unite": "m²"
+    },
+    "lot": "79",
+    "reference_cadastrale": "TW 0418"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Ventelune Expertises",
+    "nom_operateur": "Noé Castagnet",
+    "numero_certification": "LYS-21-7784",
+    "organisme_certificateur": "Lysandre Certification"
+   },
+   "date_visite": "2026-10-05",
+   "date_rapport": "2026-10-07",
+   "resultat": {
+    "points_controle": [
+     {
+      "code": "G01",
+      "libelle": "Tuyauteries fixes d'alimentation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G02",
+      "libelle": "Robinets de commande des appareils",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G03",
+      "libelle": "Raccordement des appareils",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G04",
+      "libelle": "Flexibles et tuyaux souples",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G05",
+      "libelle": "Ventilation du local d'installation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G06",
+      "libelle": "Évacuation des produits de combustion",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G07",
+      "libelle": "Étanchéité apparente de l'installation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G08",
+      "libelle": "Organe de coupure générale",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed3-n300/rapport_0100.pdf",
+  "type": "AMIANTE",
+  "texte": "[page 1]\nCabinet Méridienne\nRapport de repérage des matériaux contenant de l'amiante - référence MER-21-0755\nLe présent rapport est établi par Cabinet Méridienne, représenté par Maëlys Dorvain, opérateur certifié sous le\nnuméro CV001443 par l'organisme Comité Vélane.\nLa visite a eu lieu le 2 octobre 2021. Rapport rédigé le 11 octobre 2021.\nLe bien examiné est une maison individuelle construite en 1912, d'une surface habitable de 149 m2. Il est situé au\n24 chemin des Quatre-Lucioles, 47310 Valbrune. Parcelle cadastrale : EW 0710.\nConclusions de la mission\nConclusion : il n'a pas été repéré de matériaux et produits contenant de l'amiante.\nMatériaux examinés :\n— Mastic de vitrage - Séjour : absence d'amiante.\n= Calorifugeage de canalisation - Chambre 2 : absence d'amiante.\n— Ardoises en fibres-ciment - Cave : absence d'amiante.\nDocument fictif - données synthétiques générées pour la démonstration DiagBase MER-21-0755 - page 1",
+  "attendu": {
+   "type_diagnostic": "AMIANTE",
+   "bien": {
+    "adresse": "24 chemin des Quatre-Lucioles",
+    "code_postal": "47310",
+    "ville": "Valbrune",
+    "type_bien": "MAISON",
+    "annee_construction": 1912,
+    "surface": {
+     "valeur": 149.0,
+     "unite": "m2"
+    },
+    "lot": null,
+    "reference_cadastrale": "EW 0710"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Cabinet Méridienne",
+    "nom_operateur": "Maëlys Dorvain",
+    "numero_certification": "CV001443",
+    "organisme_certificateur": "Comité Vélane"
+   },
+   "date_visite": "2021-10-02",
+   "date_rapport": "2021-10-11",
+   "resultat": {
+    "presence_amiante": "ABSENCE",
+    "materiaux": [
+     {
+      "materiau": "Mastic de vitrage",
+      "localisation": "Séjour",
+      "resultat": "ABSENCE"
+     },
+     {
+      "materiau": "Calorifugeage de canalisation",
+      "localisation": "Chambre 2",
+      "resultat": "ABSENCE"
+     },
+     {
+      "materiau": "Ardoises en fibres-ciment",
+      "localisation": "Cave",
+      "resultat": "ABSENCE"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed4-n300/rapport_0053.pdf",
+  "type": "ELECTRICITE",
+  "texte": "[page 1]\nPERVENCHE DIAG SERVICES : Réf. PDS-16-1216 . ÉLEC.\nÉtat de l'installation intérieure d'électricité\nAdr.: 66 rue des Carmilles | CP: 29480 | Ville: Lesquenoult\nTyp.: Maison | Constr.: 2002 | Surf.: 88,9 m2\nDiag.: Pervenche Diag Services | Op.: Théo Valcourt | Cert.: ORS/44210\nVisite: 2016-05-17 | Rapp.: 2016-05-17\nC = conforme : À = anomalie + NV = non vérifiable\nCode | Libellé | Rés. | Loc. | Obs.\nE02 | Protection différentielle à l'origine de l'installation | C\nE03 | Prise de terre et conducteurs de protection | C\nE04 | Protection contre les surintensités le\nE07 | Matériels présentant des risques de contact direct | C\nE08 | Matériels vétustes ou inadaptés oc | C\nE09 | Conducteurs non protégés mécaniquement | C\nE10 | Circuits de prises de _— | C\nDocument fictif - données synthétiques générées pour la démonstration DiagBase | - - PDS-16-1216.- page 1",
+  "attendu": {
+   "type_diagnostic": "ELECTRICITE",
+   "bien": {
+    "adresse": "66 rue des Carmilles",
+    "code_postal": "29480",
+    "ville": "Lesquenoult",
+    "type_bien": "MAISON",
+    "annee_construction": 2002,
+    "surface": {
+     "valeur": 88.9,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": null
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Pervenche Diag Services",
+    "nom_operateur": "Théo Valcourt",
+    "numero_certification": "ORS/44210",
+    "organisme_certificateur": null
+   },
+   "date_visite": "2016-05-17",
+   "date_rapport": "2016-05-17",
+   "resultat": {
+    "points_controle": [
+     {
+      "code": "E02",
+      "libelle": "Protection différentielle à l'origine de l'installation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E03",
+      "libelle": "Prise de terre et conducteurs de protection",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E04",
+      "libelle": "Protection contre les surintensités",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E07",
+      "libelle": "Matériels présentant des risques de contact direct",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E08",
+      "libelle": "Matériels vétustes ou inadaptés",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E09",
+      "libelle": "Conducteurs non protégés mécaniquement",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E10",
+      "libelle": "Circuits de prises de courant",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed4-n300/rapport_0097.pdf",
+  "type": "ERP",
+  "texte": "[page 1]\nCabinet Méridienne\nÉtat des risques et pollutions - référence MER-23-1780\nLe présent rapport est établi par Cabinet Méridienne, monté par Léonie Varnier, opérateur Ce sous le\nnuméro LYS-22-3807 par l'organisme Lysandre Certification.\nLa visite a eu lieu le 22 septembre 2023. Rapport rédigé le 3 octobre 2023.\nLe bien examiné est une maison individuelle construite en 2002, d'une surface habitable de 123 m2. Il est situé au\n79 rue de la Combe-Arsène, 17590 Vergemonde. Parcelle cadastrale : XE 0194.\nConclusions de la mission\nLe bien est situé en zone de sismicité 4 et en zone à potentiel radon de niveau 2.\nRisques examinés : a\n— RO - Inondation : bien exposé.\n— RO2 - Mouvement de terrain : bien non exposé.\n— R03 - Retrait-gonflement des argiles : bien non exposé.\n— R06 - Pollution des sols : bien exposé.\nDocument fictif - données synthétiques générées pour la démonstration DiagBase MER-23-1780 - page 1",
+  "attendu": {
+   "type_diagnostic": "ERP",
+   "bien": {
+    "adresse": "79 rue de la Combe-Arsène",
+    "code_postal": "17590",
+    "ville": "Vergemonde",
+    "type_bien": "MAISON",
+    "annee_construction": 2002,
+    "surface": {
+     "valeur": 123.0,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": "XE 0194"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Cabinet Méridienne",
+    "nom_operateur": "Léonie Varnier",
+    "numero_certification": "LYS-22-3807",
+    "organisme_certificateur": "Lysandre Certification"
+   },
+   "date_visite": "2023-09-22",
+   "date_rapport": "2023-10-03",
+   "resultat": {
+    "risques": [
+     {
+      "code": "R01",
+      "libelle": "Inondation",
+      "exposition": "PRESENCE"
+     },
+     {
+      "code": "R02",
+      "libelle": "Mouvement de terrain",
+      "exposition": "ABSENCE"
+     },
+     {
+      "code": "R03",
+      "libelle": "Retrait-gonflement des argiles",
+      "exposition": "ABSENCE"
+     },
+     {
+      "code": "R06",
+      "libelle": "Pollution des sols",
+      "exposition": "PRESENCE"
+     }
+    ],
+    "zone_sismicite": 4,
+    "potentiel_radon": 2
+   }
+  }
+ },
+ {
+  "source": "seed4-n300/rapport_0143.pdf",
+  "type": "GAZ",
+  "texte": "[page 1]\nPERVENCHE DIAG SERVICES : Réf. PDS-19-1391 - GAZ\nÉtat de l'installation intérieure de gaz | | :\nAdr.: 25 rue des Brumevents | CP: 45730 | Ville: Saint-Orbelin-des-Prés .\nTyp.: App. | Constr.: 1914 | Surf.: 27,6 m? | Lot: 49 - : É °\nDiag.: Pervenche Diag Services | Op.: Théo Valcourt | Cert.: ORS/44210\nVisite: 2019-08-12 | Rapp.: 2019-08-15 .\nC = conforme : À = anomalie : NV = non vérifiable / : |\nCT eee ee\nCode Libellé\nTuyauteries fixes d'alimentation Chambre 1 Conducteur apparent\nG02 Robinets de des appareils C\nG03 Raccordement des appareils NV Partie non accessible\nG05 Ventilation du local d'installation C\nG06 Évacuation des produits de combustion C\nGo7 Étanchéité apparente de l'installation\nG08 Organe de coupure générale C\nDocument fictif - données synthétiques générées pour la démonstration DiagBase PDS-19-1391 - page 1",
+  "attendu": {
+   "type_diagnostic": "GAZ",
+   "bien": {
+    "adresse": "25 rue des Brumevents",
+    "code_postal": "45730",
+    "ville": "Saint-Orbelin-des-Prés",
+    "type_bien": "APPARTEMENT",
+    "annee_construction": 1914,
+    "surface": {
+     "valeur": 27.6,
+     "unite": "m²"
+    },
+    "lot": "49",
+    "reference_cadastrale": null
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Pervenche Diag Services",
+    "nom_operateur": "Théo Valcourt",
+    "numero_certification": "ORS/44210",
+    "organisme_certificateur": null
+   },
+   "date_visite": "2019-08-12",
+   "date_rapport": "2019-08-15",
+   "resultat": {
+    "points_controle": [
+     {
+      "code": "G01",
+      "libelle": "Tuyauteries fixes d'alimentation",
+      "resultat": "ANOMALIE",
+      "commentaire": "Conducteur apparent",
+      "localisation": "Chambre 1"
+     },
+     {
+      "code": "G02",
+      "libelle": "Robinets de commande des appareils",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G03",
+      "libelle": "Raccordement des appareils",
+      "resultat": "NON_VERIFIABLE",
+      "commentaire": "Partie non accessible",
+      "localisation": null
+     },
+     {
+      "code": "G05",
+      "libelle": "Ventilation du local d'installation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G06",
+      "libelle": "Évacuation des produits de combustion",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G07",
+      "libelle": "Étanchéité apparente de l'installation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G08",
+      "libelle": "Organe de coupure générale",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed6-n300/rapport_0029.pdf",
+  "type": "GAZ",
+  "texte": "[page 1]\nVENTELUNE EXPERTISES\nFormulaire de constat n° VTL-23-0928\nÉTAT DE L'INSTALLATION INTÉRIEURE DE GAZ\nIDENTIFICATION DU BIEN | ;\nLocalisation . 120 place des Pierres-Chantantes\nCode postal 88160\nVille Cendrebois-la-Haute\nNature du bien APPARTEMENT\nAnnée de construction | 2002\nSuperficie 48,1 m?\nLot 54\nCadastre TM 0333\nSociété : Ventelune Expertises\nTechnicien ° : Noé Castagnet\nCertificat n° CV006786\nCertifié par . : Comité Vélane\nVisite effectuée le - 04.01.2023\nRapport émis le . 05.01.2023\nTuyauteries fixes d'alimentation ° ; CONFORME\nG02 Robinets de commande des appareils CONFORME\nG03 Raccordement des appareils . CONFORME\nG04 Flexibles et tuyaux souples . CONFORME\nG05 Ventilation du local d'installation US CONFORME\nDocument fictif - données synthétiques générées pour la démonstration DiagBase VITL-23-0928 - page 1",
+  "attendu": {
+   "type_diagnostic": "GAZ",
+   "bien": {
+    "adresse": "120 place des Pierres-Chantantes",
+    "code_postal": "88160",
+    "ville": "Cendrebois-la-Haute",
+    "type_bien": "APPARTEMENT",
+    "annee_construction": 2002,
+    "surface": {
+     "valeur": 48.1,
+     "unite": "m²"
+    },
+    "lot": "54",
+    "reference_cadastrale": "TM 0333"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Ventelune Expertises",
+    "nom_operateur": "Noé Castagnet",
+    "numero_certification": "CV006786",
+    "organisme_certificateur": "Comité Vélane"
+   },
+   "date_visite": "2023-01-04",
+   "date_rapport": "2023-01-05",
+   "resultat": {
+    "points_controle": [
+     {
+      "code": "G01",
+      "libelle": "Tuyauteries fixes d'alimentation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G02",
+      "libelle": "Robinets de commande des appareils",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G03",
+      "libelle": "Raccordement des appareils",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G04",
+      "libelle": "Flexibles et tuyaux souples",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G05",
+      "libelle": "Ventilation du local d'installation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed6-n300/rapport_0155.pdf",
+  "type": "ELECTRICITE",
+  "texte": "[page 1]\nCabinet Méridienne\nÉtat de l'installation intérieure d ‘électricité - référence MER-21-1557\nLe présent rapport est établi par Cabinet Méridienne, représenté par Inès Corbaz, opérateur certifié sous le numéro\nLYS-16-4650 par l'organisme Lysandre Certification.\nLa visite a eu lieu le 13 juillet 2021. Rapport rédigé le 24 juillet 2021.\n- Le bien examiné est un local commercial construit en 2016, d'une surface habitable de 92,4 m2. Il est situé au 23\nchemin des Sablerolles, 17590 Vergemonde. Parcelle cadastrale : VL 0455.\nConclusions de la mission\nPoints de contrôle examinés :\n— E02 - Protection différentielle à l'origine de l'installation : conforme.\n— E03 - Prise de terre et conducteurs de protection : anomalie constatée (action Toiture). Observation :\nProtection absente.\n— E06 - Règles liées aux volumes des pièces d'eau : conforme.\n— 09 - Conducteurs non protégés mécaniquement : non vérifiable. Observation : Partie non accessible.\n— E10 - Circuits de prises de courant : conforme.\nDocument fictif - données synthétiques générées pour la démonstration DiagBase MER-21-1557 - page 1",
+  "attendu": {
+   "type_diagnostic": "ELECTRICITE",
+   "bien": {
+    "adresse": "23 chemin des Sablerolles",
+    "code_postal": "17590",
+    "ville": "Vergemonde",
+    "type_bien": "LOCAL",
+    "annee_construction": 2016,
+    "surface": {
+     "valeur": 92.4,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": "VL 0455"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Cabinet Méridienne",
+    "nom_operateur": "Inès Corbaz",
+    "numero_certification": "LYS-16-4650",
+    "organisme_certificateur": "Lysandre Certification"
+   },
+   "date_visite": "2021-07-13",
+   "date_rapport": "2021-07-24",
+   "resultat": {
+    "points_controle": [
+     {
+      "code": "E02",
+      "libelle": "Protection différentielle à l'origine de l'installation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E03",
+      "libelle": "Prise de terre et conducteurs de protection",
+      "resultat": "ANOMALIE",
+      "commentaire": "Protection absente",
+      "localisation": "Toiture"
+     },
+     {
+      "code": "E06",
+      "libelle": "Règles liées aux volumes des pièces d'eau",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E09",
+      "libelle": "Conducteurs non protégés mécaniquement",
+      "resultat": "NON_VERIFIABLE",
+      "commentaire": "Partie non accessible",
+      "localisation": null
+     },
+     {
+      "code": "E10",
+      "libelle": "Circuits de prises de courant",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed6-n300/rapport_0188.pdf",
+  "type": "ERP",
+  "texte": "[page 1]\nDiag. Hirondelle\nExpertises immobilières - Dossier n° HIR-23-1044\nÉTAT DES RISQUES ET POLLUTIONS\nDÉSIGNATION DU BIEN\nAdresse du bien 61 place des Ambrettes\nCode postal 38470\nCommune Montclair-sur-Ondine\nType de bien ‘ | Maison individuelle\nAnnée de construction | 1940\n2 9\nSurface habitable | 194,9 m2\nRéférence cadastrale DH 0597\nOPÉRATEUR DE DIAGNOSTIC\nRaison sociale | | . | Diag. Hirondelle\nOpérateur - | | Théo Valcourt\nN° de certification CV006766\nOrganisme certificateur | Comité Vélane\nDate de visite | 04/07/2023\nDate du rapport | 14/07/2023\nZone de sismicité _ | 4\nPotentiel radon : 1\nCode | Risque | Exposition\nRO1 | Inondation | Exposé\nR0O3 | Retrait-gonflement des argiles | Non éxposé\nRO4 | Feux de forêt | Exposé\nRO5 | Risque technologique | Non exposé\nRO6 | Pollution des sols | Exposé\nDocument fictif - données synthétiques générées pour la démonstration DiagBase HIR-23-1044 - page 1",
+  "attendu": {
+   "type_diagnostic": "ERP",
+   "bien": {
+    "adresse": "61 place des Ambrettes",
+    "code_postal": "38470",
+    "ville": "Montclair-sur-Ondine",
+    "type_bien": "MAISON",
+    "annee_construction": 1940,
+    "surface": {
+     "valeur": 194.9,
+     "unite": "m2"
+    },
+    "lot": null,
+    "reference_cadastrale": "DH 0597"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Diag. Hirondelle",
+    "nom_operateur": "Théo Valcourt",
+    "numero_certification": "CV006766",
+    "organisme_certificateur": "Comité Vélane"
+   },
+   "date_visite": "2023-07-04",
+   "date_rapport": "2023-07-14",
+   "resultat": {
+    "risques": [
+     {
+      "code": "R01",
+      "libelle": "Inondation",
+      "exposition": "PRESENCE"
+     },
+     {
+      "code": "R03",
+      "libelle": "Retrait-gonflement des argiles",
+      "exposition": "ABSENCE"
+     },
+     {
+      "code": "R04",
+      "libelle": "Feux de forêt",
+      "exposition": "PRESENCE"
+     },
+     {
+      "code": "R05",
+      "libelle": "Risque technologique",
+      "exposition": "ABSENCE"
+     },
+     {
+      "code": "R06",
+      "libelle": "Pollution des sols",
+      "exposition": "PRESENCE"
+     }
+    ],
+    "zone_sismicite": 4,
+    "potentiel_radon": 1
+   }
+  }
+ }
+]

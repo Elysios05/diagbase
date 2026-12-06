@@ -68,3 +68,18 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Reste : précision des champs sur scans < 95 % sur la graine 4 (94,3 %, erreurs de lecture diffuses :
     libellés, noms) ; matériau et localisation collés par l'OCR (« Conduit Chambre 2 ») non séparés (pas de
     devinette). Prochaine étape : 3e passe OCR sans traits de tableau, choisie par score.
+- 6 déc — **Points de contrôle vus mais illisibles** (branche `extraction/points-illisibles`, **PR #21**, en attente de relecture ; lot 5). Décision
+  d'Alexandre (6 déc) : une ligne de tableau vue mais illisible sur un scan est signalée par l'alerte
+  `verdict illisible : resultat.<liste>[<clé>].<verdict> (lu « … »)` → le moteur qualité l'envoie en revue (#15).
+  - Cas couverts : code lisible / résultat illisible (« G05 | … | Ce » : point gardé, résultat vide) ; code
+    illisible (clé `illisible`, alerte seule, rien n'est rattaché à un point) ; ligne de grille amiante sans
+    résultat lisible ; risque ERP au code illisible (« RO »). Lignes hors tableau (légende, pied de page,
+    poussières « CT eee ee ») ignorées. Puce amiante lue même quand l'OCR change le tiret en « = ».
+  - Mesure (`/tmp`, hors dépôt, OCR en cache ; graines 42 n=200, 1 à 6 n=300) : rapports scannés avec cette
+    alerte — 42 : 1 (rapport_0035), 1 : 0, 2 : 3, 3 : 1, 4 : 4, 5 : 0, 6 : 3 ; **0 alerte sur 1 800 PDF texte** ;
+    **0 verdict faux** partout ; toutes les lignes illisibles de liste sont désormais signalées. Moteur :
+    graine 42, rapport_0035 → `REVIEW_REQUIRED` (score 88), erreur « résultat du point de contrôle G05 (lu « Ce ») ».
+    Les verdicts simples encore vides sans alerte (plomb, sismicité, classes) partent déjà en revue (vérifié
+    graine 1 : rapport_0097 et 0235 en `REVIEW_REQUIRED`).
+  - Tests : `tests/extraction/test_points_illisibles.py` + `data/ocr_points_illisibles.json` (sorties tesseract
+    figées, sans tesseract) ; test « aucune alerte sur PDF texte » (graine 11, 60 rapports).
