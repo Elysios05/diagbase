@@ -55,6 +55,9 @@ une branche par tâche, PR relues par le chef).
   et un bouton « Rapport suivant » ; refaire en React les **actions secondaires de la revue** (forcer, corriger à
   la main, relancer, rejeter, décider pour une cause) **avant** l'écran de dépôt ; objectif scans **95 % de
   champs exacts et zéro verdict faux** ; alerte de dérive à **−10 points** de moyenne (valeur en place).
+- 6 déc (questions du lot 3) : un **verdict illisible** sur un scan (laissé vide par l'extraction) devient une
+  **erreur bloquante** → le rapport part toujours en revue (issue #15) ; **confirmation simple** avant « Relancer
+  l'extraction », comme pour forcer et rejeter.
 - Règles d'origine conservées : projet personnel et original, données 100 % synthétiques, aucune référence à
   une entreprise réelle, tests obligatoires, IA mockée, code en anglais, doc en français.
 
@@ -112,3 +115,6 @@ Tiré de la lecture de `reference-stage`, reformulé sans rien en reprendre :
 - 5 déc (soir) : lot 2 fusionné (#10, #11, #12), issues #5 et #8 fermées ; `*.tsbuildinfo` ignoré.
 - 6 déc : réponses d'Alexandre aux questions du lot 2 ; lot 3 lancé (Interface : actions secondaires de la revue ;
   Contrôle : libellés lisibles des champs ; Extraction : garantie « zéro verdict faux » sur les scans).
+- 6 déc : lot 3 fusionné (#13 libellés, #14 actions secondaires de la revue, #16 zéro verdict faux : 8 → 0 sur 7 graines) ;
+  `diagbase.egg-info` retiré du suivi. Lot 4 lancé : Contrôle (#15 + message d'année invalide ; autorisé par écrit à
+  retirer les marqueurs xfail de `tests/extraction/test_verdicts.py`), Interface (confirmation « Relancer » + écran de dépôt).
