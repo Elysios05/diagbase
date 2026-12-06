@@ -1,0 +1,905 @@
+[
+ {
+  "source": "seed2-n300/rapport_0019.pdf",
+  "type": "DPE",
+  "texte": "[page 1]\nVENTELUNE EXPERTISES\nFormulaire de constat n° VTL-18-1210\nDIAGNOSTIC DE PERFORMANCE ÉNERGÉTIQUE\nIDENTIFICATION DU BIEN\nLocalisation 106 rue des Brumevents\nCode postal 71240\nVille St-Corvelin\nNature du bien MAISON\nAnnée de construction 1919\nSuperficie 191,7 m2\nCadastre BA 0716\nSociété Ventelune Expertises\nTechnicien Noé Castagnet\nCertificat n° LYS-21-7784\nCertifié par : Lysandre Certification\nVisite effectuée le 04.12.2018\nRapport émis le 12.12.2018\nConsommation énergie primaire 148 kWh/m?2/an\nÉtiquette énergie C\nÉmissions GES 26 kgCO2/m?/an\nÉtiquette climat Œ\nDocument fictif - données synthétiques générées pour la démonstration DiagBase VIL-18-1210 - page 1",
+  "attendu": {
+   "type_diagnostic": "DPE",
+   "bien": {
+    "adresse": "106 rue des Brumevents",
+    "code_postal": "71240",
+    "ville": "St-Corvelin",
+    "type_bien": "MAISON",
+    "annee_construction": 1919,
+    "surface": {
+     "valeur": 191.7,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": "BA 0716"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Ventelune Expertises",
+    "nom_operateur": "Noé Castagnet",
+    "numero_certification": "LYS-21-7784",
+    "organisme_certificateur": "Lysandre Certification"
+   },
+   "date_visite": "2018-12-04",
+   "date_rapport": "2018-12-12",
+   "resultat": {
+    "classe_energie": "C",
+    "classe_ges": "C",
+    "consommation_energie": {
+     "valeur": 148.0,
+     "unite": "kWh/m²/an"
+    },
+    "emissions_ges": {
+     "valeur": 26.0,
+     "unite": "kgCO2/m²/an"
+    }
+   }
+  }
+ },
+ {
+  "source": "seed2-n300/rapport_0189.pdf",
+  "type": "DPE",
+  "texte": "[page 1]\nVENTELUNE EXPERTISES\n| Formulaire de constat n° VTL-22-1539 |\n_ DIAGNOSTIC DE PERFORMANCE ÉNERGÉTIQUE |\nIDENTIFICATION DU BIEN |\nLocalisation | ; 52 allée de la Ventolière\nCode postal 63790\nVille | Ambrelune-sur-Lise\nNature du bien . . MAISON\nAnnée de construction . ) 2019\nSuperficie è 115,4 m2 .\nCadastre MT 0624\nINTERVENANT\nSociété Ventelune Expertises\nTechnicien : : . Noé Castagnet\nCertificat n° LYS-21-7784\nCertifié par . ° Lysandre Certification\nDATES |\nVisite effectuée le ., | 24.09.2022\nRäpport émis le 28.09.2022\nRÉSULTATS\nConsommation énergie primaire 243 kWh/m?/an\nÉtiquette énergie | ‘ : D\nÉmissions GES : - 12 kgCO2/m°?/an\nÉtiquette climat c ù\n| Document fictif - données synthétiques générées pour la démonstration DiagBase VIL-22-1539 - page 1",
+  "attendu": {
+   "type_diagnostic": "DPE",
+   "bien": {
+    "adresse": "52 allée de la Ventolière",
+    "code_postal": "63790",
+    "ville": "Ambrelune-sur-Lise",
+    "type_bien": "MAISON",
+    "annee_construction": 2019,
+    "surface": {
+     "valeur": 115.4,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": "MT 0624"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Ventelune Expertises",
+    "nom_operateur": "Noé Castagnet",
+    "numero_certification": "LYS-21-7784",
+    "organisme_certificateur": "Lysandre Certification"
+   },
+   "date_visite": "2022-09-24",
+   "date_rapport": "2022-09-28",
+   "resultat": {
+    "classe_energie": "D",
+    "classe_ges": "C",
+    "consommation_energie": {
+     "valeur": 243.0,
+     "unite": "kWh/m²/an"
+    },
+    "emissions_ges": {
+     "valeur": 12.0,
+     "unite": "kgCO2/m²/an"
+    }
+   }
+  }
+ },
+ {
+  "source": "seed3-n300/rapport_0007.pdf",
+  "type": "DPE",
+  "texte": "[page 1]\nVENTELUNE EXPERTISES\nFormulaire de constat n° VTL-26-1761\nDIAGNOSTIC DE PERFORMANCE ÉNERGÉTIQUE\nIDENTIFICATION DU BIEN . |\nLocalisation 125 rue des Glycinettes\nCode postal . | 45730\nVille St-Orbelin-des-Prés\nNature du bien : MAISON\nAnnée de construction : 1957\nSuperficie : 208,1 m?\nCadastre 3 - Wz 0039\nSociété ° . Ventelune Expertises\nTechnicien : : Noé Castagnet\nCertificat n° | | CV005063\nCertifié par ‘ Comité Vélane\nVisite effectuée le | 27.01.2026\nRapport émis le : 05.02.2026\nRÉSULTATS . |\nConsommation énergie primaire : 244 kWh/m?/an\nÉtiquette énergie ! Lee . D\nÉmissions GES 18 kgCO2/m?/an\nÉtiquette climat : : ; c\nDocument fictif - données synthétiques générées pour la démonstration DiagBase VIL-26-1761 - page 1",
+  "attendu": {
+   "type_diagnostic": "DPE",
+   "bien": {
+    "adresse": "125 rue des Glycinettes",
+    "code_postal": "45730",
+    "ville": "St-Orbelin-des-Prés",
+    "type_bien": "MAISON",
+    "annee_construction": 1957,
+    "surface": {
+     "valeur": 208.1,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": "WZ 0039"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Ventelune Expertises",
+    "nom_operateur": "Noé Castagnet",
+    "numero_certification": "CV005063",
+    "organisme_certificateur": "Comité Vélane"
+   },
+   "date_visite": "2026-01-27",
+   "date_rapport": "2026-02-05",
+   "resultat": {
+    "classe_energie": "D",
+    "classe_ges": "C",
+    "consommation_energie": {
+     "valeur": 244.0,
+     "unite": "kWh/m²/an"
+    },
+    "emissions_ges": {
+     "valeur": 18.0,
+     "unite": "kgCO2/m²/an"
+    }
+   }
+  }
+ },
+ {
+  "source": "seed3-n300/rapport_0119.pdf",
+  "type": "DPE",
+  "texte": "[page 1]\nVENTELUNE EXPERTISES\nFormulaire de constat n° VTIL-20-1985\nDIAGNOSTIC DE PERFORMANCE ÉNERGÉTIQUE\nIDENTIFICATION DU BIEN |\nLocalisation ° . 81 impasse des Tisserelles\nCode postal 02390\nVille Sorbelune\nNature du bien | MAISON\nAnnée de construction 2018\nSuperficie 137,6 m?\nCadastre ZM 0157\n- Société Ventelune Expertises\nTechnicien Hugo Pélissard\nCertificat n° LYS-22-1717\nCertifié par . Lysandre Certification\nVisite effectuée le . 13.01.2020\nRapport émis le .: 13.01.2020\nConsommation énergie primaire | p : 226 kWh/m?/an\n‘Étiquette énergie 9 D\nÉmissions GES 41 kgCO2/m?/an\nÉtiquette climat D\nDocument fictif - données synthétiques générées pour la démonstration DiagBase VIL-20-1985 - page 1",
+  "attendu": {
+   "type_diagnostic": "DPE",
+   "bien": {
+    "adresse": "81 impasse des Tisserelles",
+    "code_postal": "02390",
+    "ville": "Sorbelune",
+    "type_bien": "MAISON",
+    "annee_construction": 2018,
+    "surface": {
+     "valeur": 137.6,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": "ZM 0157"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Ventelune Expertises",
+    "nom_operateur": "Hugo Pélissard",
+    "numero_certification": "LYS-22-1717",
+    "organisme_certificateur": "Lysandre Certification"
+   },
+   "date_visite": "2020-01-13",
+   "date_rapport": "2020-01-13",
+   "resultat": {
+    "classe_energie": "D",
+    "classe_ges": "D",
+    "consommation_energie": {
+     "valeur": 226.0,
+     "unite": "kWh/m²/an"
+    },
+    "emissions_ges": {
+     "valeur": 41.0,
+     "unite": "kgCO2/m²/an"
+    }
+   }
+  }
+ },
+ {
+  "source": "seed3-n300/rapport_0151.pdf",
+  "type": "DPE",
+  "texte": "[page 1]\nDiag. Hirondelle\nExpertises immobilières - Dossier n° HIR-23-1262 ‘ ‘ |\nDIAGNOSTIC DE PERFORMANCE ÉNERGÉTIQUE\nDÉSIGNATION DU BIEN ‘ : |\nAdresse du bien ‘ | 3 avenue des Brumevents |\nCode postal | | 71240\nCommune Saint-Corvelin |\nType de bien ‘ - ‘ Appartement | :\nSurface habitable | | | 59,6 m?\nN° de lot | 59\nRéférence cadastrale | SV 0407 . | .\nOPÉRATEUR DE DIAGNOSTIC .\nRaison sociale : Diag. Hirondelle .\nOpérateur Clarisse Ombredane ‘\nN° de certification | CV000597\nOrganisme certificateur | Comité Vélane | |\nDate de visite | 28/11/2023 |\nDate du rapport | 07/12/2023 .\nRÉSULTATS : .\nConsommation énergétique (énergie primaire) | 352 KWh/m2/an ‘\n. Classe énergie | F | . |\n| Émissions de gaz à effet de serre | 66 kgCO2/m2/an |\nClasse GES _Æ\nDocument fictif - données synthétiques générées pour la démonstration DiagBase HIR-23-1262 - page 1",
+  "attendu": {
+   "type_diagnostic": "DPE",
+   "bien": {
+    "adresse": "3 avenue des Brumevents",
+    "code_postal": "71240",
+    "ville": "Saint-Corvelin",
+    "type_bien": "APPARTEMENT",
+    "annee_construction": null,
+    "surface": {
+     "valeur": 59.6,
+     "unite": "m²"
+    },
+    "lot": "59",
+    "reference_cadastrale": "SV 0407"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Diag. Hirondelle",
+    "nom_operateur": "Clarisse Ombredane",
+    "numero_certification": "CV000597",
+    "organisme_certificateur": "Comité Vélane"
+   },
+   "date_visite": "2023-11-28",
+   "date_rapport": "2023-12-07",
+   "resultat": {
+    "classe_energie": "F",
+    "classe_ges": "E",
+    "consommation_energie": {
+     "valeur": 352.0,
+     "unite": "kWh/m²/an"
+    },
+    "emissions_ges": {
+     "valeur": 66.0,
+     "unite": "kgCO2/m²/an"
+    }
+   }
+  }
+ },
+ {
+  "source": "seed4-n300/rapport_0097.pdf",
+  "type": "ERP",
+  "texte": "[page 1]\nCabinet Méridienne\nÉtat des risques et pollutions - référence MER-23-1780\nLe présent rapport est établi par Cabinet Méridienne, monté par Léonie Varnier, opérateur Ce sous le\nnuméro LYS-22-3807 par l'organisme Lysandre Certification.\nLa visite a eu lieu le 22 septembre 2023. Rapport rédigé le 3 octobre 2023.\nLe bien examiné est une maison individuelle construite en 2002, d'une surface habitable de 123 m2. Il est situé au\n79 rue de la Combe-Arsène, 17590 Vergemonde. Parcelle cadastrale : XE 0194.\nConclusions de la mission\nLe bien est situé en zone de sismicité 4 et en zone à potentiel radon de niveau 2.\nRisques examinés : a\n— RO - Inondation : bien exposé.\n— RO2 - Mouvement de terrain : bien non exposé.\n— R03 - Retrait-gonflement des argiles : bien non exposé.\n— R06 - Pollution des sols : bien exposé.\nDocument fictif - données synthétiques générées pour la démonstration DiagBase MER-23-1780 - page 1",
+  "attendu": {
+   "type_diagnostic": "ERP",
+   "bien": {
+    "adresse": "79 rue de la Combe-Arsène",
+    "code_postal": "17590",
+    "ville": "Vergemonde",
+    "type_bien": "MAISON",
+    "annee_construction": 2002,
+    "surface": {
+     "valeur": 123.0,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": "XE 0194"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Cabinet Méridienne",
+    "nom_operateur": "Léonie Varnier",
+    "numero_certification": "LYS-22-3807",
+    "organisme_certificateur": "Lysandre Certification"
+   },
+   "date_visite": "2023-09-22",
+   "date_rapport": "2023-10-03",
+   "resultat": {
+    "risques": [
+     {
+      "code": "R01",
+      "libelle": "Inondation",
+      "exposition": "PRESENCE"
+     },
+     {
+      "code": "R02",
+      "libelle": "Mouvement de terrain",
+      "exposition": "ABSENCE"
+     },
+     {
+      "code": "R03",
+      "libelle": "Retrait-gonflement des argiles",
+      "exposition": "ABSENCE"
+     },
+     {
+      "code": "R06",
+      "libelle": "Pollution des sols",
+      "exposition": "PRESENCE"
+     }
+    ],
+    "zone_sismicite": 4,
+    "potentiel_radon": 2
+   }
+  }
+ },
+ {
+  "source": "seed4-n300/rapport_0276.pdf",
+  "type": "DPE",
+  "texte": "[page 1]\nPERVENCHE DIAG SERVICES : Réf. PDS-23-1671 - DPE\nDiagnostic de performance énergétique\nAdr.: 121 place du Haut-Perrier | CP: 71240 | Ville: Saint-Corvelin\nTyp.: Maison | Constr.: 2013 | Surf.: 100,4 m?\n. Diag.: Pervenche Diag Services | Op.: Théo Valcourt | Cert.: ORS/44210\nVisite: 2023-08-02 | Rapp.: 2023-08-07 |\nConso. EP: 67 kWh/m?/an | CI. én.: À | Émis. GES: 16 kgCO2/m?/an | CI. GES: C\nDocument fictif - données synthétiques générées pour la démonstration DiagBase .. PDS-23-1671 - page 1",
+  "attendu": {
+   "type_diagnostic": "DPE",
+   "bien": {
+    "adresse": "121 place du Haut-Perrier",
+    "code_postal": "71240",
+    "ville": "Saint-Corvelin",
+    "type_bien": "MAISON",
+    "annee_construction": 2013,
+    "surface": {
+     "valeur": 100.4,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": null
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Pervenche Diag Services",
+    "nom_operateur": "Théo Valcourt",
+    "numero_certification": "ORS/44210",
+    "organisme_certificateur": null
+   },
+   "date_visite": "2023-08-02",
+   "date_rapport": "2023-08-07",
+   "resultat": {
+    "classe_energie": "A",
+    "classe_ges": "C",
+    "consommation_energie": {
+     "valeur": 67.0,
+     "unite": "kWh/m²/an"
+    },
+    "emissions_ges": {
+     "valeur": 16.0,
+     "unite": "kgCO2/m²/an"
+    }
+   }
+  }
+ },
+ {
+  "source": "seed42-n200/rapport_0016.pdf",
+  "type": "TERMITES",
+  "texte": "[page 1]\nVENTELUNE EXPERTISES\nFormulaire de constat n° VIL-26-1010\nÉTAT RELATIF À LA PRÉSENCE DE TERMITES\nIDENTIFICATION DU BIEN |\nLocalisation 74 allée du Clos-Ravelin\nCode postal | . 24350\nVille : Fontvalière-les-Brumes\nNature du bien | MAISON\nAnnée de construction | . : 1964\nSuperficie . 61 m?\nCadastre KK 0994\nSociété Ventelune Expertises\nTechnicien | è Ambroise Tellac\nCertificat n° - | CV008430\nCertifié par Comité Vélane\nDATES\nVisite effectuée le 20.02.2026\nRapport émis le 02.03.2026\nRésultat du constat PRÉSENCE DE TERMITES\nDocument fictif - données synthétiques générées pour la démonstration DiagBase VIL-26-1010 - page 1",
+  "attendu": {
+   "type_diagnostic": "TERMITES",
+   "bien": {
+    "adresse": "74 allée du Clos-Ravelin",
+    "code_postal": "24350",
+    "ville": "Fontvalière-les-Brumes",
+    "type_bien": "MAISON",
+    "annee_construction": 1964,
+    "surface": {
+     "valeur": 61.0,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": "KK 0994"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Ventelune Expertises",
+    "nom_operateur": "Ambroise Tellac",
+    "numero_certification": "CV008430",
+    "organisme_certificateur": "Comité Vélane"
+   },
+   "date_visite": "2026-02-20",
+   "date_rapport": "2026-03-02",
+   "resultat": {
+    "presence_termites": "PRESENCE"
+   }
+  }
+ },
+ {
+  "source": "seed42-n200/rapport_0017.pdf",
+  "type": "GAZ",
+  "texte": "[page 1]\nPERVENCHE DIAG SERVICES : Réf. PDS-17-1386 GAZ\nÉtat de l'installation intérieure de gaz\nAdr.: 120 rue de la Grange-Ombrée | CP: 38470 | Ville: Montclair-sur-Ondine\nTyp.: Maison | Constr.: 1891 | Surf.: 111,4 m2 |\nDiag.: Pervenche Diag Services | Op.: Suzanne Brévil | Cert.: LYS-17-4730\nVisite: 2017-01-11 | Rapp.: 2017-01-15\nC = conforme - À = anomalie + NV = non vérifiable : .\nCode | Libellé | Rés. | Loc. | Obs.\nGo01 | .Tuyauteries fixes d'alimentation | C\nGo2 | Robinets de commande des appareils | A | Séjour\nG03 -| | Raccordement des appareils | NV |  | Partie non accessible\n-G04 | Flexibles et tuyaux souples | C\nG05 | Ventilation du local d'installation | C\nG06 | Évacuation des produits de combustion | C\nG07 . | Étanchéité apparente de l'installation : | C\nG08 | Organe de coupure générale | C\nDocument fictif - données synthétiques générées pour la démonstration DiagBase : | PDS-17-1386 - page 1",
+  "attendu": {
+   "type_diagnostic": "GAZ",
+   "bien": {
+    "adresse": "120 rue de la Grange-Ombrée",
+    "code_postal": "38470",
+    "ville": "Montclair-sur-Ondine",
+    "type_bien": "MAISON",
+    "annee_construction": 1891,
+    "surface": {
+     "valeur": 111.4,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": null
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Pervenche Diag Services",
+    "nom_operateur": "Suzanne Brévil",
+    "numero_certification": "LYS-17-4730",
+    "organisme_certificateur": null
+   },
+   "date_visite": "2017-01-11",
+   "date_rapport": "2017-01-15",
+   "resultat": {
+    "points_controle": [
+     {
+      "code": "G01",
+      "libelle": "Tuyauteries fixes d'alimentation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G02",
+      "libelle": "Robinets de commande des appareils",
+      "resultat": "ANOMALIE",
+      "commentaire": null,
+      "localisation": "Séjour"
+     },
+     {
+      "code": "G03",
+      "libelle": "Raccordement des appareils",
+      "resultat": "NON_VERIFIABLE",
+      "commentaire": "Partie non accessible",
+      "localisation": null
+     },
+     {
+      "code": "G04",
+      "libelle": "Flexibles et tuyaux souples",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G05",
+      "libelle": "Ventilation du local d'installation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G06",
+      "libelle": "Évacuation des produits de combustion",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G07",
+      "libelle": "Étanchéité apparente de l'installation",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "G08",
+      "libelle": "Organe de coupure générale",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed42-n200/rapport_0018.pdf",
+  "type": "PLOMB",
+  "texte": "[page 1]\nPERVENCHE DIAG SERVICES : Réf. PDS-18-1393 : CREP\nConstat de risque d'exposition au plomb (CREP)\nAdr.: 101 allée de la Grange-Ombrée | CP: 84720 | Ville: Mirevaux- ERTEle\nTyp.: Local | Constr.: 1880 | Surf.: 97,8 m2 | Lot: 3\nDiag.: Pervenche Diag Services | Op.: Maëlys Dorvain | Cert.: ORS/85803\nVisite: 2018-03-17 | Rapp.: 2018-03-28\nCmax: 3,67 mg/cm? | Nb UD: 56\nDocument fictif - données synthétiques générées pour la démonstration DiagBase | PDS-18-1393 - page 1",
+  "attendu": {
+   "type_diagnostic": "PLOMB",
+   "bien": {
+    "adresse": "101 allée de la Grange-Ombrée",
+    "code_postal": "84720",
+    "ville": "Mirevaux-en-Arcelle",
+    "type_bien": "LOCAL",
+    "annee_construction": 1880,
+    "surface": {
+     "valeur": 97.8,
+     "unite": "m²"
+    },
+    "lot": "3",
+    "reference_cadastrale": null
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Pervenche Diag Services",
+    "nom_operateur": "Maëlys Dorvain",
+    "numero_certification": "ORS/85803",
+    "organisme_certificateur": null
+   },
+   "date_visite": "2018-03-17",
+   "date_rapport": "2018-03-28",
+   "resultat": {
+    "concentration_max": {
+     "valeur": 3.67,
+     "unite": "mg/cm²"
+    },
+    "nombre_unites_diagnostiquees": 56,
+    "presence_plomb": null
+   }
+  }
+ },
+ {
+  "source": "seed42-n200/rapport_0031.pdf",
+  "type": "DPE",
+  "texte": "[page 1]\nPERVENCHE DIAG SERVICES : Réf. PDS-24-1421 - DPE\nDiagnostic de performance énergétique :\nAdr.: 16 chemin de la Ventolière | CP: 84720 | Ville: Mirevaux-en-Arcelle\nTyp.: App. | Constr.: 1980 | Surf.: 50,3 m? | Lot: C24\nDiag.: Pervenche Diag Services | Op.: Suzanne Brévil | Cert.: LYS-17-4730\nVisite: 2024-05-26 | Rapp.: 2024-05-29 |\nConso. EP: 275 KWh/m?/an | CI. én:E | Émis. GES: 45 kgCO2/m?/an | CI. GES: D\nDocument fictif - données synthétiques générées pour la démonstration DiagBase PDS-24-1421 - page 1",
+  "attendu": {
+   "type_diagnostic": "DPE",
+   "bien": {
+    "adresse": "16 chemin de la Ventolière",
+    "code_postal": "84720",
+    "ville": "Mirevaux-en-Arcelle",
+    "type_bien": "APPARTEMENT",
+    "annee_construction": 1980,
+    "surface": {
+     "valeur": 50.3,
+     "unite": "m²"
+    },
+    "lot": "C24",
+    "reference_cadastrale": null
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Pervenche Diag Services",
+    "nom_operateur": "Suzanne Brévil",
+    "numero_certification": "LYS-17-4730",
+    "organisme_certificateur": null
+   },
+   "date_visite": "2024-05-26",
+   "date_rapport": "2024-05-29",
+   "resultat": {
+    "classe_energie": "E",
+    "classe_ges": "D",
+    "consommation_energie": {
+     "valeur": 275.0,
+     "unite": "kWh/m²/an"
+    },
+    "emissions_ges": {
+     "valeur": 45.0,
+     "unite": "kgCO2/m²/an"
+    }
+   }
+  }
+ },
+ {
+  "source": "seed42-n200/rapport_0036.pdf",
+  "type": "ELECTRICITE",
+  "texte": "[page 1]\nCabinet Méridienne\nÉtat de l'installation intérieure d'électricité - référence MER-23-1368\nLe présent rapport est établi par F Cabinet Méridienne, représenté par Léonie Verne opérateur certifié sous le\nnuméro LYS-17-1160 par l'organisme Lysandre Certification.\nLa visite a eu lieu le 13 août 2023. Rapport rédigé le 16 août 2023.\nLe bien examiné est une maison individuelle construite en 1921, d'une surface habitable de 198,7 m2. Il est situé\nau 105 chemin de la Combe-Arsène, 17590 Vergemonde. Parcelle cadastrale : PC 0110.\nConclusions de la mission\nPoints de contrôle examinés :\n- EO1 - Appareil général de commande et de protection : conforme.\n— E03 - Prise de terre et conducteurs de protection : conforme.\n— E04 - Protection contre les surintensités : non vérifiable (localisation : Cave). Observation : Appareil hors\nservice.\n— EOS - Liaison équipotentielle des pièces d'eau : conforme.\n— E06 - Règles liées aux volumes des pièces d'eau : conforme.\n— E07 - Matériels présentant des risques de contact direct : conforme.\n— E09 - Conducteurs non protégés mécaniquement : conforme.\n— 10 - Circuits de prises de courant : conforme.\nDocument fictif - données synthétiques générées pour la démonstration DiagBase MER-23-1368 - page 1",
+  "attendu": {
+   "type_diagnostic": "ELECTRICITE",
+   "bien": {
+    "adresse": "105 chemin de la Combe-Arsène",
+    "code_postal": "17590",
+    "ville": "Vergemonde",
+    "type_bien": "MAISON",
+    "annee_construction": 1921,
+    "surface": {
+     "valeur": 198.7,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": "PC 0110"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Cabinet Méridienne",
+    "nom_operateur": "Léonie Varnier",
+    "numero_certification": "LYS-17-1160",
+    "organisme_certificateur": "Lysandre Certification"
+   },
+   "date_visite": "2023-08-13",
+   "date_rapport": "2023-08-16",
+   "resultat": {
+    "points_controle": [
+     {
+      "code": "E01",
+      "libelle": "Appareil général de commande et de protection",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E03",
+      "libelle": "Prise de terre et conducteurs de protection",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E04",
+      "libelle": "Protection contre les surintensités",
+      "resultat": "NON_VERIFIABLE",
+      "commentaire": "Appareil hors service",
+      "localisation": "Cave"
+     },
+     {
+      "code": "E05",
+      "libelle": "Liaison équipotentielle des pièces d'eau",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E06",
+      "libelle": "Règles liées aux volumes des pièces d'eau",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E07",
+      "libelle": "Matériels présentant des risques de contact direct",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E09",
+      "libelle": "Conducteurs non protégés mécaniquement",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E10",
+      "libelle": "Circuits de prises de courant",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed42-n200/rapport_0049.pdf",
+  "type": "ERP",
+  "texte": "[page 1]\nPERVENCHE DIAG SERVICES - Réf. PDS-24-1491 . ERP\nÉtat des risques et pollutions\nAdr.: 99 rue de la Combe-Arsène | CP: 71240 | Ville: Saint-Corvelin\nTyp.: App. | Constr.: 1990 | Surf.: 47,6 m? | Lot: 173\nDiag.: Pervenche Diag Services | Op.: Maëlys Dorvain | Cert.: ORS/85803\nVisite: 2024-02-12 | Rapp.: 2024-02-24\nSism.: 1 | Radon: 1\nCode | Risque | Expo.\nRO1 | Inondation | Non\nRO2 | Mouvement de terrain | Non\nRO3 | Retrait-gonflement des argiles | Non\nRO4 | Feux de forêt : | Oui\nRO5 | Risque technologique | Non\nRO6. | Pollution des sols | Oui\nDocument fictif - données synthétiques générées pour la démonstration DiagBase PDS-24-1491 - page 1",
+  "attendu": {
+   "type_diagnostic": "ERP",
+   "bien": {
+    "adresse": "99 rue de la Combe-Arsène",
+    "code_postal": "71240",
+    "ville": "Saint-Corvelin",
+    "type_bien": "APPARTEMENT",
+    "annee_construction": 1990,
+    "surface": {
+     "valeur": 47.6,
+     "unite": "m²"
+    },
+    "lot": "173",
+    "reference_cadastrale": null
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Pervenche Diag Services",
+    "nom_operateur": "Maëlys Dorvain",
+    "numero_certification": "ORS/85803",
+    "organisme_certificateur": null
+   },
+   "date_visite": "2024-02-12",
+   "date_rapport": "2024-02-24",
+   "resultat": {
+    "risques": [
+     {
+      "code": "R01",
+      "libelle": "Inondation",
+      "exposition": "ABSENCE"
+     },
+     {
+      "code": "R02",
+      "libelle": "Mouvement de terrain",
+      "exposition": "ABSENCE"
+     },
+     {
+      "code": "R03",
+      "libelle": "Retrait-gonflement des argiles",
+      "exposition": "ABSENCE"
+     },
+     {
+      "code": "R04",
+      "libelle": "Feux de forêt",
+      "exposition": "PRESENCE"
+     },
+     {
+      "code": "R05",
+      "libelle": "Risque technologique",
+      "exposition": "ABSENCE"
+     },
+     {
+      "code": "R06",
+      "libelle": "Pollution des sols",
+      "exposition": "PRESENCE"
+     }
+    ],
+    "zone_sismicite": 1,
+    "potentiel_radon": 1
+   }
+  }
+ },
+ {
+  "source": "seed42-n200/rapport_0088.pdf",
+  "type": "CARREZ",
+  "texte": "[page 1]\nDiag. Hirondelle\nExpertises immobilières - Dossier n° HIR-23-1202\nMESURAGE DE LA SUPERFICIE PRIVATIVE (LOI CARREZ)\nDÉSIGNATION DU BIEN | | |\nAdresse du bien | 104 impasse des Carmilles\nCode postal | 71240\nCommune ‘ Saint-Corvelin\nType de bien | Appartement\nAnnée de construction | 1967\nSurface habitable | | | 106,3 m2\nN° de lot ‘ 91\nRéférence cadastrale XE 0071\nOPÉRATEUR DE DIAGNOSTIC\nRaison sociale | Diag. Hirondelle\nOpérateur | Clarisse Ombredane\nN° de certification | | CVoot 260\nOrganisme certificateur . | Comité Vélane . |\nESC NT\nDate de visite | 20/08/2023\nDate du rapport | 27/08/2023 L L\nRÉSULTATS\nSuperficie privative (loi Carrez) | | 98,6 m2 ‘ ‘\nSurfaces non prises en compte - | 1,9 m2\nDocument fictif - données synthétiques générées pour la démonstration DiagBase HIR-23-1202 - page 1",
+  "attendu": {
+   "type_diagnostic": "CARREZ",
+   "bien": {
+    "adresse": "104 impasse des Carmilles",
+    "code_postal": "71240",
+    "ville": "Saint-Corvelin",
+    "type_bien": "APPARTEMENT",
+    "annee_construction": 1967,
+    "surface": {
+     "valeur": 106.3,
+     "unite": "m²"
+    },
+    "lot": "91",
+    "reference_cadastrale": "XE 0071"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Diag. Hirondelle",
+    "nom_operateur": "Clarisse Ombredane",
+    "numero_certification": "CV001260",
+    "organisme_certificateur": "Comité Vélane"
+   },
+   "date_visite": "2023-08-20",
+   "date_rapport": "2023-08-27",
+   "resultat": {
+    "surface_carrez": {
+     "valeur": 98.6,
+     "unite": "m²"
+    },
+    "surface_hors_carrez": {
+     "valeur": 1.9,
+     "unite": "m²"
+    }
+   }
+  }
+ },
+ {
+  "source": "seed1-n300/rapport_0032.pdf",
+  "type": "AMIANTE",
+  "texte": "[page 1]\nPERVENCHE DIAG SERVICES : Réf. PDS-17-1459 : AMIANTE\nRapport de repérage des matériaux contenant de l'amiante\nAdr.: 91 chemin de la Fontaine-Bleuie | CP: 17590 | Ville: Vergemonde\nTyp.: App. | Constr.: 1975 | Surf.: 86,9 m? | Lot: 175\nDiag.: Pervenche Diag Services | Op.: Inès Corbaz | Cert.: LYS-20-0135\nVisite: 2017-04-29 | Rapp.: 2017-05-02\nConcl.: ABSENCE amiante ù\nMat. | Loc. | Rés.\nArdoises en fibres-ciment | Chambre 2 | Abs.\nPlinthes en fibres-ciment | Cuisine | Abs.\nDocument fictif - données synthétiques générées pour la démonstration DiagBase - PDS-17-1459 - page 1",
+  "attendu": {
+   "type_diagnostic": "AMIANTE",
+   "bien": {
+    "adresse": "91 chemin de la Fontaine-Bleuie",
+    "code_postal": "17590",
+    "ville": "Vergemonde",
+    "type_bien": "APPARTEMENT",
+    "annee_construction": 1975,
+    "surface": {
+     "valeur": 86.9,
+     "unite": "m²"
+    },
+    "lot": "175",
+    "reference_cadastrale": null
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Pervenche Diag Services",
+    "nom_operateur": "Inès Corbaz",
+    "numero_certification": "LYS-20-0135",
+    "organisme_certificateur": null
+   },
+   "date_visite": "2017-04-29",
+   "date_rapport": "2017-05-02",
+   "resultat": {
+    "presence_amiante": "ABSENCE",
+    "materiaux": [
+     {
+      "materiau": "Ardoises en fibres-ciment",
+      "localisation": "Chambre 2",
+      "resultat": "ABSENCE"
+     },
+     {
+      "materiau": "Plinthes en fibres-ciment",
+      "localisation": "Cuisine",
+      "resultat": "ABSENCE"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed5-n300/rapport_0043.pdf",
+  "type": "AMIANTE",
+  "texte": "[page 1]\nDiag. Hirondelle\nExpertises immobilières - Dossier n° HIR-23-1556\n| RAPPORT DE REPÉRAGE DES MATÉRIAUX CONTENANT DE L'AMIANTE\nDÉSIGNATION DU BIEN\nAdresse du bien | 95 rue des Brumevents\nCode postal ‘ | 56620\n| Commune ; ‘ | Brisemarre\nType de bien Maison individuelle\nAnnée de construction 1965\nSurface habitable 101,1 m2\nRéférence cadastrale | TT 0734\nOPÉRATEUR DE DIAGNOSTIC\nRaison sociale ‘ | Diag. Hirondelle\n| Opérateur ‘ : ‘ | Théo Valcourt\nN° de certification | CV06216\n| Organisme certificateur | | Comité Vélane |\nCCE\nDate de visite 02/09/2023\nDate du rapport 08/09/2023\nRÉSULTATS\nConclusion | Absence de matériaux contenant de l'amiante :\nMatériau | Localisation | Résultat\nPlinthes en fibres-ciment | Toiture : | Absence\nCalorifugeage de canalisation . | Séjour . | Absence .\nDocument fictif - données synthétiques générées pour la démonstration DiagBase | HIR-23-1556 - page 1",
+  "attendu": {
+   "type_diagnostic": "AMIANTE",
+   "bien": {
+    "adresse": "95 rue des Brumevents",
+    "code_postal": "56620",
+    "ville": "Brisemarre",
+    "type_bien": "MAISON",
+    "annee_construction": 1965,
+    "surface": {
+     "valeur": 101.1,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": "TT 0734"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Diag. Hirondelle",
+    "nom_operateur": "Théo Valcourt",
+    "numero_certification": "CV006216",
+    "organisme_certificateur": "Comité Vélane"
+   },
+   "date_visite": "2023-09-02",
+   "date_rapport": "2023-09-08",
+   "resultat": {
+    "presence_amiante": "ABSENCE",
+    "materiaux": [
+     {
+      "materiau": "Plinthes en fibres-ciment",
+      "localisation": "Toiture",
+      "resultat": "ABSENCE"
+     },
+     {
+      "materiau": "Calorifugeage de canalisation",
+      "localisation": "Séjour",
+      "resultat": "ABSENCE"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed5-n300/rapport_0227.pdf",
+  "type": "AMIANTE",
+  "texte": "[page 1]\nPERVENCHE DIAG SERVICES : Réf. PDS-22-0846 « AMIANTE\nRapport de repérage des matériaux contenant de l'amiante\nAdr.: 9 impasse des Sablerolles | CP: 84720 | Ville: Mirevaux-en-Arcelle\nTyp.: Maison | Constr.: 1900 | Surf.: 135,9 m2\nDiag.: Pervenche Diag Services | Op.: Hugo Pélissard | Cert.: LYS-14-3696\nVisite: 2022-08-21 | Rapp.: 2022-08-24 .\nConcl.: PRÉSENCE amiante\nMat. . : Loc... Rés.\nColle de carrelage | Cuisine Prés.\nConduit en fibres-ciment Chambre 2 | Abs.\nPlinthes en fibres-ciment Toiture Prés.\nEnduit de façade | | Combles | Abs.\nDocument fictif - données synthétiques générées pour la démonstration DiagBase PDS-22-0846 - page 1",
+  "attendu": {
+   "type_diagnostic": "AMIANTE",
+   "bien": {
+    "adresse": "9 impasse des Sablerolles",
+    "code_postal": "84720",
+    "ville": "Mirevaux-en-Arcelle",
+    "type_bien": "MAISON",
+    "annee_construction": 1900,
+    "surface": {
+     "valeur": 135.9,
+     "unite": "m²"
+    },
+    "lot": null,
+    "reference_cadastrale": null
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Pervenche Diag Services",
+    "nom_operateur": "Hugo Pélissard",
+    "numero_certification": "LYS-14-3696",
+    "organisme_certificateur": null
+   },
+   "date_visite": "2022-08-21",
+   "date_rapport": "2022-08-24",
+   "resultat": {
+    "presence_amiante": "PRESENCE",
+    "materiaux": [
+     {
+      "materiau": "Colle de carrelage",
+      "localisation": "Cuisine",
+      "resultat": "PRESENCE"
+     },
+     {
+      "materiau": "Conduit en fibres-ciment",
+      "localisation": "Chambre 2",
+      "resultat": "ABSENCE"
+     },
+     {
+      "materiau": "Plinthes en fibres-ciment",
+      "localisation": "Toiture",
+      "resultat": "PRESENCE"
+     },
+     {
+      "materiau": "Enduit de façade",
+      "localisation": "Combles",
+      "resultat": "ABSENCE"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "source": "seed6-n300/rapport_0037.pdf",
+  "type": "ELECTRICITE",
+  "texte": "[page 1]\nDiag. Hirondelle\nExpertises immobilières - Dossier n° HIR-22-0883\nÉTAT DE L'INSTALLATION INTÉRIEURE D' ÉLECTRICITÉ\n| DÉSIGNATION DU BIEN\nAdresse du bien 139 boulevard des Lavandières-Hautes\nCode postal 84720\nCommune Mirevaux-en-Arcelle\nType de bien ‘ Appartement\nAnnée de Ste ‘ 1962\nSurface habitable 36,2 m2\nN° de lot . 101\nRéférence cadastrale | LL 0738\nOPÉRATEUR DE DIAGNOSTIC .\nRaison sociale : | Diag. Hirondelle\n| Opérateur _ | Léonie Varnier\nN° de certification | CV009633\n| Organisme certificateur | | . | Comité Vélane\nDate de visite | 29/06/2022\nDate du rapport | | 06/07/2022\nRÉSULTATS - POINTS DE CONTRÔLE\nCode | Point de contrôle | Résultat | Localisation | Observation\nE02 | Protection différentielle à l'origine de l'installation | Anomalie\nE06 | Règles liées aux volumes des pièces d'eau | Conforme\nEO07 | Matériels présentant des risques de contact direct : | Conforme\nE08 | Matériels vétustes où inadaptés | Conforme\nE10 | Circuits de prises de courant | Conforme\nDocument fictif - données synthétiques générées pour la démonstration DiagBase HIR-22-0883 - page 1",
+  "attendu": {
+   "type_diagnostic": "ELECTRICITE",
+   "bien": {
+    "adresse": "139 boulevard des Lavandières-Hautes",
+    "code_postal": "84720",
+    "ville": "Mirevaux-en-Arcelle",
+    "type_bien": "APPARTEMENT",
+    "annee_construction": 1962,
+    "surface": {
+     "valeur": 36.2,
+     "unite": "m²"
+    },
+    "lot": "101",
+    "reference_cadastrale": "LL 0738"
+   },
+   "diagnostiqueur": {
+    "raison_sociale": "Diag. Hirondelle",
+    "nom_operateur": "Léonie Varnier",
+    "numero_certification": "CV009633",
+    "organisme_certificateur": "Comité Vélane"
+   },
+   "date_visite": "2022-06-29",
+   "date_rapport": "2022-07-06",
+   "resultat": {
+    "points_controle": [
+     {
+      "code": "E02",
+      "libelle": "Protection différentielle à l'origine de l'installation",
+      "resultat": "ANOMALIE",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E06",
+      "libelle": "Règles liées aux volumes des pièces d'eau",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E07",
+      "libelle": "Matériels présentant des risques de contact direct",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E08",
+      "libelle": "Matériels vétustes ou inadaptés",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     },
+     {
+      "code": "E10",
+      "libelle": "Circuits de prises de courant",
+      "resultat": "CONFORME",
+      "commentaire": null,
+      "localisation": null
+     }
+    ]
+   }
+  }
+ }
+]
