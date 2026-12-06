@@ -342,6 +342,42 @@ class RequeteJournal(Base):
     nb_lignes: Mapped[int | None] = mapped_column(Integer)
 
 
+class RetourRequete(Base):
+    """User feedback ("juste" / "faux") on one logged query (one per user and query)."""
+
+    __tablename__ = "retours_requetes"
+    __table_args__ = (UniqueConstraint("requete_id", "utilisateur", name="uq_retour_requete_user"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    requete_id: Mapped[int] = mapped_column(ForeignKey("requetes.id"), index=True)
+    utilisateur: Mapped[str] = mapped_column(String(80))
+    verdict: Mapped[str] = mapped_column(String(10))  # "juste" | "faux"
+    commentaire: Mapped[str | None] = mapped_column(Text)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class AliasDictionnaire(Base):
+    """Spelling/word learned from feedback: ``terme`` means ``valeur`` of ``colonne``.
+
+    Always proposed first (``statut="propose"``); only ``"valide"`` rows, accepted by an
+    administrator, are added to the dictionary given to the translator.
+    """
+
+    __tablename__ = "dictionnaire_alias"
+    __table_args__ = (UniqueConstraint("colonne", "terme", name="uq_alias_colonne_terme"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    colonne: Mapped[str] = mapped_column(String(40))
+    terme: Mapped[str] = mapped_column(String(120))  # normalised (folded, lower case)
+    valeur: Mapped[str] = mapped_column(String(120))
+    statut: Mapped[str] = mapped_column(String(10), default="propose")  # propose|valide|refuse
+    propose_par: Mapped[str] = mapped_column(String(80))
+    requete_id: Mapped[int | None] = mapped_column(ForeignKey("requetes.id"))
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    decide_par: Mapped[str | None] = mapped_column(String(80))
+    decide_le: Mapped[datetime | None] = mapped_column(DateTime)
+
+
 class Parametre(Base):
     """Runtime configuration editable by administrators (e.g. quality threshold)."""
 
