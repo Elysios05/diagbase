@@ -103,9 +103,7 @@ function GroupeDoublon({ groupe, onFait }: GroupeProps) {
             <tr>
               <th>Conserver</th>
               <th>Supprimer</th>
-              <th>Adresse</th>
-              <th>Lot</th>
-              <th className="num">Diagnostics</th>
+              <th>Bien</th>
             </tr>
           </thead>
           <tbody>
@@ -130,10 +128,11 @@ function GroupeDoublon({ groupe, onFait }: GroupeProps) {
                   />
                 </td>
                 <td>
-                  {b.adresse}, {b.code_postal} {b.ville}
+                  n° {b.id} · {b.adresse}, {b.code_postal} {b.ville}
+                  <span className="bien-meta">
+                    Lot {b.lot ?? "—"} · {b.nb_diagnostics} diagnostic(s)
+                  </span>
                 </td>
-                <td>{b.lot ?? "—"}</td>
-                <td className="num">{b.nb_diagnostics}</td>
               </tr>
             ))}
           </tbody>
@@ -206,9 +205,9 @@ function ApercuAvantApres({ apercu: a, occupe, onConfirmer, onAnnuler }: ApercuP
           <thead>
             <tr>
               <th>Champ</th>
-              <th>Bien supprimé (n° {a.source.id})</th>
               <th>Conservé, avant</th>
               <th>Conservé, après</th>
+              <th>Bien supprimé (n° {a.source.id})</th>
             </tr>
           </thead>
           <tbody>
@@ -217,20 +216,20 @@ function ApercuAvantApres({ apercu: a, occupe, onConfirmer, onAnnuler }: ApercuP
               return (
                 <tr key={champ} className={complete ? "change" : undefined}>
                   <th scope="row">{champLabel(`bien.${champ}`)}</th>
-                  <td>{texteChamp(a.source, champ)}</td>
                   <td>{texteChamp(a.cible_avant, champ)}</td>
                   <td>
                     {texteChamp(a.cible_apres, champ)}
                     {complete && <span className="badge tone-ok">complété</span>}
                   </td>
+                  <td>{texteChamp(a.source, champ)}</td>
                 </tr>
               );
             })}
             <tr>
               <th scope="row">Diagnostics</th>
-              <td>{a.source.nb_diagnostics}</td>
               <td>{a.cible_avant.nb_diagnostics}</td>
               <td>{a.cible_apres.nb_diagnostics}</td>
+              <td>{a.source.nb_diagnostics}</td>
             </tr>
           </tbody>
         </table>

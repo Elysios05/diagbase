@@ -66,7 +66,8 @@ code {
 }
 .topbar nav {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap; /* five links for an administrator: they wrap on a phone */
+  gap: 0.25rem 1.25rem;
 }
 .topbar nav a {
   padding: 0.25rem 0;
@@ -759,7 +760,7 @@ form.inline {
 .apercu-fusion h3 {
   margin-top: 0;
 }
-.apercu-fusion tr.change td:last-child {
+.apercu-fusion tr.change td:nth-of-type(2) {
   font-weight: 700;
 }
 .apercu-fusion .badge {
@@ -771,6 +772,32 @@ form.inline {
 }
 #comptes td .alert {
   margin: 0.3rem 0 0;
+}
+.bien-meta {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+/* Phones: each account becomes a small card instead of a three-column row. */
+@media (max-width: 600px) {
+  #comptes thead {
+    display: none;
+  }
+  #comptes tr,
+  #comptes td {
+    display: block;
+  }
+  #comptes tr {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  #comptes td {
+    border: 0;
+    padding: 0.2rem 0;
+  }
+  .apercu-fusion {
+    padding: 0.6rem;
+  }
 }
 
 /* Medium screens: the PDF goes above the decisions. */
