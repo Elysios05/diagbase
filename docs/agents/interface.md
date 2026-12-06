@@ -234,3 +234,10 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   `web/src/screens/ActionsRapport.test.tsx`. Captures `actions-rapport-*`, `relance-journal-*`,
   `alias-cadastre-confirmation-*` (`web/scripts/captures_actions_rapport.py` ; un rapport mis en ERROR et un
   désaccord cadastral MH 0019 / SV 0306 ajoutés à la main). Textes provisoires, question posée sur #1.
+- 6 déc — issue #26 (`interface/issue-26-retrait-htmx`) : **inventaire avant retrait de HTMX, arrêt**.
+  Toutes les pages et actions de `diagbase/web/` ont un équivalent React + route JSON (tableau complet dans
+  #94), **sauf « Mon compte »** (`GET/POST /compte`, changer son propre mot de passe) : la route
+  `POST /api/moi/mot-de-passe` existe mais aucun écran React ne l'appelle. Issue #94 ouverte (3 options,
+  recommandation : écran `/app/compte` ouvert depuis le nom dans le bandeau). Rien n'est retiré. Prochaine
+  étape : livrer #94 (après réponse d'Alexandre), puis reprendre #26 (redirection `/` → `/app/`, suppression de
+  `diagbase/web/`, de ses tests et du parcours e2e HTMX, nettoyage Jinja et docs).
