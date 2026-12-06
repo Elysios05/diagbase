@@ -1,4 +1,4 @@
-"""Command line: ``diagbase worker | init | demo``."""
+"""Command line: ``diagbase worker | init | demo | sauvegarde | restauration | purge-journal``."""
 
 from __future__ import annotations
 
@@ -56,6 +56,16 @@ def main() -> None:
     d.add_argument("--n", type=int, default=200)
     d.add_argument("--source", type=Path, default=None, help="PDF déjà générés")
     d.add_argument("--sans-pipeline", action="store_true", help="déposer seulement")
+    sv = sub.add_parser("sauvegarde", help="copie cohérente de la base (SQLite ou pg_dump)")
+    sv.add_argument("--dossier", type=Path, default=None, help="défaut : <data_dir>/sauvegardes")
+    rs = sub.add_parser("restauration", help="remet une sauvegarde à la place de la base")
+    rs.add_argument("fichier", type=Path)
+    rs.add_argument("--oui", action="store_true", help="confirme l'écrasement de la base")
+    pj = sub.add_parser("purge-journal", help="supprime les vieilles entrées du journal")
+    pj.add_argument(
+        "--jours", type=int, default=None, help="défaut : DIAGBASE_JOURNAL_RETENTION_DAYS"
+    )
+    pj.add_argument("--simulation", action="store_true", help="compte sans supprimer")
     args = parser.parse_args()
     if args.cmd == "worker":
         worker(args.once)
@@ -65,6 +75,10 @@ def main() -> None:
         from diagbase.demo_seed import seed_demo
 
         print(seed_demo(n=args.n, source=args.source, run_pipeline=not args.sans_pipeline))
+    elif args.cmd in ("sauvegarde", "restauration", "purge-journal"):
+        from diagbase import sauvegarde
+
+        raise SystemExit(sauvegarde.run_cli(args))
 
 
 if __name__ == "__main__":  # pragma: no cover

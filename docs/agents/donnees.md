@@ -75,3 +75,14 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     `extraction/verdicts.py` n'activent pas encore le Word ; à brancher pour mesurer les .docx.
   - Précision (seed 42, n=200, extraction mock) : .docx 114 verdicts exacts sur 114, champs 856/856 ;
     PDF texte 482/482, champs 4114/4114 ; PDF scannés 94/95 (1 absent), champs 98,4 %.
+
+- **Issue #30 : sauvegarde, restauration, purge du journal** (`diagbase/sauvegarde.py`, commandes ajoutées à `cli.py`).
+  - `diagbase sauvegarde [--dossier D]` : SQLite = copie cohérente (API `backup` de sqlite3, sûre pendant que l'appli tourne) ;
+    PostgreSQL = `pg_dump` (format custom), message clair si l'outil manque. Défaut : `<data_dir>/sauvegardes/`.
+    Les PDF déposés (`data_dir/rapports`) ne sont pas inclus : à copier à part.
+  - Restauration : arrêter l'appli, `diagbase restauration <fichier> --oui` (SQLite : copie ; PostgreSQL : `pg_restore --clean`).
+    Sans `--oui`, la commande explique et ne fait rien.
+  - `diagbase purge-journal [--jours N] [--simulation]` : **désactivée par défaut** (`DIAGBASE_JOURNAL_RETENTION_DAYS=0`).
+    Jamais purgés : table `fusions`, événements `reclassement` et `annulation_fusion`.
+  - **En attente d'Alexandre** : durée de conservation (options 1 an / 3 ans / aucune posées sur #30, recommandation 1 an).
+  - `cli.py` (dossier du chef) : seulement 3 sous-commandes ajoutées, à relire.
