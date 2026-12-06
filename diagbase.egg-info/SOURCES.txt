@@ -30,6 +30,7 @@ diagbase/api/health.py
 diagbase/api/rapports.py
 diagbase/api/requetes.py
 diagbase/api/revue.py
+diagbase/api/spa.py
 diagbase/demo/__init__.py
 diagbase/demo/generator.py
 diagbase/demo/layouts.py
@@ -58,8 +59,11 @@ diagbase/pipeline/versement.py
 diagbase/pipeline/workers.py
 diagbase/quality/__init__.py
 diagbase/quality/aliases.py
+diagbase/quality/derive.py
 diagbase/quality/engine.py
+diagbase/quality/explication.py
 diagbase/review/__init__.py
+diagbase/review/priorite.py
 diagbase/review/service.py
 diagbase/web/__init__.py
 diagbase/web/pages.py
