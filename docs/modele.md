@@ -134,6 +134,7 @@ ligne de A » (ex. un bien a plusieurs diagnostics).
 | `utilisateurs` (`Utilisateur`) | Comptes, rôle (`lecteur`, `relecteur`, `admin`), mot de passe haché. |
 | `parametres` (`Parametre`) | Réglages modifiables par l'admin (seuil qualité, battement des workers). Clé = texte. |
 | `fusions` (`Fusion`) | Historique d'une fusion de deux biens ou diagnostiqueurs, pour pouvoir l'annuler. Volontairement **sans clés étrangères** : la source n'existe plus après la fusion. |
+Doublons de diagnostiqueurs : `diagbase/doublons_diagnostiqueurs.py` (même raison sociale normalisée et même organisme certificateur ; aperçu puis fusion confirmée, annulable).
 | `ref_biens`, `ref_diagnostiqueurs` | Registres de référence (chargés depuis des CSV de démo) auxquels on compare les données extraites. |
 
 À part : la **vue** `v_diagnostics_complets` (`diagbase/views.py`) aplatit diagnostics + bien + diagnostiqueur +

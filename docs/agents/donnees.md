@@ -86,3 +86,23 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     Jamais purgés : table `fusions`, événements `reclassement` et `annulation_fusion`.
   - **En attente d'Alexandre** : durée de conservation (options 1 an / 3 ans / aucune posées sur #30, recommandation 1 an).
   - `cli.py` (dossier du chef) : seulement 3 sous-commandes ajoutées, à relire.
+
+- 6 déc — issue #77 (`donnees/issue-77-diagnostiqueurs-doublons`) : doublons de diagnostiqueurs.
+  - Nouveau module `diagbase/doublons_diagnostiqueurs.py`. Règle (décidée par Alexandre via le chef) : doublon probable =
+    raison sociale normalisée (casse, accents, ponctuation ignorés) **et** organisme certificateur identiques ; si l'un des
+    deux manque, pas de doublon probable. Le numéro de certification n'est pas comparé.
+  - API publique pour l'équipe Interface (session de l'appelant, il commit) :
+    - `detecter_doublons(session) -> list[GroupeDoublons]` (`cle`, `membres`, `cible_suggeree_id` = celui qui a le plus de diagnostics) ;
+    - `apercu_fusion(session, source_id, cible_id) -> ApercuFusion` : ne change rien (diagnostics déplacés / fusionnés, champs
+      complétés, avertissements, `doublon_probable`) ;
+    - `fusionner_diagnostiqueurs(session, source_id, cible_id, acteur, confirme=False) -> dict` : lève `FusionNonConfirmee`
+      (`ValueError`) sans `confirme=True` ; renvoie `deplaces`, `fusionnes`, `fusion_id`. Enregistrée dans `fusions`
+      (entité `"diagnostiqueur"`), annulable avec `fusions.annuler_fusion`.
+  - Fusion : diagnostics déplacés vers la cible ; même (bien, type, date de visite) des deux côtés = on garde le rapport le plus
+    récent ; champs vides de la cible complétés (organisme, nom de l'opérateur) ; source supprimée.
+  - Fusion permise même si l'aperçu dit « pas un doublon probable » (avertissement affiché) : l'administrateur décide.
+  - Démo : `ajouter_doublons_diagnostiqueurs` (appelée par `seed_demo`) crée 3 jumeaux (nom en majuscules, numéro `<n>-B`,
+    reprend le dernier diagnostic). Idempotente.
+  - Limite connue : si un futur rapport porte le numéro de certification de la source supprimée, le pipeline recréera un
+    diagnostiqueur. Pas de table d'alias pour l'instant (à proposer si besoin).
+
