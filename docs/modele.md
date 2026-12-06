@@ -1,0 +1,280 @@
+# Comment lire le modèle de données
+
+Ce guide t'aide à lire `diagbase/models.py` (les tables) et à écrire des requêtes SQLAlchemy 2. Il suppose
+que tu connais un peu Python et l'idée de « table » ; rien d'autre.
+
+## 1. L'idée en 30 secondes
+
+- Une **classe Python = une table**. Un **attribut de classe = une colonne**. Une **instance = une ligne**.
+- Tu n'écris presque jamais de SQL à la main : tu construis une requête avec `select(...)`, tu la donnes à une
+  **session** (la « conversation » avec la base), et tu récupères des objets Python.
+- Le schéma de la base est changé **uniquement par des migrations Alembic** (§7), jamais « à la main ».
+
+Pour mémoire : la donnée centrale est le **diagnostic** (un DPE, un diagnostic amiante…). Il est rattaché à un
+**bien**, signé par un **diagnostiqueur**, et vient d'un **rapport** (le PDF déposé).
+
+## 2. Lire une colonne : `Mapped[...]`
+
+```python
+class Bien(Base):
+    __tablename__ = "biens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    adresse: Mapped[str] = mapped_column(String(300))
+    code_postal: Mapped[str | None] = mapped_column(String(10))
+    cle_identite: Mapped[str] = mapped_column(String(400), unique=True)
+```
+
+Chaque ligne se lit en trois morceaux : `nom : Mapped[type Python] = mapped_column(détails de la base)`.
+
+| Morceau | Sens |
+|---|---|
+| `Mapped[str]` | En Python, la valeur est un texte. **Pas de `\| None` = colonne obligatoire** (`NOT NULL`). |
+| `Mapped[str \| None]` | Colonne **facultative** : la valeur peut être `None` (`NULL` en base). |
+| `String(300)` | Type en base : texte de 300 caractères au plus. Autres : `Integer`, `Float`, `Boolean`, `Date`, `DateTime`, `Text` (texte long). |
+| `primary_key=True` | Clé primaire : l'identifiant unique de la ligne (numéroté automatiquement). |
+| `unique=True` | Deux lignes ne peuvent pas avoir la même valeur (la base refuse). |
+| `index=True` | La base garde un « index » : les recherches sur cette colonne sont rapides. |
+| `default=...` | Valeur mise **par Python** à la création si on n'en donne pas (`default=utcnow`, `default=list`). |
+| `server_default=...` | Valeur mise **par la base** (utile pour les lignes qui existent déjà lors d'une migration). |
+| `onupdate=utcnow` | Recalculé à chaque modification (colonnes `maj_le`). |
+| `ForeignKey("biens.id")` | Clé étrangère : « cette colonne désigne une ligne de `biens` ». La base refuse un numéro qui n'existe pas. |
+| `JsonType` | Colonne JSON (`JSONB` sur PostgreSQL, `JSON` sur SQLite). Sert aux données libres : `json_extrait`, `evaluation`… |
+
+Deux pièges fréquents : le type Python (`Mapped[...]`) est vérifié par mypy, pas par la base ; et un `Mapped[str]`
+sans `default` doit être fourni à la création, sinon la base refuse la ligne.
+
+Les statuts (`Statut`, `Role`) sont des énumérations Python, mais la base stocke **du texte simple** (colonne
+`String`) : on écrit `Statut.COMMITTED.value` dans les requêtes.
+
+## 3. Lire une relation : `relationship(...)`
+
+Une **clé étrangère** (`bien_id`) vit en base. Une **relation** est le raccourci Python qui va avec :
+
+```python
+class Diagnostic(Base):
+    bien_id: Mapped[int] = mapped_column(ForeignKey("biens.id"), index=True)
+    bien: Mapped[Bien] = relationship(back_populates="diagnostics")
+
+
+class Bien(Base):
+    diagnostics: Mapped[list[Diagnostic]] = relationship(back_populates="bien")
+```
+
+- `diagnostic.bien` donne l'objet `Bien` complet (côté « plusieurs vers un »).
+- `bien.diagnostics` donne la **liste** des diagnostics du bien (côté « un vers plusieurs »).
+- `back_populates` relie les deux côtés : si tu ajoutes un diagnostic à `bien.diagnostics`, `diagnostic.bien`
+  se met à jour tout seul, sans toucher à la base.
+- Les relations **ne créent aucune colonne** : seule la clé étrangère existe en base. Un `relationship` se
+  charge à la première lecture (une requête de plus, discrète) ; sur de gros volumes, préfère un `join` (§6).
+- `cascade="all, delete-orphan"` (sur `points_controle` et `mesures`) : si on supprime le diagnostic, ses
+  points de contrôle et mesures partent avec ; un point retiré de la liste est supprimé de la base.
+
+## 4. Les tables et leur rôle
+
+```mermaid
+erDiagram
+    rapports ||--o{ diagnostics : "produit"
+    biens ||--o{ diagnostics : "concerne"
+    diagnostiqueurs ||--o{ diagnostics : "signe"
+    types_diagnostic ||--o{ diagnostics : "est du type"
+    diagnostics ||--o{ points_controle : "détaille"
+    diagnostics ||--o{ mesures : "mesure"
+    rapports ||--o{ journal : "trace"
+    rapports ||--o{ scores_historique : "note"
+    rapports ||--o{ decisions_revue : "décisions"
+    rapports ||--o{ brouillons_revue : "brouillon"
+    alias ||--o{ decisions_revue : "née de"
+    requetes ||--o{ retours_requetes : "retour"
+    requetes ||--o{ dictionnaire_alias : "proposé par"
+```
+
+Lecture : `A ||--o{ B` veut dire « une ligne de A peut avoir plusieurs lignes de B ; une ligne de B a une seule
+ligne de A » (ex. un bien a plusieurs diagnostics).
+
+**Le coeur des données**
+
+| Table (classe) | À quoi elle sert |
+|---|---|
+| `diagnostics` (`Diagnostic`) | **Table pivot** : un diagnostic = un bien, un type, une date de visite, un diagnostiqueur. Porte le résultat (`resultat_binaire`, `valeur`, `classe`), la date de validité et la confiance. La combinaison *(bien, type, date de visite, diagnostiqueur)* est unique : redéposer un rapport met à jour, ne duplique pas. |
+| `biens` (`Bien`) | Un logement ou local. `cle_identite` (adresse normalisée + code postal + lot) évite les doublons. |
+| `diagnostiqueurs` (`Diagnostiqueur`) | Le cabinet qui signe ; identifié par son `numero_certification` (fictif). |
+| `types_diagnostic` (`TypeDiagnosticRow`) | Le catalogue : DPE, amiante, plomb, électricité, gaz, termites, ERP, Carrez. Archétype, durées de validité, champs obligatoires. Rempli depuis `referentiel.py`. |
+| `points_controle` (`PointControle`) | Les lignes détaillées des diagnostics « composites » (électricité, gaz) : un point = un contrôle et son résultat. |
+| `mesures` (`Mesure`) | Les valeurs mesurées (ex. un paramètre et sa valeur), avec la valeur d'origine avant conversion d'unité. |
+
+**Le pipeline et la qualité**
+
+| Table | À quoi elle sert |
+|---|---|
+| `rapports` (`Rapport`) | Un PDF déposé et tout son parcours : empreinte (anti-doublon), `statut`, texte extrait, JSON de l'IA, score, tentatives, coût en jetons, verrou du worker. |
+| `journal` (`Journal`) | Chaque changement d'état d'un rapport (qui, quand, de quel état à quel état). Sert d'historique. |
+| `scores_historique` (`ScoreHistorique`) | Chaque calcul de score qualité d'un rapport (alimente le tableau de bord et la détection de dérive). |
+
+**La revue humaine qui apprend**
+
+| Table | À quoi elle sert |
+|---|---|
+| `decisions_revue` (`DecisionRevue`) | Ce que le relecteur a décidé pour un champ (valeur de l'IA, de la référence, retenue). |
+| `brouillons_revue` (`BrouillonRevue`) | Décisions pas encore envoyées, un brouillon par relecteur et par rapport. |
+| `alias` (`Alias`) | Ce que le système a appris : « telle variante d'écriture = telle valeur canonique ». |
+
+**Les questions en français**
+
+| Table | À quoi elle sert |
+|---|---|
+| `requetes` (`RequeteJournal`) | Journal de chaque question posée et du SQL produit (accepté ou refusé, pourquoi). |
+| `retours_requetes` (`RetourRequete`) | Le « juste » / « faux » d'un utilisateur sur une requête. |
+| `dictionnaire_alias` (`AliasDictionnaire`) | Mots appris des retours (« lyon » = ville Lyon), d'abord *proposés*, puis *validés* par un admin. |
+
+**Divers**
+
+| Table | À quoi elle sert |
+|---|---|
+| `utilisateurs` (`Utilisateur`) | Comptes, rôle (`lecteur`, `relecteur`, `admin`), mot de passe haché. |
+| `parametres` (`Parametre`) | Réglages modifiables par l'admin (seuil qualité, battement des workers). Clé = texte. |
+| `fusions` (`Fusion`) | Historique d'une fusion de deux biens ou diagnostiqueurs, pour pouvoir l'annuler. Volontairement **sans clés étrangères** : la source n'existe plus après la fusion. |
+| `ref_biens`, `ref_diagnostiqueurs` | Registres de référence (chargés depuis des CSV de démo) auxquels on compare les données extraites. |
+
+À part : la **vue** `v_diagnostics_complets` (`diagbase/views.py`) aplatit diagnostics + bien + diagnostiqueur +
+type + rapport. C'est la seule chose que les questions en français ont le droit de lire. Ce n'est pas une
+table : on la corrige en changeant les tables.
+
+## 5. Session et requête : le vocabulaire minimal
+
+```python
+from sqlalchemy import select
+from diagbase import models as m
+
+stmt = select(m.Bien).where(
+    m.Bien.ville == "Valbrune"
+)  # 1. on décrit la requête (rien ne part encore)
+biens = session.scalars(stmt).all()  # 2. la session l'exécute -> liste d'objets Bien
+```
+
+| Méthode | Résultat |
+|---|---|
+| `session.scalars(stmt).all()` | Une liste d'objets (ou de valeurs, si on a sélectionné **une** colonne). |
+| `session.scalars(stmt).first()` | Le premier, ou `None`. |
+| `session.scalar(stmt)` | Une seule valeur (la première), ou `None`. Pratique pour `count`, `sum`, ou « existe-t-il ? ». |
+| `session.execute(stmt).all()` | Des lignes (tuples) quand on sélectionne **plusieurs colonnes**. |
+| `session.add(obj)` puis `session.commit()` | Ajoute / enregistre. `flush()` envoie à la base sans valider (donne l'`id` d'un nouvel objet). |
+
+Un `select(m.Bien)` retourne des objets entiers ; un `select(m.Bien.id, m.Bien.ville)` retourne des colonnes.
+
+## 6. Sept exemples réels du projet
+
+Tous sont tirés du code (les chemins indiquent où les retrouver).
+
+**1. Trouver une ligne par une valeur unique** (`diagbase/pipeline/versement.py`, `upsert_bien`)
+```python
+bien = session.scalar(select(m.Bien).where(m.Bien.cle_identite == cle))
+if bien is None:          # pas trouvé : on le crée
+    bien = m.Bien(cle_identite=cle, ...)
+    session.add(bien)
+```
+`scalar` rend un objet ou `None`. C'est le schéma « chercher, sinon créer » (un *upsert*).
+
+**2. Plusieurs conditions** (`pipeline/versement.py`, retrouver le diagnostic existant)
+```python
+select(m.Diagnostic).where(
+    m.Diagnostic.bien_id == bien.id,
+    m.Diagnostic.type_diagnostic == code,
+    m.Diagnostic.date_visite == ex.date_visite,
+    m.Diagnostic.diagnostiqueur_id == diag_row.id,
+)
+```
+Les conditions séparées par une virgule sont combinées par **ET**. Ce sont exactement les quatre colonnes de la
+contrainte d'unicité `uq_diagnostics_identite`.
+
+**3. Trier et limiter** (`diagbase/fusions.py`, `lister_fusions`)
+```python
+stmt = select(m.Fusion).order_by(m.Fusion.id.desc()).limit(limite)
+return list(session.scalars(stmt))
+```
+`.desc()` = décroissant (les plus récents d'abord) ; `.limit(n)` = au plus `n` lignes.
+
+**4. Compter par groupe** (`diagbase/ops.py`, `dashboard`)
+```python
+select(m.Rapport.statut, func.count()).group_by(m.Rapport.statut)
+# session.execute(...).all()  ->  [("COMMITTED", 120), ("REVIEW_REQUIRED", 7), ...]
+```
+`func.count()` est le `COUNT(*)` du SQL ; `group_by` fait un total par statut. Deux colonnes sélectionnées, donc
+on passe par `execute` (lignes), pas `scalars`.
+
+**5. Filtrer sur une liste de valeurs** (`ops.py`)
+```python
+select(m.Rapport).where(m.Rapport.statut.in_([Statut.COMMITTED.value, Statut.ARCHIVED.value]))
+```
+`.in_([...])` = « parmi ces valeurs ».
+
+**6. Une somme qui peut être vide** (`ops.py`)
+```python
+total_cost = float(session.scalar(select(func.sum(m.Rapport.cout_ia_estime))) or 0)
+```
+Sur une table vide `SUM` rend `NULL`, soit `None` en Python : le `or 0` évite l'erreur.
+
+**7. Joindre deux tables** (`diagbase/quality/derive.py`, `points_depuis_base`)
+```python
+query = select(
+    m.ScoreHistorique.rapport_id,
+    m.ScoreHistorique.score,
+    m.Rapport.json_extrait,
+).join(m.Rapport, m.Rapport.id == m.ScoreHistorique.rapport_id)
+if depuis is not None:
+    query = query.where(m.ScoreHistorique.calcule_le >= depuis)  # on peut compléter une requête
+```
+`join(table, condition)` colle chaque score à son rapport en **une seule requête**. On construit la requête
+par morceaux : rien ne part vers la base avant `session.execute`.
+
+Bonus, sans requête : grâce aux relations, `bien.diagnostics` ou `diagnostic.bien.adresse` suffisent
+(§3). C'est confortable pour un objet ; pour parcourir beaucoup de lignes, une jointure est plus rapide.
+
+## 7. Ajouter une colonne avec une migration Alembic
+
+Une migration est un petit fichier Python dans `alembic/versions/` (`0001` à `0007` aujourd'hui) qui sait
+**monter** (`upgrade`) et **redescendre** (`downgrade`) le schéma. Chacune pointe vers la précédente
+(`down_revision`). Exemple : ajouter `telephone` (facultatif) à `diagnostiqueurs`.
+
+1. **Modifier le modèle** (`diagbase/models.py`) :
+   ```python
+   telephone: Mapped[str | None] = mapped_column(String(30))
+   ```
+   Si la colonne est **obligatoire** sur une table qui contient déjà des lignes, ajoute
+   `server_default=...` (voir `validite_illimitee` ou `mdp_a_changer`), sinon la base ne sait pas quoi mettre
+   dans les lignes existantes.
+2. **Générer un brouillon** : `alembic revision --autogenerate -m "telephone diagnostiqueur"`.
+   Il compare les modèles à la base et écrit le fichier `alembic/versions/0008_....py`.
+3. **Relire et corriger à la main** (toujours) : le brouillon est une aide, pas une vérité. Renomme le fichier
+   et la `revision` en `0008` pour garder la numérotation du projet, vérifie `down_revision = "0007"`.
+4. **Écrire le `upgrade` et le `downgrade`** avec `batch_alter_table` (nécessaire pour SQLite, qui ne sait pas
+   modifier une table sur place ; PostgreSQL s'en accommode). Modèle à copier : `0003_comptes.py`.
+   ```python
+   def upgrade() -> None:
+       with op.batch_alter_table("diagnostiqueurs") as batch:
+           batch.add_column(sa.Column("telephone", sa.String(30), nullable=True))
+
+
+   def downgrade() -> None:
+       with op.batch_alter_table("diagnostiqueurs") as batch:
+           batch.drop_column("telephone")
+   ```
+5. **Tester** : `alembic upgrade head` puis `alembic downgrade -1` puis `upgrade head` sur une base SQLite
+   jetable ; ajouter un test dans `tests/test_modele.py` (voir `test_migration_alembic_sqlite`).
+6. Si la colonne doit apparaître dans la vue des questions, modifier `diagbase/views.py` : incrémenter
+   `VIEW_VERSION`, et dans la migration supprimer la vue avant le changement puis la recréer après
+   (`drop_views` / `create_views`, exemple dans `0002_validite_illimitee.py`).
+
+Règles : on ne modifie **jamais** une migration déjà fusionnée (on en écrit une nouvelle) ; un changement de
+`models.py` est un contrat partagé, il passe par une issue au chef de projet ; une PR = modèle + migration +
+test ensemble.
+
+## 8. Où chercher quand on est perdu
+
+| Question | Où regarder |
+|---|---|
+| Quelles colonnes a cette table ? | `diagbase/models.py` (tout est dans ce fichier) |
+| Qui écrit dans les diagnostics ? | `diagbase/pipeline/versement.py` |
+| Comment le schéma a-t-il évolué ? | `alembic/versions/` (lire dans l'ordre) |
+| Quelles colonnes les questions peuvent-elles lire ? | `diagbase/views.py` (`VIEW_COLUMNS`) |
+| Vue d'ensemble de l'application | `docs/architecture.md` |

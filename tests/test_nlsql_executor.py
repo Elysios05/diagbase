@@ -273,6 +273,15 @@ def test_completude(settings, engine, donnees):
     assert res.completude.colonnes_avec_vides == ["lot", "synthese"]
     c = completude(["a", "b"], [[1, " "], [2, "x"]])
     assert c.nb_lignes_incompletes == 1 and c.colonnes_avec_vides == ["b"]
+    assert c.detail_colonnes == [
+        {"colonne": "b", "nb_vides": 1, "nb_lignes": 2, "pourcentage": 50.0}
+    ]
+    assert {d["colonne"]: d["nb_vides"] for d in res.completude.detail_colonnes} == {
+        "lot": 2,
+        "synthese": 2,
+    }
+    assert completude(["a"], []).detail_colonnes == []
+    assert "detail_colonnes" in res.as_dict()["completude"]
 
 
 def test_view_values(settings, engine, donnees):
