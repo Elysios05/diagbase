@@ -173,6 +173,7 @@ export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
     rapport_id: id,
     fichier: `rapport_${String(id).padStart(4, "0")}.pdf`,
     statut: "REVIEW_REQUIRED",
+    type: "DPE",
     raison: "données",
     score: 52,
     retry_structure: 0,

@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { api, type EcranRevue } from "../api/client";
+import { Reclasser } from "./ActionsRapport";
 
 /** What the screen shows once an action is done (it stays on the report, SPEC §6). */
 export type Issue = {
@@ -16,7 +17,7 @@ type Props = {
   onFait: (issue: Issue) => void;
 };
 
-/** The actions besides the decisions: force, re-extract, reject, release the lock. */
+/** The actions besides the decisions: force, reject, reclassify, re-extract, release the lock. */
 export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
   const navigate = useNavigate();
   const id = r.rapport_id;
@@ -114,6 +115,13 @@ export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
           <p className="hint">Rien n'est versé. Le fichier pourra être redéposé.</p>
         </form>
       </details>
+
+      <Reclasser
+        rapportId={id}
+        typeActuel={r.type}
+        desactive={desactive}
+        onFait={(message) => onFait({ message, avertissement: false, alias: [] })}
+      />
 
       <div className="actions-ligne">
         <button type="button" className="btn" disabled={desactive} onClick={onRelancer}>

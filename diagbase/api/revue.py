@@ -97,6 +97,7 @@ class EcranRevue(BaseModel):
     rapport_id: int
     fichier: str
     statut: m.Statut
+    type: str | None  # detected diagnostic type (offered for reclassification, #66)
     raison: str  # "structure" (nothing usable extracted) or "données"
     score: int | None
     retry_structure: int
@@ -185,6 +186,7 @@ def champ_modifiable(champ: str, valeur: Any) -> bool:
 
 def _ecran(session: Session, r: m.Rapport) -> EcranRevue:
     data = rv.review_screen(session, r)
+    data["type"] = r.type_detecte
     for c in data["champs"]:
         c["modifiable"] = data["raison"] != "structure" and champ_modifiable(
             c["champ"], c["valeur"]

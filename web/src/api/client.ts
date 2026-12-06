@@ -66,6 +66,7 @@ export type Sante = Schemas["Sante"];
 export type Autotest = Schemas["Autotest"];
 export type JournalExploitation = Schemas["JournalExploitation"];
 export type EntreeJournal = Schemas["EntreeJournal"];
+export type TypeDiagnosticOption = Schemas["TypeDiagnosticOption"];
 
 /** An API error, with the French message written by the server (`detail`).
  *  `corps` keeps the whole JSON answer: a refused query also sends its SQL. */
@@ -93,6 +94,21 @@ export function refusDe(error: unknown): RefusRequete | null {
     return corps as RefusRequete;
   }
   return null;
+}
+
+/** Code sent with the 409 of a decision when an alias links two different parcels (#82). */
+export const CODE_ALIAS_A_CONFIRMER = "alias_cadastre_a_confirmer";
+
+/** True when the server refused the decision until the alias is confirmed with a reason. */
+export function aliasAConfirmer(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== 409) return false;
+  const corps = error.corps;
+  return (
+    !!corps &&
+    typeof corps === "object" &&
+    "code" in corps &&
+    corps.code === CODE_ALIAS_A_CONFIRMER
+  );
 }
 
 /** Path of the source PDF (opened by the browser itself, not by fetch). */
@@ -161,6 +177,17 @@ export const api = {
   },
   rapport: (id: number) => request<RapportDetail>(`/api/rapports/${id}`),
   score: (id: number) => request<ScoreExplique>(`/api/rapports/${id}/score`),
+  typesDiagnostic: () =>
+    request<TypeDiagnosticOption[]>("/api/rapports/types-diagnostic"),
+  /** ERROR -> back to the start of the pipeline (administrators, reason journaled). */
+  relancerErreur: (id: number, motif: string) =>
+    postJson<RapportResume>(`/api/rapports/${id}/relance-erreur`, { motif }),
+  /** Back to extraction with the chosen type (reviewers; report in review or in error). */
+  reclasser: (id: number, typeDiagnostic: string, motif: string) =>
+    postJson<RapportResume>(`/api/rapports/${id}/reclasser`, {
+      type_diagnostic: typeDiagnostic,
+      motif: motif || null,
+    }),
 
   // Deposit (role "relecteur", checked by the server).
   limitesDepot: () => request<LimitesDepot>("/api/rapports/limites-depot"),
