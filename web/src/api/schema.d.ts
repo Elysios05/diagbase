@@ -672,6 +672,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/alerte-worker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ecrire Delai Alerte
+         * @description Delay before a silent worker is reported on the dashboard (issue #75), journaled.
+         */
+        put: operations["ecrire_delai_alerte_api_admin_alerte_worker_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/utilisateurs": {
         parameters: {
             query?: never;
@@ -901,6 +921,20 @@ export interface components {
              * Format: date-time
              */
             jusqua: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * AlerteWorker
+         * @description A worker silent for longer than the delay (``pipeline/alerte.py``, issue #35).
+         */
+        AlerteWorker: {
+            /** Worker */
+            worker: string;
+            /** Dernier Battement */
+            dernier_battement: string | null;
+            /** Silence Secondes */
+            silence_secondes: number | null;
             /** Message */
             message: string;
         };
@@ -1183,6 +1217,16 @@ export interface components {
         DecisionsIn: {
             /** Decisions */
             decisions?: components["schemas"]["DecisionIn"][];
+        };
+        /** DelaiAlerteEnregistre */
+        DelaiAlerteEnregistre: {
+            /** Alerte Worker Delai Minutes */
+            alerte_worker_delai_minutes: number;
+        };
+        /** DelaiAlerteIn */
+        DelaiAlerteIn: {
+            /** Alerte Worker Delai Minutes */
+            alerte_worker_delai_minutes: number;
         };
         /** Desaccord */
         Desaccord: {
@@ -1697,6 +1741,11 @@ export interface components {
             watchdog_s: number;
             /** Debit Extractions Minute */
             debit_extractions_minute?: number | null;
+            /**
+             * Alerte Worker Delai Minutes
+             * @default 5
+             */
+            alerte_worker_delai_minutes: number;
         };
         /** ParametresIn */
         ParametresIn: {
@@ -2088,6 +2137,8 @@ export interface components {
              * @default true
              */
             creer_alias: boolean;
+            /** Motif Confirmation */
+            motif_confirmation?: string | null;
         };
         /** StatsAlias */
         StatsAlias: {
@@ -2155,6 +2206,10 @@ export interface components {
             alertes_derive: components["schemas"]["AlerteDerive"][];
             /** Seuil Derive Points */
             seuil_derive_points: number;
+            /** Alertes Workers */
+            alertes_workers: components["schemas"]["AlerteWorker"][];
+            /** Alerte Worker Delai Minutes */
+            alerte_worker_delai_minutes: number;
         };
         /** Tri */
         Tri: {
@@ -3487,6 +3542,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DebitEnregistre"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ecrire_delai_alerte_api_admin_alerte_worker_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DelaiAlerteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelaiAlerteEnregistre"];
                 };
             };
             /** @description Validation Error */

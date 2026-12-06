@@ -57,6 +57,7 @@ export type ListeUtilisateurs = Schemas["ListeUtilisateurs"];
 export type CompteUtilisateur = Schemas["CompteUtilisateur"];
 export type Role = Schemas["Role"];
 export type TableauDeBord = Schemas["TableauDeBord"];
+export type AlerteWorker = Schemas["AlerteWorker"];
 export type AlerteDerive = Schemas["AlerteDerive"];
 export type ProgressionPipeline = Schemas["ProgressionPipeline"];
 export type Sante = Schemas["Sante"];
@@ -242,11 +243,6 @@ export const api = {
   autotest: () => request<Autotest>("/api/admin/autotest"),
   journal: (limite: number) =>
     request<JournalExploitation>(`/api/admin/journal?limite=${limite}`),
-  /** Cap on extractions started per minute; 0 removes it. Journaled by the server. */
-  enregistrerDebit: (debit: number) =>
-    putJson<{ debit_extractions_minute: number | null }>("/api/admin/debit", {
-      debit_extractions_minute: debit,
-    }),
 
   // Administration (role "admin", checked by the server on every call).
   doublons: () => request<Doublons>("/api/admin/doublons"),
@@ -269,23 +265,39 @@ export const api = {
     }),
   champsStandardisables: () =>
     request<{ champs: string[] }>("/api/admin/standardisation"),
-  /** `appliquer` false: only counts the rows that would change. */
+  /** `appliquer` false: only counts the rows that would change. Rewriting a cadastral
+   *  reference into a different one is refused (409) unless `motif` is given. */
   standardiser: (
     champ: string,
     variante: string,
     canonique: string,
     appliquer: boolean,
+    motif: string | null = null,
   ) =>
     postJson<ResultatStandardisation>("/api/admin/standardiser", {
       champ,
       variante,
       canonique,
       appliquer,
+      motif_confirmation: motif,
     }),
   alias: () => request<ListeAlias>("/api/admin/alias"),
   supprimerAlias: (id: number) =>
     request<{ statut: string }>(`/api/admin/alias/${id}`, { method: "DELETE" }),
   parametres: () => request<Parametres>("/api/admin/parametres"),
+  /** Cap on extractions started per minute; 0 removes it. Journaled by the server. */
+  enregistrerDebit: (debit: number) =>
+    putJson<{ debit_extractions_minute: number | null }>("/api/admin/debit", {
+      debit_extractions_minute: debit,
+    }),
+  /** Minutes of silence before a worker is reported on the dashboard. Journaled. */
+  enregistrerDelaiAlerte: (minutes: number) =>
+    putJson<{ alerte_worker_delai_minutes: number }>(
+      "/api/admin/alerte-worker",
+      {
+        alerte_worker_delai_minutes: minutes,
+      },
+    ),
   enregistrerSeuil: (seuil: number) =>
     putJson<{ seuil_qualite: number }>("/api/admin/parametres", {
       seuil_qualite: seuil,
