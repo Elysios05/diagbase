@@ -93,7 +93,11 @@ def test_code_a_un_seul_chiffre_illisible_mais_risque_garde():
     alertes: list[str] = []
     payload, _ = h._erp(h.Document("— RO - Inondation : bien exposé."), alertes)
     assert payload["risques"] == [{"code": None, "libelle": "Inondation", "exposition": "PRESENCE"}]
-    assert alertes == ["code de risque illisible : « RO »"]
+    # The risk cannot be attached to its code: it blocks until a human reads it (6 Dec).
+    assert alertes == [
+        "code de risque illisible : « RO »",
+        f"{h.UNREADABLE_VERDICT}resultat.risques[illisible].exposition (lu « RO »)",
+    ]
 
 
 def test_grille_amiante_ocr_sans_bordures():

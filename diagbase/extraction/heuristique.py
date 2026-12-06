@@ -431,12 +431,12 @@ def extract(texte: str, code: TypeDiagnostic, ocr: bool = False) -> dict[str, An
     if code is TypeDiagnostic.DPE:
         payload["resultat"], extrait = _dpe(doc)
     elif code is TypeDiagnostic.AMIANTE:
-        payload["resultat"], extrait = _amiante(doc)
+        payload["resultat"], extrait = _amiante(doc, alertes)
     elif code is TypeDiagnostic.PLOMB:
         payload["resultat"], extrait = _plomb(doc)
     elif code in (TypeDiagnostic.ELECTRICITE, TypeDiagnostic.GAZ):
         payload["resultat"], extrait = _points(
-            doc, "E" if code is TypeDiagnostic.ELECTRICITE else "G"
+            doc, "E" if code is TypeDiagnostic.ELECTRICITE else "G", alertes
         )
     elif code is TypeDiagnostic.TERMITES:
         payload["resultat"], extrait = _termites(doc)
@@ -513,7 +513,44 @@ def _amiante_row(cells: list[str]) -> dict[str, Any] | None:
     }
 
 
-def _amiante(doc: Document) -> tuple[dict[str, Any], str | None]:
+AMIANTE_VERDICT_WORD = re.compile(r"\b(?:pr[ée]sence|absence|pr[ée]s\.|abs\.)[\s.|]*$", re.I)
+
+
+def _bordered_row(cells: list[str]) -> bool:
+    parts = [c for c in cells if not PUNCT_ONLY.match(c)]
+    return len(parts) >= 2 and _is_row_like(" ".join(parts))
+
+
+def _amiante_line(line: str) -> dict[str, Any] | None:
+    """One material read from a line outside a bordered grid (leader, compact, bullet)."""
+    # « Enduit (Cuisine) ...... ABSENCE »; OCR turns the leader into « . » / « : » noise.
+    m = re.match(r"^(.+?) \(([^)]+)\)[\s.:;|']*(PRÉSENCE|ABSENCE|PRESENCE)[\s.|]*$", line)
+    if m:
+        return {
+            "materiau": m.group(1).strip(),
+            "localisation": m.group(2),
+            "resultat": PRESENCE[fold(m.group(3))],
+        }
+    m = re.match(r"^(?![–-] )([A-ZÉ][^|:]+?)[\s|.]+(Prés\.|Abs\.|Présence|Absence)$", line)
+    if m and not fold(line).startswith(("concl", "conclusion", "mat")):
+        return {
+            "materiau": m.group(1).strip(" .|"),
+            "localisation": None,
+            "resultat": PRESENCE[fold(m.group(2))],
+        }
+    # « — Dalles - Cuisine : absence d'amiante. »; OCR may read the dash as « = ».
+    m = re.match(r"^[-–—_=]+\s*(.+?)\s+[-–—]\s+(.+?)\s*:\s*(présence|absence) d'amiante", line)
+    if m:
+        return {
+            "materiau": m.group(1).strip(),
+            "localisation": m.group(2).strip(),
+            "resultat": PRESENCE[fold(m.group(3))],
+        }
+    return None
+
+
+def _amiante(doc: Document, alertes: list[str] | None = None) -> tuple[dict[str, Any], str | None]:
+    alertes = [] if alertes is None else alertes
     concl = doc.get("conclusion_amiante")
     presence: str | None = None
     extrait = doc.source_line.get("conclusion_amiante")
@@ -533,46 +570,31 @@ def _amiante(doc: Document) -> tuple[dict[str, Any], str | None]:
             extrait = doc.line_with("Conclusion :")
     materiaux: list[dict[str, Any]] = []
     in_grid = False
-    for line in doc.lines:
+    used: set[int] = set()  # lines read as the grid header or as a material
+    for i, line in enumerate(doc.lines):
         cells = [c.strip() for c in line.split("|")]
         if fold(cells[0]) in ("materiau", "mat.") or AMIANTE_OCR_HEADER.match(fold(line)):
             in_grid = True
+            used.add(i)
             continue
         row = _amiante_row(cells) if in_grid else None
+        if row is None:
+            row = _amiante_line(line)
+            # A bordered row whose result cannot be read does not end the grid.
+            in_grid = in_grid and _bordered_row(cells)
         if row is not None:
             materiaux.append(row)
-            continue
-        in_grid = False
-        # « Enduit (Cuisine) ...... ABSENCE »; OCR turns the leader into « . » / « : » noise.
-        m = re.match(r"^(.+?) \(([^)]+)\)[\s.:;|']*(PRÉSENCE|ABSENCE|PRESENCE)[\s.|]*$", line)
-        if m:
-            materiaux.append(
-                {
-                    "materiau": m.group(1).strip(),
-                    "localisation": m.group(2),
-                    "resultat": PRESENCE[fold(m.group(3))],
-                }
-            )
-            continue
-        m = re.match(r"^(?![–-] )([A-ZÉ][^|:]+?)[\s|.]+(Prés\.|Abs\.|Présence|Absence)$", line)
-        if m and not fold(line).startswith(("concl", "conclusion", "mat")):
-            materiaux.append(
-                {
-                    "materiau": m.group(1).strip(" .|"),
-                    "localisation": None,
-                    "resultat": PRESENCE[fold(m.group(2))],
-                }
-            )
-            continue
-        m = re.match(r"^[-–—_]+\s*(.+?)\s+[-–—]\s+(.+?)\s*:\s*(présence|absence) d'amiante", line)
-        if m:
-            materiaux.append(
-                {
-                    "materiau": m.group(1).strip(),
-                    "localisation": m.group(2).strip(),
-                    "resultat": PRESENCE[fold(m.group(3))],
-                }
-            )
+            used.add(i)
+    known = {str(m["materiau"]) for m in materiaux}
+    for _, _, line in unread_rows(doc.lines, used, "", set(), AMIANTE_VERDICT_WORD):
+        parts = [c.strip() for c in line.split("|") if not PUNCT_ONLY.match(c)]
+        materiau = strip_leader_noise(parts[0]) if len(parts) >= 2 else None
+        if materiau and materiau not in known:  # same name twice: the key would be ambiguous
+            known.add(materiau)
+            materiaux.append({"materiau": materiau, "localisation": None, "resultat": None})
+            alertes.append(_unread_alert("materiaux", materiau, "resultat", parts[-1]))
+        else:
+            alertes.append(_unread_alert("materiaux", UNREADABLE_KEY, "resultat", line))
     return {"presence_amiante": presence, "materiaux": materiaux}, extrait
 
 
@@ -657,89 +679,36 @@ def _continuation(line: str) -> tuple[str | None, str | None] | None:
     return loc or None, obs or None
 
 
-def _points(doc: Document, prefix: str) -> tuple[dict[str, Any], str | None]:
+def _points(
+    doc: Document, prefix: str, alertes: list[str] | None = None
+) -> tuple[dict[str, Any], str | None]:
+    """Control points (electricity, gas). A row that is seen but cannot be read (code or result
+    unreadable) is never guessed: it raises an unreadable-verdict alert (Alexandre, 6 Dec)."""
+    alertes = [] if alertes is None else alertes
     points: list[dict[str, Any]] = []
     code_re = rf"{prefix}\s?\d{{2}}"
-    ocr_code = OCR_CODE.format(p=prefix)
     lines = doc.lines
     roles: list[str] | None = None
+    used: set[int] = set()  # lines read as a header, a point or a point's continuation
     for i, line in enumerate(lines):
         nxt = lines[i + 1] if i + 1 < len(lines) else ""
         header = grid_header(line) if "|" in line else None
-        if header is not None:
-            roles = header
+        if header is not None or PLAIN_POINTS_HEADER.match(fold(line)):
+            roles = header if header is not None else roles
+            used.add(i)
             continue
-        row = split_row(line, prefix) if "|" in line else None
-        if row is not None:  # grid row (text layer or OCR)
-            point = _grid_point(row, roles)
-            if point is not None:
-                points.append(_with_continuation(point, nxt))
-                continue
-        m = re.match(
-            rf"^[–-] ({code_re}) - (.+?) : (conforme|anomalie constatée|non vérifiable)"
-            r"(?: \(localisation : ([^)]+)\))?\.(?: Observation : (.+?)\.)?$",
-            line,
-        )
-        if m:
-            points.append(
-                {
-                    "code": m.group(1),
-                    "libelle": m.group(2),
-                    "resultat": _resultat_point(m.group(3)),
-                    "localisation": m.group(4),
-                    "commentaire": m.group(5),
-                }
-            )
+        if i in used:  # continuation line of the previous point
             continue
-        m = re.match(
-            rf"^({code_re})\s+(.+?)\s*(?:\.{{3,}}|::)\s*(CONFORME|ANOMALIE|NON VÉRIFIABLE)$", line
-        )
-        if m:
-            points.append(
-                _with_continuation(
-                    {
-                        "code": m.group(1),
-                        "libelle": m.group(2).strip(),
-                        "resultat": _resultat_point(m.group(3)),
-                        "localisation": None,
-                        "commentaire": None,
-                    },
-                    nxt,
-                )
-            )
-            continue
-        # OCR: narrative bullet with a noisy dash / code
-        m = re.match(OCR_BULLET.format(code=ocr_code), line, re.IGNORECASE)
-        code = _code(m.group("code"), prefix) if m else None
-        if m and code:
-            points.append(
-                {
-                    "code": code,
-                    "libelle": strip_leader_noise(m.group("lib")),
-                    "resultat": _resultat_point(m.group("res")),
-                    "localisation": m.group("loc"),
-                    "commentaire": (m.group("obs") or "").strip(" .|") or None,
-                }
-            )
-            continue
-        # OCR fallback: « E03 Libellé … NV Salle de bains Partie non accessible »
-        m = re.match(rf"^({ocr_code})[\s|.]+(.+?)[\s|.:]+{RESULT_WORDS}(?:[\s|]+(.*))?$", line)
-        code = normalize_code(m.group(1), prefix) if m else None
-        if m and code:
-            reste = [c.strip(" .:;|") for c in (m.group(4) or "").split("|")]
-            reste = [c for c in reste if c and not PUNCT_ONLY.match(c)]
-            points.append(
-                _with_continuation(
-                    {
-                        "code": code,
-                        "libelle": strip_leader_noise(m.group(2)),
-                        "resultat": _resultat_point(m.group(3)),
-                        "localisation": reste[0] if reste else None,
-                        "commentaire": " ".join(reste[1:]) or None,
-                    },
-                    nxt,
-                )
-            )
+        point = _point_from_line(line, nxt, roles, prefix)
+        if point is not None:
+            points.append(point)
+            used.add(i)
+            if _continuation(nxt) is not None:
+                used.add(i + 1)
+    for point, alerte in unread_points(lines, used, roles, prefix, {p["code"] for p in points}):
+        if point is not None:
+            points.append(point)
+        alertes.append(alerte)
     extrait = next(
         (
             ln
@@ -749,6 +718,193 @@ def _points(doc: Document, prefix: str) -> tuple[dict[str, Any], str | None]:
         next((ln for ln in lines if re.match(code_re, ln)), None),
     )
     return {"points_controle": points}, extrait
+
+
+def _point_from_line(
+    line: str, nxt: str, roles: list[str] | None, prefix: str
+) -> dict[str, Any] | None:
+    """One control point read from one line (grid row, narrative bullet, dotted-leader form,
+    OCR fallback), or None."""
+    code_re = rf"{prefix}\s?\d{{2}}"
+    ocr_code = OCR_CODE.format(p=prefix)
+    row = split_row(line, prefix) if "|" in line else None
+    if row is not None:  # grid row (text layer or OCR)
+        point = _grid_point(row, roles)
+        if point is not None:
+            return _with_continuation(point, nxt)
+    m = re.match(
+        rf"^[–-] ({code_re}) - (.+?) : (conforme|anomalie constatée|non vérifiable)"
+        r"(?: \(localisation : ([^)]+)\))?\.(?: Observation : (.+?)\.)?$",
+        line,
+    )
+    if m:
+        return {
+            "code": m.group(1),
+            "libelle": m.group(2),
+            "resultat": _resultat_point(m.group(3)),
+            "localisation": m.group(4),
+            "commentaire": m.group(5),
+        }
+    m = re.match(
+        rf"^({code_re})\s+(.+?)\s*(?:\.{{3,}}|::)\s*(CONFORME|ANOMALIE|NON VÉRIFIABLE)$", line
+    )
+    if m:
+        return _with_continuation(
+            {
+                "code": m.group(1),
+                "libelle": m.group(2).strip(),
+                "resultat": _resultat_point(m.group(3)),
+                "localisation": None,
+                "commentaire": None,
+            },
+            nxt,
+        )
+    # OCR: narrative bullet with a noisy dash / code
+    m = re.match(OCR_BULLET.format(code=ocr_code), line, re.IGNORECASE)
+    code = _code(m.group("code"), prefix) if m else None
+    if m and code:
+        return {
+            "code": code,
+            "libelle": strip_leader_noise(m.group("lib")),
+            "resultat": _resultat_point(m.group("res")),
+            "localisation": m.group("loc"),
+            "commentaire": (m.group("obs") or "").strip(" .|") or None,
+        }
+    # OCR fallback: « E03 Libellé … NV Salle de bains Partie non accessible »
+    m = re.match(rf"^({ocr_code})[\s|.]+(.+?)[\s|.:]+{RESULT_WORDS}(?:[\s|]+(.*))?$", line)
+    code = normalize_code(m.group(1), prefix) if m else None
+    if m and code:
+        reste = [c.strip(" .:;|") for c in (m.group(4) or "").split("|")]
+        reste = [c for c in reste if c and not PUNCT_ONLY.match(c)]
+        return _with_continuation(
+            {
+                "code": code,
+                "libelle": strip_leader_noise(m.group(2)),
+                "resultat": _resultat_point(m.group(3)),
+                "localisation": reste[0] if reste else None,
+                "commentaire": " ".join(reste[1:]) or None,
+            },
+            nxt,
+        )
+    return None
+
+
+# Header of a control-point grid whose borders were lost by OCR (« Code Libellé Rés. … »).
+PLAIN_POINTS_HEADER = re.compile(r"^code\W+(?:libelle|point de controle)\b")
+# Item key used in the alert when the code of a row cannot be read: the row cannot be
+# attached to any point, so the verdict stays blocking until a reviewer decides.
+UNREADABLE_KEY = "illisible"
+# Lines that are never a row: page markers, footers, legends.
+NOT_A_ROW = re.compile(r"^(?:\[page|document fictif|c = conforme|legende)")
+
+
+def _is_row_like(line: str) -> bool:
+    """Enough real words to be a table row, not a speck line (« CT eee ee », « | . | »)."""
+    return len(re.findall(r"[^\W\d_]{3,}", line)) >= 2 and not NOT_A_ROW.match(fold(line))
+
+
+def _unread_alert(liste: str, cle: str, verdict: str, lu: str | None) -> str:
+    lu = (lu or "").strip(" .:;|[]")
+    suffix = f" (lu « {lu} »)" if lu else ""
+    return f"{UNREADABLE_VERDICT}resultat.{liste}[{cle}].{verdict}{suffix}"
+
+
+def unread_rows(
+    lines: list[str],
+    used: set[int],
+    prefix: str,
+    known: set[str],
+    verdict_word: re.Pattern[str] | None = None,
+) -> list[tuple[str | None, str, str]]:
+    """Rows of a table that were seen but not read, as (code or None, rest of the row, line).
+
+    - a row whose code is readable (« G05 | Ventilation … | Ce ») and not read elsewhere;
+    - a row without a readable code that sits between two rows that were read, or right
+      before the first / after the last one when it ends with a verdict word
+      (« Tuyauteries fixes d'alimentation CONFORME »).
+    ``used``: lines read as a header, a row or a row's continuation; ``prefix``: letter of
+    the codes (empty for a table without codes)."""
+    if not used:
+        return []
+    first, last = min(used), max(used)
+    code_start = re.compile(
+        rf"^[-–—=_\s]*(?P<code>[{prefix}]\s?[0-9oOIlS]{{2,3}})(?![\w'])"
+        r"[\s|.:;\-–—]*(?P<rest>.*)$"
+        if prefix
+        else r"(?!)"  # rows without a code (asbestos materials)
+    )
+    found: list[tuple[str | None, str, str]] = []
+    for i, line in enumerate(lines):
+        if i in used or i < first - 1 or not _is_row_like(line):
+            continue
+        if _continuation(line) is not None:
+            continue
+        m = code_start.match(line)
+        code = normalize_code(m.group("code"), prefix) if m else None
+        if m and code:
+            if i >= first and code not in known:
+                known.add(code)
+                found.append((code, m.group("rest"), line))
+            continue
+        edge = verdict_word is not None and verdict_word.search(line) is not None
+        if first < i < last or (edge and i in (first - 1, last + 1)):
+            found.append((None, line, line))
+    return found
+
+
+def unread_points(
+    lines: list[str],
+    used: set[int],
+    roles: list[str] | None,
+    prefix: str,
+    known: set[str],
+) -> list[tuple[dict[str, Any] | None, str]]:
+    """Control points seen but not read: a point with an empty result when its code is
+    readable (plus the alert), the alert alone otherwise. Nothing is guessed."""
+    found: list[tuple[dict[str, Any] | None, str]] = []
+    for code, rest, line in unread_rows(lines, used, prefix, known, POINT_VERDICT_WORD):
+        if code is None:
+            found.append((None, _unread_alert("points_controle", UNREADABLE_KEY, "resultat", line)))
+            continue
+        libelle, lu = _split_unread_row(rest, roles)
+        point = {
+            "code": code,
+            "libelle": libelle,
+            "resultat": None,
+            "localisation": None,
+            "commentaire": None,
+        }
+        found.append((point, _unread_alert("points_controle", code, "resultat", lu)))
+    return found
+
+
+POINT_VERDICT_WORD = re.compile(r"\b(?:CONFORME|ANOMALIE|NON V[ÉE]RIFIABLE)[\s.|]*$")
+
+
+def _split_unread_row(
+    rest: str, roles: list[str] | None, last_cell: bool = False
+) -> tuple[str | None, str | None]:
+    """(label, what was read in place of the verdict) of a row whose verdict is unreadable.
+    The verdict is in the header's result column, else the last cell (``last_cell``) or the
+    second one."""
+    if "|" in rest:
+        cells = [c.strip() for c in rest.split("|")]
+        cells = [c for c in cells if c and not PUNCT_ONLY.match(c)]
+        if not cells:
+            return None, None
+        if roles is not None and "resultat" in roles[1:]:
+            pos = roles[1:].index("resultat")
+            raw = [c.strip() for c in rest.split("|")]
+            lu = raw[pos] if pos < len(raw) else None
+            return strip_leader_noise(cells[0]), lu
+        if len(cells) < 2:
+            return strip_leader_noise(cells[0]), None
+        return strip_leader_noise(cells[0]), cells[-1] if last_cell else cells[1]
+    rest = rest.strip(" -–—")
+    if " : " in rest:
+        libelle, lu = rest.split(" : ", 1)
+        return strip_leader_noise(libelle), lu
+    return strip_leader_noise(rest), None
 
 
 def _with_continuation(point: dict[str, Any], nxt: str) -> dict[str, Any]:
@@ -819,6 +975,47 @@ def _erp_row(row: tuple[str, list[str]]) -> dict[str, Any] | None:
     return {"code": code, "libelle": libelle, "exposition": EXPO[fold(m.group(1))]}
 
 
+ERP_HEADER = re.compile(r"^code\W+risque\b")
+ERP_VERDICT_WORD = re.compile(r"\b(?:non\s+)?\w?xpos\w*[\s.|]*$", re.IGNORECASE)
+
+
+def _erp_line(line: str, alertes: list[str]) -> dict[str, Any] | None:
+    """One risk read from one line (OCR bullet, grid row, narrative, dotted-leader form)."""
+    m = ERP_OCR_BULLET.match(line) if BULLET_START.match(line) else None
+    if m:  # « — ROI - Inondation : bien non exposé. » (OCR)
+        code = normalize_code(m.group("code"), "R")
+        if code is None:  # « RO » : risk and exposure are readable, the code is not
+            lu = m.group("code").strip()
+            alertes.append(f"code de risque illisible : « {lu} »")
+            # The risk cannot be attached to its code: a human must read it (Alexandre, 6 Dec).
+            alertes.append(_unread_alert("risques", UNREADABLE_KEY, "exposition", lu))
+        return {
+            "code": code,
+            "libelle": strip_leader_noise(m.group("lib")),
+            "exposition": EXPO[fold(re.sub(r"\s+", " ", m.group("expo")))],
+        }
+    row = None if BULLET_START.match(line) else split_row(line, "R")
+    if row is not None:
+        risque = _erp_row(row)
+        if risque is not None:
+            return risque
+    m = re.match(r"^[–-] (R\d{2}) - (.+?) : (bien exposé|bien non exposé)\.?$", line)
+    if m:
+        return {"code": m.group(1), "libelle": m.group(2), "exposition": EXPO[fold(m.group(3))]}
+    m = re.match(
+        r"^(R\s?\d{2})[\s|.]+(.+?)[\s|.]*(?:\.{3,}|::)?\s*"
+        r"(NON EXPOSÉ|EXPOSÉ|Non exposé|Exposé|Oui|Non)$",
+        line,
+    )
+    if m:
+        return {
+            "code": m.group(1).replace(" ", ""),
+            "libelle": m.group(2).strip(" .|"),
+            "exposition": EXPO[fold(m.group(3))],
+        }
+    return None
+
+
 def _erp(doc: Document, alertes: list[str] | None = None) -> tuple[dict[str, Any], str | None]:
     alertes = [] if alertes is None else alertes
     zone = _int_or_none(doc.get("zone_sismicite"))
@@ -830,45 +1027,22 @@ def _erp(doc: Document, alertes: list[str] | None = None) -> tuple[dict[str, Any
         m = doc.search(r"potentiel radon de niveau (\d)")
         radon = int(m.group(1)) if m else None
     risques: list[dict[str, Any]] = []
-    for line in doc.lines:
-        m = ERP_OCR_BULLET.match(line) if BULLET_START.match(line) else None
-        code = normalize_code(m.group("code"), "R") if m else None
-        if m:  # « — ROI - Inondation : bien non exposé. » (OCR)
-            if code is None:  # « RO » : risk and exposure are readable, the code is not
-                alertes.append(f"code de risque illisible : « {m.group('code').strip()} »")
-            risques.append(
-                {
-                    "code": code,
-                    "libelle": strip_leader_noise(m.group("lib")),
-                    "exposition": EXPO[fold(re.sub(r"\s+", " ", m.group("expo")))],
-                }
-            )
+    used: set[int] = set()  # lines read as the grid header or as a risk
+    for i, line in enumerate(doc.lines):
+        risque = _erp_line(line, alertes)
+        if risque is not None:
+            risques.append(risque)
+            used.add(i)
+        elif ERP_HEADER.match(fold(line)):
+            used.add(i)
+    known = {r["code"] for r in risques if r["code"]}
+    for code, rest, line in unread_rows(doc.lines, used, "R", known, ERP_VERDICT_WORD):
+        if code is None:
+            alertes.append(_unread_alert("risques", UNREADABLE_KEY, "exposition", line))
             continue
-        row = None if BULLET_START.match(line) else split_row(line, "R")
-        if row is not None:
-            risque = _erp_row(row)
-            if risque is not None:
-                risques.append(risque)
-                continue
-        m = re.match(r"^[–-] (R\d{2}) - (.+?) : (bien exposé|bien non exposé)\.?$", line)
-        if m:
-            risques.append(
-                {"code": m.group(1), "libelle": m.group(2), "exposition": EXPO[fold(m.group(3))]}
-            )
-            continue
-        m = re.match(
-            r"^(R\s?\d{2})[\s|.]+(.+?)[\s|.]*(?:\.{3,}|::)?\s*"
-            r"(NON EXPOSÉ|EXPOSÉ|Non exposé|Exposé|Oui|Non)$",
-            line,
-        )
-        if m:
-            risques.append(
-                {
-                    "code": m.group(1).replace(" ", ""),
-                    "libelle": m.group(2).strip(" .|"),
-                    "exposition": EXPO[fold(m.group(3))],
-                }
-            )
+        libelle, lu = _split_unread_row(rest, None, last_cell=True)
+        risques.append({"code": code, "libelle": libelle, "exposition": None})
+        alertes.append(_unread_alert("risques", code, "exposition", lu))
     extrait = doc.source_line.get("zone_sismicite") or doc.line_with("zone de sismicité")
     return {"risques": risques, "zone_sismicite": zone, "potentiel_radon": radon}, extrait
 
