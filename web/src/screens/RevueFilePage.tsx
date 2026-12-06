@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { api, type EntreeRevue } from "../api/client";
+import { CausesFrequentes } from "../components/CausesFrequentes";
 import { frDate, typeLabel } from "../labels";
 import { useMoi } from "../useMoi";
 
@@ -59,6 +60,7 @@ export function RevueFilePage() {
         </p>
       ) : (
         <>
+          <CausesFrequentes />
           <p className="hint">Ordre de la file : {regle}</p>
           <TableFile rapports={rapports} />
         </>

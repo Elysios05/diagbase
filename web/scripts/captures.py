@@ -61,11 +61,44 @@ with sync_playwright() as p:
         page.wait_for_timeout(500)  # lock taken, choices enabled
         page.screenshot(path=OUT / f"revue-{name}.png")
 
+        # Correct a field by hand (the box appears for the fields the server allows).
+        page.get_by_text("Tous les champs extraits").click()
+        saisie = page.get_by_role("textbox", name="Corriger Ville")
+        saisie.fill("Valbrune-sur-Mer")
+        saisie.scroll_into_view_if_needed()
+        page.screenshot(path=OUT / f"revue-correction-{name}.png")
+        saisie.fill("")
+
+        # The other actions, both forms open.
+        page.get_by_text("Forcer la validation").click()
+        page.get_by_text("Rejeter le rapport").click()
+        page.locator(".sideactions").scroll_into_view_if_needed()
+        page.screenshot(path=OUT / f"revue-actions-{name}.png")
+
         for radio in page.locator("fieldset.desaccord").all():
             radio.get_by_role("radio").first.check()
         page.get_by_role("button", name="Enregistrer la décision").click()
         page.get_by_role("status").wait_for()
         page.screenshot(path=OUT / f"revue-resultat-{name}.png")
+
+        # Next report, rejected (the browser asks for confirmation first).
+        page.get_by_role("button", name="Rapport suivant").click()
+        page.get_by_role("button", name="Relancer l'extraction").wait_for()
+        page.wait_for_timeout(500)  # lock taken
+        page.get_by_text("Rejeter le rapport").click()
+        page.get_by_role("textbox", name="Motif du rejet").fill("doublon d'un dépôt précédent")
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.get_by_role("button", name="Rejeter ce rapport").click()
+        page.get_by_role("status").wait_for()
+        page.screenshot(path=OUT / f"revue-rejet-{name}.png")
+
+        # One decision for a whole cause, from the queue.
+        page.get_by_role("navigation").get_by_role("link", name="Revue", exact=True).click()
+        page.get_by_role("heading", name="Causes les plus fréquentes").wait_for()
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.get_by_role("button", name="Appliquer à").first.click()
+        page.locator("section.panel output.flash-ok").wait_for()
+        page.screenshot(path=OUT / f"revue-lot-{name}.png")
         page.close()
     browser.close()
 print(f"captures écrites dans {OUT}")
