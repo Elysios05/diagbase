@@ -1114,3 +1114,18 @@ progress {
   color: var(--muted, #666);
   font-size: 0.85rem;
 }
+
+/* Account ("Mon compte", issue #94) */
+.topbar a.moi:hover {
+  text-decoration: underline;
+}
+.bandeau-signal {
+  margin: 0;
+  padding: 0.4rem 1.5rem;
+  background: var(--signal-bg);
+  color: var(--signal);
+  font-size: 0.9rem;
+}
+.bandeau-signal a {
+  color: inherit;
+}

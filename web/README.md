@@ -17,6 +17,9 @@ qualité, plafond d'extractions par minute et délai d'alerte « worker silencie
 sauvegarde ; administrateurs seulement, vérifié par le serveur) et **tableau de bord**, la page
 d'accueil (indicateurs, progression de la pipeline, volumes par état, alertes de dérive des scores,
 santé du système avec l'alerte « worker silencieux » ; auto-test et journal pour les administrateurs).
+**Mon compte** (en cliquant sur son nom dans l'en-tête, tous les rôles) : identifiant, nom, rôle et
+changement de son propre mot de passe ; un bandeau rappelle sur chaque écran qu'un mot de passe
+provisoire (posé par un administrateur) est à changer.
 
 ## Lancer en développement
 
@@ -61,6 +64,7 @@ l'écran. Pour servir un autre dossier : variable `DIAGBASE_WEB_DIST`.
 | `npm run gen:api` | régénère `src/api/schema.d.ts` depuis l'OpenAPI de FastAPI |
 | `python web/scripts/captures.py URL dossier [chrome]` | captures 390×844 et 1280×800 (serveur lancé) |
 | `python web/scripts/captures_tableau.py URL dossier [chrome]` | captures du tableau de bord |
+| `python web/scripts/captures_compte.py URL dossier [chrome]` | captures de « Mon compte » |
 
 ## Structure
 

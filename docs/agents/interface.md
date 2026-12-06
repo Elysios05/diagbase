@@ -241,3 +241,14 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   recommandation : écran `/app/compte` ouvert depuis le nom dans le bandeau). Rien n'est retiré. Prochaine
   étape : livrer #94 (après réponse d'Alexandre), puis reprendre #26 (redirection `/` → `/app/`, suppression de
   `diagbase/web/`, de ses tests et du parcours e2e HTMX, nettoyage Jinja et docs).
+- 6 déc — issue #94 (`interface/issue-94-mon-compte`) : **écran « Mon compte »** (décision du chef, option 1 :
+  reprise à l'identique de la page HTMX). `/app/compte` (`screens/ComptePage.tsx`), ouvert en cliquant sur son
+  nom dans l'en-tête (`Layout`, lien `.moi`) : identifiant, nom, rôle, formulaire actuel / nouveau / confirmation
+  et même aide ; appelle `POST /api/moi/mot-de-passe` (`api.changerMotDePasse`, tous les rôles). La
+  confirmation est vérifiée dans le navigateur (même phrase que l'HTMX), le refus du serveur est affiché tel quel
+  (« mot de passe actuel incorrect »…) ; succès = « Mot de passe changé. » sur la même page, champs vidés,
+  `/api/moi` relu. Visiteur non connecté : « Connectez-vous pour gérer votre compte. ». Repris aussi de
+  l'HTMX : bandeau « Votre mot de passe est provisoire. Choisissez-en un nouveau avant de continuer. »
+  (`mdp_a_changer`, absent sur « Mon compte »). Tests : `web/src/screens/ComptePage.test.tsx`,
+  `tests/interface/test_api_compte.py` (les trois rôles, refus en français, anonyme 403, journal sans le mot
+  de passe, provisoire levé). Captures `compte-*` (`web/scripts/captures_compte.py`). Prochaine étape : #26.
