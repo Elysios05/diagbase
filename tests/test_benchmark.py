@@ -43,6 +43,21 @@ def test_benchmark_bout_en_bout(tmp_path, monkeypatch):
     assert "mode réel non exécuté" in md or "Modèle" in md
 
 
+def test_benchmark_compte_les_word_separement(tmp_path, monkeypatch):
+    from diagbase import db
+
+    monkeypatch.setattr(db, "_engine", None)
+    res = run(tmp_path / "bench", n=20, seed=5, docx_ratio=0.25)
+    assert res.nb_par_source["Word"] == 5
+    assert sum(res.nb_par_source.values()) == 20
+    assert res.par_source["Word"].total > 0
+    assert sum(res.pipeline["verses_par_source"].values()) == res.pipeline["statuts"].get(
+        "COMMITTED", 0
+    )
+    md = to_markdown(res)
+    assert "Champs exacts (Word)" in md and "| Word | 5 |" in md
+
+
 def test_compare_apparie_les_risques_erp_par_code():
     exp = {
         "resultat": {

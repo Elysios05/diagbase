@@ -1,20 +1,21 @@
 # Résultats du benchmark
 
-Généré le 05/12/2026 à 21:38 par `python scripts/benchmark.py --n 200 --seed 42` en 139 s. Données 100 % synthétiques (générateur du dépôt), fournisseur IA **mock** (déterministe, sans réseau) sauf section « mode réel ».
+Généré le 06/12/2026 à 13:53 par `python scripts/benchmark.py --n 200 --seed 42` en 469 s. Données 100 % synthétiques (générateur du dépôt), fournisseur IA **mock** (déterministe, sans réseau) sauf section « mode réel ».
 
 ## En bref
 
 | Mesure | Valeur |
 |---|---|
-| PDF traités | 200 dont 20 scannés (image sans texte) |
+| Documents traités | 200 : 150 PDF texte, 20 PDF scannés (image sans texte), 30 Word |
 | Sorties d'extraction valides au schéma | 200/200 |
 | Champs exacts (PDF texte) | 100.0 % |
-| Champs exacts (PDF scannés, OCR) | 98.0 % |
-| Versés sans intervention humaine | 149/200 (74 %) |
-| Rapports en revue sans apprentissage | 51 |
-| Interventions humaines avec alias | 13 |
-| **Interventions économisées par les alias** | **38** |
-| Coût IA estimé par rapport (reprises comprises) | 1.28 cent(s) |
+| Champs exacts (PDF scannés, OCR) | 98.4 % |
+| Champs exacts (Word) | 100.0 % |
+| Versés sans intervention humaine | 155/200 (78 %) |
+| Rapports en revue sans apprentissage | 45 |
+| Interventions humaines avec alias | 12 |
+| **Interventions économisées par les alias** | **33** |
+| Coût IA estimé par rapport (reprises comprises) | 1.26 cent(s) |
 
 ## 1. Précision de l'extraction
 
@@ -24,8 +25,9 @@ Chaque valeur extraite est comparée à ce qui est **écrit** dans le PDF (véri
 
 | Source | Champs exacts | Total |
 |---|---|---|
-| scanné (OCR) | 98.0 % | 692 |
-| texte | 100.0 % | 4975 |
+| Word | 100.0 % | 790 |
+| scanné (OCR) | 98.4 % | 692 |
+| texte | 100.0 % | 4185 |
 
 ### Par type de diagnostic
 
@@ -36,7 +38,7 @@ Chaque valeur extraite est comparée à ce qui est **écrit** dans le PDF (véri
 | DPE | 100.0 % | 494 |
 | ELECTRICITE | 99.7 % | 1220 |
 | ERP | 100.0 % | 786 |
-| GAZ | 99.4 % | 1214 |
+| GAZ | 99.7 % | 1214 |
 | PLOMB | 99.8 % | 468 |
 | TERMITES | 99.7 % | 384 |
 
@@ -44,7 +46,6 @@ Chaque valeur extraite est comparée à ce qui est **écrit** dans le PDF (véri
 
 | Champ | Exact | Total |
 |---|---|---|
-| `resultat.points_controle.nombre` | 98.0 % | 49 |
 | `bien.reference_cadastrale` | 99.0 % | 200 |
 | `diagnostiqueur.nom_operateur` | 99.0 % | 200 |
 | `diagnostiqueur.raison_sociale` | 99.0 % | 200 |
@@ -52,8 +53,6 @@ Chaque valeur extraite est comparée à ce qui est **écrit** dans le PDF (véri
 | `bien.annee_construction` | 99.5 % | 200 |
 | `bien.ville` | 99.5 % | 200 |
 | `diagnostiqueur.numero_certification` | 99.5 % | 200 |
-| `resultat.points_controle.code` | 99.7 % | 330 |
-| `resultat.points_controle.libelle` | 99.7 % | 330 |
 | `resultat.points_controle.resultat` | 99.7 % | 330 |
 | `bien.code_postal` | 100.0 % | 200 |
 | `bien.lot` | 100.0 % | 200 |
@@ -72,8 +71,11 @@ Chaque valeur extraite est comparée à ce qui est **écrit** dans le PDF (véri
 | `resultat.materiaux.nombre` | 100.0 % | 25 |
 | `resultat.materiaux.resultat` | 100.0 % | 78 |
 | `resultat.nombre_unites_diagnostiquees` | 100.0 % | 26 |
+| `resultat.points_controle.code` | 100.0 % | 330 |
 | `resultat.points_controle.commentaire` | 100.0 % | 330 |
+| `resultat.points_controle.libelle` | 100.0 % | 330 |
 | `resultat.points_controle.localisation` | 100.0 % | 330 |
+| `resultat.points_controle.nombre` | 100.0 % | 49 |
 | `resultat.potentiel_radon` | 100.0 % | 24 |
 | `resultat.presence_amiante` | 100.0 % | 25 |
 | `resultat.presence_plomb` | 100.0 % | 26 |
@@ -89,9 +91,17 @@ Chaque valeur extraite est comparée à ce qui est **écrit** dans le PDF (véri
 
 ## 2. Pipeline et validation automatique
 
-Après un premier passage sans aucune intervention : COMMITTED = 149, REVIEW_REQUIRED = 51 (en 76.5 s ; reprises : 0 de structure, 153 de données).
+Après un premier passage sans aucune intervention : COMMITTED = 155, REVIEW_REQUIRED = 45 (en 214.5 s ; reprises : 0 de structure, 135 de données).
 
-**Taux de validation automatique : 74.5 %.** Les rapports en revue le sont surtout pour des désaccords d'identité avec la base de référence (variantes d'écriture systématiques d'un cabinet ou d'une ville, faute dans la référence) : la règle « fiabilité d'abord » les fait arbitrer par un humain.
+**Taux de validation automatique : 77.5 %.** Les rapports en revue le sont surtout pour des désaccords d'identité avec la base de référence (variantes d'écriture systématiques d'un cabinet ou d'une ville, faute dans la référence) : la règle « fiabilité d'abord » les fait arbitrer par un humain.
+
+### Par type de fichier
+
+| Type de fichier | Documents | Versés sans humain | Taux | Interventions humaines |
+|---|---|---|---|---|
+| texte | 150 | 116 | 77 % | 5 |
+| scanné (OCR) | 20 | 13 | 65 % | 6 |
+| Word | 30 | 26 | 87 % | 1 |
 
 ## 3. Revue humaine qui apprend
 
@@ -99,16 +109,16 @@ Un relecteur simulé traite la file dans l'ordre, en prenant pour chaque désacc
 
 | Mesure | Valeur |
 |---|---|
-| Rapports en revue sans apprentissage (une intervention chacun) | 51 |
-| Rapports réellement ouverts par le relecteur | 13 |
-| **Interventions économisées** | **38** |
-| Rapports corrigés par propagation d'une décision | 39 |
-| … dont sortis de la file sans être ouverts | 38 |
-| Alias créés | 10 |
-| Valeurs corrigées automatiquement par alias | 25 |
+| Rapports en revue sans apprentissage (une intervention chacun) | 45 |
+| Rapports réellement ouverts par le relecteur | 12 |
+| **Interventions économisées** | **33** |
+| Rapports corrigés par propagation d'une décision | 34 |
+| … dont sortis de la file sans être ouverts | 33 |
+| Alias créés | 8 |
+| Valeurs corrigées automatiquement par alias | 20 |
 | Validations forcées / rejets | 0 / 0 |
 
-Décisions prises : ia = 1, ia_alias = 2, manuel = 2, reference = 1, reference_alias = 8.
+Décisions prises : ia = 1, ia_alias = 2, manuel = 2, reference = 1, reference_alias = 6.
 
 ## 4. Exactitude de la base finale
 
@@ -116,15 +126,15 @@ Diagnostics versés (vue `v_diagnostics_complets`) comparés à la vérité **ca
 
 | Champ | Exact | Diagnostics |
 |---|---|---|
-| bien.adresse | 100.0 % | 194 |
-| bien.ville | 99.5 % | 194 |
+| bien.adresse | 100.0 % | 193 |
+| bien.ville | 100.0 % | 193 |
 | classe_energie | 96.0 % | 25 |
 | consommation (kWh/m²/an) | 100.0 % | 25 |
-| date_visite | 100.0 % | 194 |
-| diagnostiqueur | 99.5 % | 194 |
-| nb_anomalies | 100.0 % | 48 |
+| date_visite | 100.0 % | 193 |
+| diagnostiqueur | 99.5 % | 193 |
+| nb_anomalies | 100.0 % | 47 |
 | plomb (mg/cm²) | 100.0 % | 24 |
-| type_diagnostic | 100.0 % | 194 |
+| type_diagnostic | 100.0 % | 193 |
 
 ## 5. Coût IA estimé
 
@@ -132,10 +142,10 @@ Estimation au prix configuré (3.0 $ / million de jetons en entrée, 15.0 $ en s
 
 | Mesure | Valeur |
 |---|---|
-| Jetons d'entrée par rapport | 2281 |
-| Jetons de sortie par rapport | 400 |
-| Coût d'un passage | 0.84 cent(s) |
-| Coût avec les reprises de la pipeline | 1.28 cent(s) |
+| Jetons d'entrée par rapport | 2267 |
+| Jetons de sortie par rapport | 388 |
+| Coût d'un passage | 0.85 cent(s) |
+| Coût avec les reprises de la pipeline | 1.26 cent(s) |
 
 ## 6. Mode réel
 

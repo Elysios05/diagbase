@@ -1,6 +1,6 @@
 """Benchmark DiagBase on the synthetic demo PDFs and publish docs/resultats.md.
 
-Usage : python scripts/benchmark.py [--n 200] [--seed 42] [--reel] [--n-reel 20]
+Usage : python scripts/benchmark.py [--n 200] [--seed 42] [--reel] [--n-reel 20] [--docx-ratio 0.15]
 """
 
 from __future__ import annotations
@@ -20,11 +20,21 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--reel", action="store_true", help="mesurer aussi un vrai modèle")
     parser.add_argument("--n-reel", type=int, default=20)
+    parser.add_argument(
+        "--docx-ratio", type=float, default=None, help="part de Word (défaut : démo)"
+    )
     parser.add_argument("--travail", type=Path, default=ROOT / "var" / "benchmark")
     parser.add_argument("--sortie", type=Path, default=ROOT / "docs" / "resultats.md")
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
-    res = run(args.travail, n=args.n, seed=args.seed, reel=args.reel, n_reel=args.n_reel)
+    res = run(
+        args.travail,
+        n=args.n,
+        seed=args.seed,
+        reel=args.reel,
+        n_reel=args.n_reel,
+        docx_ratio=args.docx_ratio,
+    )
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     args.sortie.write_text(to_markdown(res), encoding="utf-8")
     print(f"{args.sortie} écrit ({res.duree_s:.0f} s)")
