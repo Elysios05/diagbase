@@ -105,3 +105,5 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
   - Démo graine 42 (200 rapports) : **0** rapport envoyé en revue par cette règle (aucune alerte « verdict
     illisible » ; 95 verdicts lus sur les scans, 0 faux). Mais `rapport_0035.pdf` est versé avec un point
     de contrôle **G05 absent** (non lu, sans alerte) : cas de l'option 2 de #15, question posée à Alexandre.
+  - PR #19 ouverte, #15 fermée. Question sur les points absents posée sur #1. Prochaine étape : selon #17,
+    la ligne du test Interface ; selon #1, signaler les points de contrôle non lus.
