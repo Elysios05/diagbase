@@ -160,6 +160,7 @@ def _classe(raw: str | None) -> str | None:
     return f"AUTRE: {raw.strip()}"
 
 
+CHECKBOX = re.compile("[☐☑☒]")
 PUNCT_ONLY = re.compile(r"^[\W_]*$")
 
 
@@ -272,7 +273,11 @@ class Document:
     """Key/value view of the text, built from three label conventions."""
 
     def __init__(self, texte: str) -> None:
-        self.texte = clean_ocr(texte)
+        # A checkbox line (Word forms: « Radon ☒ Oui ☐ Non ») is never read: which box is
+        # ticked is left to the reader of the document (alert raised by the Word reader).
+        self.texte = "\n".join(
+            ln for ln in clean_ocr(texte).splitlines() if not CHECKBOX.search(ln)
+        )
         self.lines = _merge_wrapped([ln.strip() for ln in self.texte.splitlines() if ln.strip()])
         self.flat = re.sub(r"\s+", " ", self.texte)
         self.kv: dict[str, str] = {}
