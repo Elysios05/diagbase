@@ -1,4 +1,4 @@
-"""Entry point used by the pipeline: PDF -> text (OCR fallback) -> type -> provider."""
+"""Entry point used by the pipeline: PDF or Word -> text (OCR fallback) -> type -> provider."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from diagbase.config import Settings
 from diagbase.extraction.detection import detect_type
 from diagbase.extraction.pdftext import PdfText, extract_text
 from diagbase.extraction.providers import get_provider
+from diagbase.extraction.wordtext import extract_docx_text, is_docx, is_legacy_doc
 
 
 @dataclass
@@ -31,6 +32,14 @@ def estimate_cost(settings: Settings, tokens_in: int, tokens_out: int) -> float:
     ) / 1_000_000
 
 
+def read_document(path: Path, settings: Settings) -> PdfText:
+    """Text of a deposited document. The format is told by the content, not the file name
+    (stored files may all carry the same suffix): Word (.docx), else PDF."""
+    if is_docx(path) or is_legacy_doc(path):
+        return extract_docx_text(path)
+    return extract_text(path, settings.ocr_enabled, settings.ocr_lang)
+
+
 def cached_text(pdf_path: Path, settings: Settings) -> PdfText:
     """Text extraction (and OCR) is deterministic: retries re-use it, only the AI is re-run."""
     mode = f"ocr-{settings.ocr_lang}" if settings.ocr_enabled else "sans-ocr"
@@ -40,7 +49,7 @@ def cached_text(pdf_path: Path, settings: Settings) -> PdfText:
             return PdfText(**json.loads(cache.read_text(encoding="utf-8")))
         except (ValueError, TypeError):
             pass
-    pdf = extract_text(pdf_path, settings.ocr_enabled, settings.ocr_lang)
+    pdf = read_document(pdf_path, settings)
     if pdf.texte:
         with contextlib.suppress(OSError):  # read-only storage: no cache, still correct
             cache.write_text(json.dumps(asdict(pdf), ensure_ascii=False), encoding="utf-8")
@@ -60,7 +69,9 @@ def run_extraction(pdf_path: Path, settings: Settings, tentative: int = 0) -> Ex
         return ExtractionOutcome(pdf.texte, pdf.ocr_utilise, None, raw)
     provider = get_provider(settings, ocr=pdf.ocr_utilise)
     out = provider.extract(pdf.texte, code, tentative)
-    if pdf.alertes and provider.name == "litellm":
+    # The mock rebuilds its own OCR alerts; a Word document's alerts (checkbox, revisions)
+    # exist only here, so they are passed on whatever the provider.
+    if pdf.alertes and (provider.name == "litellm" or is_docx(pdf_path)):
         try:
             payload = json.loads(out.sortie_brute)
             payload.setdefault("alertes", []).extend(pdf.alertes)
