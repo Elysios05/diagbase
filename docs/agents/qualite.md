@@ -32,3 +32,11 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   copié dans `/app/web-dist` + `DIAGBASE_WEB_DIST`, `.dockerignore` mis à jour, guide `docs/qa/docker.md`
   complété (`/app/`). Vérifié : `docker compose config`. **Non vérifié** : la construction de l'image elle-même.
   Prochaine étape : e2e Playwright qui suit la bascule React ; retour d'Alexandre sur le guide Docker.
+- 6 déc (issue #44, branche `qualite/issue-44-e2e-react`) : e2e Playwright du parcours React
+  (`tests/e2e/test_parcours_react.py`) : connexion (mauvais puis bon mot de passe) → dépôt de 6 PDF → suivi
+  (filtre « À revoir ») → détail → revue (libérer, décision avec variante mémorisée + propagation) → actions
+  secondaires (rejeter, relancer, forcer) → question, exports CSV/Excel, rejeu → écran étroit 390×844.
+  Fixtures communes déplacées dans `tests/e2e/conftest.py` ; variable `DIAGBASE_E2E_CHROME` pour un Chrome
+  système hors ligne. Les e2e HTMX sont conservés (tant que l'HTMX existe). CI : le job e2e installe Node,
+  construit `web/dist` et installe Chromium Playwright. **Reste** : l'écran d'administration (#22, Interface)
+  quand il existera ; l'issue #44 reste ouverte jusque-là.
