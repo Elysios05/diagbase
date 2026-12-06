@@ -1,4 +1,6 @@
-"""Deposit of a PDF, by API or watched folder (SPEC §4).
+"""Deposit of a PDF or Word (.docx) document, by API or watched folder (SPEC §4).
+
+The format is checked on the content, never on the file name (see ``detect_format``).
 
 Rules for a file already known (same SHA-256, or same file name while under review):
 - under review (REVIEW_REQUIRED) -> replaced and reset (counters, extraction, decisions);
@@ -9,7 +11,9 @@ Rules for a file already known (same SHA-256, or same file name while under revi
 from __future__ import annotations
 
 import hashlib
+import io
 import shutil
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,7 +27,10 @@ from diagbase.models import Statut
 from diagbase.pipeline.states import IN_PROGRESS, REPLACEABLE, TERMINAL, journal, transition
 
 PDF_MAGIC = b"%PDF-"
+OLE_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")  # Word 97-2003 (.doc) and other old Office files
 MAX_SIZE = 50 * 1024 * 1024
+WATCHED_SUFFIXES = {".pdf", ".docx", ".doc"}  # .doc is picked up only to be refused with a reason
+ACCEPTED_FORMATS = {"pdf": "PDF", "docx": "Word (.docx)"}
 
 
 class DepotRefuse(ValueError):
@@ -41,8 +48,34 @@ def sha256(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-def _store(content: bytes, digest: str, settings: Settings) -> Path:
-    target = settings.storage_dir / digest[:2] / f"{digest}.pdf"
+def detect_format(content: bytes) -> str | None:
+    """Return ``"pdf"``, ``"docx"`` or ``None`` by looking at the bytes, not the file name."""
+    if content.startswith(PDF_MAGIC):
+        return "pdf"
+    if content.startswith(b"PK"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(content)) as z:
+                if "word/document.xml" in z.namelist():
+                    return "docx"
+        except zipfile.BadZipFile:
+            return None
+    return None
+
+
+def refusal_reason(name: str, content: bytes) -> str | None:
+    """French reason why this content cannot be deposited, or ``None`` if it is accepted."""
+    if detect_format(content) is not None:
+        return None
+    if content.startswith(OLE_MAGIC):
+        return (
+            f"« {name} » : format Word 97-2003 (.doc) non pris en charge : "
+            "enregistrer le document en .docx"
+        )
+    return f"« {name} » n'est ni un PDF ni un document Word (.docx) : formats acceptés : PDF, .docx"
+
+
+def _store(content: bytes, digest: str, settings: Settings, fmt: str = "pdf") -> Path:
+    target = settings.storage_dir / digest[:2] / f"{digest}.{fmt}"
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.exists():
         target.write_bytes(content)
@@ -66,10 +99,12 @@ def _reset(rapport: m.Rapport) -> None:
 def deposit(
     session: Session, filename: str, content: bytes, depose_par: str, settings: Settings
 ) -> DepotResultat:
-    """Register a PDF. The caller commits the session."""
+    """Register a PDF or .docx document. The caller commits the session."""
     name = Path(filename).name or "rapport.pdf"
-    if not content.startswith(PDF_MAGIC):
-        raise DepotRefuse(f"« {name} » n'est pas un PDF")
+    reason = refusal_reason(name, content)
+    if reason is not None:
+        raise DepotRefuse(reason)
+    fmt = detect_format(content) or "pdf"
     if len(content) > MAX_SIZE:
         raise DepotRefuse(f"« {name} » dépasse {MAX_SIZE // (1024 * 1024)} Mo")
     digest = sha256(content)
@@ -91,7 +126,7 @@ def deposit(
         )
         if known is not None:  # new version of a file under review
             known.empreinte_sha256 = digest
-            known.chemin_stockage = str(_store(content, digest, settings))
+            known.chemin_stockage = str(_store(content, digest, settings, fmt))
 
     if known is not None:
         statut = Statut(known.statut)
@@ -125,7 +160,7 @@ def deposit(
 
     rapport = m.Rapport(
         fichier_source=name,
-        chemin_stockage=str(_store(content, digest, settings)),
+        chemin_stockage=str(_store(content, digest, settings, fmt)),
         empreinte_sha256=digest,
         depose_par=depose_par,
         statut=Statut.DISCOVERED.value,
@@ -164,13 +199,15 @@ def _already_registered(session: Session, content: bytes) -> bool:
 
 
 def scan_inbox(session_factory: sessionmaker[Session], settings: Settings) -> list[str]:
-    """Deposit every PDF of the watched folder, then move it to ``traites/`` or ``refuses/``."""
+    """Deposit every PDF and .docx of the watched folder, then move it to traites/ or refuses/.
+
+    An old ``.doc`` is picked up only to be refused, with its reason written next to it."""
     inbox = settings.inbox_dir
     inbox.mkdir(parents=True, exist_ok=True)
     done, refused = inbox / "traites", inbox / "refuses"
     messages: list[str] = []
     for path in sorted(inbox.iterdir()):
-        if not path.is_file() or path.suffix.lower() != ".pdf":
+        if not path.is_file() or path.suffix.lower() not in WATCHED_SUFFIXES:
             continue
         content = path.read_bytes()
         with session_factory() as session:
