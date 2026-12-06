@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, type CritereExplique, type ScoreExplique as Score } from "../api/client";
-import { champLabel, frNombre } from "../labels";
+import { frNombre } from "../labels";
 
 type Props = {
   rapportId: number;
@@ -129,9 +129,10 @@ function Critere({ critere: c }: { critere: CritereExplique }) {
       {c.champs_en_cause.length > 0 && (
         <p className="champs">
           Champs en cause :{" "}
-          {c.champs_en_cause.map((champ) => (
-            <span key={champ} className="tag">
-              {champLabel(champ)}
+          {/* The server gives each field's readable label (diagbase/quality/libelles.py). */}
+          {c.champs_en_cause_libelles.map((libelle) => (
+            <span key={libelle} className="tag">
+              {libelle}
             </span>
           ))}
         </p>

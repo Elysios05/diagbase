@@ -5,6 +5,7 @@ import type {
   RapportDetail,
   RapportResume,
   ScoreExplique,
+  Triage,
 } from "./api/client";
 
 export const RELECTEUR = {
@@ -98,6 +99,7 @@ export const SCORE: ScoreExplique = {
       nb_reussis: 1,
       raison: "1/2 contrôles réussis, 20 point(s) perdu(s) : Diagnostiqueur connu (inconnu).",
       champs_en_cause: ["diagnostiqueur.raison_sociale"],
+      champs_en_cause_libelles: ["raison sociale du diagnostiqueur"],
       controles: [
         {
           libelle: "Diagnostiqueur connu",
@@ -106,6 +108,7 @@ export const SCORE: ScoreExplique = {
           points_perdus: 20,
           detail: "inconnu",
           champs: ["diagnostiqueur.raison_sociale"],
+          champs_libelles: ["raison sociale du diagnostiqueur"],
         },
         {
           libelle: "Ville connue",
@@ -114,6 +117,7 @@ export const SCORE: ScoreExplique = {
           points_perdus: 0,
           detail: "",
           champs: ["bien.ville"],
+          champs_libelles: ["ville du bien"],
         },
       ],
     },
@@ -129,6 +133,7 @@ export const SCORE: ScoreExplique = {
       nb_reussis: 0,
       raison: "Non applicable : aucun contrôle de ce critère ne s'applique à ce rapport.",
       champs_en_cause: [],
+      champs_en_cause_libelles: [],
       controles: [],
     },
     {
@@ -143,6 +148,7 @@ export const SCORE: ScoreExplique = {
       nb_reussis: 3,
       raison: "3/5 contrôles réussis.",
       champs_en_cause: [],
+      champs_en_cause_libelles: [],
       controles: [],
     },
   ],
@@ -151,6 +157,7 @@ export const SCORE: ScoreExplique = {
   ajustement_motif: "",
   erreurs_bloquantes: ["Date de visite absente"],
   champs_en_cause: ["diagnostiqueur.raison_sociale"],
+  champs_en_cause_libelles: ["raison sociale du diagnostiqueur"],
   version_moteur: "1",
   total_criteres: 57,
   total_penalites: 5,
@@ -187,7 +194,20 @@ export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
       },
     ],
     champs: [
-      { champ: "bien.ville", valeur: "Valbrune", extrait: "Ville : Valbrune", en_desaccord: false },
+      {
+        champ: "type_diagnostic",
+        valeur: "DPE",
+        extrait: null,
+        en_desaccord: false,
+        modifiable: false,
+      },
+      {
+        champ: "bien.ville",
+        valeur: "Valbrune",
+        extrait: "Ville : Valbrune",
+        en_desaccord: false,
+        modifiable: true,
+      },
     ],
     extrait_justificatif: null,
     alertes: [],
@@ -196,3 +216,20 @@ export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
     ...over,
   };
 }
+
+/** The queue grouped by cause: two reports share one, one of them open by a colleague. */
+export const TRIAGE: Triage = {
+  groupes: [
+    {
+      champ: "diagnostiqueur.raison_sociale",
+      valeur_ia: "Diag. Hirondelle",
+      valeur_reference: "Diagnostics Hirondelle",
+      alias_possible: true,
+      rapports: [7, 2],
+      nb: 2,
+      verrouilles: 1,
+    },
+  ],
+  structure_inexploitable: [9],
+  autres_causes: [],
+};

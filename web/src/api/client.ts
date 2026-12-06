@@ -23,6 +23,10 @@ export type Desaccord = Schemas["Desaccord"];
 export type Choix = Schemas["Choix"];
 export type DecisionIn = Schemas["DecisionIn"];
 export type ResultatRevue = Schemas["ResultatRevue"];
+export type ChampExtrait = Schemas["ChampExtrait"];
+export type Triage = Schemas["Triage"];
+export type GroupeCause = Schemas["GroupeCause"];
+export type ResultatLot = Schemas["ResultatLot"];
 
 /** An API error, with the French message written by the server (`detail`). */
 export class ApiError extends Error {
@@ -91,6 +95,24 @@ export const api = {
     request<{ statut: string }>(`/api/revue/${id}/verrou`, { method: "DELETE" }),
   decider: (id: number, decisions: DecisionIn[]) =>
     postJson<ResultatRevue>(`/api/revue/${id}/decisions`, { decisions }),
+  /** Accepts the report despite its score; the reason is journaled (5 characters at least). */
+  forcer: (id: number, motif: string) =>
+    postJson<ResultatRevue>(`/api/revue/${id}/forcer`, { motif }),
+  /** Throws the extraction away and starts it again from the PDF. */
+  relancer: (id: number) => postJson<RapportResume>(`/api/revue/${id}/relancer`, {}),
+  /** Nothing is filed; the PDF can be deposited again. */
+  rejeter: (id: number, motif: string) =>
+    postJson<RapportResume>(`/api/revue/${id}/rejeter`, { motif }),
+  /** The queue grouped by cause (field, document value, reference value). */
+  triage: () => request<Triage>("/api/revue/triage"),
+  /** One decision for every report of a cause (reports a colleague has open are skipped). */
+  decisionLot: (cause: GroupeCause, choix: Choix) =>
+    postJson<ResultatLot>("/api/revue/lot", {
+      champ: cause.champ,
+      valeur_ia: cause.valeur_ia,
+      valeur_reference: cause.valeur_reference,
+      choix,
+    }),
   /** Next report to review after `apres` (null: the queue is empty). */
   suivant: (apres: number | null) => {
     const params = apres === null ? "" : `?apres=${apres}`;

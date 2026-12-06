@@ -1,5 +1,5 @@
 // French labels shown on screen (same wording as the HTMX pages, diagbase/web/templating.py).
-import type { Statut } from "./api/client";
+import type { Choix, Statut } from "./api/client";
 
 export const STATUT_LABELS: Record<Statut, string> = {
   DISCOVERED: "Déposé",
@@ -133,3 +133,32 @@ export function valeurTexte(valeur: unknown): string {
   }
   return String(valeur);
 }
+
+/** The four decisions on a disagreement (SPEC §6), same wording as the HTMX review screen.
+ * `alias`: "remember the variant", offered only for fields that accept aliases. */
+export const DECISIONS: { choix: Choix; libelle: string; aide: string; alias: boolean }[] = [
+  {
+    choix: "reference_alias",
+    libelle: "Garder la référence et mémoriser la variante",
+    aide: "Ce rapport et les suivants écrits de la même façon seront corrigés.",
+    alias: true,
+  },
+  {
+    choix: "reference",
+    libelle: "Garder la référence, ici seulement",
+    aide: "Erreur ponctuelle du document.",
+    alias: false,
+  },
+  {
+    choix: "ia_alias",
+    libelle: "Garder le document et corriger la référence",
+    aide: "La référence était mal écrite ; les rapports suivants en profitent.",
+    alias: true,
+  },
+  {
+    choix: "ia",
+    libelle: "Garder le document, ici seulement",
+    aide: "Le critère est neutralisé pour ce seul rapport.",
+    alias: false,
+  },
+];

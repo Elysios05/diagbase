@@ -105,7 +105,9 @@ def test_desaccord_reference_et_erreur_bloquante(session, ref):
     p["bien"]["ville"] = "Valbrune-les-Bains"
     exp = expliquer_evaluation(_stored(session, p))
     assert "bien.ville" in exp.champs_en_cause
-    assert any("bien.ville" in b for b in exp.erreurs_bloquantes)
+    assert "ville du bien" in exp.champs_en_cause_libelles
+    assert any("ville du bien" in b for b in exp.erreurs_bloquantes)
+    assert not any("bien.ville" in b for b in exp.erreurs_bloquantes)
     assert not exp.valide
     assert "erreur bloquante" in exp.synthese and "revue humaine" in exp.synthese
 

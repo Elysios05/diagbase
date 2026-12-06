@@ -25,7 +25,8 @@ administration, comptes), rôles vérifiés par un test par endpoint. Captures :
 
 ## Questions à poser à Alexandre
 Réponses reçues le 5 déc : style « pétrole », ordre détail → revue → dépôt → questions → administration.
-En attente (issue #1, lot 2) : enchaînement après une décision de revue ; actions secondaires de la revue.
+Réponses du 6 déc : après une décision on reste sur le rapport (message + « Rapport suivant ») ; actions
+secondaires de la revue en React avant le dépôt.
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
@@ -58,3 +59,22 @@ En attente (issue #1, lot 2) : enchaînement après une décision de revue ; act
   Remarque pour Contrôle : les raisons et erreurs bloquantes du moteur citent le chemin brut du champ
   (`diagnostiqueur.raison_sociale`) ; un libellé serait plus lisible.
   Prochaine étape : selon la réponse d'Alexandre, actions secondaires de la revue en React, puis dépôt.
+- 6 déc — lot 3 (`interface/revue-actions-secondaires`) : décisions d'Alexandre appliquées (on reste sur le
+  rapport après une action ; actions secondaires avant le dépôt). API (`diagbase/api/revue.py`) : routes
+  existantes typées (`forcer` → `ResultatRevue`, `relancer`/`rejeter` → `RapportResume`, `triage` →
+  `Triage`/`GroupeCause`, `lot` → `ResultatLot`) ; `ChampExtrait.modifiable` (même règle que l'HTMX : ni
+  type, ni mesures) ; la correction manuelle passe par `POST …/decisions` (choix `manuel`) et le serveur
+  refuse un champ non modifiable ou une valeur vide ; `lot` refuse `manuel` ; motifs contrôlés dans la
+  route (400 en français au lieu d'un 422). Rôle relecteur (admin inclus) sur tout, testé. Écran React :
+  case « Corriger » dans « Tous les champs extraits », bloc « Autres actions » (forcer avec motif,
+  rejeter avec motif, relancer, libérer), confirmation du navigateur avant forcer / rejeter / décision par
+  cause, erreurs du serveur affichées, tout grisé sans le verrou ; section « Causes les plus fréquentes »
+  dans la file. Plus aucun lien vers l'HTMX depuis la revue React. Main fusionnée (PR #13 Contrôle) :
+  `ScoreExplique` affiche `champs_en_cause_libelles` (ajoutés au modèle de l'API). Correctif : sur écran
+  moyen, un tableau large ne fait plus déborder la page (`minmax(0, 1fr)`). Tests :
+  `tests/interface/test_api_revue_actions.py`, `web/src/screens/RevueActions.test.tsx`. Captures
+  `revue-correction|actions|rejet|lot-*`.
+  Question posée sur #1 : confirmation avant « Relancer l'extraction » (non, comme l'HTMX, pour l'instant).
+  À signaler à Contrôle : une année saisie invalide renvoie « valeur invalide pour … : invalid literal for
+  int() … » (texte Python en anglais, vient de `review/service.py`).
+  Prochaine étape : écran de dépôt.

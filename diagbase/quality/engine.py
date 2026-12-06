@@ -36,6 +36,7 @@ from diagbase.normalisation import (
     similarity,
 )
 from diagbase.quality.aliases import ALIAS_FIELDS, AliasIndex, get_path
+from diagbase.quality.libelles import libelle_champ
 from diagbase.referentiel import (
     DPE_ENERGIE_SEUILS,
     DPE_GES_SEUILS,
@@ -187,7 +188,7 @@ class _Context:
         if champ in self.neutralisations:
             critere.checks.append(
                 Check(
-                    f"{champ} conforme à la référence",
+                    f"{libelle_champ(champ)} conforme à la référence",
                     True,
                     "neutralisé par un relecteur",
                     True,
@@ -197,7 +198,7 @@ class _Context:
             return
         critere.checks.append(
             Check(
-                f"{champ} conforme à la référence",
+                f"{libelle_champ(champ)} conforme à la référence",
                 equal,
                 "" if equal else f"document : {_fmt(ia)!s} ≠ référence : {_fmt(ref)!s}",
                 champs=[champ],
@@ -245,7 +246,12 @@ def evaluate(
         if isinstance(value, dict) and "valeur" in value:
             present = value.get("valeur") is not None
         c_req.checks.append(
-            Check(f"{path} présent", present, "" if present else "absent", champs=[path])
+            Check(
+                f"{libelle_champ(path)} renseigné",
+                present,
+                "" if present else "absent",
+                champs=[path],
+            )
         )
     if ex.bien.type_bien == "APPARTEMENT" and is_sentinel(ex.bien.lot):
         bloquantes.append("lot absent pour un appartement : identité du bien ambiguë")
@@ -377,12 +383,14 @@ def evaluate(
             continue
         try:
             to_canonical(mesure.valeur, mesure.unite, kind)
-            c_coh.checks.append(Check(f"unité reconnue pour {path}", True, champs=[path]))
+            c_coh.checks.append(
+                Check(f"unité reconnue pour {libelle_champ(path)}", True, champs=[path])
+            )
         except UnknownUnit as exc:
             c_coh.checks.append(
-                Check(f"unité reconnue pour {path}", False, str(exc), champs=[path])
+                Check(f"unité reconnue pour {libelle_champ(path)}", False, str(exc), champs=[path])
             )
-            bloquantes.append(str(exc))
+            bloquantes.append(f"{libelle_champ(path)} : {exc}")
 
     # 3. Agreement with the reference registry.
     c_ref = Critere(
@@ -452,7 +460,7 @@ def evaluate(
     # regulatory data, reliability first.
     for d in ctx.desaccords:
         if d.champ in ALIAS_FIELDS:
-            bloquantes.append(f"{ARBITRAGE_PREFIX}{d.champ}")
+            bloquantes.append(f"{ARBITRAGE_PREFIX}{libelle_champ(d.champ)}")
 
     # Intrinsic penalties.
     penalites: list[dict[str, Any]] = []
