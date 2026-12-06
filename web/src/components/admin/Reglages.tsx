@@ -18,7 +18,9 @@ export function Reglages() {
   const enregistrer = useMutation({
     mutationFn: (valeur: number) => api.enregistrerSeuil(valeur),
     onSuccess: async (res) => {
-      setMessage(`Seuil qualité : ${parametres.data?.seuil_qualite} → ${res.seuil_qualite}.`);
+      setMessage(
+        `Seuil qualité : ${parametres.data?.seuil_qualite} → ${res.seuil_qualite}.`,
+      );
       setSeuil(null);
       await queryClient.invalidateQueries({ queryKey: PARAMETRES_KEY });
     },
@@ -67,14 +69,15 @@ export function Reglages() {
             </dd>
             <dt>Reprises</dt>
             <dd>
-              {p.max_retry_structure} pour la structure, {p.max_retry_donnees} pour les données
+              {p.max_retry_structure} pour la structure, {p.max_retry_donnees}{" "}
+              pour les données
             </dd>
             <dt>Watchdog</dt>
             <dd>{p.watchdog_s} s</dd>
           </dl>
           <p className="hint">
-            Le fournisseur et le modèle se règlent par variables d'environnement ; chaque changement
-            de seuil est journalisé (avant → après).
+            Le fournisseur et le modèle se règlent par variables d'environnement
+            ; chaque changement de seuil est journalisé (avant → après).
           </p>
         </>
       )}
@@ -94,14 +97,25 @@ export function Maintenance() {
   }
 
   return (
-    <section className="panel" id="maintenance" aria-labelledby="titre-maintenance">
+    <section
+      className="panel"
+      id="maintenance"
+      aria-labelledby="titre-maintenance"
+    >
       <h2 id="titre-maintenance">Maintenance</h2>
       {archiver.data && (
-        <output className="flash-ok">{archiver.data.archives} rapport(s) archivé(s).</output>
+        <output className="flash-ok">
+          {archiver.data.archives} rapport(s) archivé(s).
+        </output>
       )}
       <ErreurServeur erreur={archiver.error} />
       <div className="actions-ligne">
-        <button type="button" className="btn" disabled={archiver.isPending} onClick={onArchiver}>
+        <button
+          type="button"
+          className="btn"
+          disabled={archiver.isPending}
+          onClick={onArchiver}
+        >
           Archiver les rapports versés
         </button>
         {/* A plain link: the browser downloads the file itself, with the session cookie. */}
@@ -110,8 +124,8 @@ export function Maintenance() {
         </a>
       </div>
       <p className="hint">
-        La sauvegarde contient toutes les tables, alias et journal compris. En production, utilisez
-        aussi pg_dump.
+        La sauvegarde contient toutes les tables, alias et journal compris. En
+        production, utilisez aussi pg_dump.
       </p>
     </section>
   );

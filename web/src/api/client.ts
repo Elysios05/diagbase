@@ -47,6 +47,8 @@ export type BienDoublon = Schemas["BienDoublon"];
 export type ApercuFusion = Schemas["ApercuFusion"];
 export type FicheBien = Schemas["FicheBien"];
 export type ResultatFusion = Schemas["ResultatFusion"];
+export type FusionHistorique = Schemas["FusionHistorique"];
+export type ListeFusions = Schemas["ListeFusions"];
 export type ResultatStandardisation = Schemas["ResultatStandardisation"];
 export type ListeAlias = Schemas["ListeAlias"];
 export type AliasAppris = Schemas["AliasAppris"];
@@ -79,7 +81,12 @@ export class ApiError extends Error {
 export function refusDe(error: unknown): RefusRequete | null {
   if (!(error instanceof ApiError) || error.status !== 400) return null;
   const corps = error.corps;
-  if (corps && typeof corps === "object" && "motif" in corps && typeof corps.motif === "string") {
+  if (
+    corps &&
+    typeof corps === "object" &&
+    "motif" in corps &&
+    typeof corps.motif === "string"
+  ) {
     return corps as RefusRequete;
   }
   return null;
@@ -96,7 +103,12 @@ async function erreurDe(response: Response): Promise<ApiError> {
   let body: unknown = null;
   try {
     body = await response.json();
-    if (body && typeof body === "object" && "detail" in body && typeof body.detail === "string") {
+    if (
+      body &&
+      typeof body === "object" &&
+      "detail" in body &&
+      typeof body.detail === "string"
+    ) {
       message = body.detail;
     }
   } catch {
@@ -153,7 +165,10 @@ export const api = {
   deposer: (fichiers: File[]) => {
     const form = new FormData();
     for (const f of fichiers) form.append("fichiers", f);
-    return request<ReponseDepot>("/api/rapports", { method: "POST", body: form });
+    return request<ReponseDepot>("/api/rapports", {
+      method: "POST",
+      body: form,
+    });
   },
 
   // Review (role "relecteur", checked by the server).
@@ -161,16 +176,22 @@ export const api = {
   ecranRevue: (id: number) => request<EcranRevue>(`/api/revue/${id}`),
   /** Takes the review lock; `reprendre` takes it over from a colleague (journaled). */
   verrouiller: (id: number, reprendre: boolean) =>
-    postJson<{ verrou_par: string }>(`/api/revue/${id}/verrou?reprendre=${reprendre}`, {}),
+    postJson<{ verrou_par: string }>(
+      `/api/revue/${id}/verrou?reprendre=${reprendre}`,
+      {},
+    ),
   liberer: (id: number) =>
-    request<{ statut: string }>(`/api/revue/${id}/verrou`, { method: "DELETE" }),
+    request<{ statut: string }>(`/api/revue/${id}/verrou`, {
+      method: "DELETE",
+    }),
   decider: (id: number, decisions: DecisionIn[]) =>
     postJson<ResultatRevue>(`/api/revue/${id}/decisions`, { decisions }),
   /** Accepts the report despite its score; the reason is journaled (5 characters at least). */
   forcer: (id: number, motif: string) =>
     postJson<ResultatRevue>(`/api/revue/${id}/forcer`, { motif }),
   /** Throws the extraction away and starts it again from the PDF. */
-  relancer: (id: number) => postJson<RapportResume>(`/api/revue/${id}/relancer`, {}),
+  relancer: (id: number) =>
+    postJson<RapportResume>(`/api/revue/${id}/relancer`, {}),
   /** Nothing is filed; the PDF can be deposited again. */
   rejeter: (id: number, motif: string) =>
     postJson<RapportResume>(`/api/revue/${id}/rejeter`, { motif }),
@@ -192,7 +213,8 @@ export const api = {
       variantes_retenues: variantes ?? null,
     }),
   /** Expert mode: filters without AI, same guard on the server. */
-  expert: (filtres: Filtre[]) => postJson<ReponseRequete>("/api/requetes/expert", { filtres }),
+  expert: (filtres: Filtre[]) =>
+    postJson<ReponseRequete>("/api/requetes/expert", { filtres }),
   /** Runs again the SQL stored for an earlier query (no AI: comparable results). */
   rejouer: (requeteId: number) =>
     postJson<ReponseRequete>(`/api/requetes/${requeteId}/rejouer`, {}),
@@ -207,7 +229,9 @@ export const api = {
     });
     if (!response.ok) throw await erreurDe(response);
     const disposition = response.headers.get("Content-Disposition") ?? "";
-    const nom = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `diagbase_requete.${format}`;
+    const nom =
+      /filename="([^"]+)"/.exec(disposition)?.[1] ??
+      `diagbase_requete.${format}`;
     return { fichier: await response.blob(), nom };
   },
 
@@ -216,7 +240,8 @@ export const api = {
   progression: () => request<ProgressionPipeline>("/api/pipeline/progression"),
   sante: () => request<Sante>("/api/health"),
   autotest: () => request<Autotest>("/api/admin/autotest"),
-  journal: (limite: number) => request<JournalExploitation>(`/api/admin/journal?limite=${limite}`),
+  journal: (limite: number) =>
+    request<JournalExploitation>(`/api/admin/journal?limite=${limite}`),
   /** Cap on extractions started per minute; 0 removes it. Journaled by the server. */
   enregistrerDebit: (debit: number) =>
     putJson<{ debit_extractions_minute: number | null }>("/api/admin/debit", {
@@ -235,9 +260,22 @@ export const api = {
       source_id: sourceId,
       cible_id: cibleId,
     }),
-  champsStandardisables: () => request<{ champs: string[] }>("/api/admin/standardisation"),
+  /** Merge history, most recent first (undone ones included). */
+  fusions: () => request<ListeFusions>("/api/admin/fusions"),
+  /** Refused by the server (409, with the reason) if the data changed since the merge. */
+  annulerFusion: (fusionId: number) =>
+    request<FusionHistorique>(`/api/admin/fusions/${fusionId}/annuler`, {
+      method: "POST",
+    }),
+  champsStandardisables: () =>
+    request<{ champs: string[] }>("/api/admin/standardisation"),
   /** `appliquer` false: only counts the rows that would change. */
-  standardiser: (champ: string, variante: string, canonique: string, appliquer: boolean) =>
+  standardiser: (
+    champ: string,
+    variante: string,
+    canonique: string,
+    appliquer: boolean,
+  ) =>
     postJson<ResultatStandardisation>("/api/admin/standardiser", {
       champ,
       variante,
@@ -282,6 +320,8 @@ export const api = {
   /** Next report to review after `apres` (null: the queue is empty). */
   suivant: (apres: number | null) => {
     const params = apres === null ? "" : `?apres=${apres}`;
-    return request<{ rapport_id: number | null }>(`/api/revue/suivant${params}`);
+    return request<{ rapport_id: number | null }>(
+      `/api/revue/suivant${params}`,
+    );
   },
 };

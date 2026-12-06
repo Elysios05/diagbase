@@ -21,14 +21,16 @@ export function Standardisation() {
   const champChoisi = champ || champs.data?.champs[0] || "";
 
   const previsualiser = useMutation({
-    mutationFn: () => api.standardiser(champChoisi, variante.trim(), canonique.trim(), false),
+    mutationFn: () =>
+      api.standardiser(champChoisi, variante.trim(), canonique.trim(), false),
     onSuccess: (res) => {
       setApercu(res);
       setFait(null);
     },
   });
   const appliquer = useMutation({
-    mutationFn: () => api.standardiser(champChoisi, variante.trim(), canonique.trim(), true),
+    mutationFn: () =>
+      api.standardiser(champChoisi, variante.trim(), canonique.trim(), true),
     onSuccess: async (res) => {
       setFait(res);
       setApercu(null);
@@ -56,12 +58,19 @@ export function Standardisation() {
   }
 
   return (
-    <section className="panel" id="standardisation" aria-labelledby="titre-standardisation">
+    <section
+      className="panel"
+      id="standardisation"
+      aria-labelledby="titre-standardisation"
+    >
       <h2 id="titre-standardisation">Standardiser une valeur</h2>
       <form className="stack" onSubmit={onPrevisualiser}>
         <label>
           Champ
-          <select value={champChoisi} onChange={(e) => modifier(setChamp, e.target.value)}>
+          <select
+            value={champChoisi}
+            onChange={(e) => modifier(setChamp, e.target.value)}
+          >
             {champs.data?.champs.map((c) => (
               <option key={c} value={c}>
                 {champLabel(c)}
@@ -86,7 +95,11 @@ export function Standardisation() {
           />
         </label>
         <div className="actions-ligne">
-          <button className="btn" type="submit" disabled={previsualiser.isPending}>
+          <button
+            className="btn"
+            type="submit"
+            disabled={previsualiser.isPending}
+          >
             Prévisualiser
           </button>
           {apercu && (
@@ -103,19 +116,22 @@ export function Standardisation() {
       </form>
       {apercu && (
         <output className="flash-ok">
-          Aperçu : {apercu.lignes_concernees} ligne(s) seraient modifiées (« {variante.trim()} » → «{" "}
-          {canonique.trim()} »).
+          Aperçu : {apercu.lignes_concernees} ligne(s) seraient modifiées («{" "}
+          {variante.trim()} » → « {canonique.trim()} »).
         </output>
       )}
       {fait && (
         <output className="flash-ok">
-          {fait.lignes_concernees} ligne(s) standardisée(s) ; un alias corrigera aussi les prochains
-          rapports.
+          {fait.lignes_concernees} ligne(s) standardisée(s) ; un alias corrigera
+          aussi les prochains rapports.
         </output>
       )}
-      <ErreurServeur erreur={champs.error ?? previsualiser.error ?? appliquer.error} />
+      <ErreurServeur
+        erreur={champs.error ?? previsualiser.error ?? appliquer.error}
+      />
       <p className="hint">
-        L'application crée aussi un alias pour que les prochains rapports suivent.
+        L'application crée aussi un alias pour que les prochains rapports
+        suivent.
       </p>
     </section>
   );
