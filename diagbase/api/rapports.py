@@ -8,15 +8,18 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
-from diagbase.auth import CurrentUser, lecteur, relecteur
+from diagbase.auth import CurrentUser, admin, lecteur, relecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session
 from diagbase.pipeline.depot import MAX_SIZE, DepotRefuse, deposit
+from diagbase.pipeline.reclassement import ReclassementRefuse, reclassify
+from diagbase.pipeline.relance import RelanceRefusee, restart_from_error
 from diagbase.quality import explication as ex
+from diagbase.referentiel import TYPES
 
 router = APIRouter(prefix="/api/rapports", tags=["rapports"])
 
@@ -154,6 +157,19 @@ def limites_depot(_u: CurrentUser = Depends(relecteur)) -> LimitesDepot:
         taille_max_mo=MAX_SIZE // (1024 * 1024),
         dossier_surveille=str(get_settings().inbox_dir),
     )
+
+
+class TypeDiagnosticOption(BaseModel):
+    """A diagnostic type of the referential, offered when reclassifying a report."""
+
+    code: str
+    libelle: str
+
+
+@router.get("/types-diagnostic")
+def types_diagnostic(_u: CurrentUser = Depends(lecteur)) -> list[TypeDiagnosticOption]:
+    """The diagnostic types of the referential, in its order (the reclassify list)."""
+    return [TypeDiagnosticOption(code=t.code.value, libelle=t.libelle) for t in TYPES.values()]
 
 
 @router.get("")
@@ -331,6 +347,68 @@ def detail(
             for j in journal
         ],
     )
+
+
+# --- Actions on one report: restart from ERROR (#87), reclassify (#66) ------------------
+
+
+class RelanceIn(BaseModel):
+    # Checked by the pipeline function (not min_length): its refusal is a French sentence.
+    motif: str = ""
+
+
+class ReclassementIn(BaseModel):
+    type_diagnostic: str
+    motif: str | None = None
+
+
+@router.post("/{rapport_id}/relance-erreur")
+def relancer_erreur(
+    rapport_id: int,
+    body: RelanceIn,
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(admin),
+) -> RapportResume:
+    """ERROR -> DISCOVERED, administrators only, mandatory reason (journal: relance_manuelle)."""
+    r = _get(session, rapport_id)
+    try:
+        restart_from_error(session, r, user.login, user.role.value, body.motif)
+    except RelanceRefusee as exc:
+        session.rollback()
+        raise HTTPException(400, str(exc)) from exc
+    session.commit()
+    return RapportResume(**rapport_summary(r))
+
+
+@router.post("/{rapport_id}/reclasser")
+def reclasser(
+    rapport_id: int,
+    body: ReclassementIn,
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(relecteur),
+) -> RapportResume:
+    """Back to extraction with a forced type (journal: reclassement). Review or error only."""
+    r = _get(session, rapport_id)
+    # A colleague holding the review lock is deciding on this report: do not pull it away.
+    if (
+        r.statut == m.Statut.REVIEW_REQUIRED
+        and r.verrou_par not in (None, user.login)
+        and r.verrou_jusqua is not None
+        and r.verrou_jusqua > m.utcnow()
+    ):
+        raise HTTPException(409, f"Rapport en cours de revue par {r.verrou_par}.")
+    etait_en_revue = r.statut == m.Statut.REVIEW_REQUIRED
+    motif = (body.motif or "").strip() or None
+    try:
+        reclassify(session, r, body.type_diagnostic, user.login, motif)
+    except ReclassementRefuse as exc:
+        session.rollback()
+        raise HTTPException(400, str(exc)) from exc
+    if etait_en_revue:
+        # The report leaves review: every reviewer's draft is obsolete.
+        session.execute(delete(m.BrouillonRevue).where(m.BrouillonRevue.rapport_id == r.id))
+    session.commit()
+    return RapportResume(**rapport_summary(r))
 
 
 # --- Explained quality score (issue #5) -------------------------------------------------
