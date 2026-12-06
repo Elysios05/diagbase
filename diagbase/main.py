@@ -53,12 +53,6 @@ def create_app() -> FastAPI:
     from diagbase.api import register_routes
 
     register_routes(app)
-    try:
-        from diagbase.web import register_web
-    except ImportError:  # pragma: no cover - web UI not installed
-        pass
-    else:
-        register_web(app)
     return app
 
 

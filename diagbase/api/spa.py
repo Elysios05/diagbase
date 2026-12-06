@@ -2,7 +2,7 @@
 
 The React app is a single-page application: the browser asks for ``/app/suivi`` and React
 Router picks the screen. So any path that is not a real file returns ``index.html``.
-The HTMX pages stay where they are (``/``, ``/suivi``…) until each React screen replaces them.
+The React app is the only interface (the HTMX pages were removed, issue #26): ``/`` leads to it.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 
 from diagbase.auth import CurrentUser, publique
 
@@ -47,3 +47,9 @@ def react_app(path: str = "", _u: CurrentUser = Depends(publique)) -> FileRespon
     # index.html must not be cached (it names the hashed assets of the current build).
     headers = {"Cache-Control": "no-cache"} if target.name == "index.html" else None
     return FileResponse(target, headers=headers)
+
+
+@router.get("/", include_in_schema=False)
+def home(_u: CurrentUser = Depends(publique)) -> RedirectResponse:
+    """The site root opens the React app (its own home page is the dashboard)."""
+    return RedirectResponse(PREFIX + "/")
