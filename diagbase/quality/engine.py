@@ -37,6 +37,7 @@ from diagbase.normalisation import (
 )
 from diagbase.quality.aliases import ALIAS_FIELDS, AliasIndex, get_path
 from diagbase.quality.libelles import libelle_champ
+from diagbase.quality.verdicts import verdicts_bloquants
 from diagbase.referentiel import (
     DPE_ENERGIE_SEUILS,
     DPE_GES_SEUILS,
@@ -461,6 +462,9 @@ def evaluate(
     for d in ctx.desaccords:
         if d.champ in ALIAS_FIELDS:
             bloquantes.append(f"{ARBITRAGE_PREFIX}{libelle_champ(d.champ)}")
+    # A verdict the extraction could not read on a scan is left empty: a human must read it on
+    # the document, whatever the score (issue #15).
+    bloquantes.extend(v.erreur_bloquante for v in verdicts_bloquants(payload, ctx.neutralisations))
 
     # Intrinsic penalties.
     penalites: list[dict[str, Any]] = []

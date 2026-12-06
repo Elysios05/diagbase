@@ -38,6 +38,8 @@ from diagbase.normalisation import normalize_key, strip_accents
 from diagbase.pipeline.states import journal, transition
 from diagbase.pipeline.workers import FORCE_MARKER, score_rapport
 from diagbase.quality.aliases import ALIAS_FIELDS, apply_aliases, get_path, set_path
+from diagbase.quality.libelles import libelle_champ
+from diagbase.quality.verdicts import verdicts_bloquants
 
 log = logging.getLogger(__name__)
 
@@ -528,8 +530,12 @@ def rejouer_alias_file(sf: sessionmaker[Session], settings: Settings, limite: in
 
 def triage(session: Session) -> dict[str, Any]:
     """Group the review queue by cause (field, document value, reference value), largest
-    groups first. A report is counted once per cause; unparseable reports are announced."""
+    groups first. A report is counted once per cause; unparseable reports are announced.
+    Reports held by an unreadable verdict are grouped by field in ``verdicts_illisibles`` (no
+    batch decision: each verdict is read on its own document); ``autres_causes`` keeps the
+    reports with neither a disagreement nor such a verdict."""
     groups: dict[tuple[str, str, str], dict[str, Any]] = {}
+    illisibles: dict[str, dict[str, Any]] = {}
     sans_desaccord: list[int] = []
     structure: list[int] = []
     for r in session.scalars(
@@ -538,8 +544,20 @@ def triage(session: Session) -> dict[str, Any]:
         if r.json_extrait is None:
             structure.append(r.id)
             continue
+        verdicts = verdicts_bloquants(r.json_extrait, r.neutralisations)
+        for v in verdicts:
+            gi = illisibles.setdefault(
+                v.famille,
+                {
+                    "champ": v.famille,
+                    "motif": f"verdict illisible sur le scan : {libelle_champ(v.famille)}",
+                    "rapports": [],
+                },
+            )
+            if r.id not in gi["rapports"]:
+                gi["rapports"].append(r.id)
         desaccords = (r.evaluation or {}).get("desaccords", [])
-        if not desaccords:
+        if not desaccords and not verdicts:
             sans_desaccord.append(r.id)
         for d in desaccords:
             key = (
@@ -565,8 +583,16 @@ def triage(session: Session) -> dict[str, Any]:
     ordered = sorted(groups.values(), key=lambda g: (-len(g["rapports"]), g["champ"]))
     for g in ordered:
         g["nb"] = len(g["rapports"])
+    # Unreadable verdicts: no batch decision possible (each one must be read on its own
+    # document), listed apart so a reviewer sees why these reports are in the queue.
+    verdicts_illisibles = sorted(
+        illisibles.values(), key=lambda g: (-len(g["rapports"]), g["champ"])
+    )
+    for gi in verdicts_illisibles:
+        gi["nb"] = len(gi["rapports"])
     return {
         "groupes": ordered,
+        "verdicts_illisibles": verdicts_illisibles,
         "structure_inexploitable": structure,
         "autres_causes": sans_desaccord,
     }
@@ -663,7 +689,11 @@ def force_validate(
         _check_lock(rapport, user)
         if rapport.json_extrait is None:
             raise RevueError("extraction inexploitable : impossible de forcer la validation")
-        rapport.neutralisations = [*(rapport.neutralisations or []), FORCE_MARKER]
+        neutralisations = list(rapport.neutralisations or [])
+        # The reviewer accepts the unreadable verdicts as left empty: name them, so the
+        # re-score lifts their blocking errors and the journal says which ones.
+        illisibles = verdicts_bloquants(rapport.json_extrait, neutralisations)
+        rapport.neutralisations = [*neutralisations, *(v.champ for v in illisibles), FORCE_MARKER]
         rapport.revu_par_humain = True
         rapport.verrou_par = rapport.verrou_jusqua = None
         session.add(
@@ -675,9 +705,12 @@ def force_validate(
                 relecteur=user,
             )
         )
-        transition(
-            session, rapport, Statut.PARSED, user, f"validation forcée : {motif.strip()}", "revue"
-        )
+        detail = f"validation forcée : {motif.strip()}"
+        if illisibles:
+            detail += " ; verdicts illisibles acceptés vides : " + ", ".join(
+                v.libelle for v in illisibles
+            )
+        transition(session, rapport, Statut.PARSED, user, detail, "revue")
         session.commit()
     return ResultatRevue(
         rapport_id=rapport_id,

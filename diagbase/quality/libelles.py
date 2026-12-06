@@ -56,13 +56,35 @@ LIBELLES_CHAMPS: dict[str, str] = {
 # Longest path first, so ``resultat.surface_hors_carrez`` is never cut by a shorter path.
 _PATHS_BY_LENGTH = sorted(LIBELLES_CHAMPS, key=len, reverse=True)
 _PATTERN = re.compile(
-    r"(?<![\w.])(" + "|".join(re.escape(p) for p in _PATHS_BY_LENGTH) + r")(?![\w.])"
+    r"(?<![\w.])(" + "|".join(re.escape(p) for p in _PATHS_BY_LENGTH) + r")(?![\w.\[])"
 )
+
+
+# Verdict of one item of a result list, cited as ``resultat.<list>[<key>].<verdict>`` (for
+# instance ``resultat.points_controle[E01].resultat``). ``{cle}`` is the item key.
+LIBELLES_VERDICTS_LISTES: dict[tuple[str, str], str] = {
+    ("points_controle", "resultat"): "résultat du point de contrôle {cle}",
+    ("materiaux", "resultat"): "résultat du matériau « {cle} »",
+    ("risques", "exposition"): "exposition au risque {cle}",
+}
+_LIST_ITEM = r"resultat\.(?P<liste>\w+)\[(?P<cle>[^\]]*)\]\.(?P<verdict>\w+)"
+_LIST_ITEM_PATH = re.compile(rf"^{_LIST_ITEM}$")
+_LIST_ITEM_IN_TEXT = re.compile(rf"(?<![\w.]){_LIST_ITEM}(?![\w.])")
+
+# Blocking error raised when the extraction could not read a verdict on a scan (issue #15).
+LIBELLE_VERDICT_ILLISIBLE = "verdict illisible sur le scan, à lire sur le document : {champ}"
 
 
 def libelle_champ(path: str) -> str:
     """Readable label of a field path; an unknown path is returned unchanged (never hidden)."""
-    return LIBELLES_CHAMPS.get(path, path)
+    if path in LIBELLES_CHAMPS:
+        return LIBELLES_CHAMPS[path]
+    mo = _LIST_ITEM_PATH.match(path)
+    if mo:
+        modele = LIBELLES_VERDICTS_LISTES.get((mo["liste"], mo["verdict"]))
+        if modele:
+            return modele.format(cle=mo["cle"])
+    return path
 
 
 def libelles_champs(paths: list[str]) -> list[str]:
@@ -71,4 +93,5 @@ def libelles_champs(paths: list[str]) -> list[str]:
 
 def humaniser(text: str) -> str:
     """Replace every known technical path inside ``text`` by its label (idempotent)."""
+    text = _LIST_ITEM_IN_TEXT.sub(lambda mo: libelle_champ(mo.group(0)), text)
     return _PATTERN.sub(lambda mo: LIBELLES_CHAMPS[mo.group(1)], text)
