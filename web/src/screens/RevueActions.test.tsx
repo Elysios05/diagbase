@@ -226,3 +226,41 @@ describe("Décision pour toute une cause", () => {
     expect(envoi(fetchMock, "/api/revue/lot")).toBeUndefined();
   });
 });
+
+describe("Verdicts illisibles dans le triage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("les liste par champ, avec un lien par rapport et sans décision groupée", async () => {
+    const triage = {
+      ...TRIAGE,
+      groupes: [],
+      verdicts_illisibles: [
+        {
+          champ: "resultat.classe_ges",
+          motif: "verdict illisible sur le scan : classe d'émissions de gaz à effet de serre",
+          rapports: [12, 15],
+          nb: 2,
+        },
+      ],
+    };
+    mockFetch((url) => {
+      if (url.pathname === "/api/moi") return { body: RELECTEUR };
+      if (url.pathname === "/api/revue/triage") return { body: triage };
+      return { body: { regle: "Impact puis ancienneté.", rapports: [entree(12, 1, 1)] } };
+    });
+    renderApp("/revue");
+
+    const titre = await screen.findByRole("heading", {
+      name: "Résultat illisible sur le scan, à lire sur le document",
+    });
+    const bloc = titre.parentElement as HTMLElement;
+    const ligne = within(bloc).getByRole("row", { name: /Classe GES/ });
+    expect(within(ligne).getByRole("link", { name: "n° 12" })).toHaveAttribute("href", "/revue/12");
+    expect(within(ligne).getByRole("link", { name: "n° 15" })).toHaveAttribute("href", "/revue/15");
+    expect(within(bloc).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(bloc).queryByRole("button")).not.toBeInTheDocument();
+  });
+});

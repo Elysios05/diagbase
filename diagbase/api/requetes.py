@@ -60,6 +60,120 @@ class ExportIn(BaseModel):
     limite: int | None = Field(default=None, ge=1)
 
 
+# --- Response models (typed for the React screen; the JSON is the one of ``Reponse``) ------
+
+Cellule = str | int | float | bool | None
+
+
+class Completude(BaseModel):
+    """Rows with at least one empty field, and the columns concerned."""
+
+    nb_lignes_incompletes: int
+    colonnes_avec_vides: list[str]
+
+
+class VarianteProposee(BaseModel):
+    """Another spelling found in the base for a text filter; never applied silently."""
+
+    colonne: str
+    ecrit: str
+    valeur: str
+    nb_lignes: int | None
+    incluse_par_defaut: bool
+
+
+class VarianteAppliquee(BaseModel):
+    colonne: str
+    valeur: str
+
+
+class ValeursProches(BaseModel):
+    """For an empty result: existing values close to what was written."""
+
+    colonne: str
+    valeur: str
+    proches: list[str]
+
+
+class ReponseRequete(BaseModel):
+    """An accepted query: what was understood, the SQL run, the rows and their completeness."""
+
+    ok: bool
+    sql: str | None
+    reformulation: str | None
+    source: str
+    colonnes: list[str]
+    lignes: list[list[Cellule]]
+    nb_lignes: int
+    tronque: bool
+    completude: Completude
+    question: str | None
+    variantes: list[VarianteProposee]
+    variantes_appliquees: list[VarianteAppliquee]
+    valeurs_proches: list[ValeursProches]
+    dictionnaire_genere_le: str | None
+    requete_id: int | None
+    execute_le: str | None
+
+
+class RefusRequete(BaseModel):
+    """A refused query (status 400): the reason in French, and the SQL if there was one."""
+
+    detail: str
+    motif: str
+    sql: str | None = None
+    reformulation: str | None = None
+    source: str | None = None
+
+
+class EntreeHistorique(BaseModel):
+    id: int
+    horodatage: str
+    utilisateur: str
+    question: str | None
+    sql: str | None
+    accepte: bool
+    motif_refus: str | None
+    nb_lignes: int | None
+
+
+class Historique(BaseModel):
+    """The user's last queries (every user's for an administrator), newest first."""
+
+    requetes: list[EntreeHistorique]
+
+
+class ColonneVue(BaseModel):
+    nom: str
+    description: str
+    type: Literal["nombre", "booleen", "date", "texte"]
+
+
+class Dictionnaire(BaseModel):
+    """Real values of the view, given to the AI (and useful to suggest filter values)."""
+
+    valeurs: dict[str, list[str]]
+    dates: dict[str, str | None]
+    nb_diagnostics: int
+    tronque: list[str]
+    genere_le: str
+
+
+class SchemaRequetes(BaseModel):
+    """What can be queried: the view, its columns, the expert operators, the row limit."""
+
+    vue: str
+    colonnes: list[ColonneVue]
+    operateurs: list[str]
+    limite_max: int
+    dictionnaire: Dictionnaire
+
+
+REFUS: dict[int | str, dict[str, Any]] = {
+    400: {"model": RefusRequete, "description": "Requête refusée (motif en français)"}
+}
+
+
 def _engine(session: Session) -> Engine:
     bind = session.get_bind()
     return bind if isinstance(bind, Engine) else get_engine()
@@ -78,17 +192,17 @@ def _refus(rep: Reponse) -> JSONResponse:
     )
 
 
-def _payload(rep: Reponse) -> dict[str, Any]:
+def _payload(rep: Reponse) -> ReponseRequete:
     assert rep.resultat is not None
-    return rep.as_dict()
+    return ReponseRequete.model_validate(rep.as_dict())
 
 
-@router.post("/question", response_model=None)
+@router.post("/question", response_model=ReponseRequete, responses=REFUS)
 def poser_question(
     body: QuestionIn,
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(lecteur),
-) -> dict[str, Any] | JSONResponse:
+) -> ReponseRequete | JSONResponse:
     rep = ask(
         session,
         _engine(session),
@@ -100,12 +214,12 @@ def poser_question(
     return _payload(rep) if rep.ok else _refus(rep)
 
 
-@router.post("/expert", response_model=None)
+@router.post("/expert", response_model=ReponseRequete, responses=REFUS)
 def requete_expert(
     body: ExpertIn,
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(lecteur),
-) -> dict[str, Any] | JSONResponse:
+) -> ReponseRequete | JSONResponse:
     rep = run_expert(
         session,
         _engine(session),
@@ -119,7 +233,17 @@ def requete_expert(
     return _payload(rep) if rep.ok else _refus(rep)
 
 
-@router.post("/export", response_model=None)
+@router.post(
+    "/export",
+    response_model=None,
+    responses={
+        **REFUS,
+        200: {
+            "description": "Fichier CSV ou XLSX (avec sa provenance)",
+            "content": {CSV_MEDIA_TYPE: {}, XLSX_MEDIA_TYPE: {}},
+        },
+    },
+)
 def exporter(
     body: ExportIn,
     format: Literal["csv", "xlsx"] = Query("csv"),
@@ -201,16 +325,18 @@ def lister_historique(
     limite: int = 50,
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(lecteur),
-) -> dict[str, Any]:
-    return {"requetes": historique(session, user.login, user.has(Role.ADMIN), limite)}
+) -> Historique:
+    return Historique.model_validate(
+        {"requetes": historique(session, user.login, user.has(Role.ADMIN), limite)}
+    )
 
 
-@router.post("/{requete_id}/rejouer", response_model=None)
+@router.post("/{requete_id}/rejouer", response_model=ReponseRequete, responses=REFUS)
 def rejouer_requete(
     requete_id: int,
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(lecteur),
-) -> dict[str, Any] | JSONResponse:
+) -> ReponseRequete | JSONResponse:
     try:
         rep = rejouer(
             session, _engine(session), requete_id, user.login, user.has(Role.ADMIN), get_settings()
@@ -224,15 +350,17 @@ def rejouer_requete(
 def schema(
     session: Session = Depends(get_session),
     _u: CurrentUser = Depends(lecteur),
-) -> dict[str, Any]:
+) -> SchemaRequetes:
     settings = get_settings()
-    return {
-        "vue": VIEW_NAME,
-        "colonnes": [
-            {"nom": nom, "description": desc, "type": column_type(nom)}
-            for nom, desc in VIEW_COLUMNS.items()
-        ],
-        "operateurs": list(OPERATEURS),
-        "limite_max": settings.sql_max_rows,
-        "dictionnaire": build_value_dictionary(session),
-    }
+    return SchemaRequetes.model_validate(
+        {
+            "vue": VIEW_NAME,
+            "colonnes": [
+                {"nom": nom, "description": desc, "type": column_type(nom)}
+                for nom, desc in VIEW_COLUMNS.items()
+            ],
+            "operateurs": list(OPERATEURS),
+            "limite_max": settings.sql_max_rows,
+            "dictionnaire": build_value_dictionary(session),
+        }
+    )

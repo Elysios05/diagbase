@@ -139,10 +139,22 @@ class GroupeCause(BaseModel):
     verrouilles: int  # reports of the cause a reviewer has open (skipped by a batch decision)
 
 
+class GroupeIllisible(BaseModel):
+    """Reports held by a verdict left unreadable on a scan, grouped by field.
+
+    No batch decision: each verdict has to be read on its own document."""
+
+    champ: str
+    motif: str
+    rapports: list[int]
+    nb: int
+
+
 class Triage(BaseModel):
     """The review queue grouped by cause (``review.service.triage``), largest first."""
 
     groupes: list[GroupeCause]
+    verdicts_illisibles: list[GroupeIllisible]
     structure_inexploitable: list[int]
     autres_causes: list[int]
 
