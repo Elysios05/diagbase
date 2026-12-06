@@ -211,11 +211,9 @@ describe("AdminPage", () => {
       "/api/admin/biens/fusion-apercu?source_id=8&cible_id=3",
     );
     const ville = within(apercu).getByRole("row", { name: /^Ville/ });
-    expect(
-      within(ville)
-        .getAllByRole("cell")
-        .map((c) => c.textContent),
-    ).toEqual(["Valbrune", "—", "Valbrunecomplété"]);
+    // Kept property before, after (filled in), removed property.
+    const cellules = within(ville).getAllByRole("cell");
+    expect(cellules.map((c) => c.textContent)).toEqual(["—", "Valbrunecomplété", "Valbrune"]);
     expect(within(apercu).getByRole("row", { name: /^Surface/ })).toHaveTextContent("64 m²");
     expect(within(apercu).getByRole("row", { name: /^Type de bien/ })).toHaveTextContent(
       "Appartement",
