@@ -39,7 +39,7 @@ Les 13 étapes demandées sont livrées (5–16 nov), chacune dans un commit, te
 | 7. Revue qui apprend, transaction, propagation, « N autres rapports corrigés » | fait | `diagbase/review/` |
 | 8. Langage naturel → SQL : vue, dictionnaire, garde-fou, rôle lecture seule, export, expert | fait | `diagbase/nlsql/` |
 | 9. Rôles + test par endpoint | fait | `diagbase/auth.py`, `tests/test_roles.py` |
-| 10. Interface web | fait | `diagbase/web/` |
+| 10. Interface web (React, servie sous `/app/`) | fait | `web/`, `diagbase/api/` |
 | 11. Benchmark | fait (mode mock) | `scripts/benchmark.py`, [résultats](resultats.md) |
 | 12. Test de bout en bout Playwright | fait | `tests/e2e/` |
 | 13. Documentation | fait | `README.md`, `docs/` |

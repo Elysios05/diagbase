@@ -2,7 +2,7 @@
 
 ## Installer
 
-Python 3.12, tesseract (avec la langue `fra`) pour l'OCR.
+Python 3.12, tesseract (avec la langue `fra`) pour l'OCR, Node.js 22 pour l'interface React (`web/`).
 
 ```bash
 python3.12 -m venv .venv && . .venv/bin/activate
@@ -27,8 +27,16 @@ diagbase demo --n 200
 ```
 
 ```bash
+cd web && npm ci && npm run build && cd ..
+```
+
+```bash
 DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app --reload
 ```
+
+<http://localhost:8000> mène à l'interface React (`/app/`, construite dans `web/dist`). Pour
+modifier les écrans avec rechargement à chaque sauvegarde : `cd web && npm run dev`
+(http://localhost:5173/app/), voir [`web/README.md`](../web/README.md).
 
 `diagbase init` applique les migrations Alembic, synchronise le référentiel des types, crée
 les comptes de démonstration et charge la base de référence (`data/reference/*.csv`).
@@ -77,7 +85,8 @@ python -m playwright install chromium && pytest -m e2e tests/e2e
 - `tests/test_roles.py` échoue si une route ne déclare pas son rôle.
 - `scripts/check_coverage.py` échoue si le cœur (pipeline, qualité, revue, garde-fou SQL) est
   couvert à moins de 80 %.
-- Le test e2e (`tests/e2e/`) démarre un vrai serveur et pilote Chromium : dépôt → extraction →
+- Le test e2e (`tests/e2e/`) construit au préalable : `cd web && npm run build`. Il démarre un
+  vrai serveur et pilote Chromium sur l'interface React : dépôt → extraction →
   revue avec alias → propagation → question → export ; captures dans `test-results/`.
 
 ## Ajouter un type de diagnostic

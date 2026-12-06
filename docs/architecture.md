@@ -9,11 +9,10 @@ flowchart LR
         D[(Dossier surveillé)] -->|scan| WK
     end
     subgraph Application["Application FastAPI (diagbase.main)"]
-        W[Pages Jinja2 + HTMX<br/>diagbase/web] --> S
+        W[Interface React<br/>web/ servie sous /app/] -->|JSON| A
         A[API JSON<br/>diagbase/api] --> S
         S[Services<br/>pipeline · revue · requêtes · ops]
         R{Rôles<br/>diagbase/auth}:::role
-        W -.-> R
         A -.-> R
     end
     subgraph Workers["Workers (diagbase worker)"]
@@ -140,7 +139,8 @@ Tables de la base de référence (chargées depuis les CSV) : `ref_biens`,
 | `diagbase/quality/` | moteur qualité, alias |
 | `diagbase/review/` | revue humaine, propagation, triage, validation forcée |
 | `diagbase/nlsql/` | traduction, garde-fou, exécution lecture seule, variantes, export, mode expert |
-| `diagbase/api/`, `diagbase/web/` | API JSON, pages HTML |
+| `diagbase/api/` | API JSON (rôles vérifiés ici) ; sert aussi l'interface construite sous `/app/` |
+| `web/` | interface React 19 + TypeScript + Vite (aucune règle métier ni contrôle de droits) |
 | `diagbase/demo/` | générateur de données synthétiques |
 | `diagbase/benchmark.py` | mesure de bout en bout (`scripts/benchmark.py`) |
 | `alembic/` | migrations (dont la vue et le rôle lecture seule) |

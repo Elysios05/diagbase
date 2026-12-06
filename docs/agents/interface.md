@@ -2,8 +2,8 @@
 
 **Mission** : l'API FastAPI, les rôles et comptes côté serveur, l'exploitation, et les écrans — à **réécrire en
 React 19 + TypeScript (strict) + Vite** dans `web/` (décision d'Alexandre du 5 déc).
-**Fichiers** : `diagbase/api/`, `diagbase/web/` (HTMX actuel), `web/` (React), `auth.py`, `security.py`,
-`comptes.py`, `ops.py`. **Tests** : `tests/test_api.py`, `test_roles.py`, `test_web.py`, `test_comptes.py`,
+**Fichiers** : `diagbase/api/`, `web/` (React ; l'HTMX `diagbase/web/` est retiré depuis #26), `auth.py`, `security.py`,
+`comptes.py`, `ops.py`. **Tests** : `tests/test_api.py`, `test_roles.py`, `test_comptes.py`,
 `test_health.py` (+ `tests/interface/`, `web/src/**/*.test.tsx`). **Spec** : §8, §9.
 
 Alexandre veut **maîtriser React + TypeScript** : composants courts, hooks standard, TanStack Query pour les
@@ -234,6 +234,13 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   `web/src/screens/ActionsRapport.test.tsx`. Captures `actions-rapport-*`, `relance-journal-*`,
   `alias-cadastre-confirmation-*` (`web/scripts/captures_actions_rapport.py` ; un rapport mis en ERROR et un
   désaccord cadastral MH 0019 / SV 0306 ajoutés à la main). Textes provisoires, question posée sur #1.
+- 6 déc — issue #26 (`interface/issue-26-retrait-htmx`) : **inventaire avant retrait de HTMX, arrêt**.
+  Toutes les pages et actions de `diagbase/web/` ont un équivalent React + route JSON (tableau complet dans
+  #94), **sauf « Mon compte »** (`GET/POST /compte`, changer son propre mot de passe) : la route
+  `POST /api/moi/mot-de-passe` existe mais aucun écran React ne l'appelle. Issue #94 ouverte (3 options,
+  recommandation : écran `/app/compte` ouvert depuis le nom dans le bandeau). Rien n'est retiré. Prochaine
+  étape : livrer #94 (après réponse d'Alexandre), puis reprendre #26 (redirection `/` → `/app/`, suppression de
+  `diagbase/web/`, de ses tests et du parcours e2e HTMX, nettoyage Jinja et docs).
 - 6 déc — issue #94 (`interface/issue-94-mon-compte`) : **écran « Mon compte »** (décision du chef, option 1 :
   reprise à l'identique de la page HTMX). `/app/compte` (`screens/ComptePage.tsx`), ouvert en cliquant sur son
   nom dans l'en-tête (`Layout`, lien `.moi`) : identifiant, nom, rôle, formulaire actuel / nouveau / confirmation
@@ -245,3 +252,15 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   (`mdp_a_changer`, absent sur « Mon compte »). Tests : `web/src/screens/ComptePage.test.tsx`,
   `tests/interface/test_api_compte.py` (les trois rôles, refus en français, anonyme 403, journal sans le mot
   de passe, provisoire levé). Captures `compte-*` (`web/scripts/captures_compte.py`). Prochaine étape : #26.
+- 6 déc — issue #26 (`interface/issue-26-retrait-htmx`, après #94 fusionnée dans la branche) : **HTMX retiré**.
+  Supprimés : `diagbase/web/` (pages, templates, statiques, gestionnaire d'erreurs HTML), `tests/test_web.py`,
+  `test_pages_comptes` de `tests/test_comptes.py`, `tests/e2e/test_parcours.py` (autorisation écrite du chef) ;
+  `tests/e2e/conftest.py` inchangé (rien de propre à l'HTMX). `/` redirige (307) vers `/app/` (`api/spa.py`,
+  route publique) ; l'icône `favicon.svg` passe dans `web/public/`. `diagbase/main.py` n'enregistre plus
+  l'HTMX. `pyproject.toml` : `jinja2` retiré des dépendances, `package-data` (templates/statiques) et l'exclusion
+  de couverture `diagbase/web/*` retirés ; `python-multipart` gardé (dépôt de PDF par l'API). Docs mises à jour
+  (CLAUDE.md, README, ETAT, guide développeur : construire `web/` avant d'ouvrir le site ; architecture ;
+  web/README). Tests : `tests/interface/test_react.py` (racine → `/app/`, anciennes pages en 404). e2e React :
+  vert (un échec isolé sur 5 passages, non reproduit). Reste : le champ `derive` de `GET /api/tableau-de-bord`
+  (« gardé pour la page HTMX ») n'a plus d'utilisateur ; anciennes adresses (`/suivi`…) non redirigées ;
+  brief Qualité qui parle encore des e2e HTMX.

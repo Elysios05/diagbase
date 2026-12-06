@@ -51,9 +51,16 @@ def test_message_clair_si_le_build_manque(
     assert "npm run build" in r.json()["detail"]
 
 
-def test_interface_htmx_toujours_en_place(client: TestClient, dist: Path) -> None:
-    assert client.get("/connexion").status_code == 200
-    assert client.get("/suivi").status_code == 200
+def test_la_racine_ouvre_l_application_react(client: TestClient, dist: Path) -> None:
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code == 307
+    assert r.headers["location"] == "/app/"
+    assert client.get("/").status_code == 200  # index.html of the build
+
+
+@pytest.mark.parametrize("ancienne", ["/connexion", "/suivi", "/compte", "/static/htmx.min.js"])
+def test_plus_aucune_page_htmx(client: TestClient, ancienne: str) -> None:
+    assert client.get(ancienne).status_code == 404
 
 
 def test_schema_openapi_type_les_routes_du_front(client: TestClient) -> None:

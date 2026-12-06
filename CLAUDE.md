@@ -32,8 +32,9 @@ déduit jamais un résultat absent du document.
 Python 3.12 · FastAPI · **SQLAlchemy 2 + Alembic** · PostgreSQL 16 (SQLite en dev et tests) · Pydantic v2 ·
 litellm (fournisseur `mock` déterministe par défaut) · pdfplumber/pypdfium2 + OCR tesseract en repli · workers en
 base · sqlglot · pytest + Playwright · ruff + mypy · Docker Compose · GitHub Actions.
-Interface : l'actuelle est en HTMX + Jinja (`diagbase/web/`) ; elle est **remplacée par React 19 + TypeScript
-(strict) + Vite** dans `web/`, qui parle à l'API JSON (`diagbase/api/`, types générés depuis le schéma OpenAPI).
+Interface : **React 19 + TypeScript (strict) + Vite** dans `web/`, servie par FastAPI sous `/app/` (`/` y mène),
+qui parle à l'API JSON (`diagbase/api/`, types générés depuis le schéma OpenAPI). L'ancienne interface HTMX +
+Jinja (`diagbase/web/`) a été retirée (#26).
 
 Alexandre veut **maîtriser React + TypeScript et SQLAlchemy** : code simple et idiomatique, pas d'astuce
 inutile, une explication courte quand un choix n'est pas évident.
@@ -51,7 +52,7 @@ demander d'abord.
 | Pipeline | `diagbase/pipeline/` | §4 | `docs/agents/pipeline.md` |
 | Contrôle | `diagbase/quality/`, `diagbase/review/`, `normalisation.py`, `unites.py` | §5, §6 | `docs/agents/controle.md` |
 | Questions | `diagbase/nlsql/` | §7 | `docs/agents/questions.md` |
-| Interface | `diagbase/api/`, `diagbase/web/`, `web/` (React), `auth.py`, `security.py`, `comptes.py`, `ops.py` | §8, §9 | `docs/agents/interface.md` |
+| Interface | `diagbase/api/`, `web/` (React), `auth.py`, `security.py`, `comptes.py`, `ops.py` | §8, §9 | `docs/agents/interface.md` |
 | Qualité & CI | `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`, `benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/captures.py`, `docs/qa/`, `docs/resultats.md` | tout | `docs/agents/qualite.md` |
 
 (Les chemins sans dossier sont dans `diagbase/`.)
@@ -132,7 +133,8 @@ Détails et variables d'environnement : `docs/guide-developpeur.md`.
 ```bash
 uv venv .venv && uv pip install -e ".[dev]"     # une copie de travail = un environnement
 diagbase init && diagbase demo --n 200          # base SQLite + 200 PDF fictifs
-DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app --reload   # http://localhost:8000
+(cd web && npm ci && npm run build)             # l'interface React (web/dist), servie sous /app/
+DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app --reload   # http://localhost:8000 → /app/
 ruff check . && ruff format --check . && mypy && pytest
 DIAGBASE_TEST_PG_URL=postgresql+psycopg://… pytest -m postgres      # tests PostgreSQL
 pytest -m e2e tests/e2e                                             # parcours navigateur
