@@ -35,9 +35,15 @@ def demo(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[dict]]:
 
 
 @pytest.fixture(scope="module")
-def server(demo, tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+def var_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Data directory of the live server (database file included)."""
+    return tmp_path_factory.mktemp("var")
+
+
+@pytest.fixture(scope="module")
+def server(demo, var_dir: Path) -> Iterator[str]:
     out, _ = demo
-    var = tmp_path_factory.mktemp("var")
+    var = var_dir
     env = dict(
         os.environ,
         DIAGBASE_DATABASE_URL=f"sqlite:///{var / 'e2e.db'}",
