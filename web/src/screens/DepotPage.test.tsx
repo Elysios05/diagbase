@@ -54,12 +54,10 @@ function nomEnvoye(init?: RequestInit): string {
 function serveur(moi: unknown = RELECTEUR) {
   return mockFetch((url, init) => {
     if (url.pathname === "/api/moi") return { body: moi };
-    if (url.pathname === "/api/rapports/limites-depot")
-      return { body: LIMITES };
+    if (url.pathname === "/api/rapports/limites-depot") return { body: LIMITES };
     if (url.pathname === "/api/rapports" && init?.method === "POST") {
       const nom = nomEnvoye(init);
-      if (nom === "panne.pdf")
-        return { status: 500, body: { detail: "Erreur interne." } };
+      if (nom === "panne.pdf") return { status: 500, body: { detail: "Erreur interne." } };
       return { body: { resultats: [REPONSES[nom]] } };
     }
     return { status: 404, body: { detail: "inconnu" } };
@@ -81,9 +79,7 @@ describe("DepotPage", () => {
     serveur();
     renderApp("/depot");
 
-    expect(
-      await screen.findByText(/Formats acceptés : PDF · 50 Mo au plus/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Formats acceptés : PDF · 50 Mo au plus/)).toBeInTheDocument();
     expect(screen.getByText("var/inbox")).toBeInTheDocument();
     expect(screen.getByLabelText("Choisir des fichiers")).toHaveAttribute(
       "accept",
@@ -97,58 +93,40 @@ describe("DepotPage", () => {
     renderApp("/depot");
 
     await choisir(pdf("nouveau.pdf"), pdf("copie.pdf"), pdf("oubli.pdf"));
-    const zone = screen.getByText(/Glissez les PDF ici/)
-      .parentElement as HTMLElement;
+    const zone = screen.getByText(/Glissez les PDF ici/).parentElement as HTMLElement;
     fireEvent.drop(zone, {
-      dataTransfer: {
-        files: [pdf("v2.pdf"), new File(["texte"], "notes.txt")],
-      },
+      dataTransfer: { files: [pdf("v2.pdf"), new File(["texte"], "notes.txt")] },
     });
     fireEvent.click(screen.getByRole("button", { name: "Retirer oubli.pdf" }));
 
     const choisis = screen.getByRole("list", { name: "Fichiers choisis" });
     expect(within(choisis).getAllByRole("listitem")).toHaveLength(4);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Déposer les 4 fichiers" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Déposer les 4 fichiers" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Terminé : 4 fichier(s) traité(s).",
     );
     const resultat = screen.getByRole("region", { name: "Résultat du dépôt" });
     const lignes = within(resultat).getAllByRole("listitem");
-    expect(
-      lignes.map(
-        (l) =>
-          within(l).getByText(/^(Déposé|Déjà connu|Remplacé|Refusé)$/)
-            .textContent,
-      ),
-    ).toEqual(["Déposé", "Déjà connu", "Remplacé", "Refusé"]);
+    expect(lignes.map((l) => within(l).getByText(/^(Déposé|Déjà connu|Remplacé|Refusé)$/).textContent))
+      .toEqual(["Déposé", "Déjà connu", "Remplacé", "Refusé"]);
     expect(lignes[3]).toHaveTextContent("« notes.txt » n'est pas un PDF");
     expect(within(lignes[0] as HTMLElement).getByRole("link")).toHaveAttribute(
       "href",
       "/rapports/41",
     );
-    expect(
-      within(lignes[3] as HTMLElement).queryByRole("link"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Suivre la file" }),
-    ).toHaveAttribute("href", "/suivi");
+    expect(within(lignes[3] as HTMLElement).queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Suivre la file" })).toHaveAttribute("href", "/suivi");
 
     // One request per file, in order; the removed file is never sent.
-    const envois = fetchMock.mock.calls.filter(
-      ([, init]) => init?.method === "POST",
-    );
+    const envois = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
     expect(envois.map(([, init]) => nomEnvoye(init))).toEqual([
       "nouveau.pdf",
       "copie.pdf",
       "v2.pdf",
       "notes.txt",
     ]);
-    expect(
-      screen.queryByRole("list", { name: "Fichiers choisis" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Fichiers choisis" })).not.toBeInTheDocument();
   });
 
   it("signale avant l'envoi un fichier trop gros, sans l'empêcher (le serveur décide)", async () => {
@@ -161,15 +139,11 @@ describe("DepotPage", () => {
     await choisir(pdf("nouveau.pdf"), gros);
 
     const choisis = screen.getByRole("list", { name: "Fichiers choisis" });
-    const [petit, grand] = within(choisis).getAllByRole(
-      "listitem",
-    ) as HTMLElement[];
-    expect(
-      within(grand as HTMLElement).getByText(/Trop volumineux/),
-    ).toHaveTextContent("plus de 50 Mo");
-    expect(
-      within(petit as HTMLElement).queryByText(/Trop volumineux/),
-    ).not.toBeInTheDocument();
+    const [petit, grand] = within(choisis).getAllByRole("listitem") as HTMLElement[];
+    expect(within(grand as HTMLElement).getByText(/Trop volumineux/)).toHaveTextContent(
+      "plus de 50 Mo",
+    );
+    expect(within(petit as HTMLElement).queryByText(/Trop volumineux/)).not.toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Un fichier dépasse la taille maximale (50 Mo)",
     );
@@ -177,16 +151,13 @@ describe("DepotPage", () => {
     // Removing it clears the warning; nothing has been sent yet.
     fireEvent.click(screen.getByRole("button", { name: "Retirer gros.pdf" }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(
-      fetchMock.mock.calls.some(([, init]) => init?.method === "POST"),
-    ).toBe(false);
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
   });
 
   it("laisse envoyer un fichier signalé trop gros : le serveur a le dernier mot", async () => {
     const fetchMock = mockFetch((url, init) => {
       if (url.pathname === "/api/moi") return { body: RELECTEUR };
-      if (url.pathname === "/api/rapports/limites-depot")
-        return { body: LIMITES };
+      if (url.pathname === "/api/rapports/limites-depot") return { body: LIMITES };
       if (url.pathname === "/api/rapports" && init?.method === "POST") {
         const resultat: ResultatDepot = {
           fichier: "gros.pdf",
@@ -206,9 +177,7 @@ describe("DepotPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Déposer le fichier" }));
     expect(await screen.findByText("Refusé")).toBeInTheDocument();
     expect(screen.getByText("« gros.pdf » dépasse 50 Mo")).toBeInTheDocument();
-    expect(
-      fetchMock.mock.calls.filter(([, init]) => init?.method === "POST"),
-    ).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
   });
 
   it("continue après une erreur d'envoi et la montre sur la ligne du fichier", async () => {
@@ -216,13 +185,9 @@ describe("DepotPage", () => {
     renderApp("/depot");
 
     await choisir(pdf("panne.pdf"), pdf("nouveau.pdf"));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Déposer les 2 fichiers" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Déposer les 2 fichiers" }));
 
-    expect(
-      await screen.findByText("Terminé : 2 fichier(s) traité(s)."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Terminé : 2 fichier(s) traité(s).")).toBeInTheDocument();
     expect(screen.getByText("Erreur")).toBeInTheDocument();
     expect(screen.getByText("Erreur interne.")).toBeInTheDocument();
     expect(screen.getByText("Déposé")).toBeInTheDocument();
@@ -234,22 +199,13 @@ describe("DepotPage", () => {
         ? { body: ANONYME }
         : {
             status: 403,
-            body: {
-              detail:
-                "Action réservée au rôle « relecteur » (votre rôle : lecteur).",
-            },
+            body: { detail: "Action réservée au rôle « relecteur » (votre rôle : lecteur)." },
           },
     );
     renderApp("/depot");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Action réservée au rôle",
-    );
-    expect(
-      screen.queryByLabelText("Choisir des fichiers"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Dépôt" }),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Action réservée au rôle");
+    expect(screen.queryByLabelText("Choisir des fichiers")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Dépôt" })).not.toBeInTheDocument();
   });
 });

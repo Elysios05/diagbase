@@ -29,9 +29,7 @@ export const STATUTS: Statut[] = [
 ];
 
 /** Colour family of a status badge (see `.badge-*` in styles.css). */
-export function statutTone(
-  statut: Statut,
-): "signal" | "danger" | "muted" | "ok" | "neutral" {
+export function statutTone(statut: Statut): "signal" | "danger" | "muted" | "ok" | "neutral" {
   switch (statut) {
     case "REVIEW_REQUIRED":
       return "signal";
@@ -75,10 +73,7 @@ export function frDate(iso: string | null): string {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("fr-FR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  });
+  return date.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 }
 
 /** "2024-03-12" -> "12/03/2024" (a day, without time). */
@@ -95,8 +90,7 @@ export function frNombre(n: number): string {
 
 /** File size for people: "820 ko", "3,4 Mo". */
 export function formatTaille(octets: number): string {
-  if (octets < 1024 * 1024)
-    return `${Math.max(1, Math.round(octets / 1024))} ko`;
+  if (octets < 1024 * 1024) return `${Math.max(1, Math.round(octets / 1024))} ko`;
   const mo = octets / (1024 * 1024);
   return `${mo.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`;
 }
@@ -140,12 +134,8 @@ export function valeurTexte(valeur: unknown): string {
   if (typeof valeur === "number") return frNombre(valeur);
   if (Array.isArray(valeur)) return `${valeur.length} élément(s)`;
   if (typeof valeur === "object") {
-    const { valeur: v, unite } = valeur as {
-      valeur?: unknown;
-      unite?: unknown;
-    };
-    if (v !== undefined)
-      return `${valeurTexte(v)}${typeof unite === "string" ? ` ${unite}` : ""}`;
+    const { valeur: v, unite } = valeur as { valeur?: unknown; unite?: unknown };
+    if (v !== undefined) return `${valeurTexte(v)}${typeof unite === "string" ? ` ${unite}` : ""}`;
     return JSON.stringify(valeur);
   }
   return String(valeur);
@@ -153,12 +143,7 @@ export function valeurTexte(valeur: unknown): string {
 
 /** The four decisions on a disagreement (SPEC §6), same wording as the HTMX review screen.
  * `alias`: "remember the variant", offered only for fields that accept aliases. */
-export const DECISIONS: {
-  choix: Choix;
-  libelle: string;
-  aide: string;
-  alias: boolean;
-}[] = [
+export const DECISIONS: { choix: Choix; libelle: string; aide: string; alias: boolean }[] = [
   {
     choix: "reference_alias",
     libelle: "Garder la référence et mémoriser la variante",

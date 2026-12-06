@@ -74,9 +74,7 @@ function ChangerMotDePasse() {
   return (
     <>
       <h2>Changer de mot de passe</h2>
-      {changement.isSuccess && (
-        <output className="flash-ok">Mot de passe changé.</output>
-      )}
+      {changement.isSuccess && <output className="flash-ok">Mot de passe changé.</output>}
       <form className="stack" onSubmit={onSubmit}>
         <label>
           Mot de passe actuel
@@ -113,20 +111,14 @@ function ChangerMotDePasse() {
             onChange={(e) => setConfirmation(e.target.value)}
           />
         </label>
-        <p className="hint">
-          Au moins 10 caractères, en mêlant lettres et chiffres ou symboles.
-        </p>
+        <p className="hint">Au moins 10 caractères, en mêlant lettres et chiffres ou symboles.</p>
         {ecart && (
           <p role="alert" className="alert">
             La confirmation ne correspond pas au nouveau mot de passe.
           </p>
         )}
         <ErreurServeur erreur={changement.error} />
-        <button
-          className="btn btn-primary"
-          type="submit"
-          disabled={changement.isPending}
-        >
+        <button className="btn btn-primary" type="submit" disabled={changement.isPending}>
           {changement.isPending ? "Changement…" : "Changer le mot de passe"}
         </button>
       </form>
@@ -142,9 +134,7 @@ function VisiteGuidee({ login }: { login: string }) {
   return (
     <section className="stack visite-compte">
       <h2>Visite guidée</h2>
-      <p className="hint">
-        Une courte présentation des écrans que votre rôle permet d'utiliser.
-      </p>
+      <p className="hint">Une courte présentation des écrans que votre rôle permet d'utiliser.</p>
       <label className="check">
         <input
           type="checkbox"
