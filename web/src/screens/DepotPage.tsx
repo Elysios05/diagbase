@@ -10,10 +10,7 @@ type Choisi = { cle: number; fichier: File };
 /** One line of the last sending: waiting, being sent, then the server's answer (or an error). */
 type Envoi = Choisi & { resultat?: ResultatDepot; erreur?: string };
 
-const ACTIONS: Record<
-  ResultatDepot["action"],
-  { libelle: string; ton: string }
-> = {
+const ACTIONS: Record<ResultatDepot["action"], { libelle: string; ton: string }> = {
   cree: { libelle: "Déposé", ton: "tone-ok" },
   remplace: { libelle: "Remplacé", ton: "tone-signal" },
   doublon: { libelle: "Déjà connu", ton: "tone-muted" },
@@ -22,10 +19,7 @@ const ACTIONS: Record<
 
 /** Deposit screen: choose or drop PDF files, send them, show the server's answer per file. */
 export function DepotPage() {
-  const limites = useQuery({
-    queryKey: ["depot", "limites"],
-    queryFn: api.limitesDepot,
-  });
+  const limites = useQuery({ queryKey: ["depot", "limites"], queryFn: api.limitesDepot });
 
   return (
     <>
@@ -53,10 +47,7 @@ function Depot({ limites }: { limites: LimitesDepot }) {
 
   function ajouter(fichiers: FileList | null) {
     if (!fichiers) return;
-    const nouveaux = Array.from(fichiers, (fichier) => ({
-      cle: prochaineCle.current++,
-      fichier,
-    }));
+    const nouveaux = Array.from(fichiers, (fichier) => ({ cle: prochaineCle.current++, fichier }));
     setChoisis((avant) => [...avant, ...nouveaux]);
   }
 
@@ -77,13 +68,9 @@ function Depot({ limites }: { limites: LimitesDepot }) {
         const reponse = await api.deposer([ligne.fichier]);
         maj = { resultat: reponse.resultats[0] };
       } catch (error) {
-        maj = {
-          erreur: error instanceof Error ? error.message : "Envoi impossible.",
-        };
+        maj = { erreur: error instanceof Error ? error.message : "Envoi impossible." };
       }
-      setEnvois((avant) =>
-        avant.map((e) => (e.cle === ligne.cle ? { ...e, ...maj } : e)),
-      );
+      setEnvois((avant) => avant.map((e) => (e.cle === ligne.cle ? { ...e, ...maj } : e)));
     }
     setEnCours(false);
     // The follow-up screen will show the new reports.
@@ -97,24 +84,17 @@ function Depot({ limites }: { limites: LimitesDepot }) {
       <div className="grid-2">
         <section className="panel">
           <h2>Envoyer des PDF</h2>
-          <ZoneDepot
-            limites={limites}
-            desactive={enCours}
-            onFichiers={ajouter}
-          />
+          <ZoneDepot limites={limites} desactive={enCours} onFichiers={ajouter} />
           {choisis.length > 0 && (
             <>
               <ul className="fichiers" aria-label="Fichiers choisis">
                 {choisis.map((c) => (
                   <li key={c.cle}>
                     <span className="nom">{c.fichier.name}</span>
-                    <span className="muted">
-                      {formatTaille(c.fichier.size)}
-                    </span>
+                    <span className="muted">{formatTaille(c.fichier.size)}</span>
                     {c.fichier.size > tailleMax && (
                       <span className="badge tone-signal">
-                        Trop volumineux : plus de {limites.taille_max_mo} Mo, le
-                        serveur le refusera
+                        Trop volumineux : plus de {limites.taille_max_mo} Mo, le serveur le refusera
                       </span>
                     )}
                     <button
@@ -133,8 +113,8 @@ function Depot({ limites }: { limites: LimitesDepot }) {
                   {tropGros === 1
                     ? "Un fichier dépasse"
                     : `${tropGros} fichiers dépassent`}{" "}
-                  la taille maximale ({limites.taille_max_mo} Mo) : retirez-le
-                  ou réduisez-le avant l'envoi, sinon le serveur le refusera.
+                  la taille maximale ({limites.taille_max_mo} Mo) : retirez-le ou réduisez-le avant
+                  l'envoi, sinon le serveur le refusera.
                 </p>
               )}
               <div className="actions-ligne">
@@ -144,16 +124,9 @@ function Depot({ limites }: { limites: LimitesDepot }) {
                   disabled={enCours}
                   onClick={() => void envoyer()}
                 >
-                  Déposer{" "}
-                  {choisis.length > 1
-                    ? `les ${choisis.length} fichiers`
-                    : "le fichier"}
+                  Déposer {choisis.length > 1 ? `les ${choisis.length} fichiers` : "le fichier"}
                 </button>
-                <button
-                  type="button"
-                  className="btn-link"
-                  onClick={() => setChoisis([])}
-                >
+                <button type="button" className="btn-link" onClick={() => setChoisis([])}>
                   Vider la liste
                 </button>
               </div>
@@ -163,16 +136,15 @@ function Depot({ limites }: { limites: LimitesDepot }) {
         <section className="panel">
           <h2>Dossier surveillé</h2>
           <p>
-            Pour un lot important, copiez les PDF dans le dossier surveillé ;
-            ils sont déposés au passage suivant des workers.
+            Pour un lot important, copiez les PDF dans le dossier surveillé ; ils sont déposés au
+            passage suivant des workers.
           </p>
           <p>
             <code>{limites.dossier_surveille}</code>
           </p>
           <p className="hint">
-            Un fichier déjà traité est signalé « Déjà connu » et n'est pas
-            retraité ; un fichier en revue, rejeté ou en erreur est remplacé et
-            relancé ; un fichier en cours de traitement est refusé.
+            Un fichier déjà traité est signalé « Déjà connu » et n'est pas retraité ; un fichier en revue, rejeté ou en erreur est remplacé
+            et relancé ; un fichier en cours de traitement est refusé.
           </p>
         </section>
       </div>
@@ -225,9 +197,8 @@ function ZoneDepot({ limites, desactive, onFichiers }: ZoneProps) {
         />
       </label>
       <p className="hint">
-        Formats acceptés : {limites.formats.join(", ")} ·{" "}
-        {limites.taille_max_mo} Mo au plus par fichier. Le serveur vérifie
-        chaque fichier et dit pourquoi il en refuse un.
+        Formats acceptés : {limites.formats.join(", ")} · {limites.taille_max_mo} Mo au plus par
+        fichier. Le serveur vérifie chaque fichier et dit pourquoi il en refuse un.
       </p>
     </div>
   );
@@ -240,11 +211,7 @@ function Resultats({ envois }: { envois: Envoi[] }) {
     <section className="panel" aria-label="Résultat du dépôt">
       <h2>Résultat du dépôt</h2>
       <p>
-        <progress
-          value={faits}
-          max={envois.length}
-          aria-label="Progression de l'envoi"
-        />{" "}
+        <progress value={faits} max={envois.length} aria-label="Progression de l'envoi" />{" "}
         <output>
           {termine
             ? `Terminé : ${envois.length} fichier(s) traité(s).`
@@ -294,9 +261,7 @@ function LigneResultat({ envoi }: { envoi: Envoi }) {
       <span className={`badge ${action.ton}`}>{action.libelle}</span>
       <span>{resultat.message}</span>
       {resultat.rapport_id !== null && (
-        <Link to={`/rapports/${resultat.rapport_id}`}>
-          Voir le rapport n° {resultat.rapport_id}
-        </Link>
+        <Link to={`/rapports/${resultat.rapport_id}`}>Voir le rapport n° {resultat.rapport_id}</Link>
       )}
     </>
   );

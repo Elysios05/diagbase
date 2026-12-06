@@ -6,12 +6,7 @@ import type { RapportDetail, TypeDiagnosticOption } from "../api/client";
 import { RELECTEUR, SCORE, detail, ecran, resume } from "../fixtures";
 import { ANONYME, mockFetch, renderApp } from "../test-utils";
 
-const ADMIN = {
-  ...RELECTEUR,
-  login: "admin",
-  nom: "Admin démo",
-  role: "admin",
-};
+const ADMIN = { ...RELECTEUR, login: "admin", nom: "Admin démo", role: "admin" };
 
 const TYPES: TypeDiagnosticOption[] = [
   { code: "DPE", libelle: "Diagnostic de performance énergétique" },
@@ -26,20 +21,14 @@ function enErreur(): RapportDetail {
 }
 
 /** Fake server for the detail screen of report 1; `actions` answers POST .../<action>. */
-function serveur(
-  moi: unknown,
-  rapport: RapportDetail,
-  actions: Record<string, Reponse> = {},
-) {
+function serveur(moi: unknown, rapport: RapportDetail, actions: Record<string, Reponse> = {}) {
   return mockFetch((url, init) => {
     const method = init?.method ?? "GET";
     if (url.pathname === "/api/moi") return { body: moi };
     if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
-    if (url.pathname === "/api/rapports/types-diagnostic")
-      return { body: TYPES };
+    if (url.pathname === "/api/rapports/types-diagnostic") return { body: TYPES };
     const action = url.pathname.split("/").pop() ?? "";
-    if (method === "POST" && action in actions)
-      return actions[action] as Reponse;
+    if (method === "POST" && action in actions) return actions[action] as Reponse;
     return { body: rapport };
   });
 }
@@ -72,9 +61,7 @@ describe("Actions sur un rapport (détail)", () => {
       "Rapport n° 1 relancé : il repart au début de la chaîne de traitement.",
     );
     expect(confirmer).toHaveBeenCalledOnce();
-    expect(envoi(fetchMock, "/api/rapports/1/relance-erreur")).toEqual({
-      motif: "PDF remplacé",
-    });
+    expect(envoi(fetchMock, "/api/rapports/1/relance-erreur")).toEqual({ motif: "PDF remplacé" });
   });
 
   it("montre le refus du serveur tel quel", async () => {
@@ -82,24 +69,17 @@ describe("Actions sur un rapport (détail)", () => {
     serveur(ADMIN, enErreur(), {
       "relance-erreur": {
         status: 400,
-        body: {
-          detail:
-            "seul un rapport « ERROR » peut être relancé (celui-ci est « COMMITTED »)",
-        },
+        body: { detail: "seul un rapport « ERROR » peut être relancé (celui-ci est « COMMITTED »)" },
       },
     });
     renderApp("/rapports/1");
 
     fireEvent.click(await screen.findByText("Relancer le rapport en erreur"));
-    fireEvent.change(screen.getByLabelText(/Motif de la relance/), {
-      target: { value: "essai" },
-    });
+    fireEvent.change(screen.getByLabelText(/Motif de la relance/), { target: { value: "essai" } });
     fireEvent.click(screen.getByRole("button", { name: "Relancer" }));
 
     expect(
-      await screen.findByText(
-        "seul un rapport « ERROR » peut être relancé (celui-ci est « COMMITTED »)",
-      ),
+      await screen.findByText("seul un rapport « ERROR » peut être relancé (celui-ci est « COMMITTED »)"),
     ).toBeInTheDocument();
   });
 
@@ -109,9 +89,7 @@ describe("Actions sur un rapport (détail)", () => {
     renderApp("/rapports/1");
 
     fireEvent.click(await screen.findByText("Relancer le rapport en erreur"));
-    fireEvent.change(screen.getByLabelText(/Motif de la relance/), {
-      target: { value: "essai" },
-    });
+    fireEvent.change(screen.getByLabelText(/Motif de la relance/), { target: { value: "essai" } });
     fireEvent.click(screen.getByRole("button", { name: "Relancer" }));
 
     expect(envoi(fetchMock, "/relance-erreur")).toBeUndefined();
@@ -121,33 +99,21 @@ describe("Actions sur un rapport (détail)", () => {
     serveur(RELECTEUR, enErreur());
     renderApp("/rapports/1");
 
-    expect(
-      await screen.findByText("Reclasser (mauvais type de diagnostic)"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("Relancer le rapport en erreur"),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByText("Reclasser (mauvais type de diagnostic)")).toBeInTheDocument();
+    expect(screen.queryByText("Relancer le rapport en erreur")).not.toBeInTheDocument();
   });
 
   it("ne propose rien à un lecteur ni sur un rapport versé", async () => {
     serveur(ANONYME, enErreur());
     const { unmount } = renderApp("/rapports/1");
-    expect(
-      await screen.findByRole("heading", { name: "rapport_0001.pdf" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Actions sur le rapport" }),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "rapport_0001.pdf" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Actions sur le rapport" })).not.toBeInTheDocument();
     unmount();
 
     serveur(ADMIN, { ...detail(1), statut: "COMMITTED" });
     renderApp("/rapports/1");
-    expect(
-      await screen.findByRole("heading", { name: "rapport_0001.pdf" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Actions sur le rapport" }),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "rapport_0001.pdf" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Actions sur le rapport" })).not.toBeInTheDocument();
   });
 
   it("reclasse avec la liste du référentiel, sans le type actuel", async () => {
@@ -157,14 +123,10 @@ describe("Actions sur un rapport (détail)", () => {
     });
     renderApp("/rapports/1");
 
-    fireEvent.click(
-      await screen.findByText("Reclasser (mauvais type de diagnostic)"),
-    );
+    fireEvent.click(await screen.findByText("Reclasser (mauvais type de diagnostic)"));
     const liste = screen.getByLabelText("Nouveau type");
     await within(liste).findByRole("option", { name: "Repérage amiante" });
-    expect(
-      within(liste).queryByRole("option", { name: /performance énergétique/ }),
-    ).toBeNull();
+    expect(within(liste).queryByRole("option", { name: /performance énergétique/ })).toBeNull();
     const bouton = screen.getByRole("button", { name: "Reclasser" });
     expect(bouton).toBeDisabled(); // no type chosen yet
 
@@ -193,10 +155,7 @@ describe("Actions sur un rapport (détail)", () => {
         etat_avant: "ERROR",
         etat_apres: "DISCOVERED",
         acteur: "admin",
-        detail: JSON.stringify({
-          motif: "PDF remplacé",
-          erreur_precedente: "versement impossible",
-        }),
+        detail: JSON.stringify({ motif: "PDF remplacé", erreur_precedente: "versement impossible" }),
       },
       {
         horodatage: "2026-12-06T09:10:00",
@@ -205,27 +164,17 @@ describe("Actions sur un rapport (détail)", () => {
         etat_avant: "REVIEW_REQUIRED",
         etat_apres: "DISCOVERED",
         acteur: "relecteur",
-        detail: JSON.stringify({
-          ancien_type: "DPE",
-          nouveau_type: "AMIANTE",
-          motif: null,
-        }),
+        detail: JSON.stringify({ ancien_type: "DPE", nouveau_type: "AMIANTE", motif: null }),
       },
     );
     serveur(ANONYME, r);
     renderApp("/rapports/1");
 
+    expect(await screen.findByText("Relance manuelle : Erreur → Déposé")).toBeInTheDocument();
     expect(
-      await screen.findByText("Relance manuelle : Erreur → Déposé"),
+      screen.getByText("motif : PDF remplacé ; erreur précédente : versement impossible"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "motif : PDF remplacé ; erreur précédente : versement impossible",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Reclassement : À revoir → Déposé"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Reclassement : À revoir → Déposé")).toBeInTheDocument();
     expect(screen.getByText("DPE → Amiante ; sans motif")).toBeInTheDocument();
   });
 });
@@ -264,25 +213,19 @@ const DECIDE = {
 };
 
 /** Fake review server: the decision answers `reponses` in turn. */
-function serveurRevue(
-  reponses: Reponse[],
-  actions: Record<string, Reponse> = {},
-) {
+function serveurRevue(reponses: Reponse[], actions: Record<string, Reponse> = {}) {
   let n = 0;
   return mockFetch((url, init) => {
     const method = init?.method ?? "GET";
     if (url.pathname === "/api/moi") return { body: RELECTEUR };
     if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
-    if (url.pathname === "/api/rapports/types-diagnostic")
-      return { body: TYPES };
+    if (url.pathname === "/api/rapports/types-diagnostic") return { body: TYPES };
     if (url.pathname === "/api/revue/1/verrou" && method === "POST") {
       return { body: { verrou_par: "relecteur" } };
     }
-    if (url.pathname === "/api/revue/1/decisions")
-      return reponses[n++] as Reponse;
+    if (url.pathname === "/api/revue/1/decisions") return reponses[n++] as Reponse;
     const action = url.pathname.split("/").pop() ?? "";
-    if (method === "POST" && action in actions)
-      return actions[action] as Reponse;
+    if (method === "POST" && action in actions) return actions[action] as Reponse;
     return { body: ecran(1, { desaccords: [CADASTRE] }) };
   });
 }
@@ -294,17 +237,11 @@ function corpsDecisions(fetchMock: ReturnType<typeof mockFetch>): unknown[] {
 }
 
 async function choisirAlias() {
-  const bloc = await screen.findByRole("group", {
-    name: "Référence cadastrale",
-  });
-  const choix = within(bloc).getByRole("radio", {
-    name: /Garder la référence et mémoriser/,
-  });
+  const bloc = await screen.findByRole("group", { name: "Référence cadastrale" });
+  const choix = within(bloc).getByRole("radio", { name: /Garder la référence et mémoriser/ });
   await waitFor(() => expect(choix).toBeEnabled());
   fireEvent.click(choix);
-  fireEvent.click(
-    screen.getByRole("button", { name: "Enregistrer la décision" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Enregistrer la décision" }));
 }
 
 describe("Revue : alias entre deux parcelles et reclassement", () => {
@@ -318,24 +255,15 @@ describe("Revue : alias entre deux parcelles et reclassement", () => {
     renderApp("/revue/1");
     await choisirAlias();
 
-    expect(
-      await screen.findByText(/deux références cadastrales différentes/),
-    ).toBeInTheDocument();
-    const confirmer = screen.getByRole("button", {
-      name: "Confirmer quand même",
-    });
+    expect(await screen.findByText(/deux références cadastrales différentes/)).toBeInTheDocument();
+    const confirmer = screen.getByRole("button", { name: "Confirmer quand même" });
     expect(confirmer).toBeDisabled(); // the reason is mandatory
-    fireEvent.change(
-      screen.getByLabelText("Motif de la confirmation (journalisé)"),
-      {
-        target: { value: " parcelle renumérotée " },
-      },
-    );
+    fireEvent.change(screen.getByLabelText("Motif de la confirmation (journalisé)"), {
+      target: { value: " parcelle renumérotée " },
+    });
     fireEvent.click(confirmer);
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Décision enregistrée.",
-    );
+    expect(await screen.findByRole("status")).toHaveTextContent("Décision enregistrée.");
     const [premier, second] = corpsDecisions(fetchMock);
     const base = {
       champ: "bien.reference_cadastrale",
@@ -350,23 +278,14 @@ describe("Revue : alias entre deux parcelles et reclassement", () => {
   });
 
   it("ne propose pas la confirmation pour un autre refus 409", async () => {
-    serveurRevue([
-      {
-        status: 409,
-        body: { detail: "prenez d'abord le verrou de revue sur ce rapport" },
-      },
-    ]);
+    serveurRevue([{ status: 409, body: { detail: "prenez d'abord le verrou de revue sur ce rapport" } }]);
     renderApp("/revue/1");
     await choisirAlias();
 
     expect(
-      await screen.findByText(
-        "prenez d'abord le verrou de revue sur ce rapport",
-      ),
+      await screen.findByText("prenez d'abord le verrou de revue sur ce rapport"),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Confirmer quand même" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirmer quand même" })).not.toBeInTheDocument();
   });
 
   it("reclasse depuis l'écran de revue", async () => {
@@ -376,9 +295,7 @@ describe("Revue : alias entre deux parcelles et reclassement", () => {
     });
     renderApp("/revue/1");
 
-    fireEvent.click(
-      await screen.findByText("Reclasser (mauvais type de diagnostic)"),
-    );
+    fireEvent.click(await screen.findByText("Reclasser (mauvais type de diagnostic)"));
     const liste = screen.getByLabelText("Nouveau type");
     await within(liste).findByRole("option", { name: /plomb/ });
     fireEvent.change(liste, { target: { value: "PLOMB" } });

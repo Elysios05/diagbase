@@ -394,29 +394,13 @@ pre {
   padding: 0 0.3rem;
   background: var(--ink-soft);
 }
-.c-A {
-  background: #2b8a55;
-}
-.c-B {
-  background: #55a84a;
-}
-.c-C {
-  background: #a3c444;
-  color: var(--ink);
-}
-.c-D {
-  background: #f1d03b;
-  color: var(--ink);
-}
-.c-E {
-  background: #efa23a;
-}
-.c-F {
-  background: #e26c2c;
-}
-.c-G {
-  background: #c5302b;
-}
+.c-A { background: #2b8a55; }
+.c-B { background: #55a84a; }
+.c-C { background: #a3c444; color: var(--ink); }
+.c-D { background: #f1d03b; color: var(--ink); }
+.c-E { background: #efa23a; }
+.c-F { background: #e26c2c; }
+.c-G { background: #c5302b; }
 .wrap {
   white-space: normal !important;
   min-width: 12rem;

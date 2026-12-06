@@ -3,12 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ANONYME, mockFetch, renderApp } from "../test-utils";
 
 function remplir(login: string, motDePasse: string) {
-  fireEvent.change(screen.getByLabelText("Identifiant"), {
-    target: { value: login },
-  });
-  fireEvent.change(screen.getByLabelText("Mot de passe"), {
-    target: { value: motDePasse },
-  });
+  fireEvent.change(screen.getByLabelText("Identifiant"), { target: { value: login } });
+  fireEvent.change(screen.getByLabelText("Mot de passe"), { target: { value: motDePasse } });
   fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
 }
 
@@ -20,26 +16,11 @@ describe("ConnexionPage", () => {
     const fetchMock = mockFetch((url) => {
       if (url.pathname === "/api/connexion") {
         connecte = true;
-        return {
-          body: {
-            login: "relecteur",
-            nom: "Rémi Relecture",
-            role: "relecteur",
-            jeton: "x",
-          },
-        };
+        return { body: { login: "relecteur", nom: "Rémi Relecture", role: "relecteur", jeton: "x" } };
       }
       if (url.pathname === "/api/moi") {
         return connecte
-          ? {
-              body: {
-                ...ANONYME,
-                login: "relecteur",
-                nom: "Rémi Relecture",
-                role: "relecteur",
-                authentifie: true,
-              },
-            }
+          ? { body: { ...ANONYME, login: "relecteur", nom: "Rémi Relecture", role: "relecteur", authentifie: true } }
           : { body: ANONYME };
       }
       return { status: 404, body: { detail: "inconnu" } }; // the dashboard is not under test
@@ -52,9 +33,7 @@ describe("ConnexionPage", () => {
       await screen.findByRole("heading", { level: 1, name: "Tableau de bord" }),
     ).toBeInTheDocument();
     expect(await screen.findByText("Rémi Relecture")).toBeInTheDocument();
-    const appel = fetchMock.mock.calls.find(
-      ([u]) => String(u) === "/api/connexion",
-    );
+    const appel = fetchMock.mock.calls.find(([u]) => String(u) === "/api/connexion");
     expect(JSON.parse(String(appel?.[1]?.body))).toEqual({
       login: "relecteur",
       mot_de_passe: "relecteur",
@@ -64,10 +43,7 @@ describe("ConnexionPage", () => {
   it("affiche le message du serveur si le mot de passe est faux", async () => {
     mockFetch((url) =>
       url.pathname === "/api/connexion"
-        ? {
-            status: 401,
-            body: { detail: "Identifiant ou mot de passe incorrect." },
-          }
+        ? { status: 401, body: { detail: "Identifiant ou mot de passe incorrect." } }
         : { body: ANONYME },
     );
 
@@ -77,8 +53,6 @@ describe("ConnexionPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Identifiant ou mot de passe incorrect.",
     );
-    expect(
-      screen.getByRole("heading", { name: "Se connecter" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Se connecter" })).toBeInTheDocument();
   });
 });
