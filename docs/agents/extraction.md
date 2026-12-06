@@ -101,7 +101,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     .docx) → **issue #52**. Questions à Alexandre (issue #1) : lire ou non les cases à cocher (recommandé : non),
     modifications suivies (recommandé : lues acceptées + alerte) ; comportements recommandés déjà en place.
 - 6 déc — **Troisième lecture OCR sans traits de tableau** (issue #33, branche
-  `extraction/issue-33-troisieme-lecture-ocr`, PR en attente de relecture).
+  `extraction/issue-33-troisieme-lecture-ocr`, **PR #85**, en attente de relecture).
   - `pdftext.erase_rules` : page en gris, traits de tableau effacés (suite d'encre ≥ 100 px à 300 dpi, ligne
     par ligne puis colonne par colonne, Pillow seul) et gris clair des en-têtes blanchi. Tesseract la relit
     (psm 4) ; `render_best_rows` garde, **rangée par rangée**, la lecture dont la confiance moyenne est la plus
