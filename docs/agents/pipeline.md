@@ -49,3 +49,17 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
     "docx": "Word (.docx)"}`). Le type MIME d'un fichier stocké se déduit de l'extension de `chemin_stockage`.
     `deposit()` lève toujours `DepotRefuse` avec le motif.
   - Tests : `tests/pipeline/test_depot_word.py`.
+- 6 déc — issue #37 (reclasser un rapport mal typé). Nouveau module `diagbase/pipeline/reclassement.py` :
+  - `reclassify(session, rapport, nouveau_type, acteur, motif=None)` : renvoie le rapport à `DISCOVERED`
+    (transition déjà permise, contrat inchangé) depuis **`REVIEW_REQUIRED` ou `ERROR` seulement**. Un rapport
+    déjà versé (`COMMITTED`) n'est pas reclassable : les transitions l'interdisent, il se corrige par la revue.
+    Sinon `ReclassementRefuse` (message français).
+  - journalisé : événement `reclassement`, acteur, horodatage, détail JSON `{ancien_type, nouveau_type, motif}`.
+    Rien n'est supprimé du journal ; les compteurs de reprise et la sortie IA précédente sont remis à zéro
+    (elles concernent le mauvais type).
+  - le type forcé n'a pas de colonne (ce serait `diagbase/db/`) : on le relit dans le journal
+    (`forced_type(session, rapport_id)`, dernier reclassement). Limite : un nouveau dépôt du fichier ne l'annule pas.
+  - le worker appelle `run_extraction(..., type_force=...)` seulement pour un rapport reclassé. **Ce paramètre
+    n'existe pas encore** : issue #65 `[extraction]`. Route et bouton : issue #66 `[interface]`.
+  - Prochaine étape : #35 ou #38 selon le chef.
+
