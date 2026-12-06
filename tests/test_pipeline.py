@@ -222,7 +222,7 @@ def test_echec_technique_au_versement(session, settings, fake, ref, monkeypatch)
 
 
 def test_depot_regles_fichier_connu(session, settings, fake, ref):
-    with pytest.raises(DepotRefuse, match="n'est pas un PDF"):
+    with pytest.raises(DepotRefuse, match="n'est ni un PDF ni un document Word"):
         deposit(session, "x.pdf", b"hello", "u", settings)
     first = _deposit(session, settings, "d1")
     assert first.action == "cree"
