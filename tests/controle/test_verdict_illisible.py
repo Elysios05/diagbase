@@ -227,3 +227,56 @@ def test_un_autre_blocage_reste_bloquant_apres_validation_forcee(session, settin
     workers.run_until_idle(sf, settings)
     session.expire_all()
     assert session.get(m.Rapport, rid).statut == Statut.REVIEW_REQUIRED
+
+
+# --- Manual entry: French error messages ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("champ", "saisie", "attendu"),
+    [
+        (
+            "bien.annee_construction",
+            "mille neuf cent",
+            "« mille neuf cent » n'est pas une année valide : saisissez l'année de "
+            "construction en chiffres, par exemple 1975",
+        ),
+        ("bien.annee_construction", "1975.5", "n'est pas une année valide"),
+        ("bien.surface", "soixante", "« soixante » n'est pas une surface valide"),
+        (
+            "resultat.nombre_unites_diagnostiquees",
+            "douze",
+            "« douze » n'est pas valide pour nombre d'unités diagnostiquées : "
+            "saisissez un nombre entier",
+        ),
+    ],
+)
+def test_saisie_invalide_message_francais(session, settings, fake, ref, champ, saisie, attendu):
+    (rid,) = _in_review(session, settings, fake, [("vs", _dpe_illisible_le(14))])
+    sf = session_factory()
+    with sf() as s:
+        rv.acquire_lock(s, rid, "relecteur", settings)
+    with pytest.raises(rv.RevueError) as exc:
+        rv.apply_decisions(
+            sf, rid, "relecteur", [Decision(champ, Choix.MANUEL, valeur_saisie=saisie)], settings
+        )
+    message = str(exc.value)
+    assert attendu in message
+    assert "invalid literal" not in message and "could not convert" not in message
+    assert champ not in message  # no technical path shown to the reviewer
+
+
+def test_saisie_valide_avec_espaces(session, settings, fake, ref):
+    (rid,) = _in_review(session, settings, fake, [("vt", _dpe_illisible_le(15))])
+    sf = session_factory()
+    with sf() as s:
+        rv.acquire_lock(s, rid, "relecteur", settings)
+    rv.apply_decisions(
+        sf,
+        rid,
+        "relecteur",
+        [Decision("bien.annee_construction", Choix.MANUEL, valeur_saisie=" 1975 ")],
+        settings,
+    )
+    session.expire_all()
+    assert session.get(m.Rapport, rid).json_extrait["bien"]["annee_construction"] == 1975
