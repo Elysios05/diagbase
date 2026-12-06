@@ -201,3 +201,15 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Captures `accueil-*`, `sante-alerte-*`, `reglages-*`, `cadastre-motif-*` (`web/scripts/captures_reglages.py`,
   battement ancien et référence `MH 0019` ajoutés à la main) ; `captures_tableau.py` adapté. Textes
   provisoires, question posée sur #1. Prochaine étape : réponses d'Alexandre (textes, délai de #35).
+- 6 déc — issues #89 et #25 (`interface/issue-89-admin-diagnostiqueurs`). #89 : `diagbase/api/diagnostiqueurs.py`
+  (admin) : `GET /api/admin/diagnostiqueurs/doublons`, `GET .../fusion-apercu`, `POST .../fusionner` (400 sans
+  `confirme: true`, l'écran l'envoie après l'aperçu et la confirmation du navigateur). Annulation = l'endpoint
+  générique `POST /api/admin/fusions/{id}/annuler` (409 en français). Écran : section « Diagnostiqueurs en double
+  probable » (cible suggérée par le serveur, aperçu, avertissements, confirmation) ; l'historique des fusions
+  (biens et diagnostiqueurs, colonne Type) devient sa propre section « Historique des fusions ». #25 : `GET
+  /api/relecteur/attente` (relecteur/admin) = `en_revue`, `disponibles`, `verrouilles` (verrou actif d'un
+  collègue ; le sien compte comme disponible) ; compteur « N à relire (M ouvert(s)) » dans l'en-tête, lien vers la
+  revue, rafraîchi toutes les 15 s. Libellé « à relire » (et non « en revue ») pour ne pas doubler le lien « Revue »
+  (tests e2e). Aucun canal externe : 3 options proposées sur #1. Tests : `tests/interface/test_api_diagnostiqueurs.py`,
+  `AdminPage.test.tsx`, `CompteurRevue.test.tsx`. Captures `diagnostiqueurs-*`, `compteur-revue-*`
+  (`web/scripts/captures_diagnostiqueurs.py`). Prochaine étape : réponse d'Alexandre sur le canal, textes provisoires.

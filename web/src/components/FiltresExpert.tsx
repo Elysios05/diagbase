@@ -1,18 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
-import { api, type ColonneVue, type Filtre, type Operateur, type SchemaRequetes } from "../api/client";
+import {
+  api,
+  type ColonneVue,
+  type Filtre,
+  type Operateur,
+  type SchemaRequetes,
+} from "../api/client";
 import { OPERATEUR_LABELS, SANS_VALEUR, colonneLabel } from "../labels";
 
 const MAX_FILTRES = 6;
 
 /** One line of the filter builder, as typed by the user. */
-type Ligne = { cle: number; colonne: string; operateur: Operateur; valeur: string };
+type Ligne = {
+  cle: number;
+  colonne: string;
+  operateur: Operateur;
+  valeur: string;
+};
 
 type Props = { occupe: boolean; onFiltrer: (filtres: Filtre[]) => void };
 
 /** Expert mode: filters without AI. The server builds the SQL and applies the same guard. */
 export function FiltresExpert({ occupe, onFiltrer }: Props) {
-  const schema = useQuery({ queryKey: ["requetes", "schema"], queryFn: api.schemaRequetes });
+  const schema = useQuery({
+    queryKey: ["requetes", "schema"],
+    queryFn: api.schemaRequetes,
+  });
   if (schema.isError) {
     return (
       <p role="alert" className="alert">
@@ -21,21 +35,32 @@ export function FiltresExpert({ occupe, onFiltrer }: Props) {
     );
   }
   if (!schema.data) return <p className="hint">Chargement…</p>;
-  return <Formulaire schema={schema.data} occupe={occupe} onFiltrer={onFiltrer} />;
+  return (
+    <Formulaire schema={schema.data} occupe={occupe} onFiltrer={onFiltrer} />
+  );
 }
 
-function Formulaire({ schema, occupe, onFiltrer }: Props & { schema: SchemaRequetes }) {
+function Formulaire({
+  schema,
+  occupe,
+  onFiltrer,
+}: Props & { schema: SchemaRequetes }) {
   const prochaineCle = useRef(1);
   const [lignes, setLignes] = useState<Ligne[]>([
     { cle: 0, colonne: "", operateur: "=", valeur: "" },
   ]);
 
   function modifier(cle: number, maj: Partial<Ligne>) {
-    setLignes((avant) => avant.map((l) => (l.cle === cle ? { ...l, ...maj } : l)));
+    setLignes((avant) =>
+      avant.map((l) => (l.cle === cle ? { ...l, ...maj } : l)),
+    );
   }
   function ajouter() {
     const cle = prochaineCle.current++;
-    setLignes((avant) => [...avant, { cle, colonne: "", operateur: "=", valeur: "" }]);
+    setLignes((avant) => [
+      ...avant,
+      { cle, colonne: "", operateur: "=", valeur: "" },
+    ]);
   }
   function retirer(cle: number) {
     setLignes((avant) => avant.filter((l) => l.cle !== cle));
@@ -71,7 +96,8 @@ function Formulaire({ schema, occupe, onFiltrer }: Props & { schema: SchemaReque
         )}
       </div>
       <p className="hint">
-        Le SQL est construit côté serveur et passe par le même garde-fou que les questions.
+        Le SQL est construit côté serveur et passe par le même garde-fou que les
+        questions.
       </p>
     </form>
   );
@@ -79,7 +105,8 @@ function Formulaire({ schema, occupe, onFiltrer }: Props & { schema: SchemaReque
 
 /** "parmi" takes a list ("F ; G"); "est vide" takes nothing; the rest takes the text typed. */
 function versFiltre(l: Ligne): Filtre {
-  if (SANS_VALEUR.includes(l.operateur)) return { colonne: l.colonne, operateur: l.operateur };
+  if (SANS_VALEUR.includes(l.operateur))
+    return { colonne: l.colonne, operateur: l.operateur };
   if (l.operateur === "parmi") {
     const valeurs = l.valeur
       .split(";")
@@ -87,7 +114,11 @@ function versFiltre(l: Ligne): Filtre {
       .filter((v) => v !== "");
     return { colonne: l.colonne, operateur: "parmi", valeur: valeurs };
   }
-  return { colonne: l.colonne, operateur: l.operateur, valeur: l.valeur.trim() || null };
+  return {
+    colonne: l.colonne,
+    operateur: l.operateur,
+    valeur: l.valeur.trim() || null,
+  };
 }
 
 type LigneProps = {
@@ -98,9 +129,17 @@ type LigneProps = {
   onRetirer?: () => void;
 };
 
-function LigneFiltre({ numero, ligne, schema, onModifier, onRetirer }: LigneProps) {
+function LigneFiltre({
+  numero,
+  ligne,
+  schema,
+  onModifier,
+  onRetirer,
+}: LigneProps) {
   const colonne = schema.colonnes.find((c) => c.nom === ligne.colonne);
-  const operateurs = schema.operateurs.filter((o): o is Operateur => o in OPERATEUR_LABELS);
+  const operateurs = schema.operateurs.filter(
+    (o): o is Operateur => o in OPERATEUR_LABELS,
+  );
   return (
     <div className="filtre-ligne">
       <select
@@ -135,7 +174,9 @@ function LigneFiltre({ numero, ligne, schema, onModifier, onRetirer }: LigneProp
           colonne={colonne}
           operateur={ligne.operateur}
           valeur={ligne.valeur}
-          valeursConnues={colonne ? (schema.dictionnaire.valeurs[colonne.nom] ?? []) : []}
+          valeursConnues={
+            colonne ? (schema.dictionnaire.valeurs[colonne.nom] ?? []) : []
+          }
           onChange={(valeur) => onModifier({ valeur })}
         />
       )}
@@ -144,7 +185,9 @@ function LigneFiltre({ numero, ligne, schema, onModifier, onRetirer }: LigneProp
           Retirer
         </button>
       )}
-      {colonne && <small className="muted filtre-aide">{colonne.description}</small>}
+      {colonne && (
+        <small className="muted filtre-aide">{colonne.description}</small>
+      )}
     </div>
   );
 }
@@ -159,11 +202,22 @@ type ValeurProps = {
 };
 
 /** The value input fits the column: yes/no, a date, or text with the values found in the base. */
-function ChampValeur({ numero, colonne, operateur, valeur, valeursConnues, onChange }: ValeurProps) {
+function ChampValeur({
+  numero,
+  colonne,
+  operateur,
+  valeur,
+  valeursConnues,
+  onChange,
+}: ValeurProps) {
   const label = `Valeur ${numero}`;
   if (colonne?.type === "booleen") {
     return (
-      <select aria-label={label} value={valeur} onChange={(e) => onChange(e.target.value)}>
+      <select
+        aria-label={label}
+        value={valeur}
+        onChange={(e) => onChange(e.target.value)}
+      >
         <option value="">—</option>
         <option value="oui">oui</option>
         <option value="non">non</option>

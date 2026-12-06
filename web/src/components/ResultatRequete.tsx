@@ -33,7 +33,8 @@ export function ResultatRequete({ reponse, onVariantes, onReformuler }: Props) {
       )}
       {r.variantes_appliquees.length > 0 && (
         <p className="hint">
-          Écritures incluses : {r.variantes_appliquees.map((v) => `« ${v.valeur} »`).join(", ")}.
+          Écritures incluses :{" "}
+          {r.variantes_appliquees.map((v) => `« ${v.valeur} »`).join(", ")}.
         </p>
       )}
       <Completude reponse={r} />
@@ -46,7 +47,9 @@ export function ResultatRequete({ reponse, onVariantes, onReformuler }: Props) {
                 key={`${v.colonne}|${p}`}
                 type="button"
                 className="chip"
-                onClick={() => onReformuler((r.question ?? "").replace(v.valeur, p))}
+                onClick={() =>
+                  onReformuler((r.question ?? "").replace(v.valeur, p))
+                }
               >
                 {p}
               </button>
@@ -62,7 +65,8 @@ export function ResultatRequete({ reponse, onVariantes, onReformuler }: Props) {
         <summary>SQL exécuté</summary>
         <pre>{r.sql}</pre>
         <p className="hint">
-          Exécuté en lecture seule, sur la vue v_diagnostics_complets uniquement.
+          Exécuté en lecture seule, sur la vue v_diagnostics_complets
+          uniquement.
           {r.dictionnaire_genere_le &&
             ` Dictionnaire des valeurs du ${frDate(r.dictionnaire_genere_le)}.`}
         </p>
@@ -90,44 +94,60 @@ export function RefusAffiche({ refus }: { refus: RefusRequete }) {
 }
 
 function Completude({ reponse: r }: { reponse: ReponseRequete }) {
-  const { nb_lignes_incompletes, colonnes_avec_vides, detail_colonnes } = r.completude;
+  const { nb_lignes_incompletes, colonnes_avec_vides, detail_colonnes } =
+    r.completude;
   return (
     <>
-    <p className={nb_lignes_incompletes > 0 ? "completude incomplet" : "completude"}>
-      <strong>{frNombre(r.nb_lignes)}</strong> ligne(s)
-      {r.tronque && ", limite atteinte : affinez la question"}.{" "}
-      {nb_lignes_incompletes > 0
-        ? `${nb_lignes_incompletes} ligne(s) ont des champs vides (${colonnes_avec_vides
-            .map(colonneLabel)
-            .join(", ")}) : un champ vide signifie « non renseigné dans le rapport », pas « absent ».`
-        : "Aucun champ vide."}
-    </p>
-    {detail_colonnes.length > 0 && (
-      <details className="completude-detail">
-        <summary>Détail par colonne</summary>
-        <ul>
-          {detail_colonnes.map((d) => (
-            <li key={d.colonne}>
-              {colonneLabel(d.colonne)} : vide sur {frNombre(d.nb_vides)} ligne(s) sur{" "}
-              {frNombre(d.nb_lignes)} ({frNombre(d.pourcentage)} %)
-            </li>
-          ))}
-        </ul>
-        {r.tronque && (
-          <p className="hint">Calculé sur les lignes affichées, pas sur toute la base.</p>
-        )}
-      </details>
-    )}
+      <p
+        className={
+          nb_lignes_incompletes > 0 ? "completude incomplet" : "completude"
+        }
+      >
+        <strong>{frNombre(r.nb_lignes)}</strong> ligne(s)
+        {r.tronque && ", limite atteinte : affinez la question"}.{" "}
+        {nb_lignes_incompletes > 0
+          ? `${nb_lignes_incompletes} ligne(s) ont des champs vides (${colonnes_avec_vides
+              .map(colonneLabel)
+              .join(
+                ", ",
+              )}) : un champ vide signifie « non renseigné dans le rapport », pas « absent ».`
+          : "Aucun champ vide."}
+      </p>
+      {detail_colonnes.length > 0 && (
+        <details className="completude-detail">
+          <summary>Détail par colonne</summary>
+          <ul>
+            {detail_colonnes.map((d) => (
+              <li key={d.colonne}>
+                {colonneLabel(d.colonne)} : vide sur {frNombre(d.nb_vides)}{" "}
+                ligne(s) sur {frNombre(d.nb_lignes)} ({frNombre(d.pourcentage)}{" "}
+                %)
+              </li>
+            ))}
+          </ul>
+          {r.tronque && (
+            <p className="hint">
+              Calculé sur les lignes affichées, pas sur toute la base.
+            </p>
+          )}
+        </details>
+      )}
     </>
   );
 }
 
-type VariantesProps = { reponse: ReponseRequete; onVariantes: (v: VarianteIn[]) => void };
+type VariantesProps = {
+  reponse: ReponseRequete;
+  onVariantes: (v: VarianteIn[]) => void;
+};
 
 /** Other spellings found in the base: proposed, never applied without asking. */
 function Variantes({ reponse, onVariantes }: VariantesProps) {
   const [cochees, setCochees] = useState<Set<number>>(
-    () => new Set(reponse.variantes.flatMap((v, i) => (v.incluse_par_defaut ? [i] : []))),
+    () =>
+      new Set(
+        reponse.variantes.flatMap((v, i) => (v.incluse_par_defaut ? [i] : [])),
+      ),
   );
 
   function basculer(i: number) {
@@ -151,8 +171,12 @@ function Variantes({ reponse, onVariantes }: VariantesProps) {
       <legend>D'autres écritures existent dans la base. Les inclure ?</legend>
       {reponse.variantes.map((v, i) => (
         <label key={`${v.colonne}|${v.valeur}`}>
-          <input type="checkbox" checked={cochees.has(i)} onChange={() => basculer(i)} /> «{" "}
-          {v.valeur} » au lieu de « {v.ecrit} »{" "}
+          <input
+            type="checkbox"
+            checked={cochees.has(i)}
+            onChange={() => basculer(i)}
+          />{" "}
+          « {v.valeur} » au lieu de « {v.ecrit} »{" "}
           <span className="muted">({v.nb_lignes ?? "?"} ligne(s))</span>
         </label>
       ))}
@@ -160,7 +184,9 @@ function Variantes({ reponse, onVariantes }: VariantesProps) {
         <button type="button" className="btn btn-small" onClick={relancer}>
           Relancer avec ce choix
         </button>{" "}
-        <span className="hint">Tout décocher = exactement ce que vous avez écrit.</span>
+        <span className="hint">
+          Tout décocher = exactement ce que vous avez écrit.
+        </span>
       </p>
     </fieldset>
   );
@@ -185,7 +211,11 @@ function TableResultat({ reponse: r }: { reponse: ReponseRequete }) {
               // Rows have no id of their own: their position is a stable key for one answer.
               <tr key={i}>
                 {ligne.map((valeur, j) => (
-                  <Cellule key={j} colonne={r.colonnes[j] ?? ""} valeur={valeur} />
+                  <Cellule
+                    key={j}
+                    colonne={r.colonnes[j] ?? ""}
+                    valeur={valeur}
+                  />
                 ))}
               </tr>
             ))}
@@ -194,14 +224,18 @@ function TableResultat({ reponse: r }: { reponse: ReponseRequete }) {
       </div>
       {r.nb_lignes > MAX_LIGNES && (
         <p className="hint">
-          {MAX_LIGNES} premières lignes affichées ; l'export contient les {r.nb_lignes} lignes.
+          {MAX_LIGNES} premières lignes affichées ; l'export contient les{" "}
+          {r.nb_lignes} lignes.
         </p>
       )}
     </>
   );
 }
 
-type CelluleProps = { colonne: string; valeur: ReponseRequete["lignes"][number][number] };
+type CelluleProps = {
+  colonne: string;
+  valeur: ReponseRequete["lignes"][number][number];
+};
 
 function Cellule({ colonne, valeur }: CelluleProps) {
   if (valeur === null || valeur === "") {
@@ -228,7 +262,8 @@ function Cellule({ colonne, valeur }: CelluleProps) {
       </td>
     );
   }
-  if (typeof valeur === "number") return <td className="num">{frNombre(valeur)}</td>;
+  if (typeof valeur === "number")
+    return <td className="num">{frNombre(valeur)}</td>;
   return <td>{valeur}</td>;
 }
 

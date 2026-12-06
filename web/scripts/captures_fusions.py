@@ -51,7 +51,7 @@ with sync_playwright() as p:
         doublons.get_by_text("mesure avant correction").wait_for()
 
         fusionner_premier_groupe(page)
-        historique = doublons.locator(".historique-fusions")
+        historique = page.locator(".historique-fusions")
         bouton = historique.get_by_role("button", name="Annuler la fusion").first
         bouton.wait_for()
         historique.scroll_into_view_if_needed()

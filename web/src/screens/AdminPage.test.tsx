@@ -3,7 +3,9 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
+  ApercuDiagnostiqueurs,
   ApercuFusion,
+  DoublonsDiagnostiqueurs,
   Doublons,
   FusionHistorique,
   ListeAlias,
@@ -166,11 +168,48 @@ const PARAMETRES: Parametres = {
   alerte_worker_delai_minutes: 5,
 };
 
+const DOUBLONS_DIAG: DoublonsDiagnostiqueurs = {
+  nb_groupes: 1,
+  groupes: [
+    {
+      cle: "cabinet fictif|organisme test",
+      cible_suggeree_id: 4,
+      membres: [
+        {
+          id: 4,
+          raison_sociale: "Cabinet Fictif",
+          numero_certification: "F-1",
+          organisme_certificateur: "Organisme Test",
+          nb_diagnostics: 5,
+        },
+        {
+          id: 9,
+          raison_sociale: "CABINET FICTIF",
+          numero_certification: "F-1-B",
+          organisme_certificateur: "Organisme Test",
+          nb_diagnostics: 1,
+        },
+      ],
+    },
+  ],
+};
+
+const APERCU_DIAG: ApercuDiagnostiqueurs = {
+  source: DOUBLONS_DIAG.groupes[0]!.membres[1]!,
+  cible: DOUBLONS_DIAG.groupes[0]!.membres[0]!,
+  doublon_probable: true,
+  diagnostics_deplaces: 1,
+  diagnostics_fusionnes: 0,
+  champs_completes: ["nom_operateur"],
+  avertissements: ["Le numéro de certification F-1-B disparaît."],
+};
+
 type Reponse = { status?: number; body: unknown };
 
 /** A fake server; `sur` overrides the answer of one "METHOD path". */
 function serveur(moi: unknown = ADMIN, sur: Record<string, Reponse> = {}) {
   let doublons = DOUBLONS;
+  let doublonsDiag = DOUBLONS_DIAG;
   let fusions = [FUSION, FUSION_ANNULEE];
   return mockFetch((url, init) => {
     const cle = `${init?.method ?? "GET"} ${url.pathname}`;
@@ -199,6 +238,13 @@ function serveur(moi: unknown = ADMIN, sur: Record<string, Reponse> = {}) {
             fusion_id: 7,
           },
         };
+      case "GET /api/admin/diagnostiqueurs/doublons":
+        return { body: doublonsDiag };
+      case "GET /api/admin/diagnostiqueurs/fusion-apercu":
+        return { body: APERCU_DIAG };
+      case "POST /api/admin/diagnostiqueurs/fusionner":
+        doublonsDiag = { nb_groupes: 0, groupes: [] };
+        return { body: { deplaces: 1, fusionnes: 0, fusion_id: 8 } };
       case "GET /api/admin/fusions":
         return { body: { fusions } };
       case "POST /api/admin/fusions/7/annuler": {
@@ -426,7 +472,7 @@ describe("AdminPage", () => {
     const fetchMock = serveur();
     renderApp("/admin");
     const section = await screen.findByRole("region", {
-      name: "Biens en double probable",
+      name: "Historique des fusions",
     });
     const ligne = await within(section).findByRole("row", {
       name: /n° 8 · 12 rue des Tilleul,/,
@@ -477,7 +523,7 @@ describe("AdminPage", () => {
     });
     renderApp("/admin");
     const section = await screen.findByRole("region", {
-      name: "Biens en double probable",
+      name: "Historique des fusions",
     });
     const ligne = await within(section).findByRole("row", {
       name: /n° 8 · 12 rue des Tilleul,/,
@@ -491,6 +537,75 @@ describe("AdminPage", () => {
     expect(
       within(ligne).getByRole("button", { name: "Annuler la fusion" }),
     ).toBeEnabled();
+  });
+
+  it("diagnostiqueurs : suggestion, aperçu, puis fusion confirmée", async () => {
+    const confirmer = vi
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    const fetchMock = serveur();
+    renderApp("/admin");
+    const section = await screen.findByRole("region", {
+      name: "Diagnostiqueurs en double probable",
+    });
+    // The server's suggestion (most diagnostics) is kept, the other one is removed.
+    expect(
+      await within(section).findByLabelText("Conserver le diagnostiqueur n° 4"),
+    ).toBeChecked();
+    expect(
+      within(section).getByLabelText("Supprimer le diagnostiqueur n° 9"),
+    ).toBeChecked();
+    // Nothing is merged before the preview and the confirmation.
+    expect(appels(fetchMock, "POST")).toEqual([]);
+
+    fireEvent.click(
+      within(section).getByRole("button", { name: "Voir l'aperçu" }),
+    );
+    const apercu = await within(section).findByLabelText("Aperçu de la fusion");
+    expect(apercu).toHaveTextContent("1 diagnostic(s) déplacé(s)");
+    expect(apercu).toHaveTextContent("Champs complétés : nom de l'opérateur");
+    expect(apercu).toHaveTextContent("F-1-B disparaît");
+
+    const confirmerBtn = within(apercu).getByRole("button", {
+      name: "Confirmer la fusion",
+    });
+    fireEvent.click(confirmerBtn); // "Cancel" to the browser's question
+    expect(confirmer).toHaveBeenCalledTimes(1);
+    expect(appels(fetchMock, "POST")).toEqual([]);
+
+    fireEvent.click(confirmerBtn);
+    expect(await within(section).findByRole("status")).toHaveTextContent(
+      "Fusion faite : 1 diagnostic(s) déplacé(s), 0 fusionné(s).",
+    );
+    expect(appels(fetchMock, "POST")).toEqual([
+      {
+        url: "/api/admin/diagnostiqueurs/fusionner",
+        corps: { source_id: 9, cible_id: 4, confirme: true },
+      },
+    ]);
+    expect(
+      await within(section).findByText("Aucun doublon détecté."),
+    ).toBeVisible();
+  });
+
+  it("diagnostiqueurs : le refus du serveur est affiché tel quel", async () => {
+    serveur(ADMIN, {
+      "GET /api/admin/diagnostiqueurs/fusion-apercu": {
+        status: 400,
+        body: { detail: "diagnostiqueur introuvable" },
+      },
+    });
+    renderApp("/admin");
+    const section = await screen.findByRole("region", {
+      name: "Diagnostiqueurs en double probable",
+    });
+    fireEvent.click(
+      await within(section).findByRole("button", { name: "Voir l'aperçu" }),
+    );
+    expect(await within(section).findByRole("alert")).toHaveTextContent(
+      "diagnostiqueur introuvable",
+    );
   });
 
   it("standardise : aperçu du nombre de lignes, puis application confirmée", async () => {

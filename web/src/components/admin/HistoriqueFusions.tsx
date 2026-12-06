@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, type FusionHistorique } from "../../api/client";
 import { frDate } from "../../labels";
 import { ErreurServeur } from "../ErreurServeur";
-import { DOUBLONS_KEY, FUSIONS_KEY } from "./cles";
+import { DOUBLONS_DIAG_KEY, DOUBLONS_KEY, FUSIONS_KEY } from "./cles";
 
 /** Merge history (most recent first), with an undo button on each merge not yet undone.
  *  The server decides whether a merge can still be undone: its refusal is shown as is. */
@@ -12,12 +12,17 @@ export function HistoriqueFusions() {
   const [annulee, setAnnulee] = useState<FusionHistorique | null>(null);
 
   return (
-    <div className="historique-fusions">
-      <h3>Historique des fusions</h3>
+    <section
+      className="panel historique-fusions"
+      id="fusions"
+      aria-labelledby="titre-fusions"
+    >
+      <h2 id="titre-fusions">Historique des fusions</h2>
       {annulee && (
         <output className="flash-ok">
-          Fusion annulée : le bien n° {annulee.source_id} est rétabli et le n°{" "}
-          {annulee.cible_id} a retrouvé son état d'avant la fusion.
+          Fusion annulée : {nomEntite(annulee.entite)} n° {annulee.source_id}{" "}
+          est rétabli et le n° {annulee.cible_id} a retrouvé son état d'avant la
+          fusion.
         </output>
       )}
       <ErreurServeur erreur={fusions.error} />
@@ -30,8 +35,9 @@ export function HistoriqueFusions() {
             <thead>
               <tr>
                 <th>Date</th>
-                <th>Bien supprimé</th>
-                <th>Bien conservé</th>
+                <th>Type</th>
+                <th>Supprimé</th>
+                <th>Conservé</th>
                 <th>Par</th>
                 <th>Annulation</th>
               </tr>
@@ -44,8 +50,12 @@ export function HistoriqueFusions() {
           </table>
         </div>
       )}
-    </div>
+    </section>
   );
+}
+
+function nomEntite(entite: string): string {
+  return entite === "diagnostiqueur" ? "le diagnostiqueur" : "le bien";
 }
 
 function decrireBien(id: number, adresse: string | null): string {
@@ -68,20 +78,22 @@ function LigneFusion({ fusion: f, onAnnulee }: LigneProps) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: FUSIONS_KEY }),
         queryClient.invalidateQueries({ queryKey: DOUBLONS_KEY }),
+        queryClient.invalidateQueries({ queryKey: DOUBLONS_DIAG_KEY }),
       ]);
     },
   });
 
   function confirmer() {
     const question =
-      `Annuler la fusion du bien n° ${f.source_id} dans le n° ${f.cible_id} ? ` +
-      "Les deux biens et leurs diagnostics reviennent exactement à leur état d'avant la fusion.";
+      `Annuler la fusion ${nomEntite(f.entite).replace("le ", "du ")} n° ${f.source_id} dans le n° ${f.cible_id} ? ` +
+      "Les deux fiches et leurs diagnostics reviennent exactement à leur état d'avant la fusion.";
     if (window.confirm(question)) annuler.mutate();
   }
 
   return (
     <tr>
       <td>{frDate(f.fusionne_le)}</td>
+      <td>{f.entite === "diagnostiqueur" ? "Diagnostiqueur" : "Bien"}</td>
       <td>{decrireBien(f.source_id, f.source_adresse)}</td>
       <td>{decrireBien(f.cible_id, f.cible_adresse)}</td>
       <td>{f.acteur}</td>

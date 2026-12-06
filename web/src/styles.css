@@ -76,6 +76,21 @@ code {
 .topbar nav a.active {
   border-bottom-color: #fff;
 }
+.topbar nav a.compteur-revue {
+  border: 1px solid rgb(255 255 255 / 0.5);
+  border-radius: 999px;
+  padding: 0.1rem 0.7rem;
+  font-size: 0.9rem;
+}
+.topbar nav a.compteur-revue.a-traiter {
+  background: #fff;
+  color: var(--petrol-deep);
+  font-weight: 600;
+}
+.compteur-verrous {
+  font-weight: 400;
+  opacity: 0.8;
+}
 .compte {
   margin-left: auto;
   display: flex;
