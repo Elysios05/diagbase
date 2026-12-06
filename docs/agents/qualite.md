@@ -46,3 +46,8 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   rien à remplacer ensuite), comptes (création, changement de rôle). La démo n'a pas de biens en double
   (issue #54) : la fixture du test les crée dans la base du serveur (nouvelle fixture `var_dir`). Plus rien
   à faire sur #44.
+- 6 déc (issue #72, branche `qualite/issue-72-benchmark-word`) : le benchmark compte les .docx (part Word de la démo
+  par défaut, option `--docx-ratio`) et sépare PDF texte / scans / Word (précision, versés sans humain,
+  interventions). `docs/resultats.md` régénéré (200 documents, graine 42 : 150 texte, 20 scans, 30 Word ;
+  champs exacts texte 100 %, scans 98,4 %, Word 100 % ; versés sans humain 155/200 = 78 %). Chiffres à reporter
+  dans `docs/choix-techniques.md` signalés sur l'issue #72. Rien en attente.
