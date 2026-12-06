@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
+  aliasAConfirmer,
   api,
   pdfUrl,
   type Choix,
@@ -110,14 +111,25 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
     void queryClient.invalidateQueries({ queryKey: ["rapport", r.rapport_id] });
   }
 
+  // Reason typed after the server asked to confirm an alias between two parcels (#82).
+  const [motifAlias, setMotifAlias] = useState("");
+
   const decider = useMutation({
-    mutationFn: () => {
+    // `confirmation` is only sent after the server's refusal, with the typed reason.
+    mutationFn: (confirmation: string | null) => {
       // flatMap skips a disagreement without a decision (the button waits for all of them).
       const surDesaccords: DecisionIn[] = r.desaccords.flatMap((d, i) => {
         const c = choix[i];
-        return c
-          ? [{ champ: d.champ, choix: c, valeur_ia: d.valeur_ia, valeur_reference: d.valeur_reference }]
-          : [];
+        if (!c) return [];
+        const decision: DecisionIn = {
+          champ: d.champ,
+          choix: c,
+          valeur_ia: d.valeur_ia,
+          valeur_reference: d.valeur_reference,
+        };
+        // Only an alias needs the confirmation; the server checks which one is concerned.
+        const alias = c === "reference_alias" || c === "ia_alias";
+        return [confirmation && alias ? { ...decision, confirmation_alias: confirmation } : decision];
       });
       // A field corrected by hand is one more decision, "manuel", with the typed value.
       const manuelles: DecisionIn[] = Object.entries(saisies)
@@ -150,8 +162,12 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
   const toutesChoisies = r.desaccords.every((_, i) => choix[i] !== undefined);
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    decider.mutate();
+    decider.mutate(null);
   }
+  function onConfirmerAlias() {
+    decider.mutate(motifAlias.trim());
+  }
+  const confirmationDemandee = aliasAConfirmer(decider.error);
 
   return (
     <>
@@ -208,6 +224,28 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
             <p role="alert" className="alert">
               {decider.error.message}
             </p>
+          )}
+          {confirmationDemandee && (
+            <div className="stack">
+              <label>
+                Motif de la confirmation (journalisé)
+                <textarea
+                  rows={2}
+                  value={motifAlias}
+                  onChange={(e) => setMotifAlias(e.target.value)}
+                />
+              </label>
+              <div>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={!verrouille || motifAlias.trim() === "" || decider.isPending}
+                  onClick={onConfirmerAlias}
+                >
+                  Confirmer quand même
+                </button>
+              </div>
+            </div>
           )}
           <div className="savebar">
             <button

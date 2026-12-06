@@ -124,6 +124,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rapports/types-diagnostic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Types Diagnostic
+         * @description The diagnostic types of the referential, in its order (the reclassify list).
+         */
+        get: operations["types_diagnostic_api_rapports_types_diagnostic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rapports/{rapport_id}": {
         parameters: {
             query?: never;
@@ -135,6 +155,46 @@ export interface paths {
         get: operations["detail_api_rapports__rapport_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rapports/{rapport_id}/relance-erreur": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relancer Erreur
+         * @description ERROR -> DISCOVERED, administrators only, mandatory reason (journal: relance_manuelle).
+         */
+        post: operations["relancer_erreur_api_rapports__rapport_id__relance_erreur_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rapports/{rapport_id}/reclasser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reclasser
+         * @description Back to extraction with a forced type (journal: reclassement). Review or error only.
+         */
+        post: operations["reclasser_api_rapports__rapport_id__reclasser_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1329,6 +1389,8 @@ export interface components {
             valeur_reference?: string | null;
             /** Valeur Saisie */
             valeur_saisie?: unknown;
+            /** Confirmation Alias */
+            confirmation_alias?: string | null;
         };
         /** DecisionsIn */
         DecisionsIn: {
@@ -1482,6 +1544,8 @@ export interface components {
             /** Fichier */
             fichier: string;
             statut: components["schemas"]["Statut"];
+            /** Type */
+            type: string | null;
             /** Raison */
             raison: string;
             /** Score */
@@ -2056,6 +2120,23 @@ export interface components {
             /** Message */
             message: string | null;
         };
+        /** ReclassementIn */
+        ReclassementIn: {
+            /** Type Diagnostic */
+            type_diagnostic: string;
+            /** Motif */
+            motif?: string | null;
+        };
+        /**
+         * RefusAlias
+         * @description 409 of a decision: an alias needs a confirmation with a reason (#82).
+         */
+        RefusAlias: {
+            /** Detail */
+            detail: string;
+            /** Code */
+            code: string;
+        };
         /**
          * RefusRequete
          * @description A refused query (status 400): the reason in French, and the SQL if there was one.
@@ -2074,6 +2155,14 @@ export interface components {
         };
         /** RejetIn */
         RejetIn: {
+            /**
+             * Motif
+             * @default
+             */
+            motif: string;
+        };
+        /** RelanceIn */
+        RelanceIn: {
             /**
              * Motif
              * @default
@@ -2440,6 +2529,16 @@ export interface components {
             autres_causes: number[];
         };
         /**
+         * TypeDiagnosticOption
+         * @description A diagnostic type of the referential, offered when reclassifying a report.
+         */
+        TypeDiagnosticOption: {
+            /** Code */
+            code: string;
+            /** Libelle */
+            libelle: string;
+        };
+        /**
          * ValeursProches
          * @description For an empty result: existing values close to what was written.
          */
@@ -2723,6 +2822,26 @@ export interface operations {
             };
         };
     };
+    types_diagnostic_api_rapports_types_diagnostic_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TypeDiagnosticOption"][];
+                };
+            };
+        };
+    };
     detail_api_rapports__rapport_id__get: {
         parameters: {
             query?: never;
@@ -2741,6 +2860,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RapportDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relancer_erreur_api_rapports__rapport_id__relance_erreur_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rapport_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RapportResume"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reclasser_api_rapports__rapport_id__reclasser_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rapport_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReclassementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RapportResume"];
                 };
             };
             /** @description Validation Error */
@@ -3086,6 +3275,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultatRevue"];
+                };
+            };
+            /** @description Alias à confirmer, ou verrou */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusAlias"];
                 };
             };
             /** @description Validation Error */
