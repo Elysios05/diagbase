@@ -1138,6 +1138,22 @@ export interface components {
             /** Verrouilles */
             verrouilles: number;
         };
+        /**
+         * GroupeIllisible
+         * @description Reports held by a verdict left unreadable on a scan, grouped by field.
+         *
+         *     No batch decision: each verdict has to be read on its own document.
+         */
+        GroupeIllisible: {
+            /** Champ */
+            champ: string;
+            /** Motif */
+            motif: string;
+            /** Rapports */
+            rapports: number[];
+            /** Nb */
+            nb: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1487,6 +1503,8 @@ export interface components {
         Triage: {
             /** Groupes */
             groupes: components["schemas"]["GroupeCause"][];
+            /** Verdicts Illisibles */
+            verdicts_illisibles: components["schemas"]["GroupeIllisible"][];
             /** Structure Inexploitable */
             structure_inexploitable: number[];
             /** Autres Causes */
