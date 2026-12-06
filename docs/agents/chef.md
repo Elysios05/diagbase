@@ -51,6 +51,10 @@ une branche par tâche, PR relues par le chef).
   React : **détail d'un rapport → revue → dépôt → questions → administration** ; file de revue triée par
   **impact puis ancienneté** (`review/priorite.py`, à brancher sur « rapport suivant ») ; seuil de couverture
   **global 80 %** (cœur ≥ 80 % inchangé).
+- 6 déc (questions du lot 2) : après une décision de revue, l'écran **reste sur le rapport** avec le message
+  et un bouton « Rapport suivant » ; refaire en React les **actions secondaires de la revue** (forcer, corriger à
+  la main, relancer, rejeter, décider pour une cause) **avant** l'écran de dépôt ; objectif scans **95 % de
+  champs exacts et zéro verdict faux** ; alerte de dérive à **−10 points** de moyenne (valeur en place).
 - Règles d'origine conservées : projet personnel et original, données 100 % synthétiques, aucune référence à
   une entreprise réelle, tests obligatoires, IA mockée, code en anglais, doc en français.
 
@@ -105,3 +109,6 @@ Tiré de la lecture de `reference-stage`, reformulé sans rien en reprendre :
   arrêté ; reprise à partir de ce code ; horizon tiré de `reference-stage`.
 - 5 déc (soir) : lot 1 fusionné (#4, #6, #7, #9) ; réponses d'Alexandre : pétrole, détail → revue, impact puis
   ancienneté, couverture globale 80 %.
+- 5 déc (soir) : lot 2 fusionné (#10, #11, #12), issues #5 et #8 fermées ; `*.tsbuildinfo` ignoré.
+- 6 déc : réponses d'Alexandre aux questions du lot 2 ; lot 3 lancé (Interface : actions secondaires de la revue ;
+  Contrôle : libellés lisibles des champs ; Extraction : garantie « zéro verdict faux » sur les scans).
