@@ -47,4 +47,4 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
   - Choix technique : annulation refusée dès que les lignes ont changé depuis la fusion (aucune perte de
     données possible). Question posée à Alexandre sur l'issue #28 (refuser / annulation partielle).
   - Reste : l'équipe Interface branche `capturer_etat`/`enregistrer_fusion` dans `ops.merge_biens` et le
-    bouton « Annuler » (issue ouverte pour elle).
+    bouton « Annuler » (issue #50). PR #49 ouverte.
