@@ -5,6 +5,7 @@ import type {
   RapportDetail,
   RapportResume,
   ScoreExplique,
+  Triage,
 } from "./api/client";
 
 export const RELECTEUR = {
@@ -187,7 +188,20 @@ export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
       },
     ],
     champs: [
-      { champ: "bien.ville", valeur: "Valbrune", extrait: "Ville : Valbrune", en_desaccord: false },
+      {
+        champ: "type_diagnostic",
+        valeur: "DPE",
+        extrait: null,
+        en_desaccord: false,
+        modifiable: false,
+      },
+      {
+        champ: "bien.ville",
+        valeur: "Valbrune",
+        extrait: "Ville : Valbrune",
+        en_desaccord: false,
+        modifiable: true,
+      },
     ],
     extrait_justificatif: null,
     alertes: [],
@@ -196,3 +210,20 @@ export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
     ...over,
   };
 }
+
+/** The queue grouped by cause: two reports share one, one of them open by a colleague. */
+export const TRIAGE: Triage = {
+  groupes: [
+    {
+      champ: "diagnostiqueur.raison_sociale",
+      valeur_ia: "Diag. Hirondelle",
+      valeur_reference: "Diagnostics Hirondelle",
+      alias_possible: true,
+      rapports: [7, 2],
+      nb: 2,
+      verrouilles: 1,
+    },
+  ],
+  structure_inexploitable: [9],
+  autres_causes: [],
+};
