@@ -7,7 +7,8 @@ Elle ne contient aucune règle métier ni aucun contrôle de droits : **c'est le
 
 Écrans disponibles : **connexion**, **suivi des rapports par état**, **détail d'un rapport** (avec le
 score qualité expliqué) et **revue** (file triée par priorité avec les décisions par cause, puis
-décision champ par champ, correction à la main, forcer, relancer, rejeter).
+décision champ par champ, correction à la main, forcer, relancer, rejeter) et **dépôt** de PDF
+(glisser-déposer ou sélection, résultat fichier par fichier).
 
 ## Lancer en développement
 
@@ -98,7 +99,7 @@ web/
 - **État d'un formulaire** : `useState<Record<number, Choix>>({})` garde la décision choisie pour
   chaque désaccord ; le bouton reste grisé tant qu'il en manque une. La `key` donnée à un composant
   (`<Decisions key={id} …>`) le remet à zéro quand on passe au rapport suivant.
-- **Confirmer avant d'agir** : forcer, rejeter et décider pour toute une cause demandent
+- **Confirmer avant d'agir** : forcer, relancer l'extraction, rejeter et décider pour toute une cause demandent
   `window.confirm(…)` avant d'envoyer la requête (la boîte de dialogue du navigateur, comme l'HTMX).
   Dans les tests, `vi.spyOn(window, "confirm").mockReturnValue(true)` répond à la place de l'utilisateur.
 - **Ce que le serveur autorise** : l'écran ne décide pas quels champs se corrigent à la main ; il lit
@@ -107,6 +108,17 @@ web/
 - **Une action, plusieurs caches** : après une décision, `invalidateQueries({ queryKey: ["revue"] })`
   relit la file, l'écran de revue **et** les causes (`["revue", "triage"]`) : toutes les clés qui
   commencent par `"revue"`.
+- **Envoyer des fichiers** (écran de dépôt) : un `<input type="file" multiple>` donne une `FileList` ;
+  le glisser-déposer donne la même chose dans `event.dataTransfer.files` (il faut `preventDefault()`
+  sur `dragover` et `drop`, sinon le navigateur ouvre le PDF lui-même). On envoie un `FormData`
+  (`form.append("fichiers", fichier)`) sans fixer `Content-Type` : le navigateur écrit lui-même
+  l'en-tête multipart avec sa frontière. Les fichiers partent **un par un** (une requête chacun) :
+  chaque ligne reçoit sa réponse dès qu'elle arrive, c'est la progression affichée (`fetch()` ne sait
+  pas mesurer les octets envoyés). L'écran ne filtre rien : le serveur annonce ses limites
+  (`GET /api/rapports/limites-depot` : formats, taille maximale, dossier surveillé), refait le contrôle
+  et renvoie pour chaque fichier `cree`, `remplace`, `doublon` ou `refuse` avec une phrase.
+  Dans les tests : `fireEvent.change(input, { target: { files: [new File([...], "a.pdf")] } })` et
+  `fireEvent.drop(zone, { dataTransfer: { files: [...] } })`.
 - **Types générés** : le serveur décrit ses réponses (modèles Pydantic) ; `npm run gen:api` en fait des
   types TypeScript. Si l'API change, `tsc` signale aussitôt les écrans à adapter.
 
