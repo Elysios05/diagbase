@@ -46,12 +46,14 @@ export function QuestionsPage() {
   const requete = useMutation({
     mutationFn: executer,
     // Accepted or refused, every query is journaled: the history changes.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["requetes", "historique"] }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["requetes", "historique"] }),
   });
 
   function poser(event: FormEvent) {
     event.preventDefault();
-    if (question.trim()) requete.mutate({ genre: "question", question: question.trim() });
+    if (question.trim())
+      requete.mutate({ genre: "question", question: question.trim() });
   }
 
   const refus = refusDe(requete.error);
@@ -64,15 +66,26 @@ export function QuestionsPage() {
             <label htmlFor="question">Votre question</label>
             <ChampQuestion valeur={question} onChange={setQuestion} />
             <div className="actions-ligne">
-              <button className="btn btn-primary" type="submit" disabled={requete.isPending}>
+              <button
+                className="btn btn-primary"
+                type="submit"
+                disabled={requete.isPending}
+              >
                 Poser la question
               </button>
-              {requete.isPending && <span className="hint">Traduction et exécution…</span>}
+              {requete.isPending && (
+                <span className="hint">Traduction et exécution…</span>
+              )}
             </div>
             <p className="hint">
               Exemples :{" "}
               {EXEMPLES.map((e) => (
-                <button key={e} type="button" className="chip" onClick={() => setQuestion(e)}>
+                <button
+                  key={e}
+                  type="button"
+                  className="chip"
+                  onClick={() => setQuestion(e)}
+                >
                   {e}
                 </button>
               ))}
@@ -83,7 +96,9 @@ export function QuestionsPage() {
             <summary>Mode expert : filtres sans IA</summary>
             <FiltresExpert
               occupe={requete.isPending}
-              onFiltrer={(filtres) => requete.mutate({ genre: "expert", filtres })}
+              onFiltrer={(filtres) =>
+                requete.mutate({ genre: "expert", filtres })
+              }
             />
           </details>
 
@@ -119,11 +134,17 @@ export function QuestionsPage() {
   );
 }
 
-type HistoriqueProps = { occupe: boolean; onRejouer: (requeteId: number) => void };
+type HistoriqueProps = {
+  occupe: boolean;
+  onRejouer: (requeteId: number) => void;
+};
 
 /** The user's last queries; an accepted one can be replayed with the very same SQL. */
 function HistoriqueRequetes({ occupe, onRejouer }: HistoriqueProps) {
-  const historique = useQuery({ queryKey: ["requetes", "historique"], queryFn: api.historique });
+  const historique = useQuery({
+    queryKey: ["requetes", "historique"],
+    queryFn: api.historique,
+  });
   return (
     <aside className="panel historique" aria-label="Historique">
       <h2>Historique</h2>
@@ -137,21 +158,31 @@ function HistoriqueRequetes({ occupe, onRejouer }: HistoriqueProps) {
       )}
       <ul>
         {historique.data?.requetes.map((h) => (
-          <EntreeHistoriqueLigne key={h.id} entree={h} occupe={occupe} onRejouer={onRejouer} />
+          <EntreeHistoriqueLigne
+            key={h.id}
+            entree={h}
+            occupe={occupe}
+            onRejouer={onRejouer}
+          />
         ))}
       </ul>
     </aside>
   );
 }
 
-type EntreeProps = { entree: EntreeHistorique; occupe: boolean; onRejouer: (id: number) => void };
+type EntreeProps = {
+  entree: EntreeHistorique;
+  occupe: boolean;
+  onRejouer: (id: number) => void;
+};
 
 function EntreeHistoriqueLigne({ entree: h, occupe, onRejouer }: EntreeProps) {
   return (
     <li>
       <span className="q">{h.question || "—"}</span>
       <span className="meta">
-        {frDate(h.horodatage)} · {h.accepte ? `${h.nb_lignes ?? 0} ligne(s)` : "refusée"}
+        {frDate(h.horodatage)} ·{" "}
+        {h.accepte ? `${h.nb_lignes ?? 0} ligne(s)` : "refusée"}
       </span>
       {h.accepte && (
         <button

@@ -48,7 +48,8 @@ export function RapportPage() {
 
 function Detail({ rapport: r }: { rapport: RapportDetail }) {
   const moi = useMoi();
-  const peutReviser = moi.data?.role === "relecteur" || moi.data?.role === "admin";
+  const peutReviser =
+    moi.data?.role === "relecteur" || moi.data?.role === "admin";
 
   return (
     <>
@@ -57,7 +58,9 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       </p>
       <h1>{r.fichier}</h1>
       <div className="facts">
-        <span className={`badge tone-${statutTone(r.statut)}`}>{STATUT_LABELS[r.statut]}</span>
+        <span className={`badge tone-${statutTone(r.statut)}`}>
+          {STATUT_LABELS[r.statut]}
+        </span>
         <span>{typeLabel(r.type)}</span>
         <span>Score {r.score ?? "—"}/100</span>
         {r.ocr && <span className="tag">texte obtenu par OCR</span>}
@@ -85,15 +88,23 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       <div className="grid-2">
         <section className="panel">
           <h2>Le bien, d'après le document</h2>
-          {r.bien ? <Bien bien={r.bien} /> : <p className="hint">Pas encore extrait.</p>}
+          {r.bien ? (
+            <Bien bien={r.bien} />
+          ) : (
+            <p className="hint">Pas encore extrait.</p>
+          )}
           {r.extrait_justificatif && (
             <>
               <h3>Extrait justificatif</h3>
-              <blockquote className="excerpt">{r.extrait_justificatif}</blockquote>
+              <blockquote className="excerpt">
+                {r.extrait_justificatif}
+              </blockquote>
             </>
           )}
           {r.alertes.length > 0 && (
-            <p className="hint">Alertes de l'extraction : {r.alertes.join(" ; ")}</p>
+            <p className="hint">
+              Alertes de l'extraction : {r.alertes.join(" ; ")}
+            </p>
           )}
         </section>
 
@@ -129,7 +140,9 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
 }
 
 function Bien({ bien }: { bien: BienIdentite }) {
-  const typeBien = bien.type_bien ? (TYPE_BIEN_LABELS[bien.type_bien] ?? bien.type_bien) : "—";
+  const typeBien = bien.type_bien
+    ? (TYPE_BIEN_LABELS[bien.type_bien] ?? bien.type_bien)
+    : "—";
   return (
     <dl className="kv">
       <dt>Adresse</dt>
@@ -147,7 +160,11 @@ function Bien({ bien }: { bien: BienIdentite }) {
       <dt>Construit en</dt>
       <dd>{bien.annee_construction ?? "—"}</dd>
       <dt>Surface</dt>
-      <dd>{bien.surface === null || bien.surface === undefined ? "—" : `${frNombre(bien.surface)} m²`}</dd>
+      <dd>
+        {bien.surface === null || bien.surface === undefined
+          ? "—"
+          : `${frNombre(bien.surface)} m²`}
+      </dd>
       <dt>Cadastre</dt>
       <dd>{bien.reference_cadastrale ?? "—"}</dd>
     </dl>
@@ -221,7 +238,8 @@ function Journal({ evenements }: { evenements: EvenementJournal[] }) {
         <li key={i}>
           <time dateTime={j.horodatage}>{frDate(j.horodatage)}</time>{" "}
           <strong>
-            {EVENEMENT_LABELS[j.evenement] && `${EVENEMENT_LABELS[j.evenement]} : `}
+            {EVENEMENT_LABELS[j.evenement] &&
+              `${EVENEMENT_LABELS[j.evenement]} : `}
             {j.etat_apres
               ? `${j.etat_avant ? STATUT_LABELS[j.etat_avant] : "Dépôt"} → ${STATUT_LABELS[j.etat_apres]}`
               : j.evenement}

@@ -57,7 +57,8 @@ const TABLEAU: TableauDeBord = {
       n_precedent: 20,
       depuis: "2026-12-03T10:00:00",
       jusqua: "2026-12-05T10:00:00",
-      message: "Le score moyen du type de diagnostic DPE a baissé de 25,0 points.",
+      message:
+        "Le score moyen du type de diagnostic DPE a baissé de 25,0 points.",
     },
   ],
   seuil_derive_points: 10,
@@ -151,11 +152,12 @@ describe("TableauPage", () => {
 
     expect(await screen.findByText("Rapports reçus")).toBeInTheDocument();
     expect(screen.getByText("80 %")).toBeInTheDocument();
-    expect(screen.getByText("64 sur 80 rapports versés · seuil 60/100")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /le plus ancien attend/ })).toHaveAttribute(
-      "href",
-      "/suivi?statut=REVIEW_REQUIRED",
-    );
+    expect(
+      screen.getByText("64 sur 80 rapports versés · seuil 60/100"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /le plus ancien attend/ }),
+    ).toHaveAttribute("href", "/suivi?statut=REVIEW_REQUIRED");
     expect(screen.getByText("1,25 $")).toBeInTheDocument();
 
     // Progress (issue #56).
@@ -172,20 +174,38 @@ describe("TableauPage", () => {
 
     // Drift alert with the server's explanation.
     const derives = screen.getByRole("region", { name: "Dérive des scores" });
-    expect(within(derives).getByText("Type de diagnostic : DPE")).toBeInTheDocument();
-    expect(within(derives).getByText(/a baissé de 25,0 points/)).toBeInTheDocument();
-    expect(within(derives).getByText(/dès une baisse de 10 points/)).toBeInTheDocument();
+    expect(
+      within(derives).getByText("Type de diagnostic : DPE"),
+    ).toBeInTheDocument();
+    expect(
+      within(derives).getByText(/a baissé de 25,0 points/),
+    ).toBeInTheDocument();
+    expect(
+      within(derives).getByText(/dès une baisse de 10 points/),
+    ).toBeInTheDocument();
 
     // Health and heartbeat.
-    expect(await screen.findByText("version 0.9.0", { exact: false })).toBeInTheDocument();
+    expect(
+      await screen.findByText("version 0.9.0", { exact: false }),
+    ).toBeInTheDocument();
     expect(screen.getByText("il y a 12 s")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Workers silencieux" })).not.toBeInTheDocument();
-    expect(screen.getByText(/depuis plus de 5 minute\(s\)/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: "Workers silencieux" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/depuis plus de 5 minute\(s\)/),
+    ).toBeInTheDocument();
 
     // Administrator sections are not shown, and never requested.
-    expect(screen.queryByRole("heading", { name: "Auto-test" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Journal récent" })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Extractions lancées par minute/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Auto-test" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Journal récent" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/Extractions lancées par minute/),
+    ).not.toBeInTheDocument();
     const appels = fetchMock.mock.calls.map(([input]) => String(input));
     expect(appels.some((u) => u.includes("/api/admin/"))).toBe(false);
   });
@@ -198,7 +218,9 @@ describe("TableauPage", () => {
     });
     renderApp("/tableau-de-bord");
     expect(
-      await screen.findByText("inconnu : aucun rapport n'est sorti de la file depuis 5 min"),
+      await screen.findByText(
+        "inconnu : aucun rapport n'est sorti de la file depuis 5 min",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -209,16 +231,21 @@ describe("TableauPage", () => {
     const journal = await screen.findByRole("region", {
       name: "Journal récent",
     });
-    expect(await within(journal).findByText("seuil qualité : 60 → 65")).toBeInTheDocument();
-    expect(within(journal).getByRole("link", { name: "n° 42" })).toHaveAttribute(
-      "href",
-      "/rapports/42",
-    );
+    expect(
+      await within(journal).findByText("seuil qualité : 60 → 65"),
+    ).toBeInTheDocument();
+    expect(
+      within(journal).getByRole("link", { name: "n° 42" }),
+    ).toHaveAttribute("href", "/rapports/42");
     expect(within(journal).getByText("PARSED → VALIDATED")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Lancer l'auto-test" }));
-    expect(await screen.findByText("Au moins un contrôle échoue")).toBeInTheDocument();
-    expect(screen.getByText("— rôle non configuré", { exact: false })).toBeInTheDocument();
+    expect(
+      await screen.findByText("Au moins un contrôle échoue"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("— rôle non configuré", { exact: false }),
+    ).toBeInTheDocument();
   });
 
   it("affiche l'alerte « worker silencieux » du serveur au-dessus du battement", async () => {
@@ -248,20 +275,27 @@ describe("TableauPage", () => {
       within(alertes).getByText(/ne donne plus signe de vie depuis 12 minutes/),
     ).toBeInTheDocument();
     expect(within(alertes).getByText("Worker silencieux")).toBeInTheDocument();
-    expect(within(sante).getByText(/depuis plus de 10 minute\(s\)/)).toBeInTheDocument();
+    expect(
+      within(sante).getByText(/depuis plus de 10 minute\(s\)/),
+    ).toBeInTheDocument();
     // The alert comes before the heartbeat line.
     const battement = within(sante).getByText("Dernier battement des workers");
     expect(
-      alertes.compareDocumentPosition(battement) & Node.DOCUMENT_POSITION_FOLLOWING,
+      alertes.compareDocumentPosition(battement) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
   it("montre le plafond sans le réglage, même à l'administrateur (réglé dans Administration)", async () => {
     serveur(ADMIN, { ...PROGRESSION, debit_max: 30 });
     renderApp("/tableau-de-bord");
-    expect(await screen.findByText("30 par minute au plus")).toBeInTheDocument();
+    expect(
+      await screen.findByText("30 par minute au plus"),
+    ).toBeInTheDocument();
     await screen.findByRole("heading", { name: "Auto-test" });
-    expect(screen.queryByLabelText(/Extractions lancées par minute/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/Extractions lancées par minute/),
+    ).not.toBeInTheDocument();
   });
 
   it("est la page d'accueil", async () => {
@@ -270,16 +304,17 @@ describe("TableauPage", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Tableau de bord" }),
     ).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: "DiagBase" })).toHaveAttribute("href", "/");
+    expect(
+      await screen.findByRole("link", { name: "DiagBase" }),
+    ).toHaveAttribute("href", "/");
   });
 
   it("propose le lien Tableau de bord à tout le monde", async () => {
     serveur(LECTEUR);
     renderApp("/suivi");
-    expect(await screen.findByRole("link", { name: "Tableau de bord" })).toHaveAttribute(
-      "href",
-      "/tableau-de-bord",
-    );
+    expect(
+      await screen.findByRole("link", { name: "Tableau de bord" }),
+    ).toHaveAttribute("href", "/tableau-de-bord");
   });
 });
 

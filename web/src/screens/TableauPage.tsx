@@ -30,7 +30,12 @@ export function TableauPage() {
       {d && <Indicateurs d={d} />}
       <div className="grid-2 grid-tableau">
         <Progression />
-        {d && <Derives alertes={d.alertes_derive} seuilPoints={d.seuil_derive_points} />}
+        {d && (
+          <Derives
+            alertes={d.alertes_derive}
+            seuilPoints={d.seuil_derive_points}
+          />
+        )}
         {d && <Volumes volumes={d.volumes} />}
         {d && (
           <Sante
@@ -57,15 +62,20 @@ function Indicateurs({ d }: { d: TableauDeBord }) {
       <div className="kpi">
         <span className="kpi-label">Rapports reçus</span>
         <strong className="kpi-value">{frNombre(d.nb_rapports)}</strong>
-        <span className="kpi-ctx">{frNombre(d.en_cours)} en cours de traitement</span>
+        <span className="kpi-ctx">
+          {frNombre(d.en_cours)} en cours de traitement
+        </span>
       </div>
       <div className="kpi">
         <span className="kpi-label">Validés sans intervention</span>
         <strong className="kpi-value">
-          {d.taux_validation_auto === null ? "—" : `${Math.round(d.taux_validation_auto * 100)} %`}
+          {d.taux_validation_auto === null
+            ? "—"
+            : `${Math.round(d.taux_validation_auto * 100)} %`}
         </strong>
         <span className="kpi-ctx">
-          {d.valides_auto} sur {d.termines} rapports versés · seuil {d.seuil_qualite}/100
+          {d.valides_auto} sur {d.termines} rapports versés · seuil{" "}
+          {d.seuil_qualite}/100
         </span>
       </div>
       <Link
@@ -107,7 +117,10 @@ function Volumes({ volumes }: { volumes: Record<string, number> }) {
             {presents.map((s) => (
               <tr key={s}>
                 <td>
-                  <Link to={`/suivi?statut=${s}`} className={`badge tone-${statutTone(s)}`}>
+                  <Link
+                    to={`/suivi?statut=${s}`}
+                    className={`badge tone-${statutTone(s)}`}
+                  >
                     {STATUT_LABELS[s]}
                   </Link>
                 </td>

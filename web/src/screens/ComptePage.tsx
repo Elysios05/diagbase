@@ -4,6 +4,8 @@ import { Link } from "react-router";
 import { api } from "../api/client";
 import { ErreurServeur } from "../components/ErreurServeur";
 import { MOI_KEY, useMoi } from "../useMoi";
+import { dejaVue, marquerVue } from "../visite/memoire";
+import { useVisite } from "../visite/Visite";
 
 /** "Mon compte": who I am, and a form to change my own password (every role).
  *  The server checks the current password and the password rules; its refusal is shown as is. */
@@ -34,6 +36,7 @@ export function ComptePage() {
         <dd>{moi.data.role}</dd>
       </dl>
       <ChangerMotDePasse />
+      <VisiteGuidee login={moi.data.login} />
     </section>
   );
 }
@@ -71,7 +74,9 @@ function ChangerMotDePasse() {
   return (
     <>
       <h2>Changer de mot de passe</h2>
-      {changement.isSuccess && <output className="flash-ok">Mot de passe changé.</output>}
+      {changement.isSuccess && (
+        <output className="flash-ok">Mot de passe changé.</output>
+      )}
       <form className="stack" onSubmit={onSubmit}>
         <label>
           Mot de passe actuel
@@ -108,17 +113,54 @@ function ChangerMotDePasse() {
             onChange={(e) => setConfirmation(e.target.value)}
           />
         </label>
-        <p className="hint">Au moins 10 caractères, en mêlant lettres et chiffres ou symboles.</p>
+        <p className="hint">
+          Au moins 10 caractères, en mêlant lettres et chiffres ou symboles.
+        </p>
         {ecart && (
           <p role="alert" className="alert">
             La confirmation ne correspond pas au nouveau mot de passe.
           </p>
         )}
         <ErreurServeur erreur={changement.error} />
-        <button className="btn btn-primary" type="submit" disabled={changement.isPending}>
+        <button
+          className="btn btn-primary"
+          type="submit"
+          disabled={changement.isPending}
+        >
           {changement.isPending ? "Changement…" : "Changer le mot de passe"}
         </button>
       </form>
     </>
+  );
+}
+
+/** Guided tour: start it again, or choose whether it opens by itself (remembered in this browser). */
+function VisiteGuidee({ login }: { login: string }) {
+  const { lancer } = useVisite();
+  const [auto, setAuto] = useState(() => !dejaVue(login));
+
+  return (
+    <section className="stack visite-compte">
+      <h2>Visite guidée</h2>
+      <p className="hint">
+        Une courte présentation des écrans que votre rôle permet d'utiliser.
+      </p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={auto}
+          onChange={(e) => {
+            setAuto(e.target.checked);
+            marquerVue(login, !e.target.checked);
+          }}
+        />{" "}
+        Ouvrir la visite à la prochaine connexion sur ce navigateur
+      </label>
+      <p>
+        <button type="button" className="btn" onClick={lancer}>
+          Lancer la visite
+        </button>
+      </p>
+    </section>
   );
 }

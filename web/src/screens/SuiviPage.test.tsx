@@ -41,13 +41,17 @@ describe("SuiviPage", () => {
 
     const ligne = (await screen.findByText("rapport_0002.pdf")).closest("tr");
     expect(ligne).not.toBeNull();
-    expect(within(ligne as HTMLElement).getByText("À revoir")).toBeInTheDocument();
+    expect(
+      within(ligne as HTMLElement).getByText("À revoir"),
+    ).toBeInTheDocument();
     expect(within(ligne as HTMLElement).getByText("OCR")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Tous\s*2/ })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("link", { name: "rapport_0001.pdf" })).toHaveAttribute(
-      "href",
-      "/rapports/1",
+    expect(screen.getByRole("button", { name: /Tous\s*2/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
+    expect(
+      screen.getByRole("link", { name: "rapport_0001.pdf" }),
+    ).toHaveAttribute("href", "/rapports/1");
   });
 
   it("filtre par état en demandant le statut au serveur", async () => {
@@ -61,9 +65,17 @@ describe("SuiviPage", () => {
     renderApp("/suivi");
     fireEvent.click(await screen.findByRole("button", { name: /À revoir/ }));
 
-    expect(await screen.findByText("1 rapport(s) affiché(s) · actualisé automatiquement")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "1 rapport(s) affiché(s) · actualisé automatiquement",
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText("rapport_0001.pdf")).not.toBeInTheDocument();
-    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("statut=REVIEW_REQUIRED"))).toBe(true);
+    expect(
+      fetchMock.mock.calls.some(([u]) =>
+        String(u).includes("statut=REVIEW_REQUIRED"),
+      ),
+    ).toBe(true);
   });
 
   it("affiche l'erreur du serveur", async () => {
@@ -75,6 +87,8 @@ describe("SuiviPage", () => {
 
     renderApp("/suivi");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Base indisponible.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Base indisponible.",
+    );
   });
 });

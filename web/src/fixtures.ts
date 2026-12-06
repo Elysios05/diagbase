@@ -16,7 +16,10 @@ export const RELECTEUR = {
   mdp_a_changer: false,
 };
 
-export function resume(id: number, over: Partial<RapportResume> = {}): RapportResume {
+export function resume(
+  id: number,
+  over: Partial<RapportResume> = {},
+): RapportResume {
   return {
     id,
     fichier: `rapport_${String(id).padStart(4, "0")}.pdf`,
@@ -85,7 +88,8 @@ export const SCORE: ScoreExplique = {
   score: 52,
   seuil: 60,
   valide: false,
-  synthese: "Score 52/100, sous le seuil de 60 : le rapport n'est pas validable en l'état.",
+  synthese:
+    "Score 52/100, sous le seuil de 60 : le rapport n'est pas validable en l'état.",
   criteres: [
     {
       code: "concordance_reference",
@@ -97,7 +101,8 @@ export const SCORE: ScoreExplique = {
       points_perdus: 20,
       nb_controles: 2,
       nb_reussis: 1,
-      raison: "1/2 contrôles réussis, 20 point(s) perdu(s) : Diagnostiqueur connu (inconnu).",
+      raison:
+        "1/2 contrôles réussis, 20 point(s) perdu(s) : Diagnostiqueur connu (inconnu).",
       champs_en_cause: ["diagnostiqueur.raison_sociale"],
       champs_en_cause_libelles: ["raison sociale du diagnostiqueur"],
       controles: [
@@ -131,7 +136,8 @@ export const SCORE: ScoreExplique = {
       points_perdus: 0,
       nb_controles: 0,
       nb_reussis: 0,
-      raison: "Non applicable : aucun contrôle de ce critère ne s'applique à ce rapport.",
+      raison:
+        "Non applicable : aucun contrôle de ce critère ne s'applique à ce rapport.",
       champs_en_cause: [],
       champs_en_cause_libelles: [],
       controles: [],
@@ -165,7 +171,12 @@ export const SCORE: ScoreExplique = {
 };
 
 export function entree(id: number, rang: number, impact: number): EntreeRevue {
-  return { ...resume(id), rang, impact, en_revue_depuis: "2026-12-05T10:05:00" };
+  return {
+    ...resume(id),
+    rang,
+    impact,
+    en_revue_depuis: "2026-12-05T10:05:00",
+  };
 }
 
 export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
@@ -188,7 +199,8 @@ export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
         valeur_ia: "Diag. Hirondelle",
         valeur_reference: "Diagnostics Hirondelle",
         critere: "concordance_reference",
-        message: "Le document indique « Diag. Hirondelle », la référence « Diagnostics Hirondelle ».",
+        message:
+          "Le document indique « Diag. Hirondelle », la référence « Diagnostics Hirondelle ».",
         reference: null,
         extrait: "Société : Diag. Hirondelle",
         alias_possible: true,

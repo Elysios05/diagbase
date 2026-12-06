@@ -28,9 +28,7 @@ export function ActionsRapport({ rapport: r }: { rapport: RapportDetail }) {
   const peutRelancer = estAdmin && r.statut === "ERROR";
 
   if (fait) {
-    return (
-<output className="flash-ok">{fait}</output>
-    );
+    return <output className="flash-ok">{fait}</output>;
   }
   if (!peutRelancer && !peutReclasser) return null;
   return (
@@ -38,7 +36,12 @@ export function ActionsRapport({ rapport: r }: { rapport: RapportDetail }) {
       <h2>Actions sur le rapport</h2>
       {peutRelancer && <RelanceErreur rapportId={r.id} onFait={setFait} />}
       {peutReclasser && (
-        <Reclasser rapportId={r.id} typeActuel={r.type} desactive={false} onFait={setFait} />
+        <Reclasser
+          rapportId={r.id}
+          typeActuel={r.type}
+          desactive={false}
+          onFait={setFait}
+        />
       )}
     </section>
   );
@@ -54,7 +57,9 @@ function RelanceErreur({ rapportId: id, onFait }: RelanceProps) {
     mutationFn: () => api.relancerErreur(id, motif.trim()),
     onSuccess: () => {
       oublier();
-      onFait(`Rapport n° ${id} relancé : il repart au début de la chaîne de traitement.`);
+      onFait(
+        `Rapport n° ${id} relancé : il repart au début de la chaîne de traitement.`,
+      );
     },
   });
 
@@ -75,15 +80,27 @@ function RelanceErreur({ rapportId: id, onFait }: RelanceProps) {
       <form className="stack" onSubmit={onSubmit}>
         <label>
           Motif de la relance (obligatoire, journalisé)
-          <textarea required rows={2} value={motif} onChange={(e) => setMotif(e.target.value)} />
+          <textarea
+            required
+            rows={2}
+            value={motif}
+            onChange={(e) => setMotif(e.target.value)}
+          />
         </label>
         <ErreurServeur erreur={relancer.error} />
         <div>
-          <button className="btn btn-primary" type="submit" disabled={relancer.isPending}>
+          <button
+            className="btn btn-primary"
+            type="submit"
+            disabled={relancer.isPending}
+          >
             Relancer
           </button>
         </div>
-        <p className="hint">Réservé aux administrateurs. L'erreur précédente reste dans le journal.</p>
+        <p className="hint">
+          Réservé aux administrateurs. L'erreur précédente reste dans le
+          journal.
+        </p>
       </form>
     </details>
   );
@@ -97,7 +114,12 @@ type ReclasserProps = {
 };
 
 /** Sends the report back to extraction with the type chosen in the referential. */
-export function Reclasser({ rapportId: id, typeActuel, desactive, onFait }: ReclasserProps) {
+export function Reclasser({
+  rapportId: id,
+  typeActuel,
+  desactive,
+  onFait,
+}: ReclasserProps) {
   const [type, setType] = useState("");
   const [motif, setMotif] = useState("");
   const [ouvert, setOuvert] = useState(false);
@@ -113,7 +135,9 @@ export function Reclasser({ rapportId: id, typeActuel, desactive, onFait }: Recl
     mutationFn: () => api.reclasser(id, type, motif.trim()),
     onSuccess: () => {
       oublier();
-      onFait(`Rapport n° ${id} reclassé en « ${typeLabel(type)} » : il repart en extraction.`);
+      onFait(
+        `Rapport n° ${id} reclassé en « ${typeLabel(type)} » : il repart en extraction.`,
+      );
     },
   });
 
@@ -137,7 +161,11 @@ export function Reclasser({ rapportId: id, typeActuel, desactive, onFait }: Recl
         <p className="hint">Type détecté : {typeLabel(typeActuel)}.</p>
         <label>
           Nouveau type
-          <select required value={type} onChange={(e) => setType(e.target.value)}>
+          <select
+            required
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+          >
             <option value="">— choisir —</option>
             {choix.map((t) => (
               <option key={t.code} value={t.code}>

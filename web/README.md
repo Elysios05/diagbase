@@ -21,6 +21,15 @@ santé du système avec l'alerte « worker silencieux » ; auto-test et journal 
 changement de son propre mot de passe ; un bandeau rappelle sur chaque écran qu'un mot de passe
 provisoire (posé par un administrateur) est à changer.
 
+**Visite guidée** (#27, textes provisoires) : une courte boîte de dialogue en étapes, différente par rôle
+(lecteur : tableau de bord, suivi, interrogation ; relecteur : + revue, dépôt ; administrateur : + administration,
+réglages). Elle s'ouvre toute seule à la première connexion d'un compte sur un navigateur, se parcourt au
+clavier (Tab reste dans la boîte, Échap la ferme) et se retient dans `localStorage`
+(clé `diagbase.visite.<identifiant>`). Dans « Mon compte » : bouton « Lancer la visite » et case pour
+réactiver ou désactiver l'ouverture automatique. Un navigateur piloté (`navigator.webdriver`, donc les tests
+e2e Playwright et les captures) ne l'ouvre jamais seul : aucun changement dans `tests/e2e/`. Code :
+`src/visite/` (`etapes.ts` = les textes, `memoire.ts`, `Visite.tsx`).
+
 ## Lancer en développement
 
 Deux terminaux, depuis la racine du dépôt :
@@ -65,6 +74,7 @@ l'écran. Pour servir un autre dossier : variable `DIAGBASE_WEB_DIST`.
 | `python web/scripts/captures.py URL dossier [chrome]` | captures 390×844 et 1280×800 (serveur lancé) |
 | `python web/scripts/captures_tableau.py URL dossier [chrome]` | captures du tableau de bord |
 | `python web/scripts/captures_compte.py URL dossier [chrome]` | captures de « Mon compte » |
+| `python web/scripts/captures_visite.py URL dossier [chrome]` | captures de la visite guidée |
 
 ## Structure
 

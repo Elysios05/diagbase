@@ -4,4437 +4,4458 @@
  */
 
 export interface paths {
-    "/api/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Health */
-        get: operations["health_api_health_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+  "/api/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/connexion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Connexion */
-        post: operations["connexion_api_connexion_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Health */
+    get: operations["health_api_health_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/connexion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/deconnexion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Deconnexion */
-        post: operations["deconnexion_api_deconnexion_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Connexion */
+    post: operations["connexion_api_connexion_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/deconnexion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/moi": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Moi */
-        get: operations["moi_api_moi_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Deconnexion */
+    post: operations["deconnexion_api_deconnexion_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/moi": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/moi/mot-de-passe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Changer Mot De Passe */
-        post: operations["changer_mot_de_passe_api_moi_mot_de_passe_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Moi */
+    get: operations["moi_api_moi_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/moi/mot-de-passe": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/rapports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lister */
-        get: operations["lister_api_rapports_get"];
-        put?: never;
-        /** Deposer */
-        post: operations["deposer_api_rapports_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Changer Mot De Passe */
+    post: operations["changer_mot_de_passe_api_moi_mot_de_passe_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rapports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/rapports/limites-depot": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Limites Depot */
-        get: operations["limites_depot_api_rapports_limites_depot_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Lister */
+    get: operations["lister_api_rapports_get"];
+    put?: never;
+    /** Deposer */
+    post: operations["deposer_api_rapports_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rapports/limites-depot": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/rapports/types-diagnostic": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Types Diagnostic
-         * @description The diagnostic types of the referential, in its order (the reclassify list).
-         */
-        get: operations["types_diagnostic_api_rapports_types_diagnostic_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Limites Depot */
+    get: operations["limites_depot_api_rapports_limites_depot_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rapports/types-diagnostic": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/rapports/{rapport_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Detail */
-        get: operations["detail_api_rapports__rapport_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Types Diagnostic
+     * @description The diagnostic types of the referential, in its order (the reclassify list).
+     */
+    get: operations["types_diagnostic_api_rapports_types_diagnostic_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rapports/{rapport_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/rapports/{rapport_id}/relance-erreur": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Relancer Erreur
-         * @description ERROR -> DISCOVERED, administrators only, mandatory reason (journal: relance_manuelle).
-         */
-        post: operations["relancer_erreur_api_rapports__rapport_id__relance_erreur_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Detail */
+    get: operations["detail_api_rapports__rapport_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rapports/{rapport_id}/relance-erreur": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/rapports/{rapport_id}/reclasser": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Reclasser
-         * @description Back to extraction with a forced type (journal: reclassement). Review or error only.
-         */
-        post: operations["reclasser_api_rapports__rapport_id__reclasser_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Relancer Erreur
+     * @description ERROR -> DISCOVERED, administrators only, mandatory reason (journal: relance_manuelle).
+     */
+    post: operations["relancer_erreur_api_rapports__rapport_id__relance_erreur_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rapports/{rapport_id}/reclasser": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/rapports/{rapport_id}/score": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Score
-         * @description Explained quality score: criteria, points, reasons, fields at fault, penalties.
-         */
-        get: operations["score_api_rapports__rapport_id__score_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Reclasser
+     * @description Back to extraction with a forced type (journal: reclassement). Review or error only.
+     */
+    post: operations["reclasser_api_rapports__rapport_id__reclasser_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rapports/{rapport_id}/score": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/rapports/{rapport_id}/pdf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Pdf */
-        get: operations["pdf_api_rapports__rapport_id__pdf_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Score
+     * @description Explained quality score: criteria, points, reasons, fields at fault, penalties.
+     */
+    get: operations["score_api_rapports__rapport_id__score_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rapports/{rapport_id}/pdf": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/rapports/{rapport_id}/texte": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Texte */
-        get: operations["texte_api_rapports__rapport_id__texte_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Pdf */
+    get: operations["pdf_api_rapports__rapport_id__pdf_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rapports/{rapport_id}/texte": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/revue": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** File De Revue */
-        get: operations["file_de_revue_api_revue_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Texte */
+    get: operations["texte_api_rapports__rapport_id__texte_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/revue": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/revue/triage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Triage */
-        get: operations["triage_api_revue_triage_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** File De Revue */
+    get: operations["file_de_revue_api_revue_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/revue/triage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/revue/lot": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Decision Par Lot */
-        post: operations["decision_par_lot_api_revue_lot_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Triage */
+    get: operations["triage_api_revue_triage_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/revue/lot": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/revue/suivant": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Suivant */
-        get: operations["suivant_api_revue_suivant_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Decision Par Lot */
+    post: operations["decision_par_lot_api_revue_lot_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/revue/suivant": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/revue/{rapport_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Ecran */
-        get: operations["ecran_api_revue__rapport_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Suivant */
+    get: operations["suivant_api_revue_suivant_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/revue/{rapport_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/revue/{rapport_id}/verrou": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Verrouiller */
-        post: operations["verrouiller_api_revue__rapport_id__verrou_post"];
-        /** Deverrouiller */
-        delete: operations["deverrouiller_api_revue__rapport_id__verrou_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Ecran */
+    get: operations["ecran_api_revue__rapport_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/revue/{rapport_id}/verrou": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/revue/{rapport_id}/decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Decider
-         * @description The four decisions of SPEC §6 on disagreements, plus fields corrected by hand.
-         */
-        post: operations["decider_api_revue__rapport_id__decisions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Verrouiller */
+    post: operations["verrouiller_api_revue__rapport_id__verrou_post"];
+    /** Deverrouiller */
+    delete: operations["deverrouiller_api_revue__rapport_id__verrou_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/revue/{rapport_id}/decisions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/revue/{rapport_id}/forcer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Forcer */
-        post: operations["forcer_api_revue__rapport_id__forcer_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Decider
+     * @description The four decisions of SPEC §6 on disagreements, plus fields corrected by hand.
+     */
+    post: operations["decider_api_revue__rapport_id__decisions_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/revue/{rapport_id}/forcer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/revue/{rapport_id}/relancer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Relancer */
-        post: operations["relancer_api_revue__rapport_id__relancer_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Forcer */
+    post: operations["forcer_api_revue__rapport_id__forcer_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/revue/{rapport_id}/relancer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/revue/{rapport_id}/rejeter": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rejeter */
-        post: operations["rejeter_api_revue__rapport_id__rejeter_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Relancer */
+    post: operations["relancer_api_revue__rapport_id__relancer_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/revue/{rapport_id}/rejeter": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/relecteur/attente": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Attente */
-        get: operations["attente_api_relecteur_attente_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Rejeter */
+    post: operations["rejeter_api_revue__rapport_id__rejeter_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/relecteur/attente": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/requetes/question": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Poser Question */
-        post: operations["poser_question_api_requetes_question_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Attente */
+    get: operations["attente_api_relecteur_attente_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/requetes/question": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/requetes/expert": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Requete Expert */
-        post: operations["requete_expert_api_requetes_expert_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Poser Question */
+    post: operations["poser_question_api_requetes_question_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/requetes/expert": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/requetes/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Exporter */
-        post: operations["exporter_api_requetes_export_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Requete Expert */
+    post: operations["requete_expert_api_requetes_expert_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/requetes/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/requetes/historique": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lister Historique */
-        get: operations["lister_historique_api_requetes_historique_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Exporter */
+    post: operations["exporter_api_requetes_export_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/requetes/historique": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/requetes/{requete_id}/rejouer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rejouer Requete */
-        post: operations["rejouer_requete_api_requetes__requete_id__rejouer_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Lister Historique */
+    get: operations["lister_historique_api_requetes_historique_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/requetes/{requete_id}/rejouer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/requetes/schema": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Schema */
-        get: operations["schema_api_requetes_schema_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Rejouer Requete */
+    post: operations["rejouer_requete_api_requetes__requete_id__rejouer_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/requetes/schema": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/requetes/suggestions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Suggestions
-         * @description Live suggestions for the text typed so far (nothing under 2 letters).
-         */
-        get: operations["suggestions_api_requetes_suggestions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Schema */
+    get: operations["schema_api_requetes_schema_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/requetes/suggestions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/alias": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lister Alias */
-        get: operations["lister_alias_api_admin_alias_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Suggestions
+     * @description Live suggestions for the text typed so far (nothing under 2 letters).
+     */
+    get: operations["suggestions_api_requetes_suggestions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/alias": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/alias/{alias_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Supprimer Alias */
-        delete: operations["supprimer_alias_api_admin_alias__alias_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Lister Alias */
+    get: operations["lister_alias_api_admin_alias_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/alias/{alias_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/doublons": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Doublons */
-        get: operations["doublons_api_admin_doublons_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Supprimer Alias */
+    delete: operations["supprimer_alias_api_admin_alias__alias_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/doublons": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/biens/fusion-apercu": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Apercu Fusion
-         * @description Before/after of a merge, nothing is changed (shown before the confirmation).
-         */
-        get: operations["apercu_fusion_api_admin_biens_fusion_apercu_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Doublons */
+    get: operations["doublons_api_admin_doublons_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/biens/fusion-apercu": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/biens/fusionner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Fusionner */
-        post: operations["fusionner_api_admin_biens_fusionner_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Apercu Fusion
+     * @description Before/after of a merge, nothing is changed (shown before the confirmation).
+     */
+    get: operations["apercu_fusion_api_admin_biens_fusion_apercu_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/biens/fusionner": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/fusions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Historique Fusions
-         * @description Most recent merges first, undone ones included.
-         */
-        get: operations["historique_fusions_api_admin_fusions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Fusionner */
+    post: operations["fusionner_api_admin_biens_fusionner_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/fusions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/fusions/{fusion_id}/annuler": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Annuler Fusion
-         * @description Undo a merge. Refused (409, with the reason) if the data changed since, if a later merge
-         *     touches the same entities, or if it is already undone.
-         */
-        post: operations["annuler_fusion_api_admin_fusions__fusion_id__annuler_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Historique Fusions
+     * @description Most recent merges first, undone ones included.
+     */
+    get: operations["historique_fusions_api_admin_fusions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/fusions/{fusion_id}/annuler": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/standardisation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Champs Standardisables */
-        get: operations["champs_standardisables_api_admin_standardisation_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /**
+     * Annuler Fusion
+     * @description Undo a merge. Refused (409, with the reason) if the data changed since, if a later merge
+     *     touches the same entities, or if it is already undone.
+     */
+    post: operations["annuler_fusion_api_admin_fusions__fusion_id__annuler_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/standardisation": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/standardiser": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Standardiser */
-        post: operations["standardiser_api_admin_standardiser_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Champs Standardisables */
+    get: operations["champs_standardisables_api_admin_standardisation_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/standardiser": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/parametres": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lire Parametres */
-        get: operations["lire_parametres_api_admin_parametres_get"];
-        /** Ecrire Parametres */
-        put: operations["ecrire_parametres_api_admin_parametres_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Standardiser */
+    post: operations["standardiser_api_admin_standardiser_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/parametres": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/debit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Ecrire Debit
-         * @description Cap on extractions started per minute (read by the pipeline workers), journaled.
-         */
-        put: operations["ecrire_debit_api_admin_debit_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Lire Parametres */
+    get: operations["lire_parametres_api_admin_parametres_get"];
+    /** Ecrire Parametres */
+    put: operations["ecrire_parametres_api_admin_parametres_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/debit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/alerte-worker": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Ecrire Delai Alerte
-         * @description Delay before a silent worker is reported on the dashboard (issue #75), journaled.
-         */
-        put: operations["ecrire_delai_alerte_api_admin_alerte_worker_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    /**
+     * Ecrire Debit
+     * @description Cap on extractions started per minute (read by the pipeline workers), journaled.
+     */
+    put: operations["ecrire_debit_api_admin_debit_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/alerte-worker": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/utilisateurs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Utilisateurs */
-        get: operations["utilisateurs_api_admin_utilisateurs_get"];
-        put?: never;
-        /** Creer Compte */
-        post: operations["creer_compte_api_admin_utilisateurs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    /**
+     * Ecrire Delai Alerte
+     * @description Delay before a silent worker is reported on the dashboard (issue #75), journaled.
+     */
+    put: operations["ecrire_delai_alerte_api_admin_alerte_worker_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/utilisateurs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/utilisateurs/{login}/role": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Changer Role */
-        put: operations["changer_role_api_admin_utilisateurs__login__role_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Utilisateurs */
+    get: operations["utilisateurs_api_admin_utilisateurs_get"];
+    put?: never;
+    /** Creer Compte */
+    post: operations["creer_compte_api_admin_utilisateurs_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/utilisateurs/{login}/role": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/utilisateurs/{login}/actif": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Changer Actif */
-        put: operations["changer_actif_api_admin_utilisateurs__login__actif_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    /** Changer Role */
+    put: operations["changer_role_api_admin_utilisateurs__login__role_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/utilisateurs/{login}/actif": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/utilisateurs/{login}/mot-de-passe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Reinitialiser Mdp */
-        put: operations["reinitialiser_mdp_api_admin_utilisateurs__login__mot_de_passe_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    /** Changer Actif */
+    put: operations["changer_actif_api_admin_utilisateurs__login__actif_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/utilisateurs/{login}/mot-de-passe": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/archiver": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Archiver */
-        post: operations["archiver_api_admin_archiver_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    /** Reinitialiser Mdp */
+    put: operations["reinitialiser_mdp_api_admin_utilisateurs__login__mot_de_passe_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/archiver": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/reference/recharger": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Recharger Reference */
-        post: operations["recharger_reference_api_admin_reference_recharger_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Archiver */
+    post: operations["archiver_api_admin_archiver_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/reference/recharger": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/sauvegarde": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Sauvegarde */
-        get: operations["sauvegarde_api_admin_sauvegarde_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Recharger Reference */
+    post: operations["recharger_reference_api_admin_reference_recharger_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/sauvegarde": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/diagnostiqueurs/doublons": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lister Doublons */
-        get: operations["lister_doublons_api_admin_diagnostiqueurs_doublons_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Sauvegarde */
+    get: operations["sauvegarde_api_admin_sauvegarde_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/diagnostiqueurs/doublons": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/diagnostiqueurs/fusion-apercu": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Apercu
-         * @description What the merge would do. Changes nothing.
-         */
-        get: operations["apercu_api_admin_diagnostiqueurs_fusion_apercu_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Lister Doublons */
+    get: operations["lister_doublons_api_admin_diagnostiqueurs_doublons_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/diagnostiqueurs/fusion-apercu": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/diagnostiqueurs/fusionner": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Fusionner */
-        post: operations["fusionner_api_admin_diagnostiqueurs_fusionner_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /**
+     * Apercu
+     * @description What the merge would do. Changes nothing.
+     */
+    get: operations["apercu_api_admin_diagnostiqueurs_fusion_apercu_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/diagnostiqueurs/fusionner": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/tableau-de-bord": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Tableau De Bord */
-        get: operations["tableau_de_bord_api_tableau_de_bord_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    /** Fusionner */
+    post: operations["fusionner_api_admin_diagnostiqueurs_fusionner_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/tableau-de-bord": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/pipeline/progression": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Progression Pipeline */
-        get: operations["progression_pipeline_api_pipeline_progression_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Tableau De Bord */
+    get: operations["tableau_de_bord_api_tableau_de_bord_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/pipeline/progression": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/autotest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Autotest */
-        get: operations["autotest_api_admin_autotest_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Progression Pipeline */
+    get: operations["progression_pipeline_api_pipeline_progression_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/autotest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/api/admin/journal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Journal */
-        get: operations["journal_api_admin_journal_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    /** Autotest */
+    get: operations["autotest_api_admin_autotest_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/journal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    /** Journal */
+    get: operations["journal_api_admin_journal_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        /** ActifIn */
-        ActifIn: {
-            /** Actif */
-            actif: boolean;
-        };
-        /**
-         * AlerteDerive
-         * @description A drop of the mean score for a diagnostic type or a firm (``quality/derive.py``).
-         */
-        AlerteDerive: {
-            /**
-             * Dimension
-             * @enum {string}
-             */
-            dimension: "type" | "cabinet";
-            /** Valeur */
-            valeur: string;
-            /** Moyenne Recente */
-            moyenne_recente: number;
-            /** Moyenne Precedente */
-            moyenne_precedente: number;
-            /** Baisse Points */
-            baisse_points: number;
-            /** N Recent */
-            n_recent: number;
-            /** N Precedent */
-            n_precedent: number;
-            /**
-             * Depuis
-             * Format: date-time
-             */
-            depuis: string;
-            /**
-             * Jusqua
-             * Format: date-time
-             */
-            jusqua: string;
-            /** Message */
-            message: string;
-        };
-        /**
-         * AlerteWorker
-         * @description A worker silent for longer than the delay (``pipeline/alerte.py``, issue #35).
-         */
-        AlerteWorker: {
-            /** Worker */
-            worker: string;
-            /** Dernier Battement */
-            dernier_battement: string | null;
-            /** Silence Secondes */
-            silence_secondes: number | null;
-            /** Message */
-            message: string;
-        };
-        /** AliasAppris */
-        AliasAppris: {
-            /** Id */
-            id: number;
-            /** Champ */
-            champ: string;
-            /** Variante */
-            variante: string;
-            /** Canonique */
-            canonique: string;
-            /** Cree Par */
-            cree_par: string;
-            /** Cree Le */
-            cree_le: string;
-            /** Nb Utilisations */
-            nb_utilisations: number;
-        };
-        /** AliasSupprime */
-        AliasSupprime: {
-            /** Statut */
-            statut: string;
-        };
-        /** ApercuDiagnostiqueurs */
-        ApercuDiagnostiqueurs: {
-            source: components["schemas"]["MembreDiagnostiqueur"];
-            cible: components["schemas"]["MembreDiagnostiqueur"];
-            /** Doublon Probable */
-            doublon_probable: boolean;
-            /** Diagnostics Deplaces */
-            diagnostics_deplaces: number;
-            /** Diagnostics Fusionnes */
-            diagnostics_fusionnes: number;
-            /** Champs Completes */
-            champs_completes: string[];
-            /** Avertissements */
-            avertissements: string[];
-        };
-        /** ApercuFusion */
-        ApercuFusion: {
-            source: components["schemas"]["FicheBien"];
-            cible_avant: components["schemas"]["FicheBien"];
-            cible_apres: components["schemas"]["FicheBien"];
-            /** Champs Completes */
-            champs_completes: string[];
-            /** Diagnostics */
-            diagnostics: components["schemas"]["DiagnosticFusion"][];
-            /** Deplaces */
-            deplaces: number;
-            /** Fusionnes */
-            fusionnes: number;
-        };
-        /** Archivage */
-        Archivage: {
-            /** Archives */
-            archives: number;
-        };
-        /** AttenteRelecteur */
-        AttenteRelecteur: {
-            /** En Revue */
-            en_revue: number;
-            /** Disponibles */
-            disponibles: number;
-            /** Verrouilles */
-            verrouilles: number;
-        };
-        /** Autotest */
-        Autotest: {
-            /** Ok */
-            ok: boolean;
-            /** Controles */
-            controles: components["schemas"]["ControleAutotest"][];
-        };
-        /** BienDoublon */
-        BienDoublon: {
-            /** Id */
-            id: number;
-            /** Adresse */
-            adresse: string;
-            /** Code Postal */
-            code_postal: string | null;
-            /** Ville */
-            ville: string | null;
-            /** Lot */
-            lot: string | null;
-            /** Nb Diagnostics */
-            nb_diagnostics: number;
-        };
-        /**
-         * BienIdentite
-         * @description Identity of a property, as written in the document or as stored in the base.
-         */
-        BienIdentite: {
-            /** Adresse */
-            adresse?: string | null;
-            /** Code Postal */
-            code_postal?: string | null;
-            /** Ville */
-            ville?: string | null;
-            /** Lot */
-            lot?: string | null;
-            /** Type Bien */
-            type_bien?: string | null;
-            /** Annee Construction */
-            annee_construction?: number | null;
-            /** Surface */
-            surface?: number | null;
-            /** Reference Cadastrale */
-            reference_cadastrale?: string | null;
-        };
-        /** Body_deposer_api_rapports_post */
-        Body_deposer_api_rapports_post: {
-            /** Fichiers */
-            fichiers: string[];
-        };
-        /** ChampExtrait */
-        ChampExtrait: {
-            /** Champ */
-            champ: string;
-            /** Valeur */
-            valeur: unknown;
-            /** Extrait */
-            extrait: string | null;
-            /** En Desaccord */
-            en_desaccord: boolean;
-            /** Modifiable */
-            modifiable: boolean;
-        };
-        /** ChampsStandardisables */
-        ChampsStandardisables: {
-            /** Champs */
-            champs: string[];
-        };
-        /** ChangementMdp */
-        ChangementMdp: {
-            /** Actuel */
-            actuel: string;
-            /** Nouveau */
-            nouveau: string;
-        };
-        /**
-         * Choix
-         * @enum {string}
-         */
-        Choix: "reference_alias" | "reference" | "ia_alias" | "ia" | "manuel";
-        /** ColonneVue */
-        ColonneVue: {
-            /** Nom */
-            nom: string;
-            /** Description */
-            description: string;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "nombre" | "booleen" | "date" | "texte";
-        };
-        /**
-         * Completude
-         * @description Rows with at least one empty field, and the columns concerned.
-         */
-        Completude: {
-            /** Nb Lignes Incompletes */
-            nb_lignes_incompletes: number;
-            /** Colonnes Avec Vides */
-            colonnes_avec_vides: string[];
-            /** Detail Colonnes */
-            detail_colonnes: components["schemas"]["DetailColonne"][];
-        };
-        /** CompteActif */
-        CompteActif: {
-            /** Login */
-            login: string;
-            /** Actif */
-            actif: boolean;
-        };
-        /** CompteIn */
-        CompteIn: {
-            /** Login */
-            login: string;
-            /** Nom */
-            nom: string;
-            /** @default lecteur */
-            role: components["schemas"]["Role"];
-            /** Mot De Passe */
-            mot_de_passe: string;
-        };
-        /** CompteRole */
-        CompteRole: {
-            /** Login */
-            login: string;
-            role: components["schemas"]["Role"];
-        };
-        /** CompteStatut */
-        CompteStatut: {
-            /** Login */
-            login: string;
-            /** Statut */
-            statut: string;
-        };
-        /** CompteUtilisateur */
-        CompteUtilisateur: {
-            /** Login */
-            login: string;
-            /** Nom */
-            nom: string;
-            role: components["schemas"]["Role"];
-            /** Actif */
-            actif: boolean;
-            /** Mdp A Changer */
-            mdp_a_changer: boolean;
-        };
-        /**
-         * Connecte
-         * @description Answer to a successful login (the session cookie is also set).
-         */
-        Connecte: {
-            /** Login */
-            login: string;
-            /** Nom */
-            nom: string;
-            role: components["schemas"]["Role"];
-            /** Jeton */
-            jeton: string;
-        };
-        /** ControleAutotest */
-        ControleAutotest: {
-            /** Controle */
-            controle: string;
-            /** Ok */
-            ok: boolean;
-            /** Detail */
-            detail: string;
-        };
-        /** ControleExplique */
-        ControleExplique: {
-            /** Libelle */
-            libelle: string;
-            /** Reussi */
-            reussi: boolean;
-            /** Neutralise */
-            neutralise: boolean;
-            /** Points Perdus */
-            points_perdus: number;
-            /** Detail */
-            detail: string;
-            /** Champs */
-            champs: string[];
-            /** Champs Libelles */
-            champs_libelles: string[];
-        };
-        /** CritereExplique */
-        CritereExplique: {
-            /** Code */
-            code: string;
-            /** Libelle */
-            libelle: string;
-            /** Poids */
-            poids: number;
-            /** Applicable */
-            applicable: boolean;
-            /** Poids Effectif */
-            poids_effectif: number;
-            /** Points */
-            points: number;
-            /** Points Perdus */
-            points_perdus: number;
-            /** Nb Controles */
-            nb_controles: number;
-            /** Nb Reussis */
-            nb_reussis: number;
-            /** Raison */
-            raison: string;
-            /** Champs En Cause */
-            champs_en_cause: string[];
-            /** Champs En Cause Libelles */
-            champs_en_cause_libelles: string[];
-            /** Controles */
-            controles: components["schemas"]["ControleExplique"][];
-        };
-        /** DebitEnregistre */
-        DebitEnregistre: {
-            /** Debit Extractions Minute */
-            debit_extractions_minute: number | null;
-        };
-        /** DebitIn */
-        DebitIn: {
-            /** Debit Extractions Minute */
-            debit_extractions_minute: number;
-        };
-        /** DecisionIn */
-        DecisionIn: {
-            /** Champ */
-            champ: string;
-            choix: components["schemas"]["Choix"];
-            /** Valeur Ia */
-            valeur_ia?: string | null;
-            /** Valeur Reference */
-            valeur_reference?: string | null;
-            /** Valeur Saisie */
-            valeur_saisie?: unknown;
-            /** Confirmation Alias */
-            confirmation_alias?: string | null;
-        };
-        /** DecisionsIn */
-        DecisionsIn: {
-            /** Decisions */
-            decisions?: components["schemas"]["DecisionIn"][];
-        };
-        /** DelaiAlerteEnregistre */
-        DelaiAlerteEnregistre: {
-            /** Alerte Worker Delai Minutes */
-            alerte_worker_delai_minutes: number;
-        };
-        /** DelaiAlerteIn */
-        DelaiAlerteIn: {
-            /** Alerte Worker Delai Minutes */
-            alerte_worker_delai_minutes: number;
-        };
-        /** Desaccord */
-        Desaccord: {
-            /** Champ */
-            champ: string;
-            /** Valeur Ia */
-            valeur_ia: string | null;
-            /** Valeur Reference */
-            valeur_reference: string | null;
-            /** Critere */
-            critere: string;
-            /** Message */
-            message: string;
-            /** Reference */
-            reference?: string | null;
-            /** Extrait */
-            extrait: string | null;
-            /** Alias Possible */
-            alias_possible: boolean;
-        };
-        /**
-         * DetailColonne
-         * @description Empty values of one column, over the rows returned (the truncated page if ``tronque``).
-         */
-        DetailColonne: {
-            /** Colonne */
-            colonne: string;
-            /** Nb Vides */
-            nb_vides: number;
-            /** Nb Lignes */
-            nb_lignes: number;
-            /** Pourcentage */
-            pourcentage: number;
-        };
-        /** DiagnosticFusion */
-        DiagnosticFusion: {
-            /** Id */
-            id: number;
-            /** Type Diagnostic */
-            type_diagnostic: string;
-            /** Date Visite */
-            date_visite: string;
-            /** Rapport Id */
-            rapport_id: number;
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "deplace" | "fusionne";
-            /** Rapport Conserve Id */
-            rapport_conserve_id: number;
-        };
-        /**
-         * DiagnosticVerse
-         * @description A diagnostic committed to the base from this report.
-         */
-        DiagnosticVerse: {
-            /** Id */
-            id: number;
-            /** Type Diagnostic */
-            type_diagnostic: string;
-            /** Statut */
-            statut: string;
-            /** Date Visite */
-            date_visite: string;
-            /** Date Validite */
-            date_validite: string | null;
-            /** Validite Illimitee */
-            validite_illimitee: boolean;
-            /** Classe */
-            classe: string | null;
-            /** Valeur */
-            valeur: number | null;
-            /** Unite */
-            unite: string | null;
-            /** Resultat Binaire */
-            resultat_binaire: boolean | null;
-            /** Nb Points Controle */
-            nb_points_controle: number;
-            /** Nb Anomalies */
-            nb_anomalies: number;
-            /** Synthese */
-            synthese: string | null;
-            /** Extrait Justificatif */
-            extrait_justificatif: string | null;
-            bien: components["schemas"]["BienIdentite"];
-        };
-        /**
-         * Dictionnaire
-         * @description Real values of the view, given to the AI (and useful to suggest filter values).
-         */
-        Dictionnaire: {
-            /** Valeurs */
-            valeurs: {
-                [key: string]: string[];
-            };
-            /** Dates */
-            dates: {
-                [key: string]: string | null;
-            };
-            /** Nb Diagnostics */
-            nb_diagnostics: number;
-            /** Tronque */
-            tronque: string[];
-            /** Genere Le */
-            genere_le: string;
-        };
-        /**
-         * Doublons
-         * @description Measure before correcting: how many properties look duplicated, grouped.
-         */
-        Doublons: {
-            /** Nb Biens */
-            nb_biens: number;
-            /** Nb Groupes */
-            nb_groupes: number;
-            /** Nb Biens Concernes */
-            nb_biens_concernes: number;
-            /** Groupes */
-            groupes: components["schemas"]["BienDoublon"][][];
-        };
-        /** DoublonsDiagnostiqueurs */
-        DoublonsDiagnostiqueurs: {
-            /** Nb Groupes */
-            nb_groupes: number;
-            /** Groupes */
-            groupes: components["schemas"]["GroupeDiagnostiqueurs"][];
-        };
-        /**
-         * EcranRevue
-         * @description Data of the review screen (``review.service.review_screen``).
-         */
-        EcranRevue: {
-            /** Rapport Id */
-            rapport_id: number;
-            /** Fichier */
-            fichier: string;
-            statut: components["schemas"]["Statut"];
-            /** Type */
-            type: string | null;
-            /** Raison */
-            raison: string;
-            /** Score */
-            score: number | null;
-            /** Retry Structure */
-            retry_structure: number;
-            /** Retry Donnees */
-            retry_donnees: number;
-            /** Message Erreur */
-            message_erreur: string | null;
-            /** Erreurs Bloquantes */
-            erreurs_bloquantes: string[];
-            /** Criteres */
-            criteres: {
-                [key: string]: unknown;
-            }[];
-            /** Penalites */
-            penalites: {
-                [key: string]: unknown;
-            }[];
-            /** Desaccords */
-            desaccords: components["schemas"]["Desaccord"][];
-            /** Champs */
-            champs: components["schemas"]["ChampExtrait"][];
-            /** Extrait Justificatif */
-            extrait_justificatif: string | null;
-            /** Alertes */
-            alertes: string[];
-            /** Verrou Par */
-            verrou_par: string | null;
-            /** Choix */
-            choix: {
-                [key: string]: string;
-            };
-        };
-        /** EntreeHistorique */
-        EntreeHistorique: {
-            /** Id */
-            id: number;
-            /** Horodatage */
-            horodatage: string;
-            /** Utilisateur */
-            utilisateur: string;
-            /** Question */
-            question: string | null;
-            /** Sql */
-            sql: string | null;
-            /** Accepte */
-            accepte: boolean;
-            /** Motif Refus */
-            motif_refus: string | null;
-            /** Nb Lignes */
-            nb_lignes: number | null;
-        };
-        /** EntreeJournal */
-        EntreeJournal: {
-            /** Id */
-            id: number;
-            /** Horodatage */
-            horodatage: string;
-            /** Rapport Id */
-            rapport_id: number | null;
-            /** Evenement */
-            evenement: string;
-            /** Transition */
-            transition: string;
-            /** Acteur */
-            acteur: string;
-            /** Detail */
-            detail: string | null;
-        };
-        /**
-         * EntreeRevue
-         * @description A report of the review queue, with why it comes at this rank.
-         */
-        EntreeRevue: {
-            /** Id */
-            id: number;
-            /** Fichier */
-            fichier: string;
-            statut: components["schemas"]["Statut"];
-            /** Type */
-            type: string | null;
-            /** Score */
-            score: number | null;
-            /** Retry Structure */
-            retry_structure: number;
-            /** Retry Donnees */
-            retry_donnees: number;
-            /** Depose Le */
-            depose_le: string;
-            /** Depose Par */
-            depose_par: string | null;
-            /** Maj Le */
-            maj_le: string | null;
-            /** Nb Desaccords */
-            nb_desaccords: number;
-            /** Erreurs Bloquantes */
-            erreurs_bloquantes: string[];
-            /** Verrou Par */
-            verrou_par: string | null;
-            /** Ocr */
-            ocr: boolean;
-            /** Cout Ia */
-            cout_ia: number;
-            /** Message */
-            message: string | null;
-            /** Rang */
-            rang: number;
-            /** Impact */
-            impact: number;
-            /** En Revue Depuis */
-            en_revue_depuis: string;
-        };
-        /**
-         * EvenementJournal
-         * @description One line of a report's journal (a status change or another event).
-         */
-        EvenementJournal: {
-            /** Horodatage */
-            horodatage: string;
-            /** Evenement */
-            evenement: string;
-            /** Transition */
-            transition: string;
-            etat_avant: components["schemas"]["Statut"] | null;
-            etat_apres: components["schemas"]["Statut"] | null;
-            /** Acteur */
-            acteur: string;
-            /** Detail */
-            detail: string | null;
-        };
-        /** ExpertIn */
-        ExpertIn: {
-            /** Filtres */
-            filtres?: components["schemas"]["Filtre"][];
-            /** Colonnes */
-            colonnes?: string[] | null;
-            /** Tri */
-            tri?: components["schemas"]["Tri"][] | null;
-            /** Limite */
-            limite?: number | null;
-        };
-        /** ExportIn */
-        ExportIn: {
-            /** Question */
-            question?: string | null;
-            /** Variantes Retenues */
-            variantes_retenues?: components["schemas"]["VarianteIn"][] | null;
-            /** Requete Id */
-            requete_id?: number | null;
-            /** Filtres */
-            filtres?: components["schemas"]["Filtre"][] | null;
-            /** Colonnes */
-            colonnes?: string[] | null;
-            /** Tri */
-            tri?: components["schemas"]["Tri"][] | null;
-            /** Limite */
-            limite?: number | null;
-        };
-        /** FicheBien */
-        FicheBien: {
-            /** Id */
-            id: number;
-            /** Adresse */
-            adresse: string;
-            /** Code Postal */
-            code_postal: string | null;
-            /** Ville */
-            ville: string | null;
-            /** Lot */
-            lot: string | null;
-            /** Type Bien */
-            type_bien: string | null;
-            /** Annee Construction */
-            annee_construction: number | null;
-            /** Surface */
-            surface: number | null;
-            /** Reference Cadastrale */
-            reference_cadastrale: string | null;
-            /** Nb Diagnostics */
-            nb_diagnostics: number;
-        };
-        /**
-         * FileRevue
-         * @description The review queue, most urgent first (rule: ``diagbase.review.priorite``).
-         */
-        FileRevue: {
-            /** Regle */
-            regle: string;
-            /** Rapports */
-            rapports: components["schemas"]["EntreeRevue"][];
-        };
-        /** Filtre */
-        Filtre: {
-            /** Colonne */
-            colonne: string;
-            /**
-             * Operateur
-             * @enum {string}
-             */
-            operateur: "=" | "!=" | "<" | "<=" | ">" | ">=" | "contient" | "commence_par" | "est_vide" | "n_est_pas_vide" | "parmi";
-            /** Valeur */
-            valeur?: unknown;
-        };
-        /** ForceIn */
-        ForceIn: {
-            /**
-             * Motif
-             * @default
-             */
-            motif: string;
-        };
-        /** FusionDiagnostiqueursIn */
-        FusionDiagnostiqueursIn: {
-            /** Source Id */
-            source_id: number;
-            /** Cible Id */
-            cible_id: number;
-            /**
-             * Confirme
-             * @default false
-             */
-            confirme: boolean;
-        };
-        /**
-         * FusionHistorique
-         * @description One entry of the merge history. The addresses come from the copy taken before the
-         *     merge (the removed property no longer exists).
-         */
-        FusionHistorique: {
-            /** Id */
-            id: number;
-            /** Entite */
-            entite: string;
-            /** Source Id */
-            source_id: number;
-            /** Cible Id */
-            cible_id: number;
-            /** Source Adresse */
-            source_adresse: string | null;
-            /** Cible Adresse */
-            cible_adresse: string | null;
-            /** Acteur */
-            acteur: string;
-            /** Fusionne Le */
-            fusionne_le: string;
-            /** Annulee Le */
-            annulee_le: string | null;
-            /** Annulee Par */
-            annulee_par: string | null;
-        };
-        /** FusionIn */
-        FusionIn: {
-            /** Source Id */
-            source_id: number;
-            /** Cible Id */
-            cible_id: number;
-        };
-        /**
-         * GroupeCause
-         * @description One cause of the queue: same field, same document value, same reference value.
-         */
-        GroupeCause: {
-            /** Champ */
-            champ: string;
-            /** Valeur Ia */
-            valeur_ia: string | null;
-            /** Valeur Reference */
-            valeur_reference: string | null;
-            /** Alias Possible */
-            alias_possible: boolean;
-            /** Rapports */
-            rapports: number[];
-            /** Nb */
-            nb: number;
-            /** Verrouilles */
-            verrouilles: number;
-        };
-        /** GroupeDiagnostiqueurs */
-        GroupeDiagnostiqueurs: {
-            /** Cle */
-            cle: string;
-            /** Membres */
-            membres: components["schemas"]["MembreDiagnostiqueur"][];
-            /** Cible Suggeree Id */
-            cible_suggeree_id: number;
-        };
-        /**
-         * GroupeIllisible
-         * @description Reports held by a verdict left unreadable on a scan, grouped by field.
-         *
-         *     No batch decision: each verdict has to be read on its own document.
-         */
-        GroupeIllisible: {
-            /** Champ */
-            champ: string;
-            /** Motif */
-            motif: string;
-            /** Rapports */
-            rapports: number[];
-            /** Nb */
-            nb: number;
-        };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
-        /**
-         * Historique
-         * @description The user's last queries (every user's for an administrator), newest first.
-         */
-        Historique: {
-            /** Requetes */
-            requetes: components["schemas"]["EntreeHistorique"][];
-        };
-        /** Identifiants */
-        Identifiants: {
-            /** Login */
-            login: string;
-            /** Mot De Passe */
-            mot_de_passe: string;
-        };
-        /** JournalExploitation */
-        JournalExploitation: {
-            /** Entrees */
-            entrees: components["schemas"]["EntreeJournal"][];
-        };
-        /**
-         * LimitesDepot
-         * @description What the server accepts, so the deposit screen can say it before sending.
-         */
-        LimitesDepot: {
-            /** Formats */
-            formats: string[];
-            /** Accept */
-            accept: string;
-            /** Taille Max Mo */
-            taille_max_mo: number;
-            /** Dossier Surveille */
-            dossier_surveille: string;
-        };
-        /** ListeAlias */
-        ListeAlias: {
-            /** Alias */
-            alias: components["schemas"]["AliasAppris"][];
-        };
-        /** ListeFusions */
-        ListeFusions: {
-            /** Fusions */
-            fusions: components["schemas"]["FusionHistorique"][];
-        };
-        /**
-         * ListeRapports
-         * @description Counters for every status (zeros included) and the most recently updated reports.
-         */
-        ListeRapports: {
-            /** Compteurs */
-            compteurs: {
-                [key: string]: number;
-            };
-            /** Rapports */
-            rapports: components["schemas"]["RapportResume"][];
-        };
-        /** ListeUtilisateurs */
-        ListeUtilisateurs: {
-            /** Utilisateurs */
-            utilisateurs: components["schemas"]["CompteUtilisateur"][];
-            /** Roles */
-            roles: components["schemas"]["Role"][];
-        };
-        /** LotIn */
-        LotIn: {
-            /** Champ */
-            champ: string;
-            /** Valeur Ia */
-            valeur_ia?: string | null;
-            /** Valeur Reference */
-            valeur_reference?: string | null;
-            choix: components["schemas"]["Choix"];
-        };
-        /** MdpIn */
-        MdpIn: {
-            /** Mot De Passe */
-            mot_de_passe: string;
-        };
-        /** MembreDiagnostiqueur */
-        MembreDiagnostiqueur: {
-            /** Id */
-            id: number;
-            /** Raison Sociale */
-            raison_sociale: string;
-            /** Numero Certification */
-            numero_certification: string;
-            /** Organisme Certificateur */
-            organisme_certificateur: string | null;
-            /** Nb Diagnostics */
-            nb_diagnostics: number;
-        };
-        /**
-         * Moi
-         * @description Who is calling: an anonymous visitor is a *lecteur* with ``authentifie`` false.
-         */
-        Moi: {
-            /** Login */
-            login: string;
-            /** Nom */
-            nom: string;
-            role: components["schemas"]["Role"];
-            /** Authentifie */
-            authentifie: boolean;
-            /** Mdp A Changer */
-            mdp_a_changer: boolean;
-        };
-        /** Parametres */
-        Parametres: {
-            /** Seuil Qualite */
-            seuil_qualite: number;
-            /** Fournisseur Ia */
-            fournisseur_ia: string;
-            /** Modele Ia */
-            modele_ia: string;
-            /** Max Retry Structure */
-            max_retry_structure: number;
-            /** Max Retry Donnees */
-            max_retry_donnees: number;
-            /** Watchdog S */
-            watchdog_s: number;
-            /** Debit Extractions Minute */
-            debit_extractions_minute?: number | null;
-            /**
-             * Alerte Worker Delai Minutes
-             * @default 5
-             */
-            alerte_worker_delai_minutes: number;
-        };
-        /** ParametresIn */
-        ParametresIn: {
-            /** Seuil Qualite */
-            seuil_qualite: number;
-        };
-        /** PenaliteExpliquee */
-        PenaliteExpliquee: {
-            /** Motif */
-            motif: string;
-            /** Points */
-            points: number;
-        };
-        /** ProgressionPipeline */
-        ProgressionPipeline: {
-            /** Par Etat */
-            par_etat: {
-                [key: string]: number;
-            };
-            /** Total */
-            total: number;
-            /** Termines */
-            termines: number;
-            /** En Attente Humaine */
-            en_attente_humaine: number;
-            /** En File */
-            en_file: number;
-            /** Debit Par Minute */
-            debit_par_minute: number;
-            /** Fenetre Minutes */
-            fenetre_minutes: number;
-            /** Reste Minutes */
-            reste_minutes: number | null;
-            /** Pourcentage */
-            pourcentage: number;
-            /** Debit Max */
-            debit_max: number | null;
-        };
-        /** QuestionIn */
-        QuestionIn: {
-            /** Question */
-            question: string;
-            /** Variantes Retenues */
-            variantes_retenues?: components["schemas"]["VarianteIn"][] | null;
-        };
-        /**
-         * RapportDetail
-         * @description Everything the detail screen shows about one report.
-         */
-        RapportDetail: {
-            /** Id */
-            id: number;
-            /** Fichier */
-            fichier: string;
-            statut: components["schemas"]["Statut"];
-            /** Type */
-            type: string | null;
-            /** Score */
-            score: number | null;
-            /** Retry Structure */
-            retry_structure: number;
-            /** Retry Donnees */
-            retry_donnees: number;
-            /** Depose Le */
-            depose_le: string;
-            /** Depose Par */
-            depose_par: string | null;
-            /** Maj Le */
-            maj_le: string | null;
-            /** Nb Desaccords */
-            nb_desaccords: number;
-            /** Erreurs Bloquantes */
-            erreurs_bloquantes: string[];
-            /** Verrou Par */
-            verrou_par: string | null;
-            /** Ocr */
-            ocr: boolean;
-            /** Cout Ia */
-            cout_ia: number;
-            /** Message */
-            message: string | null;
-            bien: components["schemas"]["BienIdentite"] | null;
-            /** Extrait Justificatif */
-            extrait_justificatif: string | null;
-            /** Alertes */
-            alertes: string[];
-            /** Json Extrait */
-            json_extrait: {
-                [key: string]: unknown;
-            } | null;
-            /** Evaluation */
-            evaluation: {
-                [key: string]: unknown;
-            } | null;
-            /** Neutralisations */
-            neutralisations: string[];
-            /** Diagnostics */
-            diagnostics: components["schemas"]["DiagnosticVerse"][];
-            /** Journal */
-            journal: components["schemas"]["EvenementJournal"][];
-        };
-        /**
-         * RapportResume
-         * @description One line of the follow-up list (same keys as :func:`rapport_summary`).
-         */
-        RapportResume: {
-            /** Id */
-            id: number;
-            /** Fichier */
-            fichier: string;
-            statut: components["schemas"]["Statut"];
-            /** Type */
-            type: string | null;
-            /** Score */
-            score: number | null;
-            /** Retry Structure */
-            retry_structure: number;
-            /** Retry Donnees */
-            retry_donnees: number;
-            /** Depose Le */
-            depose_le: string;
-            /** Depose Par */
-            depose_par: string | null;
-            /** Maj Le */
-            maj_le: string | null;
-            /** Nb Desaccords */
-            nb_desaccords: number;
-            /** Erreurs Bloquantes */
-            erreurs_bloquantes: string[];
-            /** Verrou Par */
-            verrou_par: string | null;
-            /** Ocr */
-            ocr: boolean;
-            /** Cout Ia */
-            cout_ia: number;
-            /** Message */
-            message: string | null;
-        };
-        /** ReclassementIn */
-        ReclassementIn: {
-            /** Type Diagnostic */
-            type_diagnostic: string;
-            /** Motif */
-            motif?: string | null;
-        };
-        /**
-         * RefusAlias
-         * @description 409 of a decision: an alias needs a confirmation with a reason (#82).
-         */
-        RefusAlias: {
-            /** Detail */
-            detail: string;
-            /** Code */
-            code: string;
-        };
-        /**
-         * RefusRequete
-         * @description A refused query (status 400): the reason in French, and the SQL if there was one.
-         */
-        RefusRequete: {
-            /** Detail */
-            detail: string;
-            /** Motif */
-            motif: string;
-            /** Sql */
-            sql?: string | null;
-            /** Reformulation */
-            reformulation?: string | null;
-            /** Source */
-            source?: string | null;
-        };
-        /** RejetIn */
-        RejetIn: {
-            /**
-             * Motif
-             * @default
-             */
-            motif: string;
-        };
-        /** RelanceIn */
-        RelanceIn: {
-            /**
-             * Motif
-             * @default
-             */
-            motif: string;
-        };
-        /**
-         * ReponseDepot
-         * @description One result per file, in the order they were sent.
-         */
-        ReponseDepot: {
-            /** Resultats */
-            resultats: components["schemas"]["ResultatDepot"][];
-        };
-        /**
-         * ReponseRequete
-         * @description An accepted query: what was understood, the SQL run, the rows and their completeness.
-         */
-        ReponseRequete: {
-            /** Ok */
-            ok: boolean;
-            /** Sql */
-            sql: string | null;
-            /** Reformulation */
-            reformulation: string | null;
-            /** Source */
-            source: string;
-            /** Colonnes */
-            colonnes: string[];
-            /** Lignes */
-            lignes: (string | number | boolean | null)[][];
-            /** Nb Lignes */
-            nb_lignes: number;
-            /** Tronque */
-            tronque: boolean;
-            completude: components["schemas"]["Completude"];
-            /** Question */
-            question: string | null;
-            /** Variantes */
-            variantes: components["schemas"]["VarianteProposee"][];
-            /** Variantes Appliquees */
-            variantes_appliquees: components["schemas"]["VarianteAppliquee"][];
-            /** Valeurs Proches */
-            valeurs_proches: components["schemas"]["ValeursProches"][];
-            /** Dictionnaire Genere Le */
-            dictionnaire_genere_le: string | null;
-            /** Requete Id */
-            requete_id: number | null;
-            /** Execute Le */
-            execute_le: string | null;
-        };
-        /**
-         * ResultatDepot
-         * @description Outcome of one deposited file.
-         *
-         *     ``action``: ``cree`` (new report), ``remplace`` (a report under review, rejected or in
-         *     error was reset with this file), ``doublon`` (same content already processed: ignored),
-         *     ``refuse`` (not a PDF, too large, or still being processed; ``message`` says why).
-         */
-        ResultatDepot: {
-            /** Fichier */
-            fichier: string;
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "cree" | "remplace" | "doublon" | "refuse";
-            /** Rapport Id */
-            rapport_id: number | null;
-            /** Message */
-            message: string;
-        };
-        /** ResultatFusion */
-        ResultatFusion: {
-            /** Deplaces */
-            deplaces: number;
-            /** Fusionnes */
-            fusionnes: number;
-            /** Groupes Avant */
-            groupes_avant: number;
-            /** Groupes Apres */
-            groupes_apres: number;
-            /** Fusion Id */
-            fusion_id: number;
-        };
-        /** ResultatFusionDiagnostiqueurs */
-        ResultatFusionDiagnostiqueurs: {
-            /** Deplaces */
-            deplaces: number;
-            /** Fusionnes */
-            fusionnes: number;
-            /** Fusion Id */
-            fusion_id: number;
-        };
-        /**
-         * ResultatLot
-         * @description Outcome of a decision applied to every report of a cause.
-         */
-        ResultatLot: {
-            /** Traites */
-            traites: number;
-            /** Verrouilles Ignores */
-            verrouilles_ignores: number;
-            /** Corriges Par Propagation */
-            corriges_par_propagation: number;
-            /** Message */
-            message: string;
-        };
-        /**
-         * ResultatRevue
-         * @description Outcome of a decision: stage 1 always done; stage 2 (propagation) may have failed.
-         */
-        ResultatRevue: {
-            /** Rapport Id */
-            rapport_id: number;
-            /** Statut */
-            statut: string;
-            /** Decisions */
-            decisions: number;
-            /** Alias Crees */
-            alias_crees: string[];
-            /** Autres Corriges */
-            autres_corriges: number;
-            /** Autres Sortis De Revue */
-            autres_sortis_de_revue: number;
-            /** Propagation Ok */
-            propagation_ok: boolean;
-            /** Message */
-            message: string;
-        };
-        /** ResultatStandardisation */
-        ResultatStandardisation: {
-            /** Champ */
-            champ: string;
-            /** Lignes Concernees */
-            lignes_concernees: number;
-            /** Applique */
-            applique: boolean;
-        };
-        /**
-         * Role
-         * @enum {string}
-         */
-        Role: "lecteur" | "relecteur" | "admin";
-        /** RoleIn */
-        RoleIn: {
-            role: components["schemas"]["Role"];
-        };
-        /** Sante */
-        Sante: {
-            /** Statut */
-            statut: string;
-            /** Version */
-            version: string;
-            /** Worker Dernier Battement */
-            worker_dernier_battement: string | null;
-        };
-        /**
-         * SchemaRequetes
-         * @description What can be queried: the view, its columns, the expert operators, the row limit.
-         */
-        SchemaRequetes: {
-            /** Vue */
-            vue: string;
-            /** Colonnes */
-            colonnes: components["schemas"]["ColonneVue"][];
-            /** Operateurs */
-            operateurs: string[];
-            /** Limite Max */
-            limite_max: number;
-            dictionnaire: components["schemas"]["Dictionnaire"];
-        };
-        /**
-         * ScoreExplique
-         * @description Readable explanation of the stored score (``diagbase.quality.explication``).
-         *
-         *     ``total_criteres - total_penalites + ajustement == somme == score``.
-         */
-        ScoreExplique: {
-            /** Rapport Id */
-            rapport_id: number | null;
-            /** Score */
-            score: number;
-            /** Seuil */
-            seuil: number;
-            /** Valide */
-            valide: boolean;
-            /** Synthese */
-            synthese: string;
-            /** Criteres */
-            criteres: components["schemas"]["CritereExplique"][];
-            /** Penalites */
-            penalites: components["schemas"]["PenaliteExpliquee"][];
-            /** Ajustement */
-            ajustement: number;
-            /** Ajustement Motif */
-            ajustement_motif: string;
-            /** Erreurs Bloquantes */
-            erreurs_bloquantes: string[];
-            /** Champs En Cause */
-            champs_en_cause: string[];
-            /** Champs En Cause Libelles */
-            champs_en_cause_libelles: string[];
-            /** Version Moteur */
-            version_moteur: string | null;
-            /** Total Criteres */
-            total_criteres: number;
-            /** Total Penalites */
-            total_penalites: number;
-            /** Somme */
-            somme: number;
-        };
-        /** ScoreJour */
-        ScoreJour: {
-            /** Jour */
-            jour: string;
-            /** Moyenne */
-            moyenne: number;
-            /** N */
-            n: number;
-        };
-        /** SeuilEnregistre */
-        SeuilEnregistre: {
-            /** Seuil Qualite */
-            seuil_qualite: number;
-        };
-        /** StandardIn */
-        StandardIn: {
-            /** Champ */
-            champ: string;
-            /** Variante */
-            variante: string;
-            /** Canonique */
-            canonique: string;
-            /**
-             * Appliquer
-             * @default false
-             */
-            appliquer: boolean;
-            /**
-             * Creer Alias
-             * @default true
-             */
-            creer_alias: boolean;
-            /** Motif Confirmation */
-            motif_confirmation?: string | null;
-        };
-        /** StatsAlias */
-        StatsAlias: {
-            /** Nombre */
-            nombre: number;
-            /** Utilisations */
-            utilisations: number;
-        };
-        /**
-         * Statut
-         * @enum {string}
-         */
-        Statut: "DISCOVERED" | "EXTRACTING" | "EXTRACTED" | "PARSED" | "VALIDATED" | "COMMITTED" | "ARCHIVED" | "REVIEW_REQUIRED" | "REJECTED" | "ERROR";
-        /**
-         * SuggestionOut
-         * @description One proposal while typing; choosing it puts ``remplacement`` in the question field.
-         */
-        SuggestionOut: {
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "valeur" | "alias" | "question";
-            /** Texte */
-            texte: string;
-            /** Colonne */
-            colonne: string | null;
-            /** Remplacement */
-            remplacement: string;
-        };
-        /** Suggestions */
-        Suggestions: {
-            /** Suggestions */
-            suggestions: components["schemas"]["SuggestionOut"][];
-        };
-        /** Suivant */
-        Suivant: {
-            /** Rapport Id */
-            rapport_id: number | null;
-        };
-        /** TableauDeBord */
-        TableauDeBord: {
-            /** Nb Rapports */
-            nb_rapports: number;
-            /** Volumes */
-            volumes: {
-                [key: string]: number;
-            };
-            /** En Cours */
-            en_cours: number;
-            /** Termines */
-            termines: number;
-            /** Valides Auto */
-            valides_auto: number;
-            /** Taux Validation Auto */
-            taux_validation_auto: number | null;
-            /** Seuil Qualite */
-            seuil_qualite: number;
-            /** File De Revue */
-            file_de_revue: number;
-            /** Plus Ancien En Revue Jours */
-            plus_ancien_en_revue_jours: number | null;
-            /** Cout Ia Total */
-            cout_ia_total: number;
-            /** Cout Ia Par Rapport */
-            cout_ia_par_rapport: number | null;
-            /** Worker Dernier Battement S */
-            worker_dernier_battement_s: number | null;
-            /** Scores Par Jour */
-            scores_par_jour: components["schemas"]["ScoreJour"][];
-            /** Scores Par Type */
-            scores_par_type: {
-                [key: string]: number;
-            };
-            /** Diagnostics Par Type */
-            diagnostics_par_type: {
-                [key: string]: number;
-            };
-            /** Expirent Sous 90 Jours */
-            expirent_sous_90_jours: number;
-            alias: components["schemas"]["StatsAlias"];
-            /** Derive */
-            derive: {
-                [key: string]: unknown;
-            };
-            /** Alertes Derive */
-            alertes_derive: components["schemas"]["AlerteDerive"][];
-            /** Seuil Derive Points */
-            seuil_derive_points: number;
-            /** Alertes Workers */
-            alertes_workers: components["schemas"]["AlerteWorker"][];
-            /** Alerte Worker Delai Minutes */
-            alerte_worker_delai_minutes: number;
-        };
-        /** Tri */
-        Tri: {
-            /** Colonne */
-            colonne: string;
-            /**
-             * Sens
-             * @default asc
-             * @enum {string}
-             */
-            sens: "asc" | "desc";
-        };
-        /**
-         * Triage
-         * @description The review queue grouped by cause (``review.service.triage``), largest first.
-         */
-        Triage: {
-            /** Groupes */
-            groupes: components["schemas"]["GroupeCause"][];
-            /** Verdicts Illisibles */
-            verdicts_illisibles: components["schemas"]["GroupeIllisible"][];
-            /** Structure Inexploitable */
-            structure_inexploitable: number[];
-            /** Autres Causes */
-            autres_causes: number[];
-        };
-        /**
-         * TypeDiagnosticOption
-         * @description A diagnostic type of the referential, offered when reclassifying a report.
-         */
-        TypeDiagnosticOption: {
-            /** Code */
-            code: string;
-            /** Libelle */
-            libelle: string;
-        };
-        /**
-         * ValeursProches
-         * @description For an empty result: existing values close to what was written.
-         */
-        ValeursProches: {
-            /** Colonne */
-            colonne: string;
-            /** Valeur */
-            valeur: string;
-            /** Proches */
-            proches: string[];
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
-        };
-        /** VarianteAppliquee */
-        VarianteAppliquee: {
-            /** Colonne */
-            colonne: string;
-            /** Valeur */
-            valeur: string;
-        };
-        /** VarianteIn */
-        VarianteIn: {
-            /** Colonne */
-            colonne: string;
-            /** Valeur */
-            valeur: string;
-        };
-        /**
-         * VarianteProposee
-         * @description Another spelling found in the base for a text filter; never applied silently.
-         */
-        VarianteProposee: {
-            /** Colonne */
-            colonne: string;
-            /** Ecrit */
-            ecrit: string;
-            /** Valeur */
-            valeur: string;
-            /** Nb Lignes */
-            nb_lignes: number | null;
-            /** Incluse Par Defaut */
-            incluse_par_defaut: boolean;
-        };
-        /** Verrou */
-        Verrou: {
-            /** Verrou Par */
-            verrou_par: string;
-        };
+  schemas: {
+    /** ActifIn */
+    ActifIn: {
+      /** Actif */
+      actif: boolean;
     };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+    /**
+     * AlerteDerive
+     * @description A drop of the mean score for a diagnostic type or a firm (``quality/derive.py``).
+     */
+    AlerteDerive: {
+      /**
+       * Dimension
+       * @enum {string}
+       */
+      dimension: "type" | "cabinet";
+      /** Valeur */
+      valeur: string;
+      /** Moyenne Recente */
+      moyenne_recente: number;
+      /** Moyenne Precedente */
+      moyenne_precedente: number;
+      /** Baisse Points */
+      baisse_points: number;
+      /** N Recent */
+      n_recent: number;
+      /** N Precedent */
+      n_precedent: number;
+      /**
+       * Depuis
+       * Format: date-time
+       */
+      depuis: string;
+      /**
+       * Jusqua
+       * Format: date-time
+       */
+      jusqua: string;
+      /** Message */
+      message: string;
+    };
+    /**
+     * AlerteWorker
+     * @description A worker silent for longer than the delay (``pipeline/alerte.py``, issue #35).
+     */
+    AlerteWorker: {
+      /** Worker */
+      worker: string;
+      /** Dernier Battement */
+      dernier_battement: string | null;
+      /** Silence Secondes */
+      silence_secondes: number | null;
+      /** Message */
+      message: string;
+    };
+    /** AliasAppris */
+    AliasAppris: {
+      /** Id */
+      id: number;
+      /** Champ */
+      champ: string;
+      /** Variante */
+      variante: string;
+      /** Canonique */
+      canonique: string;
+      /** Cree Par */
+      cree_par: string;
+      /** Cree Le */
+      cree_le: string;
+      /** Nb Utilisations */
+      nb_utilisations: number;
+    };
+    /** AliasSupprime */
+    AliasSupprime: {
+      /** Statut */
+      statut: string;
+    };
+    /** ApercuDiagnostiqueurs */
+    ApercuDiagnostiqueurs: {
+      source: components["schemas"]["MembreDiagnostiqueur"];
+      cible: components["schemas"]["MembreDiagnostiqueur"];
+      /** Doublon Probable */
+      doublon_probable: boolean;
+      /** Diagnostics Deplaces */
+      diagnostics_deplaces: number;
+      /** Diagnostics Fusionnes */
+      diagnostics_fusionnes: number;
+      /** Champs Completes */
+      champs_completes: string[];
+      /** Avertissements */
+      avertissements: string[];
+    };
+    /** ApercuFusion */
+    ApercuFusion: {
+      source: components["schemas"]["FicheBien"];
+      cible_avant: components["schemas"]["FicheBien"];
+      cible_apres: components["schemas"]["FicheBien"];
+      /** Champs Completes */
+      champs_completes: string[];
+      /** Diagnostics */
+      diagnostics: components["schemas"]["DiagnosticFusion"][];
+      /** Deplaces */
+      deplaces: number;
+      /** Fusionnes */
+      fusionnes: number;
+    };
+    /** Archivage */
+    Archivage: {
+      /** Archives */
+      archives: number;
+    };
+    /** AttenteRelecteur */
+    AttenteRelecteur: {
+      /** En Revue */
+      en_revue: number;
+      /** Disponibles */
+      disponibles: number;
+      /** Verrouilles */
+      verrouilles: number;
+    };
+    /** Autotest */
+    Autotest: {
+      /** Ok */
+      ok: boolean;
+      /** Controles */
+      controles: components["schemas"]["ControleAutotest"][];
+    };
+    /** BienDoublon */
+    BienDoublon: {
+      /** Id */
+      id: number;
+      /** Adresse */
+      adresse: string;
+      /** Code Postal */
+      code_postal: string | null;
+      /** Ville */
+      ville: string | null;
+      /** Lot */
+      lot: string | null;
+      /** Nb Diagnostics */
+      nb_diagnostics: number;
+    };
+    /**
+     * BienIdentite
+     * @description Identity of a property, as written in the document or as stored in the base.
+     */
+    BienIdentite: {
+      /** Adresse */
+      adresse?: string | null;
+      /** Code Postal */
+      code_postal?: string | null;
+      /** Ville */
+      ville?: string | null;
+      /** Lot */
+      lot?: string | null;
+      /** Type Bien */
+      type_bien?: string | null;
+      /** Annee Construction */
+      annee_construction?: number | null;
+      /** Surface */
+      surface?: number | null;
+      /** Reference Cadastrale */
+      reference_cadastrale?: string | null;
+    };
+    /** Body_deposer_api_rapports_post */
+    Body_deposer_api_rapports_post: {
+      /** Fichiers */
+      fichiers: string[];
+    };
+    /** ChampExtrait */
+    ChampExtrait: {
+      /** Champ */
+      champ: string;
+      /** Valeur */
+      valeur: unknown;
+      /** Extrait */
+      extrait: string | null;
+      /** En Desaccord */
+      en_desaccord: boolean;
+      /** Modifiable */
+      modifiable: boolean;
+    };
+    /** ChampsStandardisables */
+    ChampsStandardisables: {
+      /** Champs */
+      champs: string[];
+    };
+    /** ChangementMdp */
+    ChangementMdp: {
+      /** Actuel */
+      actuel: string;
+      /** Nouveau */
+      nouveau: string;
+    };
+    /**
+     * Choix
+     * @enum {string}
+     */
+    Choix: "reference_alias" | "reference" | "ia_alias" | "ia" | "manuel";
+    /** ColonneVue */
+    ColonneVue: {
+      /** Nom */
+      nom: string;
+      /** Description */
+      description: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "nombre" | "booleen" | "date" | "texte";
+    };
+    /**
+     * Completude
+     * @description Rows with at least one empty field, and the columns concerned.
+     */
+    Completude: {
+      /** Nb Lignes Incompletes */
+      nb_lignes_incompletes: number;
+      /** Colonnes Avec Vides */
+      colonnes_avec_vides: string[];
+      /** Detail Colonnes */
+      detail_colonnes: components["schemas"]["DetailColonne"][];
+    };
+    /** CompteActif */
+    CompteActif: {
+      /** Login */
+      login: string;
+      /** Actif */
+      actif: boolean;
+    };
+    /** CompteIn */
+    CompteIn: {
+      /** Login */
+      login: string;
+      /** Nom */
+      nom: string;
+      /** @default lecteur */
+      role: components["schemas"]["Role"];
+      /** Mot De Passe */
+      mot_de_passe: string;
+    };
+    /** CompteRole */
+    CompteRole: {
+      /** Login */
+      login: string;
+      role: components["schemas"]["Role"];
+    };
+    /** CompteStatut */
+    CompteStatut: {
+      /** Login */
+      login: string;
+      /** Statut */
+      statut: string;
+    };
+    /** CompteUtilisateur */
+    CompteUtilisateur: {
+      /** Login */
+      login: string;
+      /** Nom */
+      nom: string;
+      role: components["schemas"]["Role"];
+      /** Actif */
+      actif: boolean;
+      /** Mdp A Changer */
+      mdp_a_changer: boolean;
+    };
+    /**
+     * Connecte
+     * @description Answer to a successful login (the session cookie is also set).
+     */
+    Connecte: {
+      /** Login */
+      login: string;
+      /** Nom */
+      nom: string;
+      role: components["schemas"]["Role"];
+      /** Jeton */
+      jeton: string;
+    };
+    /** ControleAutotest */
+    ControleAutotest: {
+      /** Controle */
+      controle: string;
+      /** Ok */
+      ok: boolean;
+      /** Detail */
+      detail: string;
+    };
+    /** ControleExplique */
+    ControleExplique: {
+      /** Libelle */
+      libelle: string;
+      /** Reussi */
+      reussi: boolean;
+      /** Neutralise */
+      neutralise: boolean;
+      /** Points Perdus */
+      points_perdus: number;
+      /** Detail */
+      detail: string;
+      /** Champs */
+      champs: string[];
+      /** Champs Libelles */
+      champs_libelles: string[];
+    };
+    /** CritereExplique */
+    CritereExplique: {
+      /** Code */
+      code: string;
+      /** Libelle */
+      libelle: string;
+      /** Poids */
+      poids: number;
+      /** Applicable */
+      applicable: boolean;
+      /** Poids Effectif */
+      poids_effectif: number;
+      /** Points */
+      points: number;
+      /** Points Perdus */
+      points_perdus: number;
+      /** Nb Controles */
+      nb_controles: number;
+      /** Nb Reussis */
+      nb_reussis: number;
+      /** Raison */
+      raison: string;
+      /** Champs En Cause */
+      champs_en_cause: string[];
+      /** Champs En Cause Libelles */
+      champs_en_cause_libelles: string[];
+      /** Controles */
+      controles: components["schemas"]["ControleExplique"][];
+    };
+    /** DebitEnregistre */
+    DebitEnregistre: {
+      /** Debit Extractions Minute */
+      debit_extractions_minute: number | null;
+    };
+    /** DebitIn */
+    DebitIn: {
+      /** Debit Extractions Minute */
+      debit_extractions_minute: number;
+    };
+    /** DecisionIn */
+    DecisionIn: {
+      /** Champ */
+      champ: string;
+      choix: components["schemas"]["Choix"];
+      /** Valeur Ia */
+      valeur_ia?: string | null;
+      /** Valeur Reference */
+      valeur_reference?: string | null;
+      /** Valeur Saisie */
+      valeur_saisie?: unknown;
+      /** Confirmation Alias */
+      confirmation_alias?: string | null;
+    };
+    /** DecisionsIn */
+    DecisionsIn: {
+      /** Decisions */
+      decisions?: components["schemas"]["DecisionIn"][];
+    };
+    /** DelaiAlerteEnregistre */
+    DelaiAlerteEnregistre: {
+      /** Alerte Worker Delai Minutes */
+      alerte_worker_delai_minutes: number;
+    };
+    /** DelaiAlerteIn */
+    DelaiAlerteIn: {
+      /** Alerte Worker Delai Minutes */
+      alerte_worker_delai_minutes: number;
+    };
+    /** Desaccord */
+    Desaccord: {
+      /** Champ */
+      champ: string;
+      /** Valeur Ia */
+      valeur_ia: string | null;
+      /** Valeur Reference */
+      valeur_reference: string | null;
+      /** Critere */
+      critere: string;
+      /** Message */
+      message: string;
+      /** Reference */
+      reference?: string | null;
+      /** Extrait */
+      extrait: string | null;
+      /** Alias Possible */
+      alias_possible: boolean;
+    };
+    /**
+     * DetailColonne
+     * @description Empty values of one column, over the rows returned (the truncated page if ``tronque``).
+     */
+    DetailColonne: {
+      /** Colonne */
+      colonne: string;
+      /** Nb Vides */
+      nb_vides: number;
+      /** Nb Lignes */
+      nb_lignes: number;
+      /** Pourcentage */
+      pourcentage: number;
+    };
+    /** DiagnosticFusion */
+    DiagnosticFusion: {
+      /** Id */
+      id: number;
+      /** Type Diagnostic */
+      type_diagnostic: string;
+      /** Date Visite */
+      date_visite: string;
+      /** Rapport Id */
+      rapport_id: number;
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: "deplace" | "fusionne";
+      /** Rapport Conserve Id */
+      rapport_conserve_id: number;
+    };
+    /**
+     * DiagnosticVerse
+     * @description A diagnostic committed to the base from this report.
+     */
+    DiagnosticVerse: {
+      /** Id */
+      id: number;
+      /** Type Diagnostic */
+      type_diagnostic: string;
+      /** Statut */
+      statut: string;
+      /** Date Visite */
+      date_visite: string;
+      /** Date Validite */
+      date_validite: string | null;
+      /** Validite Illimitee */
+      validite_illimitee: boolean;
+      /** Classe */
+      classe: string | null;
+      /** Valeur */
+      valeur: number | null;
+      /** Unite */
+      unite: string | null;
+      /** Resultat Binaire */
+      resultat_binaire: boolean | null;
+      /** Nb Points Controle */
+      nb_points_controle: number;
+      /** Nb Anomalies */
+      nb_anomalies: number;
+      /** Synthese */
+      synthese: string | null;
+      /** Extrait Justificatif */
+      extrait_justificatif: string | null;
+      bien: components["schemas"]["BienIdentite"];
+    };
+    /**
+     * Dictionnaire
+     * @description Real values of the view, given to the AI (and useful to suggest filter values).
+     */
+    Dictionnaire: {
+      /** Valeurs */
+      valeurs: {
+        [key: string]: string[];
+      };
+      /** Dates */
+      dates: {
+        [key: string]: string | null;
+      };
+      /** Nb Diagnostics */
+      nb_diagnostics: number;
+      /** Tronque */
+      tronque: string[];
+      /** Genere Le */
+      genere_le: string;
+    };
+    /**
+     * Doublons
+     * @description Measure before correcting: how many properties look duplicated, grouped.
+     */
+    Doublons: {
+      /** Nb Biens */
+      nb_biens: number;
+      /** Nb Groupes */
+      nb_groupes: number;
+      /** Nb Biens Concernes */
+      nb_biens_concernes: number;
+      /** Groupes */
+      groupes: components["schemas"]["BienDoublon"][][];
+    };
+    /** DoublonsDiagnostiqueurs */
+    DoublonsDiagnostiqueurs: {
+      /** Nb Groupes */
+      nb_groupes: number;
+      /** Groupes */
+      groupes: components["schemas"]["GroupeDiagnostiqueurs"][];
+    };
+    /**
+     * EcranRevue
+     * @description Data of the review screen (``review.service.review_screen``).
+     */
+    EcranRevue: {
+      /** Rapport Id */
+      rapport_id: number;
+      /** Fichier */
+      fichier: string;
+      statut: components["schemas"]["Statut"];
+      /** Type */
+      type: string | null;
+      /** Raison */
+      raison: string;
+      /** Score */
+      score: number | null;
+      /** Retry Structure */
+      retry_structure: number;
+      /** Retry Donnees */
+      retry_donnees: number;
+      /** Message Erreur */
+      message_erreur: string | null;
+      /** Erreurs Bloquantes */
+      erreurs_bloquantes: string[];
+      /** Criteres */
+      criteres: {
+        [key: string]: unknown;
+      }[];
+      /** Penalites */
+      penalites: {
+        [key: string]: unknown;
+      }[];
+      /** Desaccords */
+      desaccords: components["schemas"]["Desaccord"][];
+      /** Champs */
+      champs: components["schemas"]["ChampExtrait"][];
+      /** Extrait Justificatif */
+      extrait_justificatif: string | null;
+      /** Alertes */
+      alertes: string[];
+      /** Verrou Par */
+      verrou_par: string | null;
+      /** Choix */
+      choix: {
+        [key: string]: string;
+      };
+    };
+    /** EntreeHistorique */
+    EntreeHistorique: {
+      /** Id */
+      id: number;
+      /** Horodatage */
+      horodatage: string;
+      /** Utilisateur */
+      utilisateur: string;
+      /** Question */
+      question: string | null;
+      /** Sql */
+      sql: string | null;
+      /** Accepte */
+      accepte: boolean;
+      /** Motif Refus */
+      motif_refus: string | null;
+      /** Nb Lignes */
+      nb_lignes: number | null;
+    };
+    /** EntreeJournal */
+    EntreeJournal: {
+      /** Id */
+      id: number;
+      /** Horodatage */
+      horodatage: string;
+      /** Rapport Id */
+      rapport_id: number | null;
+      /** Evenement */
+      evenement: string;
+      /** Transition */
+      transition: string;
+      /** Acteur */
+      acteur: string;
+      /** Detail */
+      detail: string | null;
+    };
+    /**
+     * EntreeRevue
+     * @description A report of the review queue, with why it comes at this rank.
+     */
+    EntreeRevue: {
+      /** Id */
+      id: number;
+      /** Fichier */
+      fichier: string;
+      statut: components["schemas"]["Statut"];
+      /** Type */
+      type: string | null;
+      /** Score */
+      score: number | null;
+      /** Retry Structure */
+      retry_structure: number;
+      /** Retry Donnees */
+      retry_donnees: number;
+      /** Depose Le */
+      depose_le: string;
+      /** Depose Par */
+      depose_par: string | null;
+      /** Maj Le */
+      maj_le: string | null;
+      /** Nb Desaccords */
+      nb_desaccords: number;
+      /** Erreurs Bloquantes */
+      erreurs_bloquantes: string[];
+      /** Verrou Par */
+      verrou_par: string | null;
+      /** Ocr */
+      ocr: boolean;
+      /** Cout Ia */
+      cout_ia: number;
+      /** Message */
+      message: string | null;
+      /** Rang */
+      rang: number;
+      /** Impact */
+      impact: number;
+      /** En Revue Depuis */
+      en_revue_depuis: string;
+    };
+    /**
+     * EvenementJournal
+     * @description One line of a report's journal (a status change or another event).
+     */
+    EvenementJournal: {
+      /** Horodatage */
+      horodatage: string;
+      /** Evenement */
+      evenement: string;
+      /** Transition */
+      transition: string;
+      etat_avant: components["schemas"]["Statut"] | null;
+      etat_apres: components["schemas"]["Statut"] | null;
+      /** Acteur */
+      acteur: string;
+      /** Detail */
+      detail: string | null;
+    };
+    /** ExpertIn */
+    ExpertIn: {
+      /** Filtres */
+      filtres?: components["schemas"]["Filtre"][];
+      /** Colonnes */
+      colonnes?: string[] | null;
+      /** Tri */
+      tri?: components["schemas"]["Tri"][] | null;
+      /** Limite */
+      limite?: number | null;
+    };
+    /** ExportIn */
+    ExportIn: {
+      /** Question */
+      question?: string | null;
+      /** Variantes Retenues */
+      variantes_retenues?: components["schemas"]["VarianteIn"][] | null;
+      /** Requete Id */
+      requete_id?: number | null;
+      /** Filtres */
+      filtres?: components["schemas"]["Filtre"][] | null;
+      /** Colonnes */
+      colonnes?: string[] | null;
+      /** Tri */
+      tri?: components["schemas"]["Tri"][] | null;
+      /** Limite */
+      limite?: number | null;
+    };
+    /** FicheBien */
+    FicheBien: {
+      /** Id */
+      id: number;
+      /** Adresse */
+      adresse: string;
+      /** Code Postal */
+      code_postal: string | null;
+      /** Ville */
+      ville: string | null;
+      /** Lot */
+      lot: string | null;
+      /** Type Bien */
+      type_bien: string | null;
+      /** Annee Construction */
+      annee_construction: number | null;
+      /** Surface */
+      surface: number | null;
+      /** Reference Cadastrale */
+      reference_cadastrale: string | null;
+      /** Nb Diagnostics */
+      nb_diagnostics: number;
+    };
+    /**
+     * FileRevue
+     * @description The review queue, most urgent first (rule: ``diagbase.review.priorite``).
+     */
+    FileRevue: {
+      /** Regle */
+      regle: string;
+      /** Rapports */
+      rapports: components["schemas"]["EntreeRevue"][];
+    };
+    /** Filtre */
+    Filtre: {
+      /** Colonne */
+      colonne: string;
+      /**
+       * Operateur
+       * @enum {string}
+       */
+      operateur:
+        | "="
+        | "!="
+        | "<"
+        | "<="
+        | ">"
+        | ">="
+        | "contient"
+        | "commence_par"
+        | "est_vide"
+        | "n_est_pas_vide"
+        | "parmi";
+      /** Valeur */
+      valeur?: unknown;
+    };
+    /** ForceIn */
+    ForceIn: {
+      /**
+       * Motif
+       * @default
+       */
+      motif: string;
+    };
+    /** FusionDiagnostiqueursIn */
+    FusionDiagnostiqueursIn: {
+      /** Source Id */
+      source_id: number;
+      /** Cible Id */
+      cible_id: number;
+      /**
+       * Confirme
+       * @default false
+       */
+      confirme: boolean;
+    };
+    /**
+     * FusionHistorique
+     * @description One entry of the merge history. The addresses come from the copy taken before the
+     *     merge (the removed property no longer exists).
+     */
+    FusionHistorique: {
+      /** Id */
+      id: number;
+      /** Entite */
+      entite: string;
+      /** Source Id */
+      source_id: number;
+      /** Cible Id */
+      cible_id: number;
+      /** Source Adresse */
+      source_adresse: string | null;
+      /** Cible Adresse */
+      cible_adresse: string | null;
+      /** Acteur */
+      acteur: string;
+      /** Fusionne Le */
+      fusionne_le: string;
+      /** Annulee Le */
+      annulee_le: string | null;
+      /** Annulee Par */
+      annulee_par: string | null;
+    };
+    /** FusionIn */
+    FusionIn: {
+      /** Source Id */
+      source_id: number;
+      /** Cible Id */
+      cible_id: number;
+    };
+    /**
+     * GroupeCause
+     * @description One cause of the queue: same field, same document value, same reference value.
+     */
+    GroupeCause: {
+      /** Champ */
+      champ: string;
+      /** Valeur Ia */
+      valeur_ia: string | null;
+      /** Valeur Reference */
+      valeur_reference: string | null;
+      /** Alias Possible */
+      alias_possible: boolean;
+      /** Rapports */
+      rapports: number[];
+      /** Nb */
+      nb: number;
+      /** Verrouilles */
+      verrouilles: number;
+    };
+    /** GroupeDiagnostiqueurs */
+    GroupeDiagnostiqueurs: {
+      /** Cle */
+      cle: string;
+      /** Membres */
+      membres: components["schemas"]["MembreDiagnostiqueur"][];
+      /** Cible Suggeree Id */
+      cible_suggeree_id: number;
+    };
+    /**
+     * GroupeIllisible
+     * @description Reports held by a verdict left unreadable on a scan, grouped by field.
+     *
+     *     No batch decision: each verdict has to be read on its own document.
+     */
+    GroupeIllisible: {
+      /** Champ */
+      champ: string;
+      /** Motif */
+      motif: string;
+      /** Rapports */
+      rapports: number[];
+      /** Nb */
+      nb: number;
+    };
+    /** HTTPValidationError */
+    HTTPValidationError: {
+      /** Detail */
+      detail?: components["schemas"]["ValidationError"][];
+    };
+    /**
+     * Historique
+     * @description The user's last queries (every user's for an administrator), newest first.
+     */
+    Historique: {
+      /** Requetes */
+      requetes: components["schemas"]["EntreeHistorique"][];
+    };
+    /** Identifiants */
+    Identifiants: {
+      /** Login */
+      login: string;
+      /** Mot De Passe */
+      mot_de_passe: string;
+    };
+    /** JournalExploitation */
+    JournalExploitation: {
+      /** Entrees */
+      entrees: components["schemas"]["EntreeJournal"][];
+    };
+    /**
+     * LimitesDepot
+     * @description What the server accepts, so the deposit screen can say it before sending.
+     */
+    LimitesDepot: {
+      /** Formats */
+      formats: string[];
+      /** Accept */
+      accept: string;
+      /** Taille Max Mo */
+      taille_max_mo: number;
+      /** Dossier Surveille */
+      dossier_surveille: string;
+    };
+    /** ListeAlias */
+    ListeAlias: {
+      /** Alias */
+      alias: components["schemas"]["AliasAppris"][];
+    };
+    /** ListeFusions */
+    ListeFusions: {
+      /** Fusions */
+      fusions: components["schemas"]["FusionHistorique"][];
+    };
+    /**
+     * ListeRapports
+     * @description Counters for every status (zeros included) and the most recently updated reports.
+     */
+    ListeRapports: {
+      /** Compteurs */
+      compteurs: {
+        [key: string]: number;
+      };
+      /** Rapports */
+      rapports: components["schemas"]["RapportResume"][];
+    };
+    /** ListeUtilisateurs */
+    ListeUtilisateurs: {
+      /** Utilisateurs */
+      utilisateurs: components["schemas"]["CompteUtilisateur"][];
+      /** Roles */
+      roles: components["schemas"]["Role"][];
+    };
+    /** LotIn */
+    LotIn: {
+      /** Champ */
+      champ: string;
+      /** Valeur Ia */
+      valeur_ia?: string | null;
+      /** Valeur Reference */
+      valeur_reference?: string | null;
+      choix: components["schemas"]["Choix"];
+    };
+    /** MdpIn */
+    MdpIn: {
+      /** Mot De Passe */
+      mot_de_passe: string;
+    };
+    /** MembreDiagnostiqueur */
+    MembreDiagnostiqueur: {
+      /** Id */
+      id: number;
+      /** Raison Sociale */
+      raison_sociale: string;
+      /** Numero Certification */
+      numero_certification: string;
+      /** Organisme Certificateur */
+      organisme_certificateur: string | null;
+      /** Nb Diagnostics */
+      nb_diagnostics: number;
+    };
+    /**
+     * Moi
+     * @description Who is calling: an anonymous visitor is a *lecteur* with ``authentifie`` false.
+     */
+    Moi: {
+      /** Login */
+      login: string;
+      /** Nom */
+      nom: string;
+      role: components["schemas"]["Role"];
+      /** Authentifie */
+      authentifie: boolean;
+      /** Mdp A Changer */
+      mdp_a_changer: boolean;
+    };
+    /** Parametres */
+    Parametres: {
+      /** Seuil Qualite */
+      seuil_qualite: number;
+      /** Fournisseur Ia */
+      fournisseur_ia: string;
+      /** Modele Ia */
+      modele_ia: string;
+      /** Max Retry Structure */
+      max_retry_structure: number;
+      /** Max Retry Donnees */
+      max_retry_donnees: number;
+      /** Watchdog S */
+      watchdog_s: number;
+      /** Debit Extractions Minute */
+      debit_extractions_minute?: number | null;
+      /**
+       * Alerte Worker Delai Minutes
+       * @default 5
+       */
+      alerte_worker_delai_minutes: number;
+    };
+    /** ParametresIn */
+    ParametresIn: {
+      /** Seuil Qualite */
+      seuil_qualite: number;
+    };
+    /** PenaliteExpliquee */
+    PenaliteExpliquee: {
+      /** Motif */
+      motif: string;
+      /** Points */
+      points: number;
+    };
+    /** ProgressionPipeline */
+    ProgressionPipeline: {
+      /** Par Etat */
+      par_etat: {
+        [key: string]: number;
+      };
+      /** Total */
+      total: number;
+      /** Termines */
+      termines: number;
+      /** En Attente Humaine */
+      en_attente_humaine: number;
+      /** En File */
+      en_file: number;
+      /** Debit Par Minute */
+      debit_par_minute: number;
+      /** Fenetre Minutes */
+      fenetre_minutes: number;
+      /** Reste Minutes */
+      reste_minutes: number | null;
+      /** Pourcentage */
+      pourcentage: number;
+      /** Debit Max */
+      debit_max: number | null;
+    };
+    /** QuestionIn */
+    QuestionIn: {
+      /** Question */
+      question: string;
+      /** Variantes Retenues */
+      variantes_retenues?: components["schemas"]["VarianteIn"][] | null;
+    };
+    /**
+     * RapportDetail
+     * @description Everything the detail screen shows about one report.
+     */
+    RapportDetail: {
+      /** Id */
+      id: number;
+      /** Fichier */
+      fichier: string;
+      statut: components["schemas"]["Statut"];
+      /** Type */
+      type: string | null;
+      /** Score */
+      score: number | null;
+      /** Retry Structure */
+      retry_structure: number;
+      /** Retry Donnees */
+      retry_donnees: number;
+      /** Depose Le */
+      depose_le: string;
+      /** Depose Par */
+      depose_par: string | null;
+      /** Maj Le */
+      maj_le: string | null;
+      /** Nb Desaccords */
+      nb_desaccords: number;
+      /** Erreurs Bloquantes */
+      erreurs_bloquantes: string[];
+      /** Verrou Par */
+      verrou_par: string | null;
+      /** Ocr */
+      ocr: boolean;
+      /** Cout Ia */
+      cout_ia: number;
+      /** Message */
+      message: string | null;
+      bien: components["schemas"]["BienIdentite"] | null;
+      /** Extrait Justificatif */
+      extrait_justificatif: string | null;
+      /** Alertes */
+      alertes: string[];
+      /** Json Extrait */
+      json_extrait: {
+        [key: string]: unknown;
+      } | null;
+      /** Evaluation */
+      evaluation: {
+        [key: string]: unknown;
+      } | null;
+      /** Neutralisations */
+      neutralisations: string[];
+      /** Diagnostics */
+      diagnostics: components["schemas"]["DiagnosticVerse"][];
+      /** Journal */
+      journal: components["schemas"]["EvenementJournal"][];
+    };
+    /**
+     * RapportResume
+     * @description One line of the follow-up list (same keys as :func:`rapport_summary`).
+     */
+    RapportResume: {
+      /** Id */
+      id: number;
+      /** Fichier */
+      fichier: string;
+      statut: components["schemas"]["Statut"];
+      /** Type */
+      type: string | null;
+      /** Score */
+      score: number | null;
+      /** Retry Structure */
+      retry_structure: number;
+      /** Retry Donnees */
+      retry_donnees: number;
+      /** Depose Le */
+      depose_le: string;
+      /** Depose Par */
+      depose_par: string | null;
+      /** Maj Le */
+      maj_le: string | null;
+      /** Nb Desaccords */
+      nb_desaccords: number;
+      /** Erreurs Bloquantes */
+      erreurs_bloquantes: string[];
+      /** Verrou Par */
+      verrou_par: string | null;
+      /** Ocr */
+      ocr: boolean;
+      /** Cout Ia */
+      cout_ia: number;
+      /** Message */
+      message: string | null;
+    };
+    /** ReclassementIn */
+    ReclassementIn: {
+      /** Type Diagnostic */
+      type_diagnostic: string;
+      /** Motif */
+      motif?: string | null;
+    };
+    /**
+     * RefusAlias
+     * @description 409 of a decision: an alias needs a confirmation with a reason (#82).
+     */
+    RefusAlias: {
+      /** Detail */
+      detail: string;
+      /** Code */
+      code: string;
+    };
+    /**
+     * RefusRequete
+     * @description A refused query (status 400): the reason in French, and the SQL if there was one.
+     */
+    RefusRequete: {
+      /** Detail */
+      detail: string;
+      /** Motif */
+      motif: string;
+      /** Sql */
+      sql?: string | null;
+      /** Reformulation */
+      reformulation?: string | null;
+      /** Source */
+      source?: string | null;
+    };
+    /** RejetIn */
+    RejetIn: {
+      /**
+       * Motif
+       * @default
+       */
+      motif: string;
+    };
+    /** RelanceIn */
+    RelanceIn: {
+      /**
+       * Motif
+       * @default
+       */
+      motif: string;
+    };
+    /**
+     * ReponseDepot
+     * @description One result per file, in the order they were sent.
+     */
+    ReponseDepot: {
+      /** Resultats */
+      resultats: components["schemas"]["ResultatDepot"][];
+    };
+    /**
+     * ReponseRequete
+     * @description An accepted query: what was understood, the SQL run, the rows and their completeness.
+     */
+    ReponseRequete: {
+      /** Ok */
+      ok: boolean;
+      /** Sql */
+      sql: string | null;
+      /** Reformulation */
+      reformulation: string | null;
+      /** Source */
+      source: string;
+      /** Colonnes */
+      colonnes: string[];
+      /** Lignes */
+      lignes: (string | number | boolean | null)[][];
+      /** Nb Lignes */
+      nb_lignes: number;
+      /** Tronque */
+      tronque: boolean;
+      completude: components["schemas"]["Completude"];
+      /** Question */
+      question: string | null;
+      /** Variantes */
+      variantes: components["schemas"]["VarianteProposee"][];
+      /** Variantes Appliquees */
+      variantes_appliquees: components["schemas"]["VarianteAppliquee"][];
+      /** Valeurs Proches */
+      valeurs_proches: components["schemas"]["ValeursProches"][];
+      /** Dictionnaire Genere Le */
+      dictionnaire_genere_le: string | null;
+      /** Requete Id */
+      requete_id: number | null;
+      /** Execute Le */
+      execute_le: string | null;
+    };
+    /**
+     * ResultatDepot
+     * @description Outcome of one deposited file.
+     *
+     *     ``action``: ``cree`` (new report), ``remplace`` (a report under review, rejected or in
+     *     error was reset with this file), ``doublon`` (same content already processed: ignored),
+     *     ``refuse`` (not a PDF, too large, or still being processed; ``message`` says why).
+     */
+    ResultatDepot: {
+      /** Fichier */
+      fichier: string;
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: "cree" | "remplace" | "doublon" | "refuse";
+      /** Rapport Id */
+      rapport_id: number | null;
+      /** Message */
+      message: string;
+    };
+    /** ResultatFusion */
+    ResultatFusion: {
+      /** Deplaces */
+      deplaces: number;
+      /** Fusionnes */
+      fusionnes: number;
+      /** Groupes Avant */
+      groupes_avant: number;
+      /** Groupes Apres */
+      groupes_apres: number;
+      /** Fusion Id */
+      fusion_id: number;
+    };
+    /** ResultatFusionDiagnostiqueurs */
+    ResultatFusionDiagnostiqueurs: {
+      /** Deplaces */
+      deplaces: number;
+      /** Fusionnes */
+      fusionnes: number;
+      /** Fusion Id */
+      fusion_id: number;
+    };
+    /**
+     * ResultatLot
+     * @description Outcome of a decision applied to every report of a cause.
+     */
+    ResultatLot: {
+      /** Traites */
+      traites: number;
+      /** Verrouilles Ignores */
+      verrouilles_ignores: number;
+      /** Corriges Par Propagation */
+      corriges_par_propagation: number;
+      /** Message */
+      message: string;
+    };
+    /**
+     * ResultatRevue
+     * @description Outcome of a decision: stage 1 always done; stage 2 (propagation) may have failed.
+     */
+    ResultatRevue: {
+      /** Rapport Id */
+      rapport_id: number;
+      /** Statut */
+      statut: string;
+      /** Decisions */
+      decisions: number;
+      /** Alias Crees */
+      alias_crees: string[];
+      /** Autres Corriges */
+      autres_corriges: number;
+      /** Autres Sortis De Revue */
+      autres_sortis_de_revue: number;
+      /** Propagation Ok */
+      propagation_ok: boolean;
+      /** Message */
+      message: string;
+    };
+    /** ResultatStandardisation */
+    ResultatStandardisation: {
+      /** Champ */
+      champ: string;
+      /** Lignes Concernees */
+      lignes_concernees: number;
+      /** Applique */
+      applique: boolean;
+    };
+    /**
+     * Role
+     * @enum {string}
+     */
+    Role: "lecteur" | "relecteur" | "admin";
+    /** RoleIn */
+    RoleIn: {
+      role: components["schemas"]["Role"];
+    };
+    /** Sante */
+    Sante: {
+      /** Statut */
+      statut: string;
+      /** Version */
+      version: string;
+      /** Worker Dernier Battement */
+      worker_dernier_battement: string | null;
+    };
+    /**
+     * SchemaRequetes
+     * @description What can be queried: the view, its columns, the expert operators, the row limit.
+     */
+    SchemaRequetes: {
+      /** Vue */
+      vue: string;
+      /** Colonnes */
+      colonnes: components["schemas"]["ColonneVue"][];
+      /** Operateurs */
+      operateurs: string[];
+      /** Limite Max */
+      limite_max: number;
+      dictionnaire: components["schemas"]["Dictionnaire"];
+    };
+    /**
+     * ScoreExplique
+     * @description Readable explanation of the stored score (``diagbase.quality.explication``).
+     *
+     *     ``total_criteres - total_penalites + ajustement == somme == score``.
+     */
+    ScoreExplique: {
+      /** Rapport Id */
+      rapport_id: number | null;
+      /** Score */
+      score: number;
+      /** Seuil */
+      seuil: number;
+      /** Valide */
+      valide: boolean;
+      /** Synthese */
+      synthese: string;
+      /** Criteres */
+      criteres: components["schemas"]["CritereExplique"][];
+      /** Penalites */
+      penalites: components["schemas"]["PenaliteExpliquee"][];
+      /** Ajustement */
+      ajustement: number;
+      /** Ajustement Motif */
+      ajustement_motif: string;
+      /** Erreurs Bloquantes */
+      erreurs_bloquantes: string[];
+      /** Champs En Cause */
+      champs_en_cause: string[];
+      /** Champs En Cause Libelles */
+      champs_en_cause_libelles: string[];
+      /** Version Moteur */
+      version_moteur: string | null;
+      /** Total Criteres */
+      total_criteres: number;
+      /** Total Penalites */
+      total_penalites: number;
+      /** Somme */
+      somme: number;
+    };
+    /** ScoreJour */
+    ScoreJour: {
+      /** Jour */
+      jour: string;
+      /** Moyenne */
+      moyenne: number;
+      /** N */
+      n: number;
+    };
+    /** SeuilEnregistre */
+    SeuilEnregistre: {
+      /** Seuil Qualite */
+      seuil_qualite: number;
+    };
+    /** StandardIn */
+    StandardIn: {
+      /** Champ */
+      champ: string;
+      /** Variante */
+      variante: string;
+      /** Canonique */
+      canonique: string;
+      /**
+       * Appliquer
+       * @default false
+       */
+      appliquer: boolean;
+      /**
+       * Creer Alias
+       * @default true
+       */
+      creer_alias: boolean;
+      /** Motif Confirmation */
+      motif_confirmation?: string | null;
+    };
+    /** StatsAlias */
+    StatsAlias: {
+      /** Nombre */
+      nombre: number;
+      /** Utilisations */
+      utilisations: number;
+    };
+    /**
+     * Statut
+     * @enum {string}
+     */
+    Statut:
+      | "DISCOVERED"
+      | "EXTRACTING"
+      | "EXTRACTED"
+      | "PARSED"
+      | "VALIDATED"
+      | "COMMITTED"
+      | "ARCHIVED"
+      | "REVIEW_REQUIRED"
+      | "REJECTED"
+      | "ERROR";
+    /**
+     * SuggestionOut
+     * @description One proposal while typing; choosing it puts ``remplacement`` in the question field.
+     */
+    SuggestionOut: {
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "valeur" | "alias" | "question";
+      /** Texte */
+      texte: string;
+      /** Colonne */
+      colonne: string | null;
+      /** Remplacement */
+      remplacement: string;
+    };
+    /** Suggestions */
+    Suggestions: {
+      /** Suggestions */
+      suggestions: components["schemas"]["SuggestionOut"][];
+    };
+    /** Suivant */
+    Suivant: {
+      /** Rapport Id */
+      rapport_id: number | null;
+    };
+    /** TableauDeBord */
+    TableauDeBord: {
+      /** Nb Rapports */
+      nb_rapports: number;
+      /** Volumes */
+      volumes: {
+        [key: string]: number;
+      };
+      /** En Cours */
+      en_cours: number;
+      /** Termines */
+      termines: number;
+      /** Valides Auto */
+      valides_auto: number;
+      /** Taux Validation Auto */
+      taux_validation_auto: number | null;
+      /** Seuil Qualite */
+      seuil_qualite: number;
+      /** File De Revue */
+      file_de_revue: number;
+      /** Plus Ancien En Revue Jours */
+      plus_ancien_en_revue_jours: number | null;
+      /** Cout Ia Total */
+      cout_ia_total: number;
+      /** Cout Ia Par Rapport */
+      cout_ia_par_rapport: number | null;
+      /** Worker Dernier Battement S */
+      worker_dernier_battement_s: number | null;
+      /** Scores Par Jour */
+      scores_par_jour: components["schemas"]["ScoreJour"][];
+      /** Scores Par Type */
+      scores_par_type: {
+        [key: string]: number;
+      };
+      /** Diagnostics Par Type */
+      diagnostics_par_type: {
+        [key: string]: number;
+      };
+      /** Expirent Sous 90 Jours */
+      expirent_sous_90_jours: number;
+      alias: components["schemas"]["StatsAlias"];
+      /** Derive */
+      derive: {
+        [key: string]: unknown;
+      };
+      /** Alertes Derive */
+      alertes_derive: components["schemas"]["AlerteDerive"][];
+      /** Seuil Derive Points */
+      seuil_derive_points: number;
+      /** Alertes Workers */
+      alertes_workers: components["schemas"]["AlerteWorker"][];
+      /** Alerte Worker Delai Minutes */
+      alerte_worker_delai_minutes: number;
+    };
+    /** Tri */
+    Tri: {
+      /** Colonne */
+      colonne: string;
+      /**
+       * Sens
+       * @default asc
+       * @enum {string}
+       */
+      sens: "asc" | "desc";
+    };
+    /**
+     * Triage
+     * @description The review queue grouped by cause (``review.service.triage``), largest first.
+     */
+    Triage: {
+      /** Groupes */
+      groupes: components["schemas"]["GroupeCause"][];
+      /** Verdicts Illisibles */
+      verdicts_illisibles: components["schemas"]["GroupeIllisible"][];
+      /** Structure Inexploitable */
+      structure_inexploitable: number[];
+      /** Autres Causes */
+      autres_causes: number[];
+    };
+    /**
+     * TypeDiagnosticOption
+     * @description A diagnostic type of the referential, offered when reclassifying a report.
+     */
+    TypeDiagnosticOption: {
+      /** Code */
+      code: string;
+      /** Libelle */
+      libelle: string;
+    };
+    /**
+     * ValeursProches
+     * @description For an empty result: existing values close to what was written.
+     */
+    ValeursProches: {
+      /** Colonne */
+      colonne: string;
+      /** Valeur */
+      valeur: string;
+      /** Proches */
+      proches: string[];
+    };
+    /** ValidationError */
+    ValidationError: {
+      /** Location */
+      loc: (string | number)[];
+      /** Message */
+      msg: string;
+      /** Error Type */
+      type: string;
+      /** Input */
+      input?: unknown;
+      /** Context */
+      ctx?: Record<string, never>;
+    };
+    /** VarianteAppliquee */
+    VarianteAppliquee: {
+      /** Colonne */
+      colonne: string;
+      /** Valeur */
+      valeur: string;
+    };
+    /** VarianteIn */
+    VarianteIn: {
+      /** Colonne */
+      colonne: string;
+      /** Valeur */
+      valeur: string;
+    };
+    /**
+     * VarianteProposee
+     * @description Another spelling found in the base for a text filter; never applied silently.
+     */
+    VarianteProposee: {
+      /** Colonne */
+      colonne: string;
+      /** Ecrit */
+      ecrit: string;
+      /** Valeur */
+      valeur: string;
+      /** Nb Lignes */
+      nb_lignes: number | null;
+      /** Incluse Par Defaut */
+      incluse_par_defaut: boolean;
+    };
+    /** Verrou */
+    Verrou: {
+      /** Verrou Par */
+      verrou_par: string;
+    };
+  };
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    health_api_health_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Sante"];
-                };
-            };
-        };
+  health_api_health_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    connexion_api_connexion_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Identifiants"];
-            };
+        content: {
+          "application/json": components["schemas"]["Sante"];
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Connecte"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+      };
     };
-    deconnexion_api_deconnexion_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
+  };
+  connexion_api_connexion_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    moi_api_moi_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Moi"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Identifiants"];
+      };
     };
-    changer_mot_de_passe_api_moi_mot_de_passe_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChangementMdp"];
-            };
+        content: {
+          "application/json": components["schemas"]["Connecte"];
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
         };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    lister_api_rapports_get: {
-        parameters: {
-            query?: {
-                statut?: string | null;
-                limite?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListeRapports"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  deconnexion_api_deconnexion_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    deposer_api_rapports_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_deposer_api_rapports_post"];
-            };
+        content: {
+          "application/json": {
+            [key: string]: string;
+          };
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReponseDepot"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+      };
     };
-    limites_depot_api_rapports_limites_depot_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LimitesDepot"];
-                };
-            };
-        };
+  };
+  moi_api_moi_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    types_diagnostic_api_rapports_types_diagnostic_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TypeDiagnosticOption"][];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["Moi"];
         };
+      };
     };
-    detail_api_rapports__rapport_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RapportDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  changer_mot_de_passe_api_moi_mot_de_passe_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    relancer_erreur_api_rapports__rapport_id__relance_erreur_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RelanceIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RapportResume"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChangementMdp"];
+      };
     };
-    reclasser_api_rapports__rapport_id__reclasser_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReclassementIn"];
-            };
+        content: {
+          "application/json": {
+            [key: string]: string;
+          };
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RapportResume"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
         };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    score_api_rapports__rapport_id__score_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ScoreExplique"];
-                };
-            };
-            /** @description Rapport introuvable */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Pas de score */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  lister_api_rapports_get: {
+    parameters: {
+      query?: {
+        statut?: string | null;
+        limite?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    pdf_api_rapports__rapport_id__pdf_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["ListeRapports"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    texte_api_rapports__rapport_id__texte_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  deposer_api_rapports_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    file_de_revue_api_revue_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FileRevue"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_deposer_api_rapports_post"];
+      };
     };
-    triage_api_revue_triage_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Triage"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["ReponseDepot"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    decision_par_lot_api_revue_lot_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LotIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultatLot"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  limites_depot_api_rapports_limites_depot_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    suivant_api_revue_suivant_get: {
-        parameters: {
-            query?: {
-                apres?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Suivant"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["LimitesDepot"];
         };
+      };
     };
-    ecran_api_revue__rapport_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EcranRevue"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  types_diagnostic_api_rapports_types_diagnostic_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    verrouiller_api_revue__rapport_id__verrou_post: {
-        parameters: {
-            query?: {
-                reprendre?: boolean;
-            };
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Verrou"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["TypeDiagnosticOption"][];
         };
+      };
     };
-    deverrouiller_api_revue__rapport_id__verrou_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  detail_api_rapports__rapport_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    decider_api_revue__rapport_id__decisions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecisionsIn"];
-            };
+        content: {
+          "application/json": components["schemas"]["RapportDetail"];
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultatRevue"];
-                };
-            };
-            /** @description Alias à confirmer, ou verrou */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RefusAlias"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
         };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    forcer_api_revue__rapport_id__forcer_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ForceIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultatRevue"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  relancer_erreur_api_rapports__rapport_id__relance_erreur_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    relancer_api_revue__rapport_id__relancer_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RapportResume"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RelanceIn"];
+      };
     };
-    rejeter_api_revue__rapport_id__rejeter_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                rapport_id: number;
-            };
-            cookie?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RejetIn"];
-            };
+        content: {
+          "application/json": components["schemas"]["RapportResume"];
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RapportResume"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
         };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    attente_api_relecteur_attente_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AttenteRelecteur"];
-                };
-            };
-        };
+  };
+  reclasser_api_rapports__rapport_id__reclasser_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    poser_question_api_requetes_question_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["QuestionIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReponseRequete"];
-                };
-            };
-            /** @description Requête refusée (motif en français) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RefusRequete"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReclassementIn"];
+      };
     };
-    requete_expert_api_requetes_expert_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExpertIn"];
-            };
+        content: {
+          "application/json": components["schemas"]["RapportResume"];
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReponseRequete"];
-                };
-            };
-            /** @description Requête refusée (motif en français) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RefusRequete"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
         };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    exporter_api_requetes_export_post: {
-        parameters: {
-            query?: {
-                format?: "csv" | "xlsx";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExportIn"];
-            };
-        };
-        responses: {
-            /** @description Fichier CSV ou XLSX (avec sa provenance) */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                    "text/csv; charset=utf-8": unknown;
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
-                };
-            };
-            /** @description Requête refusée (motif en français) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RefusRequete"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  score_api_rapports__rapport_id__score_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    lister_historique_api_requetes_historique_get: {
-        parameters: {
-            query?: {
-                limite?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Historique"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["ScoreExplique"];
         };
+      };
+      /** @description Rapport introuvable */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Pas de score */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    rejouer_requete_api_requetes__requete_id__rejouer_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                requete_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReponseRequete"];
-                };
-            };
-            /** @description Requête refusée (motif en français) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RefusRequete"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  pdf_api_rapports__rapport_id__pdf_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    schema_api_requetes_schema_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SchemaRequetes"];
-                };
-            };
+        content: {
+          "application/json": unknown;
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    suggestions_api_requetes_suggestions_get: {
-        parameters: {
-            query?: {
-                q?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Suggestions"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  texte_api_rapports__rapport_id__texte_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    lister_alias_api_admin_alias_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListeAlias"];
-                };
-            };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    supprimer_alias_api_admin_alias__alias_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                alias_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AliasSupprime"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  file_de_revue_api_revue_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    doublons_api_admin_doublons_get: {
-        parameters: {
-            query?: {
-                seuil?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Doublons"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["FileRevue"];
         };
+      };
     };
-    apercu_fusion_api_admin_biens_fusion_apercu_get: {
-        parameters: {
-            query: {
-                source_id: number;
-                cible_id: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApercuFusion"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  triage_api_revue_triage_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    fusionner_api_admin_biens_fusionner_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FusionIn"];
-            };
+        content: {
+          "application/json": components["schemas"]["Triage"];
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultatFusion"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+      };
     };
-    historique_fusions_api_admin_fusions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListeFusions"];
-                };
-            };
-        };
+  };
+  decision_par_lot_api_revue_lot_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    annuler_fusion_api_admin_fusions__fusion_id__annuler_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                fusion_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FusionHistorique"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LotIn"];
+      };
     };
-    champs_standardisables_api_admin_standardisation_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChampsStandardisables"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["ResultatLot"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    standardiser_api_admin_standardiser_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StandardIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultatStandardisation"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  suivant_api_revue_suivant_get: {
+    parameters: {
+      query?: {
+        apres?: number | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    lire_parametres_api_admin_parametres_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Parametres"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["Suivant"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    ecrire_parametres_api_admin_parametres_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ParametresIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SeuilEnregistre"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  ecran_api_revue__rapport_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    ecrire_debit_api_admin_debit_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DebitIn"];
-            };
+        content: {
+          "application/json": components["schemas"]["EcranRevue"];
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DebitEnregistre"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
         };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    ecrire_delai_alerte_api_admin_alerte_worker_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DelaiAlerteIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DelaiAlerteEnregistre"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  verrouiller_api_revue__rapport_id__verrou_post: {
+    parameters: {
+      query?: {
+        reprendre?: boolean;
+      };
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    utilisateurs_api_admin_utilisateurs_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ListeUtilisateurs"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["Verrou"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    creer_compte_api_admin_utilisateurs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CompteIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompteRole"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  deverrouiller_api_revue__rapport_id__verrou_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    changer_role_api_admin_utilisateurs__login__role_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                login: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleIn"];
-            };
+        content: {
+          "application/json": {
+            [key: string]: string;
+          };
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompteRole"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
         };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    changer_actif_api_admin_utilisateurs__login__actif_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                login: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ActifIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompteActif"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  decider_api_revue__rapport_id__decisions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    reinitialiser_mdp_api_admin_utilisateurs__login__mot_de_passe_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                login: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MdpIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompteStatut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DecisionsIn"];
+      };
     };
-    archiver_api_admin_archiver_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Archivage"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["ResultatRevue"];
         };
+      };
+      /** @description Alias à confirmer, ou verrou */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefusAlias"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    recharger_reference_api_admin_reference_recharger_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-        };
+  };
+  forcer_api_revue__rapport_id__forcer_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    sauvegarde_api_admin_sauvegarde_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ForceIn"];
+      };
     };
-    lister_doublons_api_admin_diagnostiqueurs_doublons_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DoublonsDiagnostiqueurs"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["ResultatRevue"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    apercu_api_admin_diagnostiqueurs_fusion_apercu_get: {
-        parameters: {
-            query: {
-                source_id: number;
-                cible_id: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApercuDiagnostiqueurs"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  relancer_api_revue__rapport_id__relancer_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    fusionner_api_admin_diagnostiqueurs_fusionner_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FusionDiagnostiqueursIn"];
-            };
+        content: {
+          "application/json": components["schemas"]["RapportResume"];
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResultatFusionDiagnostiqueurs"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
         };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    tableau_de_bord_api_tableau_de_bord_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TableauDeBord"];
-                };
-            };
-        };
+  };
+  rejeter_api_revue__rapport_id__rejeter_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        rapport_id: number;
+      };
+      cookie?: never;
     };
-    progression_pipeline_api_pipeline_progression_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProgressionPipeline"];
-                };
-            };
-        };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RejetIn"];
+      };
     };
-    autotest_api_admin_autotest_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Autotest"];
-                };
-            };
+        content: {
+          "application/json": components["schemas"]["RapportResume"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
-    journal_api_admin_journal_get: {
-        parameters: {
-            query?: {
-                limite?: number;
-                rapport_id?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JournalExploitation"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
+  };
+  attente_api_relecteur_attente_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttenteRelecteur"];
+        };
+      };
+    };
+  };
+  poser_question_api_requetes_question_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuestionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReponseRequete"];
+        };
+      };
+      /** @description Requête refusée (motif en français) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefusRequete"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  requete_expert_api_requetes_expert_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExpertIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReponseRequete"];
+        };
+      };
+      /** @description Requête refusée (motif en français) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefusRequete"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  exporter_api_requetes_export_post: {
+    parameters: {
+      query?: {
+        format?: "csv" | "xlsx";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExportIn"];
+      };
+    };
+    responses: {
+      /** @description Fichier CSV ou XLSX (avec sa provenance) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+          "text/csv; charset=utf-8": unknown;
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+        };
+      };
+      /** @description Requête refusée (motif en français) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefusRequete"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  lister_historique_api_requetes_historique_get: {
+    parameters: {
+      query?: {
+        limite?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Historique"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  rejouer_requete_api_requetes__requete_id__rejouer_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        requete_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReponseRequete"];
+        };
+      };
+      /** @description Requête refusée (motif en français) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RefusRequete"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  schema_api_requetes_schema_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SchemaRequetes"];
+        };
+      };
+    };
+  };
+  suggestions_api_requetes_suggestions_get: {
+    parameters: {
+      query?: {
+        q?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Suggestions"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  lister_alias_api_admin_alias_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListeAlias"];
+        };
+      };
+    };
+  };
+  supprimer_alias_api_admin_alias__alias_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        alias_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AliasSupprime"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  doublons_api_admin_doublons_get: {
+    parameters: {
+      query?: {
+        seuil?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Doublons"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  apercu_fusion_api_admin_biens_fusion_apercu_get: {
+    parameters: {
+      query: {
+        source_id: number;
+        cible_id: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApercuFusion"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  fusionner_api_admin_biens_fusionner_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FusionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResultatFusion"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  historique_fusions_api_admin_fusions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListeFusions"];
+        };
+      };
+    };
+  };
+  annuler_fusion_api_admin_fusions__fusion_id__annuler_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        fusion_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FusionHistorique"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  champs_standardisables_api_admin_standardisation_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChampsStandardisables"];
+        };
+      };
+    };
+  };
+  standardiser_api_admin_standardiser_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StandardIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResultatStandardisation"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  lire_parametres_api_admin_parametres_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Parametres"];
+        };
+      };
+    };
+  };
+  ecrire_parametres_api_admin_parametres_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ParametresIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SeuilEnregistre"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ecrire_debit_api_admin_debit_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DebitIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DebitEnregistre"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ecrire_delai_alerte_api_admin_alerte_worker_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DelaiAlerteIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DelaiAlerteEnregistre"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  utilisateurs_api_admin_utilisateurs_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ListeUtilisateurs"];
+        };
+      };
+    };
+  };
+  creer_compte_api_admin_utilisateurs_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompteIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompteRole"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  changer_role_api_admin_utilisateurs__login__role_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        login: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoleIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompteRole"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  changer_actif_api_admin_utilisateurs__login__actif_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        login: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ActifIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompteActif"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reinitialiser_mdp_api_admin_utilisateurs__login__mot_de_passe_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        login: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MdpIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompteStatut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  archiver_api_admin_archiver_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Archivage"];
+        };
+      };
+    };
+  };
+  recharger_reference_api_admin_reference_recharger_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: number;
+          };
+        };
+      };
+    };
+  };
+  sauvegarde_api_admin_sauvegarde_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": unknown;
+        };
+      };
+    };
+  };
+  lister_doublons_api_admin_diagnostiqueurs_doublons_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DoublonsDiagnostiqueurs"];
+        };
+      };
+    };
+  };
+  apercu_api_admin_diagnostiqueurs_fusion_apercu_get: {
+    parameters: {
+      query: {
+        source_id: number;
+        cible_id: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ApercuDiagnostiqueurs"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  fusionner_api_admin_diagnostiqueurs_fusionner_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FusionDiagnostiqueursIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResultatFusionDiagnostiqueurs"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  tableau_de_bord_api_tableau_de_bord_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TableauDeBord"];
+        };
+      };
+    };
+  };
+  progression_pipeline_api_pipeline_progression_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProgressionPipeline"];
+        };
+      };
+    };
+  };
+  autotest_api_admin_autotest_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Autotest"];
+        };
+      };
+    };
+  };
+  journal_api_admin_journal_get: {
+    parameters: {
+      query?: {
+        limite?: number;
+        rapport_id?: number | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JournalExploitation"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
 }
