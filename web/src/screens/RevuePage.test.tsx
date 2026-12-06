@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ResultatRevue } from "../api/client";
-import { RELECTEUR, SCORE, ecran, entree } from "../fixtures";
+import { RELECTEUR, SCORE, TRIAGE, ecran, entree } from "../fixtures";
 import { ANONYME, mockFetch, renderApp } from "../test-utils";
 
 const RESULTAT: ResultatRevue = {
@@ -44,6 +44,7 @@ describe("RevueFilePage", () => {
   it("garde l'ordre du serveur et montre l'impact", async () => {
     mockFetch((url) => {
       if (url.pathname === "/api/moi") return { body: RELECTEUR };
+      if (url.pathname === "/api/revue/triage") return { body: TRIAGE };
       return {
         body: {
           regle: "Les rapports dont la cause touche le plus de rapports d'abord.",
