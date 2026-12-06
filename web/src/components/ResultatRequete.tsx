@@ -90,8 +90,9 @@ export function RefusAffiche({ refus }: { refus: RefusRequete }) {
 }
 
 function Completude({ reponse: r }: { reponse: ReponseRequete }) {
-  const { nb_lignes_incompletes, colonnes_avec_vides } = r.completude;
+  const { nb_lignes_incompletes, colonnes_avec_vides, detail_colonnes } = r.completude;
   return (
+    <>
     <p className={nb_lignes_incompletes > 0 ? "completude incomplet" : "completude"}>
       <strong>{frNombre(r.nb_lignes)}</strong> ligne(s)
       {r.tronque && ", limite atteinte : affinez la question"}.{" "}
@@ -101,6 +102,23 @@ function Completude({ reponse: r }: { reponse: ReponseRequete }) {
             .join(", ")}) : un champ vide signifie « non renseigné dans le rapport », pas « absent ».`
         : "Aucun champ vide."}
     </p>
+    {detail_colonnes.length > 0 && (
+      <details className="completude-detail">
+        <summary>Détail par colonne</summary>
+        <ul>
+          {detail_colonnes.map((d) => (
+            <li key={d.colonne}>
+              {colonneLabel(d.colonne)} : vide sur {frNombre(d.nb_vides)} ligne(s) sur{" "}
+              {frNombre(d.nb_lignes)} ({frNombre(d.pourcentage)} %)
+            </li>
+          ))}
+        </ul>
+        {r.tronque && (
+          <p className="hint">Calculé sur les lignes affichées, pas sur toute la base.</p>
+        )}
+      </details>
+    )}
+    </>
   );
 }
 
