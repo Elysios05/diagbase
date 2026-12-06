@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import { AliasAppris } from "../components/admin/AliasAppris";
 import { Comptes } from "../components/admin/Comptes";
 import { Doublons } from "../components/admin/Doublons";
+import { DoublonsDiagnostiqueurs } from "../components/admin/DoublonsDiagnostiqueurs";
+import { HistoriqueFusions } from "../components/admin/HistoriqueFusions";
 import { Maintenance, Reglages } from "../components/admin/Reglages";
 import { Standardisation } from "../components/admin/Standardisation";
 import { useMoi } from "../useMoi";
@@ -29,6 +31,8 @@ export function AdminPage() {
       <h1>Administration</h1>
       <nav className="toc" aria-label="Sections">
         <a href="#doublons">Doublons</a>
+        <a href="#diagnostiqueurs">Diagnostiqueurs</a>
+        <a href="#fusions">Fusions</a>
         <a href="#standardisation">Standardisation</a>
         <a href="#alias">Alias</a>
         <a href="#comptes">Comptes</a>
@@ -36,6 +40,8 @@ export function AdminPage() {
         <a href="#maintenance">Maintenance</a>
       </nav>
       <Doublons />
+      <DoublonsDiagnostiqueurs />
+      <HistoriqueFusions />
       <div className="grid-2">
         <Standardisation />
         <Reglages />

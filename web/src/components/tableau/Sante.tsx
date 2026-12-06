@@ -30,7 +30,8 @@ export function Sante({ battementS, alertes, delaiMinutes }: Props) {
         <ul className="alertes-workers" aria-label="Workers silencieux">
           {alertes.map((a) => (
             <li key={a.worker} className="flash-avertissement">
-              <span className="badge tone-danger">Worker silencieux</span> {a.message}
+              <span className="badge tone-danger">Worker silencieux</span>{" "}
+              {a.message}
             </li>
           ))}
         </ul>
@@ -55,8 +56,8 @@ export function Sante({ battementS, alertes, delaiMinutes }: Props) {
         <dd>{battementS === null ? "jamais reçu" : ilYA(battementS)}</dd>
       </dl>
       <p className="hint">
-        Un worker est signalé s'il ne donne plus signe de vie depuis plus de {delaiMinutes}{" "}
-        minute(s).
+        Un worker est signalé s'il ne donne plus signe de vie depuis plus de{" "}
+        {delaiMinutes} minute(s).
       </p>
     </section>
   );
