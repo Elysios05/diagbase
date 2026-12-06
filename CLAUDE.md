@@ -96,6 +96,15 @@ du référentiel (pas de dépendance circulaire).
     l'issue **#1 « Questions pour Alexandre »**, avec 2–3 options et ta recommandation. Dans une session directe
     avec lui, pose-lui la question directement.
 
+## Travail par issues (depuis le 6 déc)
+- Le plan global est découpé en **issues GitHub**, une par tâche, avec l'étiquette de l'équipe
+  (`equipe:<nom>`) et une priorité (`priorite:1` avant `priorite:2`). `a-decider` = un choix d'Alexandre est
+  attendu : propose 2–3 options en commentaire de l'issue et avance sur ce qui n'en dépend pas.
+- Une équipe prend **une issue à la fois**, branche `<equipe>/issue-<n>-<sujet>`, et ouvre **une PR par issue**
+  dont le texte contient `Closes #<n>`. Le chef vérifie, fusionne, et relance l'équipe sur l'issue suivante.
+- Une tâche nouvelle découverte en route = une nouvelle issue (étiquette de l'équipe concernée), pas un ajout
+  silencieux à la PR en cours.
+
 ## Parler au chef de projet
 Pour tout ce qui sort de tes fichiers — changement de contrat, nouvelle dépendance dans `pyproject.toml`,
 besoin qu'une autre équipe livre quelque chose, arbitrage, priorités — **ouvre une issue GitHub**. Le chef y
