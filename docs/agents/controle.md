@@ -18,7 +18,7 @@ verrou de revue, triage par cause, validation forcée motivée. Benchmark : 52 i
 4. Standardisation au-delà des 4 champs actuels.
 
 ## Questions à poser à Alexandre
-Seuil de dérive (posé sur #1 le 5 déc, option A appliquée en attendant). Règle de priorité : tranchée.
+Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; seuil de dérive **−10 points** (6 déc).
 
 ## Journal
 - 5 déc : équipe créée à la reprise. Rien de commencé.
@@ -62,3 +62,21 @@ Seuil de dérive (posé sur #1 le 5 déc, option A appliquée en attendant). Rè
   - Seuil : options A (10 points, recommandée, appliquée), B (15 % relatif), C (statistique) posées
     sur #1. Prochaine étape : selon la réponse, ajuster `SEUIL_POINTS` ; exposer les alertes (Interface,
     via issue) ; puis brouillon de revue et standardisation au-delà des 4 champs.
+- 6 déc (lot 3, branche `controle/libelles-lisibles`) :
+  - **Seuil de dérive confirmé par Alexandre : −10 points** de moyenne (`SEUIL_POINTS = 10.0`, déjà en
+    place, plus rien de provisoire) ; un test fixe la valeur par défaut.
+  - **Libellés lisibles** : `diagbase/quality/libelles.py` — table `LIBELLES_CHAMPS` (tous les champs de
+    l'extraction : « raison sociale du diagnostiqueur », « surface habitable »…), `libelle_champ(chemin)`
+    (un chemin inconnu est rendu tel quel, jamais caché), `humaniser(texte)` (remplace les chemins dans un
+    texte, idempotent, sert aux anciennes évaluations déjà enregistrées).
+  - **Moteur** : les textes affichés utilisent les libellés (contrôles « … renseigné », « … conforme à la
+    référence », « unité reconnue pour … », erreurs bloquantes dont « désaccord à arbitrer avec la
+    référence : ville du bien »). Les `champs` / `champ` restent des **noms techniques**. Le calcul du
+    score est inchangé (608 tests verts avant ajouts).
+  - **Score expliqué** : textes humanisés (libellés de contrôles, détails, raisons, pénalités, erreurs
+    bloquantes) ; champs techniques conservés (`champs`, `champs_en_cause`) avec, à côté, les champs
+    `champs_libelles` / `champs_en_cause_libelles` (ajouts, rétrocompatibles) pour l'API et l'écran.
+  - Test : aucun champ cité par le moteur (champs obligatoires, alias, chemins du code) ni du schéma
+    d'extraction n'est sans libellé (`tests/controle/test_libelles.py`).
+  - À savoir pour l'Interface : exposer `champs_en_cause_libelles` / `champs_libelles` dans l'écran ;
+    `GET /api/revue` et les listes de désaccords gardent les chemins techniques.

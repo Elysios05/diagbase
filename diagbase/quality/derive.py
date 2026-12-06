@@ -34,6 +34,7 @@ Dimension = Literal["type", "cabinet"]
 
 TAILLE_FENETRE = 20
 ECHANTILLON_MIN = 10
+# Decided by Alexandre (6 Dec): alert on a mean drop of at least 10 points.
 SEUIL_POINTS = 10.0
 
 _LIBELLES: dict[Dimension, str] = {"type": "type de diagnostic", "cabinet": "cabinet"}

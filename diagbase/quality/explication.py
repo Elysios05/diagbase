@@ -20,6 +20,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from diagbase import models as m
+from diagbase.quality.libelles import humaniser, libelles_champs
 
 
 class ScoreIndisponible(ValueError):
@@ -37,7 +38,8 @@ class ControleExplique:
     neutralise: bool
     points_perdus: float
     detail: str
-    champs: list[str]
+    champs: list[str]  # technical paths, for the API
+    champs_libelles: list[str] = field(default_factory=list)  # same fields, readable
 
 
 @dataclass
@@ -52,7 +54,8 @@ class CritereExplique:
     nb_controles: int
     nb_reussis: int
     raison: str
-    champs_en_cause: list[str]
+    champs_en_cause: list[str]  # technical paths, for the API
+    champs_en_cause_libelles: list[str] = field(default_factory=list)  # same fields, readable
     controles: list[ControleExplique] = field(default_factory=list)
 
 
@@ -74,7 +77,8 @@ class ScoreExplique:
     ajustement: float
     ajustement_motif: str
     erreurs_bloquantes: list[str]
-    champs_en_cause: list[str]
+    champs_en_cause: list[str]  # technical paths, for the API
+    champs_en_cause_libelles: list[str]  # same fields, readable
     version_moteur: str | None
 
     @property
@@ -134,12 +138,13 @@ def _explain_criterion(raw: dict[str, Any], poids_applicables: int) -> CritereEx
 
     controles = [
         ControleExplique(
-            libelle=str(k.get("libelle", "")),
+            libelle=humaniser(str(k.get("libelle", ""))),
             reussi=bool(k.get("ok")),
             neutralise=bool(k.get("neutralise")),
             points_perdus=0.0 if k.get("ok") else round(par_controle, 2),
-            detail=str(k.get("detail") or ""),
+            detail=humaniser(str(k.get("detail") or "")),
             champs=list(k.get("champs") or []),
+            champs_libelles=libelles_champs(list(k.get("champs") or [])),
         )
         for k in checks
     ]
@@ -178,6 +183,7 @@ def _explain_criterion(raw: dict[str, Any], poids_applicables: int) -> CritereEx
         nb_reussis=reussis,
         raison=raison,
         champs_en_cause=champs_en_cause,
+        champs_en_cause_libelles=libelles_champs(champs_en_cause),
         controles=controles,
     )
 
@@ -216,7 +222,7 @@ def expliquer_evaluation(
     poids_applicables = sum(int(c["poids"]) for c in raw_criteres if c.get("checks"))
     criteres = [_explain_criterion(c, poids_applicables) for c in raw_criteres]
     penalites = [
-        PenaliteExpliquee(motif=str(p["motif"]), points=int(p["points"]))
+        PenaliteExpliquee(motif=humaniser(str(p["motif"])), points=int(p["points"]))
         for p in evaluation.get("penalites") or []
     ]
 
@@ -233,7 +239,7 @@ def expliquer_evaluation(
             f"les critères et pénalités donnent {total:.2f}, le score enregistré est {score}"
         )
 
-    bloquantes = [str(b) for b in evaluation.get("erreurs_bloquantes") or []]
+    bloquantes = [humaniser(str(b)) for b in evaluation.get("erreurs_bloquantes") or []]
     champs = _dedupe(
         [ch for c in criteres for ch in c.champs_en_cause]
         + [str(d["champ"]) for d in evaluation.get("desaccords") or [] if d.get("champ")]
@@ -250,6 +256,7 @@ def expliquer_evaluation(
         ajustement_motif=motif,
         erreurs_bloquantes=bloquantes,
         champs_en_cause=champs,
+        champs_en_cause_libelles=libelles_champs(champs),
         version_moteur=evaluation.get("version"),
     )
 
