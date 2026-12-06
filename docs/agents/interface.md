@@ -135,3 +135,21 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Question posée sur #22 : fusion des **diagnostiqueurs** (A : issue séparée, recommandé ; B : règle « même
   raison sociale et même organisme » ; C : choix libre dans une liste) + 3 choix provisoires de l'écran.
   PR #57 ouverte. Main fusionnée (#28 arrivé : `diagbase/fusions.py` pas encore branché sur `ops.merge_biens`). Prochaine étape : réponse d'Alexandre sur #22, bouton d'annulation (brancher `fusions.enregistrer_fusion` dans la fusion), puis #23.
+- 6 déc — issues #23 et #56 (`interface/issue-23-tableau-de-bord`) : écran React **`/tableau-de-bord`**
+  (lien « Tableau de bord » pour tous les rôles, en tête de la barre). API : nouveau module
+  `diagbase/api/tableau.py` (les routes tableau de bord, auto-test et journal y sont déplacées depuis
+  `exploitation.py`, typées, JSON inchangé + nouvelles clés) : `GET /api/tableau-de-bord` (lecteur) ajoute
+  `alertes_derive` (`quality/derive.detecter_derives(points_depuis_base(...))`, seuil −10 points) et
+  `seuil_derive_points` ; `GET /api/pipeline/progression` (lecteur, `pipeline/arriere.progression`, fenêtre
+  5 min, + `debit_max`) ; `PUT /api/admin/debit` (admin, 0 = sans plafond, 0 à 10000 sinon 400 en français,
+  journalisé « débit d'extractions : sans plafond → 30 par minute ») ; `debit_extractions_minute` ajouté à
+  `GET /api/admin/parametres` ; `/api/health` typé (`Sante`). Écran : 4 indicateurs (comme l'HTMX),
+  progression (barre, en file, attendent une personne, terminés, débit, temps restant, plafond ; relue toutes
+  les 5 s), réglage du plafond (admin, dans le bloc progression), dérives (phrase du serveur + méthode),
+  volumes par état (liens vers le suivi filtré), santé (health check + âge du battement **sans jugement** :
+  l'alerte « worker silencieux » viendra du serveur avec #35, emplacement prévu dans `Sante.tsx`) ;
+  auto-test (au bouton) et journal (30 dernières entrées) pour les admins. Tests :
+  `tests/interface/test_api_tableau.py`, `web/src/screens/TableauPage.test.tsx`. Captures `tableau-*`
+  (script `web/scripts/captures_tableau.py` ; données ajoutées à la main pour les captures : 24 rapports en
+  file et un historique de scores en baisse). Questions posées sur #23 et #56 (textes, place du réglage,
+  page d'accueil). Prochaine étape : réponses d'Alexandre, puis #35 côté affichage quand Pipeline l'aura livrée.

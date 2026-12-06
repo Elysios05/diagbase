@@ -30,3 +30,20 @@ Questions types pour les tests d'acceptation.
   alias_terme=None, alias_valeur=None)` ; `statistiques_retours(session, derniers=10)` ; `lister_alias(session,
   statut="propose")` ; `decider_alias(session, alias_id, accepter, admin)`.
   Reste : endpoints + bouton côté Interface (retour = Lecteur, décision d'alias = Administrateur).
+- 6 déc (issue #43, PR « complétude par colonne ») : `completude` de la réponse gagne la clé **`detail_colonnes`**
+  (ajout seul, les clés existantes sont inchangées). Calcul en mémoire sur les lignes déjà renvoyées (aucune requête
+  en plus, garde-fou SQL intact). Une entrée par colonne ayant au moins un vide ; « vide » = NULL ou texte blanc.
+  Exemple : `"detail_colonnes": [{"colonne": "lot", "nb_vides": 2, "nb_lignes": 8, "pourcentage": 25.0}]`
+  (pourcentage arrondi à 0,1 ; calculé sur les lignes renvoyées, donc sur la page tronquée si `tronque`).
+  Reste (Interface) : le modèle `Completude` de `diagbase/api/requetes.py` ne déclare pas encore la clé, elle est
+  donc filtrée par l'API ; ajouter le champ + l'affichage (issue `[interface]` ouverte).
+- 6 déc (issue #42, PR « suggestions pendant la frappe ») : `diagbase/nlsql/suggestions.py`, sans IA ni réseau.
+  Décisions techniques (internes) : correspondance sur le **dernier mot** tapé (≥ 2 lettres) pour les valeurs et
+  alias validés, insensible aux accents et à la casse (mot au début de la valeur ou d'un de ses mots) ; questions
+  types (liste fixe + variantes avec une vraie ville) si chaque mot tapé commence un mot de la question.
+  Signature : `suggerer(session, debut, limite=8, dictionnaire=None) -> list[Suggestion]` ; `Suggestion` =
+  `{"type": "valeur"|"alias"|"question", "texte": str, "colonne": str|None, "remplacement": str}` ;
+  `remplacement` = nouveau contenu complet du champ si l'utilisateur choisit la suggestion. Ordre : valeurs,
+  alias, questions. Pour la rapidité, **l'Interface met en cache** `build_value_dictionary(session)` (ex. 60 s)
+  et le passe en `dictionnaire=` (alors `session` peut valoir `None`) ; sinon chaque appel relit la base.
+  Mesure : < 1 ms sur 800 valeurs (test < 50 ms). Reste (Interface) : route + liste déroulante.

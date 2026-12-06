@@ -141,6 +141,7 @@ from typing import Any
 
 from diagbase.demo.layouts import RENDERERS, TITRES, RenderContext
 from diagbase.demo.scan import scan_pdf
+from diagbase.normalisation import cle_identite_bien, similarity
 from diagbase.referentiel import DPE_ENERGIE_SEUILS, DPE_GES_SEUILS, classe_from_value
 
 N_BIENS = 120
@@ -383,6 +384,8 @@ class DocSpec:
     scanne: bool = False
     reversement_de: DocSpec | None = None
     fichier: str = ""
+    adresse_ecrite: str | None = None  # address variant printed in this report (probable duplicate)
+    word: bool = False  # rendered as a Word (.docx) file instead of a PDF
 
 
 @dataclass
@@ -718,7 +721,7 @@ def build_attendu(spec: DocSpec) -> dict[str, Any]:
     if cab.ville_abregee and ville.startswith("Saint-"):
         ville = "St-" + ville[len("Saint-") :]
     bien = {
-        "adresse": b.adresse,
+        "adresse": spec.adresse_ecrite or b.adresse,
         "code_postal": b.code_postal,
         "ville": ville,
         "type_bien": b.type_bien,
@@ -813,7 +816,97 @@ def _fautes_reference(spec: DocSpec) -> list[str]:
     return out
 
 
-def plan_documents(ref: Referentiel, n: int, seed: int) -> list[DocSpec]:
+#: Share of the demo reports written as Word (.docx) files (issue #31).
+DEFAULT_DOCX_RATIO = 0.15
+
+
+def default_duplicate_count(n: int) -> int:
+    """Properties written twice with another address spelling: 0 for tiny sets, up to 4."""
+    return 0 if n < 30 else min(4, 1 + n // 60)
+
+
+def _address_variants(adresse: str, code_postal: str) -> list[str]:
+    """Other ways a person could write the same address, close enough to be flagged as a
+    probable duplicate (similarity >= 0.9) but not identical once normalised."""
+    words = adresse.split()
+    cands = []
+    # Missing article inside the street name: "rue des Lilas" -> "rue Lilas".
+    for art in ("des", "de", "du", "de la", "de l'", "d'"):
+        if f" {art} " in f" {adresse} ":
+            cands.append(adresse.replace(f" {art} ", " ", 1))
+    # A doubled or dropped letter in the last word (typing slip).
+    last = words[-1]
+    if len(last) > 4:
+        cands.append(" ".join([*words[:-1], last[:3] + last[3] + last[3:]]))
+        cands.append(" ".join([*words[:-1], last[:-2] + last[-1]]))
+    # Street number glued to a letter: "12 bis" -> "12bis".
+    if " bis " in adresse:
+        cands.append(adresse.replace(" bis ", "bis ", 1))
+    seen = {cle_identite_bien(adresse, code_postal, None)}
+    out = []
+    for c in cands:
+        key = cle_identite_bien(c, code_postal, None)
+        if key not in seen and similarity(c, adresse) >= 0.9:
+            seen.add(key)
+            out.append(c)
+    return out
+
+
+def _plant_duplicates(ordered: list[DocSpec], k: int, rng: random.Random) -> None:
+    """Plant ``k`` probable duplicates. A report ``twin`` is re-attached to the property of
+    another report ``first`` (other kind of diagnostic) but prints the address with another
+    spelling (and often without the cadastral reference): once loaded, the app holds two
+    properties that look like the same one, each with its own diagnostic. The ground truth keeps
+    the real property (``ref_bien``) and notes the printed variant (``adresse_variante``)."""
+    free = [
+        s
+        for s in ordered
+        if not s.defauts
+        and not _fautes_reference(s)  # keep the pair clean: no review for another reason
+        and not s.bien.absent_reference
+        and s.reversement_de is None
+        and not any(o.reversement_de is s for o in ordered)
+    ]
+    rng.shuffle(free)
+    used: set[int] = set()
+    done = 0
+    for first in free:
+        if done >= k:
+            break
+        variants = _address_variants(first.bien.adresse, first.bien.code_postal)
+        if id(first) in used or not variants:
+            continue
+        twins = [
+            t
+            for t in free
+            if id(t) not in used
+            and t is not first
+            and t.type_diag != first.type_diag
+            and t.bien is not first.bien
+            and _eligible(first.bien, t.type_diag)
+            and not t.scanne
+        ]
+        if not twins:
+            continue
+        # Prefer a cabinet that never prints the cadastral reference: a field missing on one side.
+        twin = next((t for t in twins if not t.cabinet.ecrit_cadastre), twins[0])
+        twin.bien = first.bien
+        twin.resultat = _resultat(twin.type_diag, rng, first.bien.surface)
+        twin.adresse_ecrite = rng.choice(variants)
+        used.update((id(first), id(twin)))
+        done += 1
+
+
+def plan_documents(
+    ref: Referentiel,
+    n: int,
+    seed: int,
+    docx_ratio: float = 0.0,
+    n_doublons: int = 0,
+) -> list[DocSpec]:
+    """The reports of a set. ``docx_ratio``: share written as Word files (never scanned ones);
+    ``n_doublons``: number of properties planted as probable duplicates. Both are drawn after
+    everything else, from their own random stream: the rest of the plan does not change."""
     rng = random.Random(seed * 104729 + 2)
     n_rev = 4 if n >= 100 else (1 if n >= 10 else 0)
     n_base = n - n_rev
@@ -894,8 +987,15 @@ def plan_documents(ref: Referentiel, n: int, seed: int) -> list[DocSpec]:
         )
         pos = ordered.index(orig)
         ordered.insert(rng.randint(pos + 1, len(ordered)), rev)
+    extra = random.Random(seed * 15485863 + 3)
+    if n_doublons > 0:
+        _plant_duplicates(ordered, n_doublons, extra)
+    if docx_ratio > 0:
+        eligible = [s for s in ordered if not s.scanne]
+        for spec in extra.sample(eligible, min(round(n * docx_ratio), len(eligible))):
+            spec.word = True
     for i, spec in enumerate(ordered, start=1):
-        spec.fichier = f"rapport_{i:04d}.pdf"
+        spec.fichier = f"rapport_{i:04d}.{'docx' if spec.word else 'pdf'}"
     return ordered
 
 
@@ -914,6 +1014,7 @@ def _entry(spec: DocSpec) -> dict[str, Any]:
         "canonique": build_canonique(spec),
         "ref_bien": spec.bien.ref,
         "fautes_reference": _fautes_reference(spec),
+        "adresse_variante": spec.adresse_ecrite,
     }
 
 
@@ -924,29 +1025,52 @@ def render_spec(spec: DocSpec, attendu: dict[str, Any], seed: int) -> bytes:
         pdf_title=f"{TITRES[spec.type_diag]} - {spec.dossier}",
     )
     pdf = RENDERERS[spec.cabinet.layout](attendu, ctx)
+    if spec.word:
+        from diagbase.demo.docx_render import docx_from_pdf
+
+        return docx_from_pdf(pdf, spec.cabinet.layout)
     if spec.scanne:
         pdf = scan_pdf(pdf, random.Random(f"{seed}:{spec.fichier}"))
     return pdf
 
 
-def ground_truth(n: int = 200, seed: int = 42) -> list[dict[str, Any]]:
-    """The ``verite_terrain.json`` entries, without rendering any PDF (fast)."""
-    return [_entry(spec) for spec in plan_documents(build_referentiel(seed), n, seed)]
+def ground_truth(
+    n: int = 200,
+    seed: int = 42,
+    docx_ratio: float = 0.0,
+    n_doublons: int | None = 0,
+) -> list[dict[str, Any]]:
+    """The ``verite_terrain.json`` entries, without rendering any file (fast)."""
+    k = default_duplicate_count(n) if n_doublons is None else n_doublons
+    specs = plan_documents(build_referentiel(seed), n, seed, docx_ratio, k)
+    return [_entry(spec) for spec in specs]
 
 
-def generate(out_dir: str | Path = "demo", n: int = 200, seed: int = 42) -> GenerationResult:
-    """Generate ``n`` PDFs, the reference CSVs and ``verite_terrain.json`` into ``out_dir``."""
+def generate(
+    out_dir: str | Path = "demo",
+    n: int = 200,
+    seed: int = 42,
+    docx_ratio: float = 0.0,
+    n_doublons: int | None = 0,
+) -> GenerationResult:
+    """Generate ``n`` reports (PDF, and Word for a share ``docx_ratio`` of them), the reference
+    CSVs and ``verite_terrain.json`` into ``out_dir``. All files go to ``out_dir/pdf`` (the folder
+    keeps its name). ``n_doublons``: properties written with two address spellings (``None``:
+    a few, from 30 reports on). Both are off by default so that existing callers (benchmark,
+    audits) keep their PDF-only set; the demo (``demo_seed``, ``scripts/generer_demo.py``) turns
+    them on with ``DEFAULT_DOCX_RATIO`` and ``None``."""
     if n < 1:
         raise ValueError("n doit être >= 1")
     out = Path(out_dir)
     pdf_dir = out / "pdf"
     pdf_dir.mkdir(parents=True, exist_ok=True)
-    for old in pdf_dir.glob("rapport_*.pdf"):
+    for old in (*pdf_dir.glob("rapport_*.pdf"), *pdf_dir.glob("rapport_*.docx")):
         old.unlink()
 
     ref = build_referentiel(seed)
     write_reference(ref, out / "reference")
-    specs = plan_documents(ref, n, seed)
+    k = default_duplicate_count(n) if n_doublons is None else n_doublons
+    specs = plan_documents(ref, n, seed, docx_ratio, k)
     entries = []
     for spec in specs:
         entry = _entry(spec)
@@ -969,6 +1093,8 @@ def compute_stats(entries: list[dict[str, Any]]) -> dict[str, Any]:
         "par_type": dict(sorted(Counter(e["attendu"]["type_diagnostic"] for e in entries).items())),
         "par_cabinet": dict(sorted(Counter(e["cabinet"] for e in entries).items())),
         "scannes": sum(e["scanne"] for e in entries),
+        "word": sum(e["fichier"].endswith(".docx") for e in entries),
+        "adresses_variantes": sum(bool(e.get("adresse_variante")) for e in entries),
         "avec_erreurs": sum(bool(e["erreurs"]) for e in entries),
         "avec_fautes_reference": sum(bool(e["fautes_reference"]) for e in entries),
         "codes_erreurs": dict(sorted(codes.items())),

@@ -48,3 +48,30 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     données possible). Question posée à Alexandre sur l'issue #28 (refuser / annulation partielle).
   - Reste : l'équipe Interface branche `capturer_etat`/`enregistrer_fusion` dans `ops.merge_biens` et le
     bouton « Annuler » (issue #50). PR #49 ouverte.
+- 6 déc — issue #29 (`donnees/issue-29-guide-modele`) : relecture du modèle et guide.
+  - `docs/modele.md` (nouveau, à approuver par le chef en fusionnant) : lecture de `Mapped[...]`, relations,
+    schéma Mermaid, rôle de chaque table, 7 requêtes `select()` réelles, ajouter une colonne (migration).
+  - Code : seule simplification utile, l'import de `UTC` remonté en tête de `models.py`. Le reste du modèle est
+    déjà du SQLAlchemy 2 idiomatique (`Mapped`/`mapped_column`, `select()`). Aucun changement de schéma, aucune
+    migration.
+  - Pour l'Interface (hors de mes fichiers) : `ops.py` (détection de doublons de biens) lit `len(b.diagnostics)`
+    pour chaque bien (une requête par bien) ; un `selectinload` ou un `count` groupé serait plus rapide.
+  - Reste : rien côté Données.
+- 6 déc — issues #31 et #54 (`donnees/issue-31-docx-demo`) : Word et doublons dans la démo.
+  - `diagbase/demo/docx_render.py` (nouveau) : un rapport est rendu en PDF par la mise en page de son cabinet,
+    puis sa couche texte est réécrite en .docx (en-tête, pied, tableaux, lignes à tabulation) ; octets
+    reproductibles (dates fixées). Même vérité terrain que le PDF ; les scannés ne deviennent jamais Word.
+  - `generate()` / `ground_truth()` / `plan_documents()` : `docx_ratio` (défaut 0 : comportement inchangé pour
+    benchmark et audits) et `n_doublons` (0 ; `None` = auto : 0 sous 30 rapports, puis 1 + n//60, max 4). La
+    démo (`demo_seed`, `scripts/generer_demo.py --word 0.15 --doublons N`) les active : 15 % de Word par défaut.
+    Les .docx sont dans le même dossier `pdf/` ; la vérité terrain a `fichier` en `.docx` et `adresse_variante`.
+  - Doublons : un rapport « jumeau » (autre type de diagnostic) est rattaché au bien d'un autre rapport mais
+    imprime l'adresse autrement (article omis, lettre doublée ou perdue, « 12bis ») avec similarité >= 0.9 ;
+    de préférence chez un cabinet qui n'écrit pas la référence cadastrale (champ manquant d'un côté). Paires
+    choisies sans faute de référence, pour qu'elles finissent toutes deux validées. `diagbase demo --n 80` :
+    2 groupes ; `--n 200` : 4 groupes.
+  - Tirages faits après le reste, dans un flux aléatoire à part : le plan existant ne bouge pas.
+  - Pour le chef (hors de mes fichiers) : `benchmark.py` (`run_pipeline`, glob `*.pdf`) et
+    `extraction/verdicts.py` n'activent pas encore le Word ; à brancher pour mesurer les .docx.
+  - Précision (seed 42, n=200, extraction mock) : .docx 114 verdicts exacts sur 114, champs 856/856 ;
+    PDF texte 482/482, champs 4114/4114 ; PDF scannés 94/95 (1 absent), champs 98,4 %.
