@@ -46,6 +46,12 @@ def test_pas_de_garde_pour_une_simple_variante(champ, variante, canonique):
     assert verifier_alias_cadastre(champ, variante, canonique) is None
 
 
+def _appliquer(sf, rid, user, decisions, settings):
+    with sf() as s:
+        rv.acquire_lock(s, rid, user, settings)
+    return rv.apply_decisions(sf, rid, user, decisions, settings)
+
+
 def _decision(choix, **kw):
     return Decision(CHAMP, choix, valeur_ia="MH 0019", valeur_reference="SV 0306", **kw)
 
@@ -54,7 +60,7 @@ def _decision(choix, **kw):
 def test_refus_sans_confirmation_rien_n_est_ecrit(session, settings, fake, ref, choix):  # noqa: F811
     (rid,) = _in_review(session, settings, fake, ["g1" + choix.value])
     with pytest.raises(AliasARevoir) as exc:
-        rv.apply_decisions(session_factory(), rid, "alice", [_decision(choix)], settings)
+        _appliquer(session_factory(), rid, "alice", [_decision(choix)], settings)
     assert exc.value.code == "alias_cadastre_a_confirmer"
     session.expire_all()
     assert session.query(m.Alias).filter_by(champ=CHAMP).count() == 0
@@ -63,7 +69,7 @@ def test_refus_sans_confirmation_rien_n_est_ecrit(session, settings, fake, ref, 
 
 def test_confirmation_cree_l_alias_et_journalise_le_motif(session, settings, fake, ref):  # noqa: F811
     (rid,) = _in_review(session, settings, fake, ["g2"])
-    rv.apply_decisions(
+    _appliquer(
         session_factory(),
         rid,
         "alice",
@@ -79,6 +85,6 @@ def test_confirmation_cree_l_alias_et_journalise_le_motif(session, settings, fak
 
 def test_choix_sans_alias_non_concerne(session, settings, fake, ref):  # noqa: F811
     (rid,) = _in_review(session, settings, fake, ["g3"])
-    rv.apply_decisions(session_factory(), rid, "alice", [_decision(Choix.REFERENCE)], settings)
+    _appliquer(session_factory(), rid, "alice", [_decision(Choix.REFERENCE)], settings)
     session.expire_all()
     assert session.query(m.Alias).filter_by(champ=CHAMP).count() == 0
