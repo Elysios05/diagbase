@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase.models import Alias
-from diagbase.normalisation import normalize_key
+from diagbase.normalisation import normalize_key, standardise_text
 
 ALIAS_FIELDS: tuple[str, ...] = (
     "diagnostiqueur.raison_sociale",
@@ -59,6 +59,8 @@ class AliasIndex:
     def canonical(self, champ: str, value: Any, count: bool = False) -> Any:
         if not isinstance(value, str) or not value:
             return value
+        # Built-in rules first (same word, same value), then what humans taught us.
+        value = standardise_text(champ, value)
         alias = self._by_key.get((champ, normalize_key(value)))
         if alias is None:
             return value

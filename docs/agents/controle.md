@@ -122,3 +122,18 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
   - **Effacement automatique** (tous les relecteurs du rapport) : validation (`apply_decisions`, donc
     aussi les lots), `force_validate`, `rejeter`, `relancer`, sortie de revue par propagation d'alias.
   - Reste : l'Interface expose les routes et l'affichage (issue à ouvrir par le chef).
+- 6 déc (issue #40, branche `controle/issue-40-standardisation`) :
+  - **Règles de standardisation intégrées** (`normalisation.standardise_text`, appelée par
+    `AliasIndex.canonical`, donc des deux côtés de la comparaison) : espaces normalisés (tous champs d'alias) ;
+    `bien.ville` : `St`/`Ste` (mot entier) → `Saint`/`Sainte` ; `bien.reference_cadastrale` : « section +
+    numéro » mis en forme `KB 0298` (jamais de fusion : `KB 0299`, `KC 0298` restent distinctes). Un alias
+    appris par un humain prime après la règle. Rien d'autre n'est réécrit tout seul (cabinets, adresses :
+    jugement humain, donc alias).
+  - **Mesure (200 PDF, avant → après)** : graine 42 : rapports en revue 52 → 45, validés sans humain
+    148 → 155, rapports ouverts par le relecteur 14 → 12, alias créés 10 → 8, exactitude `bien.ville` de la base
+    99,5 % → 100 % ; graine 7 : 49 → 39, 151 → 161, 15 → 14, alias 4 → 2. Reste de la base identique (aucune
+    régression). La ligne « interventions économisées par les alias » baisse (38 → 33, 34 → 25) : les règles
+    en font désormais une partie, c'est le total d'interventions qui compte.
+  - Liste admin `GET /api/admin/standardisation` : elle vient de `ops.STANDARDISABLE` (hors de mon dossier),
+    inchangée. `ALIAS_FIELDS` est inchangé. Suggestion au chef : y ajouter `bien.reference_cadastrale`.
+  - `docs/resultats.md` et le chiffre de `docs/choix-techniques.md` (13 / 52) sont à régénérer par le chef.
