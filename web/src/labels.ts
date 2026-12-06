@@ -204,3 +204,19 @@ export const ROLE_LABELS: Record<Role, string> = {
   relecteur: "Relecteur",
   admin: "Administrateur",
 };
+
+/** A duration in minutes for people: "moins d'une minute", "12 min", "2 h 05". */
+export function frDuree(minutes: number): string {
+  if (minutes < 1) return "moins d'une minute";
+  const total = Math.round(minutes);
+  if (total < 60) return `${total} min`;
+  const heures = Math.floor(total / 60);
+  const reste = total % 60;
+  return `${heures} h ${String(reste).padStart(2, "0")}`;
+}
+
+/** How long ago, from a number of seconds: "il y a 40 s", "il y a 3 min", "il y a 2 h 05". */
+export function ilYA(secondes: number): string {
+  if (secondes < 60) return `il y a ${Math.max(0, Math.round(secondes))} s`;
+  return `il y a ${frDuree(secondes / 60)}`;
+}

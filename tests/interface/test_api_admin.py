@@ -238,6 +238,7 @@ def test_parametres_et_archivage_types(client: TestClient) -> None:
         "modele_ia",
         "max_retry_structure",
         "max_retry_donnees",
+        "debit_extractions_minute",
         "watchdog_s",
     }
     assert client.put("/api/admin/parametres", json={"seuil_qualite": 72}, headers=adm).json() == {

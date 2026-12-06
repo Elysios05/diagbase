@@ -13,7 +13,9 @@ avant l'envoi, résultat fichier par fichier) et **questions** (question en fran
 compris, complétude, tableau, SQL en repli, refus expliqué, export CSV/Excel, mode expert sans IA,
 historique et rejeu) et **administration** (doublons de biens mesurés avant correction, fusion
 après un aperçu avant/après, standardisation d'une valeur, alias appris, comptes et rôles, seuil
-qualité, archivage et sauvegarde ; administrateurs seulement, vérifié par le serveur).
+qualité, archivage et sauvegarde ; administrateurs seulement, vérifié par le serveur) et **tableau
+de bord** (indicateurs, progression de la pipeline, volumes par état, alertes de dérive des scores,
+santé du système ; auto-test, journal et plafond d'extractions par minute pour les administrateurs).
 
 ## Lancer en développement
 
@@ -57,6 +59,7 @@ l'écran. Pour servir un autre dossier : variable `DIAGBASE_WEB_DIST`.
 | `npm test` | tests Vitest en continu (`npm test -- --run` : une seule fois) |
 | `npm run gen:api` | régénère `src/api/schema.d.ts` depuis l'OpenAPI de FastAPI |
 | `python web/scripts/captures.py URL dossier [chrome]` | captures 390×844 et 1280×800 (serveur lancé) |
+| `python web/scripts/captures_tableau.py URL dossier [chrome]` | captures du tableau de bord |
 
 ## Structure
 
@@ -140,6 +143,10 @@ web/
   L'export rejoue le SQL conservé de la requête (`requete_id`) : le fichier correspond à ce qui est affiché.
 - **Liste de suggestions** (mode expert) : `<input list="…">` + `<datalist>` propose les vraies valeurs
   de la colonne (lues dans le dictionnaire de `GET /api/requetes/schema`) sans interdire une autre saisie.
+- **Rafraîchir à des rythmes différents** (tableau de bord) : la progression se relit toutes les 5 s
+  (`refetchInterval: 5000`), le reste toutes les 30 s ; chaque bloc a sa propre requête et sa clé.
+- **Une requête lancée seulement par un bouton** (auto-test) : `useQuery({ …, enabled: false })` ne part
+  pas toute seule ; le bouton appelle `refetch()` et le dernier résultat reste affiché.
 - **Types générés** : le serveur décrit ses réponses (modèles Pydantic) ; `npm run gen:api` en fait des
   types TypeScript. Si l'API change, `tsc` signale aussitôt les écrans à adapter.
 
