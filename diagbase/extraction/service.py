@@ -12,6 +12,7 @@ from diagbase.extraction.detection import detect_type
 from diagbase.extraction.pdftext import PdfText, extract_text
 from diagbase.extraction.providers import get_provider
 from diagbase.extraction.wordtext import extract_docx_text, is_docx, is_legacy_doc
+from diagbase.referentiel import TypeDiagnostic
 
 
 @dataclass
@@ -56,10 +57,28 @@ def cached_text(pdf_path: Path, settings: Settings) -> PdfText:
     return pdf
 
 
-def run_extraction(pdf_path: Path, settings: Settings, tentative: int = 0) -> ExtractionOutcome:
-    """Extract text (OCR fallback), detect the type, route to the type's prompt + schema."""
+def run_extraction(
+    pdf_path: Path,
+    settings: Settings,
+    tentative: int = 0,
+    type_force: str | None = None,
+) -> ExtractionOutcome:
+    """Extract text (OCR fallback), detect the type, route to the type's prompt + schema.
+
+    ``type_force`` (a ``TypeDiagnostic`` value, set when a person reclassified the report) skips
+    the detection: that type's prompt, schema and rules are used and an alert says it was forced.
+    An unknown code is treated like an unrecognised type (nothing guessed)."""
     pdf = cached_text(pdf_path, settings)
-    code = detect_type(pdf.texte)
+    forced_alert: list[str] = []
+    if type_force is None:
+        code = detect_type(pdf.texte)
+    else:
+        try:
+            code = TypeDiagnostic(type_force)
+        except ValueError:
+            code = None
+        else:
+            forced_alert = [f"type de diagnostic forcé par une personne : {code.value}"]
     if code is None:
         # No type: an explicit, schema-invalid answer -> handled as a structure error.
         raw = json.dumps(
@@ -71,10 +90,12 @@ def run_extraction(pdf_path: Path, settings: Settings, tentative: int = 0) -> Ex
     out = provider.extract(pdf.texte, code, tentative)
     # The mock rebuilds its own OCR alerts; a Word document's alerts (checkbox, revisions)
     # exist only here, so they are passed on whatever the provider.
-    if pdf.alertes and (provider.name == "litellm" or is_docx(pdf_path)):
+    pass_pdf_alerts = bool(pdf.alertes) and (provider.name == "litellm" or is_docx(pdf_path))
+    if forced_alert or pass_pdf_alerts:
+        extra = [*forced_alert, *(pdf.alertes if pass_pdf_alerts else [])]
         try:
             payload = json.loads(out.sortie_brute)
-            payload.setdefault("alertes", []).extend(pdf.alertes)
+            payload.setdefault("alertes", []).extend(extra)
             out.sortie_brute = json.dumps(payload, ensure_ascii=False)
         except (json.JSONDecodeError, AttributeError):
             pass  # left to the tolerant parser / structure retry
