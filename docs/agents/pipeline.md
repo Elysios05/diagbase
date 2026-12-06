@@ -62,4 +62,10 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
   - le worker appelle `run_extraction(..., type_force=...)` seulement pour un rapport reclassé. **Ce paramètre
     n'existe pas encore** : issue #65 `[extraction]`. Route et bouton : issue #66 `[interface]`.
   - Prochaine étape : #35 ou #38 selon le chef.
-
+- 6 déc — issue #35 (alerte worker silencieux). `diagbase/pipeline/alerte.py` : `silent_workers(session, now=utcnow,
+  delay_minutes=None)` → liste d'`AlerteWorker` (worker, dernier_battement, silence_secondes, message français).
+  - délai : paramètre `alerte_worker_delai_minutes` (table `parametres`), défaut 5 min (ma recommandation) ; valeur
+    invalide ou ≤ 0 = défaut. Lit `worker_battement` et `worker_battement:<nom>` ; aucun battement du tout = une
+    alerte « jamais vu ». Canal : tableau de bord seulement, aucun e-mail/réseau.
+  - **À trancher par Alexandre** (commentaire sur #35) : délai 2/5/15 min, canal (tableau seul / + e-mail / + journal).
+  - Affichage : issue `[interface]` ouverte (API du tableau + `Sante.tsx`). Tests : `tests/pipeline/test_alerte.py`.
