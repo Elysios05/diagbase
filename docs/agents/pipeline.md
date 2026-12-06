@@ -69,3 +69,12 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
     alerte « jamais vu ». Canal : tableau de bord seulement, aucun e-mail/réseau.
   - **À trancher par Alexandre** (commentaire sur #35) : délai 2/5/15 min, canal (tableau seul / + e-mail / + journal).
   - Affichage : issue `[interface]` ouverte (API du tableau + `Sante.tsx`). Tests : `tests/pipeline/test_alerte.py`.
+- 6 déc — issue #38 (sortir un rapport de ERROR). Nouveau module `diagbase/pipeline/relance.py` :
+  `restart_from_error(session, rapport, acteur, role, motif)` : renvoie un rapport `ERROR` en `DISCOVERED`.
+  **Administrateur seulement** (contrôlé dans la fonction, en plus de la route), **motif obligatoire**, jamais
+  automatique. Journal : événement `relance_manuelle`, acteur, horodatage, détail JSON `{motif, erreur_precedente}`.
+  Compteurs de reprise et sortie IA précédente remis à zéro (`_reset`). Refus : `RelanceRefusee` (message français).
+  - **Contrat : aucun changement nécessaire** — `ERROR → DISCOVERED` figurait déjà dans `states.TRANSITIONS`
+    (l'issue le croyait absent). Test de contrat ajouté. Alternative laissée à Alexandre : statu quo (rapport
+    corrigé = nouveau dépôt du fichier, qui remplace déjà un rapport `ERROR`).
+  - Route et bouton : issue `[interface]` ouverte. Tests : `tests/pipeline/test_relance.py`.
