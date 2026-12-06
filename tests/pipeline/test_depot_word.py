@@ -54,11 +54,11 @@ def test_doc_ancien_format_refuse_avec_raison(session, settings):
         deposit(session, "vieux.doc", OLE, "alice", settings)
 
 
-def test_doublon_docx(session, settings):
+def test_meme_docx_deja_en_cours_refuse(session, settings):
     c = docx_bytes("meme")
-    first = deposit(session, "a.docx", c, "alice", settings)
-    again = deposit(session, "b.docx", c, "alice", settings)
-    assert again.rapport.id == first.rapport.id
+    deposit(session, "a.docx", c, "alice", settings)
+    with pytest.raises(DepotRefuse, match="déjà en cours"):
+        deposit(session, "b.docx", c, "alice", settings)
 
 
 def test_dossier_surveille_accepte_pdf_et_docx_refuse_doc(engine, settings):
