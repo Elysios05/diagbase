@@ -40,7 +40,7 @@ class MockProvider:
         self.ocr = ocr
 
     def extract(self, texte: str, code: TypeDiagnostic, tentative: int = 0) -> ProviderOutput:
-        payload = heuristique.extract(texte, code)
+        payload = heuristique.extract(texte, code, ocr=self.ocr)
         missing = len(payload["alertes"])
         confiance = 0.95 - (0.15 if self.ocr else 0.0) - 0.05 * missing
         payload["niveau_confiance"] = round(max(0.3, confiance), 2)

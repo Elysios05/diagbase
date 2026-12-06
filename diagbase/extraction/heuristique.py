@@ -149,16 +149,25 @@ def _classe(raw: str | None) -> str | None:
     if not raw:
         return None
     m = re.match(r"\s*([A-G])\b", raw)
-    return m.group(1) if m else f"AUTRE: {raw.strip()}"
+    if m:
+        return m.group(1)
+    # OCR: specks read before the letter of the class box (« | ' : D », « 9 D »). Only a lone
+    # capital A-G as the last token, with no other such letter, is taken as the class.
+    tokens = re.findall(r"[^\W_]+", raw)
+    singles = [t for t in tokens if re.fullmatch(r"[A-G]", t)]
+    if tokens and singles == [tokens[-1]]:
+        return tokens[-1]
+    return f"AUTRE: {raw.strip()}"
 
 
 PUNCT_ONLY = re.compile(r"^[\W_]*$")
 
 
 def normalize_code(raw: str, letters: str) -> str | None:
-    """« Go01 », « RO1 », « -G04. », « E 03 » -> « G01 », « R01 », « G04 », « E03 »."""
+    """« Go01 », « RO1 », « -G04. », « E 03 » -> « G01 », « R01 », « G04 », « E03 ».
+    Codes have two digits: a single one (« RO ») cannot tell R01 from R09 -> None."""
     m = re.match(rf"^[\W_]*([{letters}])\s*([0-9oOIl|S]{{1,3}})[\W_]*$", raw.strip())
-    if not m or not re.search(r"[0-9oO]", m.group(2)):
+    if not m or len(m.group(2)) < 2 or not re.search(r"[0-9oO]", m.group(2)):
         return None
     digits = m.group(2).translate(str.maketrans("oOIl|S", "001115"))
     digits = digits[-2:].rjust(2, "0")
@@ -312,7 +321,51 @@ class Document:
         return next((ln for ln in self.lines if n in fold(ln)), None)
 
 
-def extract(texte: str, code: TypeDiagnostic) -> dict[str, Any]:
+#: Prefix of the alert raised when a verdict read by OCR is left empty (goes to review).
+UNREADABLE_VERDICT = "verdict illisible : "
+#: Verdict fields of ``resultat``: scalars, then lists as (list, item key, verdict key).
+VERDICT_SCALARS = (
+    "classe_energie",
+    "classe_ges",
+    "presence_amiante",
+    "presence_plomb",
+    "presence_termites",
+)
+VERDICT_LISTS = (
+    ("points_controle", "code", "resultat"),
+    ("materiaux", "materiau", "resultat"),
+    ("risques", "code", "exposition"),
+)
+
+
+def clear_unreadable_verdicts(resultat: dict[str, Any]) -> list[str]:
+    """Empty every « AUTRE: … » verdict and return one alert per emptied field.
+
+    On a scan, a verdict outside the controlled vocabulary is a reading error far more often
+    than an unusual written value: keeping it would put a wrong decision in the base."""
+    alertes: list[str] = []
+
+    def unreadable(value: Any) -> bool:
+        return isinstance(value, str) and value.startswith("AUTRE")
+
+    for name in VERDICT_SCALARS:
+        if unreadable(resultat.get(name)):
+            lu = resultat[name][6:].strip()
+            resultat[name] = None
+            alertes.append(f"{UNREADABLE_VERDICT}resultat.{name} (lu « {lu} »)")
+    for name, key, verdict in VERDICT_LISTS:
+        for item in resultat.get(name) or []:
+            if unreadable(item.get(verdict)):
+                lu = item[verdict][6:].strip()
+                item[verdict] = None
+                alertes.append(
+                    f"{UNREADABLE_VERDICT}resultat.{name}[{item.get(key)}].{verdict} (lu « {lu} »)"
+                )
+    return alertes
+
+
+def extract(texte: str, code: TypeDiagnostic, ocr: bool = False) -> dict[str, Any]:
+    """Heuristic extraction; with ``ocr``, unreadable verdicts are left empty with an alert."""
     doc = Document(texte)
     alertes: list[str] = []
     narr = doc.search(r"Le présent rapport est établi par")
@@ -388,10 +441,12 @@ def extract(texte: str, code: TypeDiagnostic) -> dict[str, Any]:
     elif code is TypeDiagnostic.TERMITES:
         payload["resultat"], extrait = _termites(doc)
     elif code is TypeDiagnostic.ERP:
-        payload["resultat"], extrait = _erp(doc)
+        payload["resultat"], extrait = _erp(doc, alertes)
     elif code is TypeDiagnostic.CARREZ:
         payload["resultat"], extrait = _carrez(doc)
 
+    if ocr and isinstance(payload.get("resultat"), dict):
+        alertes += clear_unreadable_verdicts(payload["resultat"])
     for path, value in (
         ("bien.adresse", adresse),
         ("date_visite", payload["date_visite"]),
@@ -430,6 +485,34 @@ def _dpe(doc: Document) -> tuple[dict[str, Any], str | None]:
     }, extrait
 
 
+# Compact grid header whose borders were lost by OCR: « Mat. . : Loc... Rés. »
+AMIANTE_OCR_HEADER = re.compile(r"^mat\W.*\bloc\W.*\bres\b")
+GLUED_PRESENCE = re.compile(r"^(.+?)[\s.:;|']+(présence|absence|prés\.|abs\.)$", re.IGNORECASE)
+
+
+def _amiante_row(cells: list[str]) -> dict[str, Any] | None:
+    """Material | location | result, tolerant to OCR: border cells read as empty / noise,
+    result glued to the location (« Cuisine Prés. »). Not a row without a result cell."""
+    parts = [c for c in cells if not PUNCT_ONLY.match(c)]
+    if not parts:
+        return None
+    key = fold(parts[-1]).strip(" :;'")
+    resultat = PRESENCE.get(key) or PRESENCE.get(key.rstrip(" ."))  # « Absence . » (speck)
+    if resultat is not None and len(parts) >= 2:
+        body = parts[:-1]
+    elif m := GLUED_PRESENCE.match(parts[-1]):
+        body, resultat = [*parts[:-1], m.group(1)], PRESENCE[fold(m.group(2))]
+    elif len(parts) >= 3:  # three columns, unknown result word: kept as written
+        body, resultat = parts[:-1], f"AUTRE: {parts[-1]}"
+    else:
+        return None
+    return {
+        "materiau": strip_leader_noise(body[0]),
+        "localisation": " ".join(c.strip(" .:;") for c in body[1:]) or None,
+        "resultat": resultat,
+    }
+
+
 def _amiante(doc: Document) -> tuple[dict[str, Any], str | None]:
     concl = doc.get("conclusion_amiante")
     presence: str | None = None
@@ -452,19 +535,12 @@ def _amiante(doc: Document) -> tuple[dict[str, Any], str | None]:
     in_grid = False
     for line in doc.lines:
         cells = [c.strip() for c in line.split("|")]
-        if fold(cells[0]) in ("materiau", "mat."):
+        if fold(cells[0]) in ("materiau", "mat.") or AMIANTE_OCR_HEADER.match(fold(line)):
             in_grid = True
             continue
-        if in_grid and len(cells) >= 3:
-            materiaux.append(
-                {
-                    "materiau": strip_leader_noise(cells[0]),
-                    "localisation": cells[1] or None,
-                    "resultat": PRESENCE.get(
-                        fold(cells[2]), f"AUTRE: {cells[2]}" if cells[2] else None
-                    ),
-                }
-            )
+        row = _amiante_row(cells) if in_grid else None
+        if row is not None:
+            materiaux.append(row)
             continue
         in_grid = False
         # « Enduit (Cuisine) ...... ABSENCE »; OCR turns the leader into « . » / « : » noise.
@@ -743,7 +819,8 @@ def _erp_row(row: tuple[str, list[str]]) -> dict[str, Any] | None:
     return {"code": code, "libelle": libelle, "exposition": EXPO[fold(m.group(1))]}
 
 
-def _erp(doc: Document) -> tuple[dict[str, Any], str | None]:
+def _erp(doc: Document, alertes: list[str] | None = None) -> tuple[dict[str, Any], str | None]:
+    alertes = [] if alertes is None else alertes
     zone = _int_or_none(doc.get("zone_sismicite"))
     radon = _int_or_none(doc.get("radon"))
     if zone is None:
@@ -756,7 +833,9 @@ def _erp(doc: Document) -> tuple[dict[str, Any], str | None]:
     for line in doc.lines:
         m = ERP_OCR_BULLET.match(line) if BULLET_START.match(line) else None
         code = normalize_code(m.group("code"), "R") if m else None
-        if m and code:  # « — ROI - Inondation : bien non exposé. » (OCR)
+        if m:  # « — ROI - Inondation : bien non exposé. » (OCR)
+            if code is None:  # « RO » : risk and exposure are readable, the code is not
+                alertes.append(f"code de risque illisible : « {m.group('code').strip()} »")
             risques.append(
                 {
                     "code": code,

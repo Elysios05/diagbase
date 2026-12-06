@@ -22,6 +22,10 @@ Règles absolues :
    phrase du document qui porte le résultat principal) sont obligatoires.
 6. alertes : liste en français de tout ce qui est douteux (texte illisible, valeurs
    contradictoires, champ attendu introuvable).
+   Un verdict (présence / absence, exposé / non exposé, classe, résultat d'un point de
+   contrôle) illisible ou ambigu (texte OCR abîmé) vaut null, avec l'alerte
+   « verdict illisible : <chemin du champ> ». Un verdict vide part en revue ; un verdict
+   faux, jamais.
 7. Les dates sont au format AAAA-MM-JJ."""
 
 TYPE_INSTRUCTIONS: dict[TypeDiagnostic, str] = {

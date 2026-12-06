@@ -41,3 +41,29 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     effacés, « Crae 1 » pour « Chambre 1 ») dans les tableaux à bordures. Piste testée, non livrée : effacer les
     traits du tableau avant OCR (Pillow seul) — gros gain sur certains scans, perte sur d'autres ; à reprendre
     comme 3e passe choisie par score. Le mode IA réel n'est toujours pas mesuré.
+- 6 déc — **Zéro verdict faux** (branche `extraction/zero-verdict-faux`, lot 3). Décision d'Alexandre (6 déc) :
+  objectif scans **≥ 95 % de champs exacts ET zéro verdict faux** (verdict vide ou en revue : acceptable ;
+  inversé ou inventé : jamais).
+  - Outil de mesure : `python -m diagbase.extraction.verdicts --seed S --n N [--scans-seuls]` (liste chaque
+    verdict faux et chaque verdict vide, + précision des champs selon la règle du benchmark). Verdicts suivis :
+    classes énergie/GES, présences amiante/plomb/termites, zone sismique, radon, résultat des points,
+    résultat des matériaux, exposition des risques ; un élément de liste inconnu du document avec un verdict
+    compte comme « inventé ».
+  - Avant (main) : 8 verdicts faux sur scans (graines 2, 3, 4, 5), 0 sur PDF texte. Après : **0 partout**
+    (graines 42, 1 à 6 ; 5 et 6 jamais regardées avant la mesure finale).
+  - Corrections : en OCR, tout verdict hors vocabulaire (« AUTRE: Œ ») est **vidé avec l'alerte
+    `verdict illisible : <champ> (lu « … »)`** (en PDF texte, « AUTRE: … » reste : c'est ce qui est écrit) ;
+    classe DPE lue seulement si une seule majuscule A–G isolée termine la valeur (« 9 D » → D, « À » → vide) ;
+    code à un seul chiffre (« RO ») = illisible (plus de « R00 » inventé), le risque reste avec code vide et une
+    alerte ; grille amiante OCR sans bordures (« Mat. . : Loc... Rés. », résultat collé, « Absence . ») ;
+    détection du type tolérante à « D' ÉLECTRICITÉ » (deux scans entiers non lus sur la graine 6).
+  - Prompt du vrai modèle : même règle (verdict illisible → null + alerte).
+  - **Constat moteur qualité** : un verdict vidé + alerte ne part **pas** en revue (score 91–94, versé) →
+    **issue #15** (option recommandée : alerte `verdict illisible : ` = erreur bloquante, côté Contrôle).
+    Test `xfail(strict=True)` dans `tests/extraction/test_verdicts.py` à retirer quand c'est fait.
+  - Test de non-régression : `tests/extraction/data/ocr_verdicts.json` (18 sorties tesseract de scans
+    synthétiques, dont tous ceux qui donnaient un verdict faux) lu par le mock sans tesseract ; + 1 test OCR
+    réel (2 scans, sauté sans tesseract fra).
+  - Reste : précision des champs sur scans < 95 % sur la graine 4 (94,3 %, erreurs de lecture diffuses :
+    libellés, noms) ; matériau et localisation collés par l'OCR (« Conduit Chambre 2 ») non séparés (pas de
+    devinette). Prochaine étape : 3e passe OCR sans traits de tableau, choisie par score.
