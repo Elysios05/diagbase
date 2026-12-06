@@ -88,6 +88,13 @@ export function frNombre(n: number): string {
   return n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 }
 
+/** File size for people: "820 ko", "3,4 Mo". */
+export function formatTaille(octets: number): string {
+  if (octets < 1024 * 1024) return `${Math.max(1, Math.round(octets / 1024))} ko`;
+  const mo = octets / (1024 * 1024);
+  return `${mo.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`;
+}
+
 // Names of the extracted fields (same wording as the HTMX pages).
 export const CHAMP_LABELS: Record<string, string> = {
   type_diagnostic: "Type de diagnostic",

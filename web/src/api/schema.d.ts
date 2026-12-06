@@ -107,6 +107,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rapports/limites-depot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Limites Depot */
+        get: operations["limites_depot_api_rapports_limites_depot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rapports/{rapport_id}": {
         parameters: {
             query?: never;
@@ -1134,6 +1151,20 @@ export interface components {
             mot_de_passe: string;
         };
         /**
+         * LimitesDepot
+         * @description What the server accepts, so the deposit screen can say it before sending.
+         */
+        LimitesDepot: {
+            /** Formats */
+            formats: string[];
+            /** Accept */
+            accept: string;
+            /** Taille Max Mo */
+            taille_max_mo: number;
+            /** Dossier Surveille */
+            dossier_surveille: string;
+        };
+        /**
          * ListeRapports
          * @description Counters for every status (zeros included) and the most recently updated reports.
          */
@@ -1294,6 +1325,35 @@ export interface components {
              * @default
              */
             motif: string;
+        };
+        /**
+         * ReponseDepot
+         * @description One result per file, in the order they were sent.
+         */
+        ReponseDepot: {
+            /** Resultats */
+            resultats: components["schemas"]["ResultatDepot"][];
+        };
+        /**
+         * ResultatDepot
+         * @description Outcome of one deposited file.
+         *
+         *     ``action``: ``cree`` (new report), ``remplace`` (a report under review, rejected or in
+         *     error was reset with this file), ``doublon`` (same content already processed: ignored),
+         *     ``refuse`` (not a PDF, too large, or still being processed; ``message`` says why).
+         */
+        ResultatDepot: {
+            /** Fichier */
+            fichier: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "cree" | "remplace" | "doublon" | "refuse";
+            /** Rapport Id */
+            rapport_id: number | null;
+            /** Message */
+            message: string;
         };
         /**
          * ResultatLot
@@ -1649,9 +1709,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ReponseDepot"];
                 };
             };
             /** @description Validation Error */
@@ -1661,6 +1719,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    limites_depot_api_rapports_limites_depot_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitesDepot"];
                 };
             };
         };
