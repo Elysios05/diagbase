@@ -13,7 +13,7 @@ de repli avec lecture des grilles scannées par colonnes, mock déterministe, es
 ## Prochaines tâches (à confirmer par le chef)
 1. **Scans** : améliorer la séparation localisation / observation dans les grilles scannées (principale source
    d'erreur) ; objectif chiffré à fixer avec Alexandre, mesuré par le benchmark.
-2. Accepter les documents **Word (.docx)** en plus des PDF (horizon, voir `docs/agents/chef.md`).
+2. ~~Documents **Word (.docx)**~~ : lecture faite (#32) ; dépôt #51, écran #52.
 3. Mode IA réel : jamais mesuré (pas de clé) ; préparer `scripts/benchmark.py --reel` pour qu'Alexandre le lance.
 
 ## Questions à poser à Alexandre
@@ -83,3 +83,20 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     graine 1 : rapport_0097 et 0235 en `REVIEW_REQUIRED`).
   - Tests : `tests/extraction/test_points_illisibles.py` + `data/ocr_points_illisibles.json` (sorties tesseract
     figées, sans tesseract) ; test « aucune alerte sur PDF texte » (graine 11, 60 rapports).
+- 6 déc — **Documents Word (.docx)** (issue #32, branche `extraction/issue-32-documents-word`, PR en attente de relecture).
+  - Lecture : `diagbase/extraction/wordtext.py` (python-docx, nouvelle dépendance ajoutée à `pyproject.toml`
+    dans la PR, à approuver par le chef). Texte au même format que les PDF : paragraphes = lignes, tableaux =
+    `cellule | cellule`, en-tête de page d'abord, pied de page à la fin ; contrôles de contenu, zones de texte,
+    sauts de ligne, cellules fusionnées (fusion horizontale lue une fois, fusion verticale = cellule vide : rien
+    recopié). `service.read_document` reconnaît le format **au contenu** (le dépôt stocke tout en `.pdf`).
+  - Rien deviné : cases à cocher rendues ☒/☐, ligne jamais lue par l'heuristique (champ vide → revue) + alerte
+    `case à cocher : verdict à lire sur le document (« … »)` ; modifications suivies lues acceptées + alerte ;
+    images jamais OCRisées (alerte) ; `.doc` 97-2003 refusé avec alerte ; .docx corrompu → alerte. Les alertes du
+    document Word passent aussi avec le fournisseur mock.
+  - Mesure (en attendant les .docx de la démo, #31) : `tests/extraction/docx_factory.py` réécrit chaque rapport
+    fictif du générateur comme on le taperait sous Word (tableaux, tabulations, paragraphes non coupés). Graines
+    42 (n=200), 1 et 7 (n=300) : **100 % des champs (22 521/22 521), 2 741/2 741 verdicts, 0 verdict faux**.
+    Test : graine 11, 48 rapports. À refaire sur les vrais .docx de #31 quand ils existeront.
+  - Hors de mes fichiers : dépôt côté pipeline → **issue #51** ; API/écran (types acceptés, téléchargement d'un
+    .docx) → **issue #52**. Questions à Alexandre (issue #1) : lire ou non les cases à cocher (recommandé : non),
+    modifications suivies (recommandé : lues acceptées + alerte) ; comportements recommandés déjà en place.
