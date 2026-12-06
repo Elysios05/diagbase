@@ -41,7 +41,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     effacés, « Crae 1 » pour « Chambre 1 ») dans les tableaux à bordures. Piste testée, non livrée : effacer les
     traits du tableau avant OCR (Pillow seul) — gros gain sur certains scans, perte sur d'autres ; à reprendre
     comme 3e passe choisie par score. Le mode IA réel n'est toujours pas mesuré.
-- 6 déc — **Zéro verdict faux** (branche `extraction/zero-verdict-faux`, lot 3). Décision d'Alexandre (6 déc) :
+- 6 déc — **Zéro verdict faux** (branche `extraction/zero-verdict-faux`, **PR #16**, en attente de relecture ; lot 3). Décision d'Alexandre (6 déc) :
   objectif scans **≥ 95 % de champs exacts ET zéro verdict faux** (verdict vide ou en revue : acceptable ;
   inversé ou inventé : jamais).
   - Outil de mesure : `python -m diagbase.extraction.verdicts --seed S --n N [--scans-seuls]` (liste chaque
@@ -50,7 +50,8 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     résultat des matériaux, exposition des risques ; un élément de liste inconnu du document avec un verdict
     compte comme « inventé ».
   - Avant (main) : 8 verdicts faux sur scans (graines 2, 3, 4, 5), 0 sur PDF texte. Après : **0 partout**
-    (graines 42, 1 à 6 ; 5 et 6 jamais regardées avant la mesure finale).
+    (graines 42, 1 à 6 ; 5 et 6 jamais regardées avant la mesure finale). Champs exacts sur scans, 7 graines :
+    95,1 % → 96,3 % (5 656 champs) ; graine 4 seule sous 95 % (94,3 %).
   - Corrections : en OCR, tout verdict hors vocabulaire (« AUTRE: Œ ») est **vidé avec l'alerte
     `verdict illisible : <champ> (lu « … »)`** (en PDF texte, « AUTRE: … » reste : c'est ce qui est écrit) ;
     classe DPE lue seulement si une seule majuscule A–G isolée termine la valeur (« 9 D » → D, « À » → vide) ;
