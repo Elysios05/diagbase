@@ -559,6 +559,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/fusions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historique Fusions
+         * @description Most recent merges first, undone ones included.
+         */
+        get: operations["historique_fusions_api_admin_fusions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/fusions/{fusion_id}/annuler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annuler Fusion
+         * @description Undo a merge. Refused (409, with the reason) if the data changed since, if a later merge
+         *     touches the same entities, or if it is already undone.
+         */
+        post: operations["annuler_fusion_api_admin_fusions__fusion_id__annuler_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/standardisation": {
         parameters: {
             query?: never;
@@ -1472,6 +1513,33 @@ export interface components {
              */
             motif: string;
         };
+        /**
+         * FusionHistorique
+         * @description One entry of the merge history. The addresses come from the copy taken before the
+         *     merge (the removed property no longer exists).
+         */
+        FusionHistorique: {
+            /** Id */
+            id: number;
+            /** Entite */
+            entite: string;
+            /** Source Id */
+            source_id: number;
+            /** Cible Id */
+            cible_id: number;
+            /** Source Adresse */
+            source_adresse: string | null;
+            /** Cible Adresse */
+            cible_adresse: string | null;
+            /** Acteur */
+            acteur: string;
+            /** Fusionne Le */
+            fusionne_le: string;
+            /** Annulee Le */
+            annulee_le: string | null;
+            /** Annulee Par */
+            annulee_par: string | null;
+        };
         /** FusionIn */
         FusionIn: {
             /** Source Id */
@@ -1558,6 +1626,11 @@ export interface components {
         ListeAlias: {
             /** Alias */
             alias: components["schemas"]["AliasAppris"][];
+        };
+        /** ListeFusions */
+        ListeFusions: {
+            /** Fusions */
+            fusions: components["schemas"]["FusionHistorique"][];
         };
         /**
          * ListeRapports
@@ -1862,6 +1935,8 @@ export interface components {
             groupes_avant: number;
             /** Groupes Apres */
             groupes_apres: number;
+            /** Fusion Id */
+            fusion_id: number;
         };
         /**
          * ResultatLot
@@ -3222,6 +3297,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultatFusion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    historique_fusions_api_admin_fusions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListeFusions"];
+                };
+            };
+        };
+    };
+    annuler_fusion_api_admin_fusions__fusion_id__annuler_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fusion_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FusionHistorique"];
                 };
             };
             /** @description Validation Error */

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   ApercuFusion,
   Doublons,
+  FusionHistorique,
   ListeAlias,
   ListeUtilisateurs,
   Parametres,
@@ -12,7 +13,12 @@ import type {
 import { RELECTEUR } from "../fixtures";
 import { mockFetch, renderApp } from "../test-utils";
 
-const ADMIN = { ...RELECTEUR, login: "admin", nom: "Admin démo", role: "admin" };
+const ADMIN = {
+  ...RELECTEUR,
+  login: "admin",
+  nom: "Admin démo",
+  role: "admin",
+};
 
 const DOUBLONS: Doublons = {
   nb_biens: 40,
@@ -61,7 +67,13 @@ const APERCU: ApercuFusion = {
     nb_diagnostics: 2,
   },
   cible_avant: { ...FICHE, id: 3, nb_diagnostics: 1 },
-  cible_apres: { ...FICHE, id: 3, ville: "Valbrune", surface: 64, nb_diagnostics: 2 },
+  cible_apres: {
+    ...FICHE,
+    id: 3,
+    ville: "Valbrune",
+    surface: 64,
+    nb_diagnostics: 2,
+  },
   champs_completes: ["bien.surface", "bien.ville"],
   diagnostics: [
     {
@@ -85,6 +97,30 @@ const APERCU: ApercuFusion = {
   fusionnes: 1,
 };
 
+const FUSION: FusionHistorique = {
+  id: 7,
+  entite: "bien",
+  source_id: 8,
+  cible_id: 3,
+  source_adresse: "12 rue des Tilleul, 99001 Valbrune",
+  cible_adresse: "12 rue des Tilleuls, 99001",
+  acteur: "admin",
+  fusionne_le: "2026-12-06T10:15:00",
+  annulee_le: null,
+  annulee_par: null,
+};
+const FUSION_ANNULEE: FusionHistorique = {
+  ...FUSION,
+  id: 4,
+  source_id: 12,
+  cible_id: 11,
+  source_adresse: null,
+  cible_adresse: "3 allée des Saules, 99002 Fictiville",
+  fusionne_le: "2026-12-05T09:00:00",
+  annulee_le: "2026-12-05T09:30:00",
+  annulee_par: "admin",
+};
+
 const ALIAS: ListeAlias = {
   alias: [
     {
@@ -102,8 +138,20 @@ const ALIAS: ListeAlias = {
 const COMPTES: ListeUtilisateurs = {
   roles: ["lecteur", "relecteur", "admin"],
   utilisateurs: [
-    { login: "admin", nom: "Admin démo", role: "admin", actif: true, mdp_a_changer: false },
-    { login: "lecteur", nom: "Lecteur démo", role: "lecteur", actif: true, mdp_a_changer: true },
+    {
+      login: "admin",
+      nom: "Admin démo",
+      role: "admin",
+      actif: true,
+      mdp_a_changer: false,
+    },
+    {
+      login: "lecteur",
+      nom: "Lecteur démo",
+      role: "lecteur",
+      actif: true,
+      mdp_a_changer: true,
+    },
   ],
 };
 
@@ -121,6 +169,7 @@ type Reponse = { status?: number; body: unknown };
 /** A fake server; `sur` overrides the answer of one "METHOD path". */
 function serveur(moi: unknown = ADMIN, sur: Record<string, Reponse> = {}) {
   let doublons = DOUBLONS;
+  let fusions = [FUSION, FUSION_ANNULEE];
   return mockFetch((url, init) => {
     const cle = `${init?.method ?? "GET"} ${url.pathname}`;
     if (sur[cle]) return sur[cle];
@@ -132,13 +181,49 @@ function serveur(moi: unknown = ADMIN, sur: Record<string, Reponse> = {}) {
       case "GET /api/admin/biens/fusion-apercu":
         return { body: APERCU };
       case "POST /api/admin/biens/fusionner":
-        doublons = { ...DOUBLONS, nb_biens: 39, nb_groupes: 0, nb_biens_concernes: 0, groupes: [] };
-        return { body: { deplaces: 1, fusionnes: 1, groupes_avant: 1, groupes_apres: 0 } };
+        doublons = {
+          ...DOUBLONS,
+          nb_biens: 39,
+          nb_groupes: 0,
+          nb_biens_concernes: 0,
+          groupes: [],
+        };
+        return {
+          body: {
+            deplaces: 1,
+            fusionnes: 1,
+            groupes_avant: 1,
+            groupes_apres: 0,
+            fusion_id: 7,
+          },
+        };
+      case "GET /api/admin/fusions":
+        return { body: { fusions } };
+      case "POST /api/admin/fusions/7/annuler": {
+        const annulee = {
+          ...FUSION,
+          annulee_le: "2026-12-06T11:00:00",
+          annulee_par: "admin",
+        };
+        fusions = [annulee, FUSION_ANNULEE];
+        return { body: annulee };
+      }
       case "GET /api/admin/standardisation":
-        return { body: { champs: ["bien.ville", "diagnostiqueur.raison_sociale"] } };
+        return {
+          body: { champs: ["bien.ville", "diagnostiqueur.raison_sociale"] },
+        };
       case "POST /api/admin/standardiser": {
-        const corps = JSON.parse(String(init?.body)) as { champ: string; appliquer: boolean };
-        return { body: { champ: corps.champ, lignes_concernees: 3, applique: corps.appliquer } };
+        const corps = JSON.parse(String(init?.body)) as {
+          champ: string;
+          appliquer: boolean;
+        };
+        return {
+          body: {
+            champ: corps.champ,
+            lignes_concernees: 3,
+            applique: corps.appliquer,
+          },
+        };
       }
       case "GET /api/admin/alias":
         return { body: ALIAS };
@@ -184,7 +269,9 @@ describe("AdminPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Cette page est réservée aux administrateurs.",
     );
-    expect(screen.queryByRole("link", { name: "Administration" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Administration" }),
+    ).not.toBeInTheDocument();
     const urls = fetchMock.mock.calls.map(([input]) => String(input));
     expect(urls.some((u) => u.includes("/api/admin/"))).toBe(false);
   });
@@ -197,15 +284,27 @@ describe("AdminPage", () => {
     const fetchMock = serveur();
     renderApp("/admin");
 
-    expect(await screen.findByRole("link", { name: "Administration" })).toBeInTheDocument();
-    const section = await screen.findByRole("region", { name: "Biens en double probable" });
     expect(
-      await within(section).findByText(/concernant 2 bien\(s\) sur 40 \(mesure avant correction\)/),
+      await screen.findByRole("link", { name: "Administration" }),
     ).toBeInTheDocument();
-    expect(within(section).getByLabelText("Conserver le bien n° 3")).toBeChecked();
-    expect(within(section).getByLabelText("Supprimer le bien n° 8")).toBeChecked();
+    const section = await screen.findByRole("region", {
+      name: "Biens en double probable",
+    });
+    expect(
+      await within(section).findByText(
+        /concernant 2 bien\(s\) sur 40 \(mesure avant correction\)/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(section).getByLabelText("Conserver le bien n° 3"),
+    ).toBeChecked();
+    expect(
+      within(section).getByLabelText("Supprimer le bien n° 8"),
+    ).toBeChecked();
 
-    fireEvent.click(within(section).getByRole("button", { name: "Voir l'aperçu" }));
+    fireEvent.click(
+      within(section).getByRole("button", { name: "Voir l'aperçu" }),
+    );
     const apercu = await within(section).findByLabelText("Aperçu de la fusion");
     expect(appels(fetchMock, "GET").map((a) => a.url)).toContain(
       "/api/admin/biens/fusion-apercu?source_id=8&cible_id=3",
@@ -213,59 +312,172 @@ describe("AdminPage", () => {
     const ville = within(apercu).getByRole("row", { name: /^Ville/ });
     // Kept property before, after (filled in), removed property.
     const cellules = within(ville).getAllByRole("cell");
-    expect(cellules.map((c) => c.textContent)).toEqual(["—", "Valbrunecomplété", "Valbrune"]);
-    expect(within(apercu).getByRole("row", { name: /^Surface/ })).toHaveTextContent("64 m²");
-    expect(within(apercu).getByRole("row", { name: /^Type de bien/ })).toHaveTextContent(
-      "Appartement",
-    );
+    expect(cellules.map((c) => c.textContent)).toEqual([
+      "—",
+      "Valbrunecomplété",
+      "Valbrune",
+    ]);
+    expect(
+      within(apercu).getByRole("row", { name: /^Surface/ }),
+    ).toHaveTextContent("64 m²");
+    expect(
+      within(apercu).getByRole("row", { name: /^Type de bien/ }),
+    ).toHaveTextContent("Appartement");
     expect(apercu).toHaveTextContent(
       "DPE du 05/01/2024 (rapport n° 21) : fusionné, rapport n° 21 conservé",
     );
-    expect(apercu).toHaveTextContent("Amiante du 01/06/2023 (rapport n° 23) : déplacé");
+    expect(apercu).toHaveTextContent(
+      "Amiante du 01/06/2023 (rapport n° 23) : déplacé",
+    );
 
     // First answer "Cancel" to the browser's question: nothing is sent.
-    fireEvent.click(within(apercu).getByRole("button", { name: "Confirmer la fusion" }));
+    fireEvent.click(
+      within(apercu).getByRole("button", { name: "Confirmer la fusion" }),
+    );
     expect(confirmer).toHaveBeenCalledTimes(1);
     expect(appels(fetchMock, "POST")).toEqual([]);
 
-    fireEvent.click(within(apercu).getByRole("button", { name: "Confirmer la fusion" }));
+    fireEvent.click(
+      within(apercu).getByRole("button", { name: "Confirmer la fusion" }),
+    );
     expect(await within(section).findByRole("status")).toHaveTextContent(
       "Fusion faite : 1 diagnostic(s) déplacé(s), 1 fusionné(s). Groupes de doublons : 1 → 0.",
     );
     expect(appels(fetchMock, "POST")).toEqual([
-      { url: "/api/admin/biens/fusionner", corps: { source_id: 8, cible_id: 3 } },
+      {
+        url: "/api/admin/biens/fusionner",
+        corps: { source_id: 8, cible_id: 3 },
+      },
     ]);
-    expect(await within(section).findByText("Aucun doublon détecté.")).toBeInTheDocument();
+    expect(
+      await within(section).findByText("Aucun doublon détecté."),
+    ).toBeInTheDocument();
   });
 
   it("un autre choix efface l'aperçu ; deux fois le même bien est impossible", async () => {
     serveur();
     renderApp("/admin");
-    const section = await screen.findByRole("region", { name: "Biens en double probable" });
-    fireEvent.click(await within(section).findByRole("button", { name: "Voir l'aperçu" }));
+    const section = await screen.findByRole("region", {
+      name: "Biens en double probable",
+    });
+    fireEvent.click(
+      await within(section).findByRole("button", { name: "Voir l'aperçu" }),
+    );
     await within(section).findByLabelText("Aperçu de la fusion");
 
     fireEvent.click(within(section).getByLabelText("Supprimer le bien n° 3"));
-    expect(within(section).queryByLabelText("Aperçu de la fusion")).not.toBeInTheDocument();
-    expect(within(section).getByRole("button", { name: "Voir l'aperçu" })).toBeDisabled();
-    expect(within(section).getByText("Choisissez deux biens différents.")).toBeInTheDocument();
+    expect(
+      within(section).queryByLabelText("Aperçu de la fusion"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(section).getByRole("button", { name: "Voir l'aperçu" }),
+    ).toBeDisabled();
+    expect(
+      within(section).getByText("Choisissez deux biens différents."),
+    ).toBeInTheDocument();
   });
 
   it("affiche le refus du serveur pour l'aperçu", async () => {
     serveur(ADMIN, {
-      "GET /api/admin/biens/fusion-apercu": { status: 400, body: { detail: "bien introuvable" } },
+      "GET /api/admin/biens/fusion-apercu": {
+        status: 400,
+        body: { detail: "bien introuvable" },
+      },
     });
     renderApp("/admin");
-    const section = await screen.findByRole("region", { name: "Biens en double probable" });
-    fireEvent.click(await within(section).findByRole("button", { name: "Voir l'aperçu" }));
-    expect(await within(section).findByRole("alert")).toHaveTextContent("bien introuvable");
+    const section = await screen.findByRole("region", {
+      name: "Biens en double probable",
+    });
+    fireEvent.click(
+      await within(section).findByRole("button", { name: "Voir l'aperçu" }),
+    );
+    expect(await within(section).findByRole("alert")).toHaveTextContent(
+      "bien introuvable",
+    );
+  });
+
+  it("liste les fusions et en annule une après confirmation", async () => {
+    const confirmer = vi
+      .spyOn(window, "confirm")
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    const fetchMock = serveur();
+    renderApp("/admin");
+    const section = await screen.findByRole("region", {
+      name: "Biens en double probable",
+    });
+    const ligne = await within(section).findByRole("row", {
+      name: /n° 8 · 12 rue des Tilleul,/,
+    });
+    expect(ligne).toHaveTextContent("n° 3 · 12 rue des Tilleuls, 99001");
+    // Address unknown in the copy: the number alone. An undone merge has no button.
+    const ancienne = within(section).getByRole("row", {
+      name: /^05\/12\/2026/,
+    });
+    expect(ancienne).toHaveTextContent("n° 12");
+    expect(ancienne).toHaveTextContent("Annulée le 05/12/2026 09:30 par admin");
+    expect(within(ancienne).queryByRole("button")).not.toBeInTheDocument();
+
+    // "Cancel" to the browser's question: nothing is sent.
+    fireEvent.click(
+      within(ligne).getByRole("button", { name: "Annuler la fusion" }),
+    );
+    expect(confirmer).toHaveBeenCalledTimes(1);
+    expect(appels(fetchMock, "POST")).toEqual([]);
+
+    fireEvent.click(
+      within(ligne).getByRole("button", { name: "Annuler la fusion" }),
+    );
+    expect(await within(section).findByRole("status")).toHaveTextContent(
+      "Fusion annulée : le bien n° 8 est rétabli et le n° 3 a retrouvé son état d'avant la fusion.",
+    );
+    expect(appels(fetchMock, "POST")).toEqual([
+      { url: "/api/admin/fusions/7/annuler", corps: null },
+    ]);
+    // Both lists are read again: the merge is marked undone, the duplicate shows again.
+    await waitFor(() =>
+      expect(
+        within(section).queryByRole("button", { name: "Annuler la fusion" }),
+      ).toBeNull(),
+    );
+    const urls = appels(fetchMock, "GET").map((a) => a.url);
+    expect(urls.filter((u) => u === "/api/admin/fusions")).toHaveLength(2);
+    expect(urls.filter((u) => u === "/api/admin/doublons")).toHaveLength(2);
+  });
+
+  it("affiche tel quel le refus du serveur pour une annulation", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    serveur(ADMIN, {
+      "POST /api/admin/fusions/7/annuler": {
+        status: 409,
+        body: { detail: "les données ont été modifiées depuis la fusion" },
+      },
+    });
+    renderApp("/admin");
+    const section = await screen.findByRole("region", {
+      name: "Biens en double probable",
+    });
+    const ligne = await within(section).findByRole("row", {
+      name: /n° 8 · 12 rue des Tilleul,/,
+    });
+    fireEvent.click(
+      within(ligne).getByRole("button", { name: "Annuler la fusion" }),
+    );
+    expect(await within(ligne).findByRole("alert")).toHaveTextContent(
+      "les données ont été modifiées depuis la fusion",
+    );
+    expect(
+      within(ligne).getByRole("button", { name: "Annuler la fusion" }),
+    ).toBeEnabled();
   });
 
   it("standardise : aperçu du nombre de lignes, puis application confirmée", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const fetchMock = serveur();
     renderApp("/admin");
-    const section = await screen.findByRole("region", { name: "Standardiser une valeur" });
+    const section = await screen.findByRole("region", {
+      name: "Standardiser une valeur",
+    });
     await within(section).findByRole("option", { name: "Diagnostiqueur" });
 
     fireEvent.change(within(section).getByLabelText("Champ"), {
@@ -277,13 +489,19 @@ describe("AdminPage", () => {
     fireEvent.change(within(section).getByLabelText("Écriture retenue"), {
       target: { value: "Diagnostics Fictifs" },
     });
-    fireEvent.click(within(section).getByRole("button", { name: "Prévisualiser" }));
+    fireEvent.click(
+      within(section).getByRole("button", { name: "Prévisualiser" }),
+    );
     expect(await within(section).findByRole("status")).toHaveTextContent(
       "Aperçu : 3 ligne(s) seraient modifiées (« Diag Fictif » → « Diagnostics Fictifs »).",
     );
 
-    fireEvent.click(within(section).getByRole("button", { name: "Appliquer à 3 ligne(s)" }));
-    expect(await within(section).findByText(/3 ligne\(s\) standardisée\(s\)/)).toBeInTheDocument();
+    fireEvent.click(
+      within(section).getByRole("button", { name: "Appliquer à 3 ligne(s)" }),
+    );
+    expect(
+      await within(section).findByText(/3 ligne\(s\) standardisée\(s\)/),
+    ).toBeInTheDocument();
     expect(appels(fetchMock, "POST").map((a) => a.corps)).toEqual([
       {
         champ: "diagnostiqueur.raison_sociale",
@@ -309,7 +527,9 @@ describe("AdminPage", () => {
     expect(ligne).toHaveTextContent("Ville");
     fireEvent.click(within(ligne).getByRole("button", { name: "Supprimer" }));
     await waitFor(() =>
-      expect(appels(fetchMock, "DELETE").map((a) => a.url)).toEqual(["/api/admin/alias/5"]),
+      expect(appels(fetchMock, "DELETE").map((a) => a.url)).toEqual([
+        "/api/admin/alias/5",
+      ]),
     );
   });
 
@@ -322,8 +542,12 @@ describe("AdminPage", () => {
       },
     });
     renderApp("/admin");
-    const section = await screen.findByRole("region", { name: "Comptes et droits" });
-    const lecteur = await within(section).findByRole("row", { name: /Lecteur démo/ });
+    const section = await screen.findByRole("region", {
+      name: "Comptes et droits",
+    });
+    const lecteur = await within(section).findByRole("row", {
+      name: /Lecteur démo/,
+    });
     expect(lecteur).toHaveTextContent("mot de passe provisoire");
 
     fireEvent.change(within(lecteur).getByLabelText("Rôle de lecteur"), {
@@ -334,7 +558,9 @@ describe("AdminPage", () => {
       "lecteur a maintenant le rôle Relecteur.",
     );
 
-    fireEvent.click(within(lecteur).getByRole("button", { name: "Désactiver" }));
+    fireEvent.click(
+      within(lecteur).getByRole("button", { name: "Désactiver" }),
+    );
     expect(confirmer).toHaveBeenCalledWith(
       "Désactiver le compte lecteur ? Il ne pourra plus se connecter.",
     );
@@ -352,14 +578,24 @@ describe("AdminPage", () => {
     fireEvent.change(within(section).getByLabelText("Identifiant"), {
       target: { value: "nouveau" },
     });
-    fireEvent.change(within(section).getByLabelText("Nom"), { target: { value: "Compte fictif" } });
-    fireEvent.change(within(section).getAllByLabelText("Rôle")[0] as HTMLElement, {
-      target: { value: "relecteur" },
+    fireEvent.change(within(section).getByLabelText("Nom"), {
+      target: { value: "Compte fictif" },
     });
-    fireEvent.change(within(section).getByLabelText("Mot de passe provisoire"), {
-      target: { value: "provisoire-123" },
-    });
-    fireEvent.click(within(section).getByRole("button", { name: "Créer le compte" }));
+    fireEvent.change(
+      within(section).getAllByLabelText("Rôle")[0] as HTMLElement,
+      {
+        target: { value: "relecteur" },
+      },
+    );
+    fireEvent.change(
+      within(section).getByLabelText("Mot de passe provisoire"),
+      {
+        target: { value: "provisoire-123" },
+      },
+    );
+    fireEvent.click(
+      within(section).getByRole("button", { name: "Créer le compte" }),
+    );
 
     await waitFor(() =>
       expect(appels(fetchMock, "PUT").map((a) => [a.url, a.corps])).toEqual([
@@ -388,11 +624,17 @@ describe("AdminPage", () => {
     });
     renderApp("/admin");
     const reglages = await screen.findByRole("region", { name: "Réglages" });
-    const seuil = await within(reglages).findByLabelText(/Seuil de validation automatique/);
+    const seuil = await within(reglages).findByLabelText(
+      /Seuil de validation automatique/,
+    );
     expect(seuil).toHaveValue(80);
-    expect(within(reglages).getByRole("button", { name: "Enregistrer le seuil" })).toBeDisabled();
+    expect(
+      within(reglages).getByRole("button", { name: "Enregistrer le seuil" }),
+    ).toBeDisabled();
     fireEvent.change(seuil, { target: { value: "75" } });
-    fireEvent.click(within(reglages).getByRole("button", { name: "Enregistrer le seuil" }));
+    fireEvent.click(
+      within(reglages).getByRole("button", { name: "Enregistrer le seuil" }),
+    );
     expect(await within(reglages).findByRole("status")).toHaveTextContent(
       "Seuil qualité : 80 → 75.",
     );
@@ -402,13 +644,17 @@ describe("AdminPage", () => {
 
     const maintenance = screen.getByRole("region", { name: "Maintenance" });
     fireEvent.click(
-      within(maintenance).getByRole("button", { name: "Archiver les rapports versés" }),
+      within(maintenance).getByRole("button", {
+        name: "Archiver les rapports versés",
+      }),
     );
     expect(await within(maintenance).findByRole("status")).toHaveTextContent(
       "2 rapport(s) archivé(s).",
     );
     expect(
-      within(maintenance).getByRole("link", { name: "Télécharger une sauvegarde JSON" }),
+      within(maintenance).getByRole("link", {
+        name: "Télécharger une sauvegarde JSON",
+      }),
     ).toHaveAttribute("href", "/api/admin/sauvegarde");
   });
 });

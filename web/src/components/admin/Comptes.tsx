@@ -39,7 +39,12 @@ export function Comptes() {
             </thead>
             <tbody>
               {liste.map((u) => (
-                <LigneCompte key={u.login} compte={u} roles={roles} onFait={fait} />
+                <LigneCompte
+                  key={u.login}
+                  compte={u}
+                  roles={roles}
+                  onFait={fait}
+                />
               ))}
             </tbody>
           </table>
@@ -48,8 +53,9 @@ export function Comptes() {
       <CreerCompte roles={roles} onFait={fait} />
       <Reinitialiser comptes={liste} onFait={fait} />
       <p className="hint">
-        Un compte inconnu est lecteur. Le dernier administrateur actif ne peut être ni rétrogradé ni
-        désactivé. Un mot de passe créé ou réinitialisé ici est à changer à la première connexion.
+        Un compte inconnu est lecteur. Le dernier administrateur actif ne peut
+        être ni rétrogradé ni désactivé. Un mot de passe créé ou réinitialisé
+        ici est à changer à la première connexion.
       </p>
     </section>
   );
@@ -65,11 +71,13 @@ function LigneCompte({ compte: u, roles, onFait }: LigneProps) {
   const [role, setRole] = useState<Role>(u.role);
   const changerRole = useMutation({
     mutationFn: () => api.changerRole(u.login, role),
-    onSuccess: () => onFait(`${u.login} a maintenant le rôle ${ROLE_LABELS[role]}.`),
+    onSuccess: () =>
+      onFait(`${u.login} a maintenant le rôle ${ROLE_LABELS[role]}.`),
   });
   const changerActif = useMutation({
     mutationFn: () => api.changerActif(u.login, !u.actif),
-    onSuccess: () => onFait(`Compte ${u.login} ${u.actif ? "désactivé" : "réactivé"}.`),
+    onSuccess: () =>
+      onFait(`Compte ${u.login} ${u.actif ? "désactivé" : "réactivé"}.`),
   });
 
   function onRole(event: FormEvent) {
@@ -130,7 +138,13 @@ function LigneCompte({ compte: u, roles, onFait }: LigneProps) {
   );
 }
 
-function CreerCompte({ roles, onFait }: { roles: Role[]; onFait: (m: string) => Promise<void> }) {
+function CreerCompte({
+  roles,
+  onFait,
+}: {
+  roles: Role[];
+  onFait: (m: string) => Promise<void>;
+}) {
   const [login, setLogin] = useState("");
   const [nom, setNom] = useState("");
   const [role, setRole] = useState<Role>("lecteur");
@@ -168,11 +182,18 @@ function CreerCompte({ roles, onFait }: { roles: Role[]; onFait: (m: string) => 
         </label>
         <label>
           Nom
-          <input required value={nom} onChange={(e) => setNom(e.target.value)} />
+          <input
+            required
+            value={nom}
+            onChange={(e) => setNom(e.target.value)}
+          />
         </label>
         <label>
           Rôle
-          <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+          <select
+            value={role}
+            onChange={(e) => setRole(e.target.value as Role)}
+          >
             {roles.map((r) => (
               <option key={r} value={r}>
                 {ROLE_LABELS[r]}
@@ -232,7 +253,10 @@ function Reinitialiser({ comptes, onFait }: ReinitialiserProps) {
       <form className="stack" onSubmit={onSubmit}>
         <label>
           Compte
-          <select value={loginChoisi} onChange={(e) => setLogin(e.target.value)}>
+          <select
+            value={loginChoisi}
+            onChange={(e) => setLogin(e.target.value)}
+          >
             {comptes.map((u) => (
               <option key={u.login} value={u.login}>
                 {u.login}
@@ -253,7 +277,11 @@ function Reinitialiser({ comptes, onFait }: ReinitialiserProps) {
         </label>
         <ErreurServeur erreur={reinitialiser.error} />
         <div>
-          <button className="btn" type="submit" disabled={reinitialiser.isPending}>
+          <button
+            className="btn"
+            type="submit"
+            disabled={reinitialiser.isPending}
+          >
             Réinitialiser
           </button>
         </div>

@@ -30,7 +30,8 @@ export function AliasAppris() {
       <ErreurServeur erreur={alias.error ?? supprimer.error} />
       {alias.data && liste.length === 0 && (
         <p className="muted">
-          Aucun alias : ils naissent des décisions de revue « mémoriser la variante ».
+          Aucun alias : ils naissent des décisions de revue « mémoriser la
+          variante ».
         </p>
       )}
       {liste.length > 0 && (
