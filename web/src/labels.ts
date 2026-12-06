@@ -1,5 +1,5 @@
 // French labels shown on screen (same wording as the HTMX pages, diagbase/web/templating.py).
-import type { Choix, Statut } from "./api/client";
+import type { Choix, Operateur, Statut } from "./api/client";
 
 export const STATUT_LABELS: Record<Statut, string> = {
   DISCOVERED: "Déposé",
@@ -169,3 +169,29 @@ export const DECISIONS: { choix: Choix; libelle: string; aide: string; alias: bo
     alias: false,
   },
 ];
+
+// Questions screen ------------------------------------------------------------------------
+
+/** Column of the queryable view as a heading: "date_visite" -> "Date visite". */
+export function colonneLabel(nom: string): string {
+  const texte = nom.replaceAll("_", " ");
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
+
+/** Operators of the expert mode, in plain French (the server keeps its own codes). */
+export const OPERATEUR_LABELS: Record<Operateur, string> = {
+  "=": "est égal à",
+  "!=": "est différent de",
+  "<": "est inférieur à",
+  "<=": "est inférieur ou égal à",
+  ">": "est supérieur à",
+  ">=": "est supérieur ou égal à",
+  contient: "contient",
+  commence_par: "commence par",
+  est_vide: "est vide",
+  n_est_pas_vide: "n'est pas vide",
+  parmi: "est parmi (séparer par ;)",
+};
+
+/** Operators that need no value. */
+export const SANS_VALEUR: Operateur[] = ["est_vide", "n_est_pas_vide"];

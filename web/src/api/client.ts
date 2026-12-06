@@ -31,15 +31,39 @@ export type ResultatLot = Schemas["ResultatLot"];
 export type ResultatDepot = Schemas["ResultatDepot"];
 export type ReponseDepot = Schemas["ReponseDepot"];
 export type LimitesDepot = Schemas["LimitesDepot"];
+export type ReponseRequete = Schemas["ReponseRequete"];
+export type RefusRequete = Schemas["RefusRequete"];
+export type VarianteProposee = Schemas["VarianteProposee"];
+export type VarianteIn = Schemas["VarianteIn"];
+export type Historique = Schemas["Historique"];
+export type EntreeHistorique = Schemas["EntreeHistorique"];
+export type SchemaRequetes = Schemas["SchemaRequetes"];
+export type ColonneVue = Schemas["ColonneVue"];
+export type Filtre = Schemas["Filtre"];
+export type Operateur = Filtre["operateur"];
+export type FormatExport = "csv" | "xlsx";
 
-/** An API error, with the French message written by the server (`detail`). */
+/** An API error, with the French message written by the server (`detail`).
+ *  `corps` keeps the whole JSON answer: a refused query also sends its SQL. */
 export class ApiError extends Error {
   status: number;
+  corps: unknown;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, corps: unknown = null) {
     super(message);
     this.status = status;
+    this.corps = corps;
   }
+}
+
+/** The refusal of a query (status 400 with `motif`), or null for any other error. */
+export function refusDe(error: unknown): RefusRequete | null {
+  if (!(error instanceof ApiError) || error.status !== 400) return null;
+  const corps = error.corps;
+  if (corps && typeof corps === "object" && "motif" in corps && typeof corps.motif === "string") {
+    return corps as RefusRequete;
+  }
+  return null;
 }
 
 /** Path of the source PDF (opened by the browser itself, not by fetch). */
@@ -47,23 +71,27 @@ export function pdfUrl(rapportId: number): string {
   return `/api/rapports/${rapportId}/pdf`;
 }
 
+/** Turns a failed response into an ApiError carrying the server's French message. */
+async function erreurDe(response: Response): Promise<ApiError> {
+  let message = `Erreur ${response.status}`;
+  let body: unknown = null;
+  try {
+    body = await response.json();
+    if (body && typeof body === "object" && "detail" in body && typeof body.detail === "string") {
+      message = body.detail;
+    }
+  } catch {
+    // Body is not JSON: keep the generic message.
+  }
+  return new ApiError(response.status, message, body);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
     headers: { Accept: "application/json", ...init?.headers },
   });
-  if (!response.ok) {
-    let message = `Erreur ${response.status}`;
-    try {
-      const body: unknown = await response.json();
-      if (body && typeof body === "object" && "detail" in body && typeof body.detail === "string") {
-        message = body.detail;
-      }
-    } catch {
-      // Body is not JSON: keep the generic message.
-    }
-    throw new ApiError(response.status, message);
-  }
+  if (!response.ok) throw await erreurDe(response);
   return (await response.json()) as T;
 }
 
@@ -126,6 +154,33 @@ export const api = {
       valeur_reference: cause.valeur_reference,
       choix,
     }),
+  // Questions (role "lecteur": everybody).
+  /** `variantes`: undefined = let the server propose other spellings; [] = exactly what I wrote. */
+  question: (question: string, variantes?: VarianteIn[]) =>
+    postJson<ReponseRequete>("/api/requetes/question", {
+      question,
+      variantes_retenues: variantes ?? null,
+    }),
+  /** Expert mode: filters without AI, same guard on the server. */
+  expert: (filtres: Filtre[]) => postJson<ReponseRequete>("/api/requetes/expert", { filtres }),
+  /** Runs again the SQL stored for an earlier query (no AI: comparable results). */
+  rejouer: (requeteId: number) =>
+    postJson<ReponseRequete>(`/api/requetes/${requeteId}/rejouer`, {}),
+  historique: () => request<Historique>("/api/requetes/historique?limite=15"),
+  schemaRequetes: () => request<SchemaRequetes>("/api/requetes/schema"),
+  /** Downloads the rows of a query (its stored SQL is run again) as a CSV or XLSX file. */
+  exporter: async (requeteId: number, format: FormatExport) => {
+    const response = await fetch(`/api/requetes/export?format=${format}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requete_id: requeteId }),
+    });
+    if (!response.ok) throw await erreurDe(response);
+    const disposition = response.headers.get("Content-Disposition") ?? "";
+    const nom = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `diagbase_requete.${format}`;
+    return { fichier: await response.blob(), nom };
+  },
+
   /** Next report to review after `apres` (null: the queue is empty). */
   suivant: (apres: number | null) => {
     const params = apres === null ? "" : `?apres=${apres}`;
