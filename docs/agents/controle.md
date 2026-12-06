@@ -80,3 +80,28 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
     d'extraction n'est sans libellé (`tests/controle/test_libelles.py`).
   - À savoir pour l'Interface : exposer `champs_en_cause_libelles` / `champs_libelles` dans l'écran ;
     `GET /api/revue` et les listes de désaccords gardent les chemins techniques.
+- 6 déc (lot 4, branche `controle/verdict-illisible-en-revue`) :
+  - **Décision d'Alexandre** (issue #15) : un **verdict illisible** sur un scan est une **erreur bloquante** ;
+    le rapport part toujours en revue.
+  - `diagbase/quality/verdicts.py` : lit les alertes `verdict illisible : <champ> (lu « … »)` de
+    l'extraction (préfixe dupliqué, un test vérifie qu'il reste égal à
+    `extraction.heuristique.UNREADABLE_VERDICT`). Un verdict bloque tant qu'il est **vide** et **non
+    accepté** par un relecteur ; un chemin introuvable compte comme vide (fail-closed).
+  - Moteur : une erreur bloquante par verdict, libellé de `libelles.py`
+    (`LIBELLE_VERDICT_ILLISIBLE`) : « verdict illisible sur le scan, à lire sur le document : classe
+    d'émissions de gaz à effet de serre (lu « Œ ») ». `libelle_champ` sait nommer les verdicts de liste
+    (« résultat du point de contrôle E01 », « exposition au risque … », « résultat du matériau « … » »).
+    Visible dans le score expliqué (erreurs bloquantes, synthèse).
+  - Revue : une **correction manuelle** du verdict lève le blocage ; la **validation forcée motivée** reste
+    possible : `force_validate` ajoute les champs illisibles aux neutralisations (le re-score n'en tient plus
+    compte) et les cite dans le journal. Les autres erreurs techniques restent bloquantes.
+  - Triage : nouvelle clé `verdicts_illisibles` (groupes par champ, sans clé d'élément de liste :
+    `champ`, `motif`, `rapports`, `nb`) ; `autres_causes` exclut ces rapports. Pas de décision par lot
+    (chaque verdict se lit sur son document). À l'Interface de l'exposer (`api/revue.py` `Triage`).
+  - Marqueurs xfail des 2 tests #15 retirés dans `tests/extraction/test_verdicts.py` (autorisé par le chef).
+  - **Saisie manuelle** : messages français (année, surface, entier) au lieu de « invalid literal for
+    int() » ; plus de chemin technique dans le message. Le test Interface qui attendait l'ancien texte :
+    autorisation demandée (issue #17).
+  - Démo graine 42 (200 rapports) : **0** rapport envoyé en revue par cette règle (aucune alerte « verdict
+    illisible » ; 95 verdicts lus sur les scans, 0 faux). Mais `rapport_0035.pdf` est versé avec un point
+    de contrôle **G05 absent** (non lu, sans alerte) : cas de l'option 2 de #15, question posée à Alexandre.
