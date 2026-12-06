@@ -107,3 +107,18 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
     de contrôle **G05 absent** (non lu, sans alerte) : cas de l'option 2 de #15, question posée à Alexandre.
   - PR #19 ouverte, #15 fermée. Question sur les points absents posée sur #1. Prochaine étape : selon #17,
     la ligne du test Interface ; selon #1, signaler les points de contrôle non lus.
+- 6 déc (issue #39, branche `controle/issue-39-brouillon-revue`) :
+  - **Brouillon de revue** : un relecteur interrompu retrouve ses décisions non envoyées. Un brouillon par
+    (rapport, relecteur), privé (un collègue ne voit pas le tien), jamais appliqué tout seul.
+  - Table `brouillons_revue` (`models.BrouillonRevue`, migration `0005`) : `id`, `rapport_id` (FK, index),
+    `relecteur`, `decisions` (JSON), `maj_le` ; unicité (`rapport_id`, `relecteur`). Changement de
+    `diagbase/models.py` à approuver par le chef en fusionnant.
+  - **Fonctions publiques (Interface), `diagbase/review/brouillon.py`** :
+    `enregistrer_brouillon(session, rapport_id, user, decisions: list[Decision]) -> Brouillon` (remplace ;
+    liste vide = efface ; refus `RevueError` si rapport absent, pas en revue, champ vide/doublon, choix
+    inconnu) ; `lire_brouillon(session, rapport_id, user) -> Brouillon | None` ;
+    `effacer_brouillon(session, rapport_id, user) -> bool`. `Brouillon.to_dict()` : `rapport_id, relecteur,
+    maj_le, decisions[{champ, choix, valeur_ia, valeur_reference, valeur_saisie}]`.
+  - **Effacement automatique** (tous les relecteurs du rapport) : validation (`apply_decisions`, donc
+    aussi les lots), `force_validate`, `rejeter`, `relancer`, sortie de revue par propagation d'alias.
+  - Reste : l'Interface expose les routes et l'affichage (issue à ouvrir par le chef).
