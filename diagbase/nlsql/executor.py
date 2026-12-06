@@ -41,11 +41,14 @@ class ExecutionError(Exception):
 class Completude:
     nb_lignes_incompletes: int = 0
     colonnes_avec_vides: list[str] = field(default_factory=list)
+    # Per column with at least one empty value: {"colonne", "nb_vides", "nb_lignes", "pourcentage"}.
+    detail_colonnes: list[dict[str, Any]] = field(default_factory=list)
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "nb_lignes_incompletes": self.nb_lignes_incompletes,
             "colonnes_avec_vides": list(self.colonnes_avec_vides),
+            "detail_colonnes": [dict(d) for d in self.detail_colonnes],
         }
 
 
@@ -101,6 +104,7 @@ def run_query(
 
 def completude(colonnes: list[str], lignes: list[list[Any]]) -> Completude:
     vides: set[int] = set()
+    par_colonne: dict[int, int] = {}
     incompletes = 0
     for row in lignes:
         empty = [
@@ -109,9 +113,22 @@ def completude(colonnes: list[str], lignes: list[list[Any]]) -> Completude:
         if empty:
             incompletes += 1
             vides.update(empty)
+            for i in empty:
+                par_colonne[i] = par_colonne.get(i, 0) + 1
+    total = len(lignes)
+    detail = [
+        {
+            "colonne": colonnes[i],
+            "nb_vides": par_colonne[i],
+            "nb_lignes": total,
+            "pourcentage": round(100 * par_colonne[i] / total, 1),
+        }
+        for i in sorted(par_colonne)
+    ]
     return Completude(
         nb_lignes_incompletes=incompletes,
         colonnes_avec_vides=[c for i, c in enumerate(colonnes) if i in vides],
+        detail_colonnes=detail,
     )
 
 

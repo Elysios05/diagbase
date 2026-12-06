@@ -55,7 +55,10 @@ def test_un_resultat_par_fichier(client: TestClient, session: Session) -> None:
         "fichier": "notes.txt",
         "action": "refuse",
         "rapport_id": None,
-        "message": "« notes.txt » n'est pas un PDF",
+        "message": (
+            "« notes.txt » n'est ni un PDF ni un document Word (.docx) : "
+            "formats acceptés : PDF, .docx"
+        ),
     }
     rapport = session.get(m.Rapport, res[0]["rapport_id"])
     assert rapport is not None and rapport.depose_par == "relecteur"

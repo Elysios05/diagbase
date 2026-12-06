@@ -48,3 +48,12 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     données possible). Question posée à Alexandre sur l'issue #28 (refuser / annulation partielle).
   - Reste : l'équipe Interface branche `capturer_etat`/`enregistrer_fusion` dans `ops.merge_biens` et le
     bouton « Annuler » (issue #50). PR #49 ouverte.
+- 6 déc — issue #29 (`donnees/issue-29-guide-modele`) : relecture du modèle et guide.
+  - `docs/modele.md` (nouveau, à approuver par le chef en fusionnant) : lecture de `Mapped[...]`, relations,
+    schéma Mermaid, rôle de chaque table, 7 requêtes `select()` réelles, ajouter une colonne (migration).
+  - Code : seule simplification utile, l'import de `UTC` remonté en tête de `models.py`. Le reste du modèle est
+    déjà du SQLAlchemy 2 idiomatique (`Mapped`/`mapped_column`, `select()`). Aucun changement de schéma, aucune
+    migration.
+  - Pour l'Interface (hors de mes fichiers) : `ops.py` (détection de doublons de biens) lit `len(b.diagnostics)`
+    pour chaque bien (une requête par bien) ; un `selectinload` ou un `count` groupé serait plus rapide.
+  - Reste : rien côté Données.
