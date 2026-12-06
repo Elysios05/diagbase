@@ -68,7 +68,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Reste : précision des champs sur scans < 95 % sur la graine 4 (94,3 %, erreurs de lecture diffuses :
     libellés, noms) ; matériau et localisation collés par l'OCR (« Conduit Chambre 2 ») non séparés (pas de
     devinette). Prochaine étape : 3e passe OCR sans traits de tableau, choisie par score.
-- 6 déc — **Points de contrôle vus mais illisibles** (branche `extraction/points-illisibles`, lot 5). Décision
+- 6 déc — **Points de contrôle vus mais illisibles** (branche `extraction/points-illisibles`, **PR #21**, en attente de relecture ; lot 5). Décision
   d'Alexandre (6 déc) : une ligne de tableau vue mais illisible sur un scan est signalée par l'alerte
   `verdict illisible : resultat.<liste>[<clé>].<verdict> (lu « … »)` → le moteur qualité l'envoie en revue (#15).
   - Cas couverts : code lisible / résultat illisible (« G05 | … | Ce » : point gardé, résultat vide) ; code
