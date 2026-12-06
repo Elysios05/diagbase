@@ -2,7 +2,9 @@
 
 Path: login → deposit → follow-up → report detail → review (decision with alias and propagation,
 then the side actions: release, reject, re-extract, force) → question in French → export.
-The administration screen is not covered yet (issue #22). Run with ``pytest -m e2e tests/e2e``.
+A second test covers the administration screen: access refused to a reviewer, duplicate
+properties (preview then confirmed merge), standardisation (preview then apply) and accounts
+(creation, role change). Run with ``pytest -m e2e tests/e2e``.
 """
 
 from __future__ import annotations
@@ -12,6 +14,11 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from diagbase import models as m
+from diagbase.normalisation import cle_identite_bien, normalize_address
 
 from .conftest import shot
 
@@ -173,4 +180,119 @@ def test_parcours_react(server, browser, demo) -> None:
     page.goto(app + "/suivi")
     expect(page.get_by_role("heading", level=1, name="Suivi des rapports")).to_be_visible()
     shot(page, "react-9-mobile")
+    page.close()
+
+
+def _seed_biens(var: Path) -> None:
+    """Synthetic properties the demo does not contain: a duplicate pair (the second one has a
+    typo and fills a gap of the first) and two with a variant spelling of the same city."""
+    rows = [
+        ("12 rue des Tilleuls", "69003", "Lyon", 1975, None),
+        ("12 rue des Tilleul", "69003", "Lyon", None, 61.5),
+        ("3 allée des Pins", "42000", "St-Etienne e2e", None, None),
+        ("8 impasse du Lac", "42100", "ST ETIENNE E2E", None, None),
+    ]
+    engine = create_engine(f"sqlite:///{var / 'e2e.db'}")
+    with Session(engine) as s:
+        for adresse, cp, ville, annee, surface in rows:
+            s.add(
+                m.Bien(
+                    adresse=adresse,
+                    adresse_normalisee=normalize_address(adresse, cp),
+                    code_postal=cp,
+                    ville=ville,
+                    annee_construction=annee,
+                    surface=surface,
+                    cle_identite=cle_identite_bien(adresse, cp, None),
+                )
+            )
+        s.commit()
+    engine.dispose()
+
+
+def _login(page: Page, app: str, login: str) -> None:
+    page.goto(app + "/connexion")
+    page.get_by_label("Identifiant").fill(login)
+    page.get_by_label("Mot de passe").fill(login)
+    page.get_by_role("button", name="Se connecter").click()
+    expect(page).to_have_url(re.compile(r"/app/suivi$"))
+
+
+def test_administration_react(server, browser, var_dir) -> None:
+    app = server + "/app"
+    _seed_biens(var_dir)
+
+    # 1. A reviewer does not see the link, gets a refusal on the page and on the API.
+    page = browser.new_page(viewport={"width": 1280, "height": 800})
+    page.set_default_timeout(15_000)
+    _login(page, app, "relecteur")
+    nav = page.get_by_role("navigation", name="Navigation principale")
+    expect(nav.get_by_role("link", name="Revue")).to_be_visible()
+    expect(nav.get_by_role("link", name="Administration")).to_have_count(0)
+    page.goto(app + "/admin")
+    expect(page.get_by_role("alert")).to_contain_text("réservée aux administrateurs")
+    assert page.request.get(server + "/api/admin/doublons").status == 403
+    shot(page, "react-10-admin-refuse")
+    page.close()
+
+    # 2. The administrator opens the screen.
+    page = browser.new_page(viewport={"width": 1280, "height": 800})
+    page.set_default_timeout(15_000)
+    dialogs: list[str] = []
+    page.on("dialog", lambda d: (dialogs.append(d.message), d.accept()))
+    _login(page, app, "admin")
+    page.get_by_role("navigation", name="Navigation principale").get_by_role(
+        "link", name="Administration"
+    ).click()
+    expect(page.get_by_role("heading", level=1, name="Administration")).to_be_visible()
+
+    # 3. Duplicates: preview of the merge (nothing changes), cancel, preview again, confirm.
+    groupe = page.locator(".dupgroup", has_text="rue des Tilleul")
+    expect(groupe).to_have_count(1)
+    groupe.get_by_role("button", name="Voir l'aperçu").click()
+    apercu = groupe.get_by_label("Aperçu de la fusion")
+    expect(apercu).to_contain_text("sera fusionné dans le n°")
+    expect(apercu.locator("tr.change")).to_have_count(1)  # the kept one gains the surface
+    expect(apercu.locator("tr.change")).to_contain_text("complété")
+    shot(page, "react-11-admin-apercu-fusion")
+    apercu.get_by_role("button", name="Annuler").click()
+    expect(apercu).to_have_count(0)
+    assert dialogs == []  # a preview never asks for confirmation
+    groupe.get_by_role("button", name="Voir l'aperçu").click()
+    apercu.get_by_role("button", name="Confirmer la fusion").click()
+    assert len(dialogs) == 1
+    expect(page.locator("#doublons .flash-ok")).to_contain_text("Fusion faite")
+    expect(page.locator(".dupgroup", has_text="rue des Tilleul")).to_have_count(0)
+    shot(page, "react-12-admin-fusion")
+
+    # 4. Standardisation: the preview counts the rows, applying changes them.
+    standard = page.locator("#standardisation")
+    standard.get_by_label("Champ").select_option(label="Ville")
+    standard.get_by_label("Écriture à remplacer").fill("st etienne e2e")
+    standard.get_by_label("Écriture retenue").fill("Saint-Étienne")
+    standard.get_by_role("button", name="Prévisualiser").click()
+    expect(standard.locator(".flash-ok")).to_contain_text("2 ligne(s) seraient modifiées")
+    shot(page, "react-13-admin-standardisation")
+    standard.get_by_role("button", name="Appliquer à 2 ligne(s)").click()
+    assert len(dialogs) == 2
+    expect(standard.locator(".flash-ok")).to_contain_text("2 ligne(s) standardisée(s)")
+    standard.get_by_role("button", name="Prévisualiser").click()  # nothing left to replace
+    expect(standard.locator(".flash-ok")).to_contain_text("0 ligne(s) seraient modifiées")
+
+    # 5. Accounts: create one, then change its role.
+    comptes = page.locator("#comptes")
+    comptes.get_by_text("Créer un compte", exact=True).click()
+    comptes.get_by_label("Identifiant", exact=True).fill("e2e.camille")
+    comptes.get_by_label("Nom", exact=True).fill("Camille Essai")
+    comptes.get_by_label("Mot de passe provisoire", exact=True).fill("provisoire-e2e-1")
+    comptes.get_by_role("button", name="Créer le compte").click()
+    expect(comptes.locator(".flash-ok")).to_contain_text("« e2e.camille » créé")
+    expect(comptes.get_by_role("cell", name=re.compile("Camille Essai"))).to_be_visible()
+    comptes.get_by_label("Rôle de e2e.camille").select_option(label="Relecteur")
+    comptes.get_by_role("row", name=re.compile("e2e.camille")).get_by_role(
+        "button", name="Changer"
+    ).click()
+    expect(comptes.locator(".flash-ok")).to_contain_text("e2e.camille a maintenant le rôle")
+    expect(comptes.get_by_label("Rôle de e2e.camille")).to_have_value("relecteur")
+    shot(page, "react-14-admin-comptes")
     page.close()
