@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
 
+from diagbase import fusions
 from diagbase import models as m
 from diagbase.config import Settings
 from diagbase.models import Statut, utcnow
@@ -236,6 +237,13 @@ def selftest(session: Session, settings: Settings) -> list[dict[str, Any]]:
 def find_duplicate_biens(session: Session, seuil: float = 0.9) -> dict[str, Any]:
     """Groups of properties that are probably the same (similar address, same postcode/lot)."""
     biens = session.scalars(select(m.Bien).order_by(m.Bien.id)).all()
+    # One grouped query for every count, instead of loading ``b.diagnostics`` per property.
+    nb_diagnostics: dict[int, int] = {
+        bien_id: int(n)
+        for bien_id, n in session.execute(
+            select(m.Diagnostic.bien_id, func.count()).group_by(m.Diagnostic.bien_id)
+        ).all()
+    }
     by_cp: dict[str, list[m.Bien]] = defaultdict(list)
     for b in biens:
         by_cp[b.code_postal or ""].append(b)
@@ -266,7 +274,7 @@ def find_duplicate_biens(session: Session, seuil: float = 0.9) -> dict[str, Any]
                     "code_postal": b.code_postal,
                     "ville": b.ville,
                     "lot": b.lot,
-                    "nb_diagnostics": len(b.diagnostics),
+                    "nb_diagnostics": nb_diagnostics.get(b.id, 0),
                 }
                 for b in g
             ]
@@ -356,7 +364,18 @@ def preview_merge_biens(session: Session, source_id: int, cible_id: int) -> dict
     }
 
 
+def fusionner_biens(session: Session, source_id: int, cible_id: int, acteur: str) -> dict[str, int]:
+    """Merge property ``source_id`` into ``cible_id`` and record it in the merge history
+    (``fusions``), in the caller's transaction, so that it can be undone. Returns the counts and
+    the id of the history entry (``fusion_id``). The screens call this, not ``merge_biens``."""
+    avant = fusions.capturer_etat(session, "bien", source_id, cible_id)
+    res = merge_biens(session, source_id, cible_id, acteur)
+    fusion = fusions.enregistrer_fusion(session, "bien", source_id, cible_id, avant, acteur)
+    return {**res, "fusion_id": fusion.id}
+
+
 def merge_biens(session: Session, source_id: int, cible_id: int, acteur: str) -> dict[str, int]:
+    """The merge itself, without history (see :func:`fusionner_biens`)."""
     if source_id == cible_id:
         raise ValueError("source et cible identiques")
     source, cible = session.get(m.Bien, source_id), session.get(m.Bien, cible_id)

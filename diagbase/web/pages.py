@@ -582,7 +582,7 @@ def admin_fusionner(
     user: CurrentUser = Depends(admin),
 ) -> Response:
     try:
-        res = ops.merge_biens(session, source_id, cible_id, user.login)
+        res = ops.fusionner_biens(session, source_id, cible_id, user.login)
     except ValueError as exc:
         return back("/admin", erreur=str(exc))
     session.commit()
