@@ -8,6 +8,7 @@ import {
   type EvenementJournal,
   type RapportDetail,
 } from "../api/client";
+import { ActionsRapport } from "../components/ActionsRapport";
 import { ScoreExplique } from "../components/ScoreExplique";
 import {
   STATUT_LABELS,
@@ -79,6 +80,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
           </Link>
         </p>
       )}
+      <ActionsRapport rapport={r} />
 
       <div className="grid-2">
         <section className="panel">
@@ -219,14 +221,45 @@ function Journal({ evenements }: { evenements: EvenementJournal[] }) {
         <li key={i}>
           <time dateTime={j.horodatage}>{frDate(j.horodatage)}</time>{" "}
           <strong>
+            {EVENEMENT_LABELS[j.evenement] && `${EVENEMENT_LABELS[j.evenement]} : `}
             {j.etat_apres
               ? `${j.etat_avant ? STATUT_LABELS[j.etat_avant] : "Dépôt"} → ${STATUT_LABELS[j.etat_apres]}`
               : j.evenement}
           </strong>{" "}
           <span className="hint">par {j.acteur}</span>
-          {j.detail && <div>{j.detail}</div>}
+          {j.detail && <div>{detailLisible(j)}</div>}
         </li>
       ))}
     </ol>
   );
+}
+
+/** Events of a person acting on the report, named in the journal title. */
+const EVENEMENT_LABELS: Record<string, string> = {
+  relance_manuelle: "Relance manuelle",
+  reclassement: "Reclassement",
+};
+
+/** The restart and reclassify events keep their detail as JSON: written out in French. */
+function detailLisible(j: EvenementJournal): string {
+  const brut = j.detail ?? "";
+  if (!(j.evenement in EVENEMENT_LABELS)) return brut;
+  let d: Record<string, unknown>;
+  try {
+    d = JSON.parse(brut) as Record<string, unknown>;
+  } catch {
+    return brut; // not JSON (older entries): shown as written
+  }
+  const texte = (v: unknown) => (typeof v === "string" && v !== "" ? v : null);
+  const parties: string[] = [];
+  if (j.evenement === "reclassement") {
+    parties.push(
+      `${typeLabel(texte(d.ancien_type))} → ${typeLabel(texte(d.nouveau_type))}`,
+    );
+  }
+  const motif = texte(d.motif);
+  parties.push(motif ? `motif : ${motif}` : "sans motif");
+  const erreur = texte(d.erreur_precedente);
+  if (erreur) parties.push(`erreur précédente : ${erreur}`);
+  return parties.join(" ; ");
 }

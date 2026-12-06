@@ -1442,6 +1442,8 @@ export interface components {
             /** Fichier */
             fichier: string;
             statut: components["schemas"]["Statut"];
+            /** Type */
+            type: string | null;
             /** Raison */
             raison: string;
             /** Score */
