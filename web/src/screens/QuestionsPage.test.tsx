@@ -260,8 +260,8 @@ describe("QuestionsPage", () => {
   });
 
   it("exporte en CSV le résultat affiché (SQL conservé de la requête)", async () => {
-    const creer = vi.fn(() => "blob:fictif");
-    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: creer, revokeObjectURL: vi.fn() }));
+    const creer = vi.fn<(obj: Blob | MediaSource) => string>(() => "blob:fictif");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: creer, revokeObjectURL: vi.fn<(url: string) => void>() }));
     const clic = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const fetchMock = serveur((url) =>
       url.pathname === "/api/requetes/question" ? { body: reponse() } : { body: {} },
