@@ -258,15 +258,34 @@ def review_screen(session: Session, rapport: m.Rapport) -> dict[str, Any]:
 
 
 def _coerce(champ: str, value: Any) -> Any:
+    """Typed value of a manual entry; a malformed entry raises a French :class:`RevueError`
+    (never Python's own English message)."""
     if value in (None, ""):
         return None
+    texte = str(value).strip()
     if champ == "bien.surface":
         if isinstance(value, dict):
             return value
-        return {"valeur": float(str(value).replace(",", ".")), "unite": "m²"}
+        try:
+            return {"valeur": float(texte.replace(",", ".")), "unite": "m²"}
+        except ValueError:
+            raise RevueError(
+                f"« {texte} » n'est pas une surface valide : saisissez un nombre de m², "
+                "par exemple 64,5"
+            ) from None
     caster = NUMERIC_FIELDS.get(champ)
     if caster is int:
-        return int(str(value))
+        if not re.fullmatch(r"\d+", texte):
+            if champ == "bien.annee_construction":
+                raise RevueError(
+                    f"« {texte} » n'est pas une année valide : saisissez l'année de construction "
+                    "en chiffres, par exemple 1975"
+                )
+            raise RevueError(
+                f"« {texte} » n'est pas valide pour {libelle_champ(champ)} : "
+                "saisissez un nombre entier, par exemple 12"
+            )
+        return int(texte)
     return value
 
 
@@ -302,8 +321,12 @@ def apply_decisions(
             if choix in (Choix.REFERENCE, Choix.REFERENCE_ALIAS, Choix.MANUEL):
                 try:
                     set_path(payload, d.champ, _coerce(d.champ, retenue))
+                except RevueError:
+                    raise
                 except (TypeError, ValueError) as exc:
-                    raise RevueError(f"valeur invalide pour {d.champ} : {exc}") from exc
+                    raise RevueError(
+                        f"valeur invalide pour {libelle_champ(d.champ)} : {exc}"
+                    ) from exc
             alias = None
             if choix is Choix.REFERENCE_ALIAS and d.valeur_ia and d.valeur_reference:
                 alias = _alias(session, d.champ, d.valeur_ia, d.valeur_reference, user)
