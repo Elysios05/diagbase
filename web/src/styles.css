@@ -774,3 +774,57 @@ form.inline {
     padding: 0.45rem 0.5rem;
   }
 }
+
+/* Deposit screen */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.dropzone.survol {
+  border-color: var(--petrol);
+  background: var(--ref-bg);
+}
+.dropzone p {
+  margin: 0;
+}
+.dropzone label.btn {
+  background: var(--surface);
+  color: var(--petrol);
+}
+.dropzone label:focus-within {
+  outline: 3px solid var(--signal);
+  outline-offset: 2px;
+}
+.fichiers {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+}
+.fichiers li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  align-items: baseline;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.fichiers .nom {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fichiers li > span:not(.badge) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+progress {
+  vertical-align: middle;
+  width: min(14rem, 100%);
+  accent-color: var(--petrol);
+}

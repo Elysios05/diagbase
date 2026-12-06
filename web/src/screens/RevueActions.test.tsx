@@ -133,13 +133,20 @@ describe("Actions secondaires de la revue", () => {
     expect(envoi(fetchMock, "/rejeter")).toEqual({ motif: "doublon" });
   });
 
-  it("relance l'extraction", async () => {
-    serveur({ relancer: { body: { ...resume(1), statut: "DISCOVERED" } } });
+  it("relance l'extraction après confirmation", async () => {
+    const confirmer = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const fetchMock = serveur({ relancer: { body: { ...resume(1), statut: "DISCOVERED" } } });
     renderApp("/revue/1");
     await attendreVerrou();
 
+    // First answer "Annuler": nothing is sent.
     fireEvent.click(screen.getByRole("button", { name: "Relancer l'extraction" }));
+    expect(confirmer).toHaveBeenCalledWith(
+      "Relancer l'extraction du rapport n° 1 ? L'extraction actuelle sera abandonnée.",
+    );
+    expect(envoi(fetchMock, "/relancer")).toBeUndefined();
 
+    fireEvent.click(screen.getByRole("button", { name: "Relancer l'extraction" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Rapport n° 1 relancé en extraction.",
     );
