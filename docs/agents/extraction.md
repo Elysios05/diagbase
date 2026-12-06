@@ -100,3 +100,19 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Hors de mes fichiers : dépôt côté pipeline → **issue #51** ; API/écran (types acceptés, téléchargement d'un
     .docx) → **issue #52**. Questions à Alexandre (issue #1) : lire ou non les cases à cocher (recommandé : non),
     modifications suivies (recommandé : lues acceptées + alerte) ; comportements recommandés déjà en place.
+- 6 déc — **Troisième lecture OCR sans traits de tableau** (issue #33, branche
+  `extraction/issue-33-troisieme-lecture-ocr`, PR en attente de relecture).
+  - `pdftext.erase_rules` : page en gris, traits de tableau effacés (suite d'encre ≥ 100 px à 300 dpi, ligne
+    par ligne puis colonne par colonne, Pillow seul) et gris clair des en-têtes blanchi. Tesseract la relit
+    (psm 4) ; `render_best_rows` garde, **rangée par rangée**, la lecture dont la confiance moyenne est la plus
+    haute (jamais de mélange mot à mot, mesuré moins bon ; une rangée vue seulement sans traits est ignorée).
+  - Mesure (OCR en cache, `/tmp/m33/measure.py`, hors dépôt ; avant = main après #65 ; scans) — champs exacts :
+    42 : 98,41 → 98,84 % ; 1 : 98,14 → 98,48 ; 2 : 97,09 → 97,42 ; 3 : 96,02 → 96,30 ; **4 : 94,88 → 95,79** ;
+    5 : 95,33 → 96,31 ; 6 : 96,33 → 97,56 (total 5 462 → 5 499 / 5 656). **0 verdict faux** partout ;
+    rapports avec alerte « verdict illisible » : 12 → 11 ; PDF texte : 100 % et 0 alerte (7 graines,
+    inchangé). Par rapport : 34 gagnent, 9 perdent 1 à 3 champs (dont graine 3 rapport_0168, qui part en
+    revue avec une alerte).
+  - Coût : une passe tesseract de plus par page scannée (~ +50 % de temps OCR).
+  - Tests : `tests/extraction/test_troisieme_lecture.py` (sans tesseract).
+  - Objectif ≥ 95 % sur chaque graine et zéro verdict faux atteint. Reste : erreurs de lecture diffuses
+    (noms, libellés), matériau et localisation collés par l'OCR.
