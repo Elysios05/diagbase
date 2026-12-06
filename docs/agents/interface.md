@@ -170,4 +170,4 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   seulement), `AdminPage.test.tsx`. Captures `fusions-*` (script `web/scripts/captures_fusions.py`, démo
   fraîche, qui contient 3 groupes de doublons ; le refus est provoqué en modifiant le bien conservé dans la
   base). Reste : la page HTMX n'a pas de bouton d'annulation (remplacée par React) ; fusion des
-  diagnostiqueurs toujours en attente de la réponse sur #22.
+  diagnostiqueurs toujours en attente de la réponse sur #22. PR #83 ouverte.
