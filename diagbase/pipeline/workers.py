@@ -20,6 +20,7 @@ from diagbase.config import Settings, get_settings
 from diagbase.extraction import service as extraction_service
 from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
 from diagbase.models import Statut, utcnow
+from diagbase.pipeline.arriere import claim_discovered, debit_max, extraction_budget
 from diagbase.pipeline.states import transition
 from diagbase.pipeline.versement import commit_extraction
 from diagbase.quality.aliases import apply_aliases
@@ -320,9 +321,14 @@ def run_once(sf: sessionmaker[Session], settings: Settings | None = None, batch:
             bilan.traites["REJEU_ALIAS"] = rejoues
     except Exception:  # catch-up must never stop the pipeline
         log.exception("alias catch-up failed")
+    # Downstream stages first: finish the work in flight before starting new extractions.
     for statut, stage in STAGES:
         with sf() as session:
-            ids = claim_ids(session, statut, batch)
+            if statut is Statut.DISCOVERED:
+                budget = extraction_budget(session, batch, debit_max(session))
+                ids = claim_discovered(session, budget)
+            else:
+                ids = claim_ids(session, statut, batch)
             session.rollback()  # release row locks: each stage re-locks its own report
         for rid in ids:
             if stage(sf, rid, settings):

@@ -156,6 +156,13 @@ def deposit(
     return DepotResultat(rapport, "cree", f"« {name} » déposé (rapport n° {rapport.id}).")
 
 
+def _already_registered(session: Session, content: bytes) -> bool:
+    digest = sha256(content)
+    return (
+        session.scalar(select(m.Rapport.id).where(m.Rapport.empreinte_sha256 == digest)) is not None
+    )
+
+
 def scan_inbox(session_factory: sessionmaker[Session], settings: Settings) -> list[str]:
     """Deposit every PDF of the watched folder, then move it to ``traites/`` or ``refuses/``."""
     inbox = settings.inbox_dir
@@ -165,14 +172,22 @@ def scan_inbox(session_factory: sessionmaker[Session], settings: Settings) -> li
     for path in sorted(inbox.iterdir()):
         if not path.is_file() or path.suffix.lower() != ".pdf":
             continue
+        content = path.read_bytes()
         with session_factory() as session:
             try:
-                res = deposit(session, path.name, path.read_bytes(), "dossier-surveille", settings)
+                res = deposit(session, path.name, content, "dossier-surveille", settings)
                 session.commit()
                 messages.append(res.message)
                 dest = done
             except DepotRefuse as exc:
                 session.rollback()
+                if _already_registered(session, content):
+                    # Stopped after the deposit was committed but before the file was moved:
+                    # on restart the file is simply put away, not refused.
+                    messages.append(f"« {path.name} » déjà enregistré : rangé.")
+                    done.mkdir(exist_ok=True)
+                    shutil.move(str(path), done / path.name)
+                    continue
                 messages.append(str(exc))
                 dest = refused
                 refused.mkdir(exist_ok=True)
