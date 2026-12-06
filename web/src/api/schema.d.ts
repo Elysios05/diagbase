@@ -471,57 +471,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/tableau-de-bord": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Tableau De Bord */
-        get: operations["tableau_de_bord_api_tableau_de_bord_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/autotest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Autotest */
-        get: operations["autotest_api_admin_autotest_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/journal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Journal */
-        get: operations["journal_api_admin_journal_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/alias": {
         parameters: {
             query?: never;
@@ -662,6 +611,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/debit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ecrire Debit
+         * @description Cap on extractions started per minute (read by the pipeline workers), journaled.
+         */
+        put: operations["ecrire_debit_api_admin_debit_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/utilisateurs": {
         parameters: {
             query?: never;
@@ -782,6 +751,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tableau-de-bord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tableau De Bord */
+        get: operations["tableau_de_bord_api_tableau_de_bord_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pipeline/progression": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progression Pipeline */
+        get: operations["progression_pipeline_api_pipeline_progression_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/autotest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Autotest */
+        get: operations["autotest_api_admin_autotest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Journal */
+        get: operations["journal_api_admin_journal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -790,6 +827,41 @@ export interface components {
         ActifIn: {
             /** Actif */
             actif: boolean;
+        };
+        /**
+         * AlerteDerive
+         * @description A drop of the mean score for a diagnostic type or a firm (``quality/derive.py``).
+         */
+        AlerteDerive: {
+            /**
+             * Dimension
+             * @enum {string}
+             */
+            dimension: "type" | "cabinet";
+            /** Valeur */
+            valeur: string;
+            /** Moyenne Recente */
+            moyenne_recente: number;
+            /** Moyenne Precedente */
+            moyenne_precedente: number;
+            /** Baisse Points */
+            baisse_points: number;
+            /** N Recent */
+            n_recent: number;
+            /** N Precedent */
+            n_precedent: number;
+            /**
+             * Depuis
+             * Format: date-time
+             */
+            depuis: string;
+            /**
+             * Jusqua
+             * Format: date-time
+             */
+            jusqua: string;
+            /** Message */
+            message: string;
         };
         /** AliasAppris */
         AliasAppris: {
@@ -831,6 +903,13 @@ export interface components {
         Archivage: {
             /** Archives */
             archives: number;
+        };
+        /** Autotest */
+        Autotest: {
+            /** Ok */
+            ok: boolean;
+            /** Controles */
+            controles: components["schemas"]["ControleAutotest"][];
         };
         /** BienDoublon */
         BienDoublon: {
@@ -982,6 +1061,15 @@ export interface components {
             /** Jeton */
             jeton: string;
         };
+        /** ControleAutotest */
+        ControleAutotest: {
+            /** Controle */
+            controle: string;
+            /** Ok */
+            ok: boolean;
+            /** Detail */
+            detail: string;
+        };
         /** ControleExplique */
         ControleExplique: {
             /** Libelle */
@@ -1027,6 +1115,16 @@ export interface components {
             champs_en_cause_libelles: string[];
             /** Controles */
             controles: components["schemas"]["ControleExplique"][];
+        };
+        /** DebitEnregistre */
+        DebitEnregistre: {
+            /** Debit Extractions Minute */
+            debit_extractions_minute: number | null;
+        };
+        /** DebitIn */
+        DebitIn: {
+            /** Debit Extractions Minute */
+            debit_extractions_minute: number;
         };
         /** DecisionIn */
         DecisionIn: {
@@ -1214,6 +1312,23 @@ export interface components {
             motif_refus: string | null;
             /** Nb Lignes */
             nb_lignes: number | null;
+        };
+        /** EntreeJournal */
+        EntreeJournal: {
+            /** Id */
+            id: number;
+            /** Horodatage */
+            horodatage: string;
+            /** Rapport Id */
+            rapport_id: number | null;
+            /** Evenement */
+            evenement: string;
+            /** Transition */
+            transition: string;
+            /** Acteur */
+            acteur: string;
+            /** Detail */
+            detail: string | null;
         };
         /**
          * EntreeRevue
@@ -1420,6 +1535,11 @@ export interface components {
             /** Mot De Passe */
             mot_de_passe: string;
         };
+        /** JournalExploitation */
+        JournalExploitation: {
+            /** Entrees */
+            entrees: components["schemas"]["EntreeJournal"][];
+        };
         /**
          * LimitesDepot
          * @description What the server accepts, so the deposit screen can say it before sending.
@@ -1502,6 +1622,8 @@ export interface components {
             max_retry_donnees: number;
             /** Watchdog S */
             watchdog_s: number;
+            /** Debit Extractions Minute */
+            debit_extractions_minute?: number | null;
         };
         /** ParametresIn */
         ParametresIn: {
@@ -1514,6 +1636,31 @@ export interface components {
             motif: string;
             /** Points */
             points: number;
+        };
+        /** ProgressionPipeline */
+        ProgressionPipeline: {
+            /** Par Etat */
+            par_etat: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+            /** Termines */
+            termines: number;
+            /** En Attente Humaine */
+            en_attente_humaine: number;
+            /** En File */
+            en_file: number;
+            /** Debit Par Minute */
+            debit_par_minute: number;
+            /** Fenetre Minutes */
+            fenetre_minutes: number;
+            /** Reste Minutes */
+            reste_minutes: number | null;
+            /** Pourcentage */
+            pourcentage: number;
+            /** Debit Max */
+            debit_max: number | null;
         };
         /** QuestionIn */
         QuestionIn: {
@@ -1770,6 +1917,15 @@ export interface components {
         RoleIn: {
             role: components["schemas"]["Role"];
         };
+        /** Sante */
+        Sante: {
+            /** Statut */
+            statut: string;
+            /** Version */
+            version: string;
+            /** Worker Dernier Battement */
+            worker_dernier_battement: string | null;
+        };
         /**
          * SchemaRequetes
          * @description What can be queried: the view, its columns, the expert operators, the row limit.
@@ -1825,6 +1981,15 @@ export interface components {
             /** Somme */
             somme: number;
         };
+        /** ScoreJour */
+        ScoreJour: {
+            /** Jour */
+            jour: string;
+            /** Moyenne */
+            moyenne: number;
+            /** N */
+            n: number;
+        };
         /** SeuilEnregistre */
         SeuilEnregistre: {
             /** Seuil Qualite */
@@ -1849,6 +2014,13 @@ export interface components {
              */
             creer_alias: boolean;
         };
+        /** StatsAlias */
+        StatsAlias: {
+            /** Nombre */
+            nombre: number;
+            /** Utilisations */
+            utilisations: number;
+        };
         /**
          * Statut
          * @enum {string}
@@ -1858,6 +2030,56 @@ export interface components {
         Suivant: {
             /** Rapport Id */
             rapport_id: number | null;
+        };
+        /** TableauDeBord */
+        TableauDeBord: {
+            /** Nb Rapports */
+            nb_rapports: number;
+            /** Volumes */
+            volumes: {
+                [key: string]: number;
+            };
+            /** En Cours */
+            en_cours: number;
+            /** Termines */
+            termines: number;
+            /** Valides Auto */
+            valides_auto: number;
+            /** Taux Validation Auto */
+            taux_validation_auto: number | null;
+            /** Seuil Qualite */
+            seuil_qualite: number;
+            /** File De Revue */
+            file_de_revue: number;
+            /** Plus Ancien En Revue Jours */
+            plus_ancien_en_revue_jours: number | null;
+            /** Cout Ia Total */
+            cout_ia_total: number;
+            /** Cout Ia Par Rapport */
+            cout_ia_par_rapport: number | null;
+            /** Worker Dernier Battement S */
+            worker_dernier_battement_s: number | null;
+            /** Scores Par Jour */
+            scores_par_jour: components["schemas"]["ScoreJour"][];
+            /** Scores Par Type */
+            scores_par_type: {
+                [key: string]: number;
+            };
+            /** Diagnostics Par Type */
+            diagnostics_par_type: {
+                [key: string]: number;
+            };
+            /** Expirent Sous 90 Jours */
+            expirent_sous_90_jours: number;
+            alias: components["schemas"]["StatsAlias"];
+            /** Derive */
+            derive: {
+                [key: string]: unknown;
+            };
+            /** Alertes Derive */
+            alertes_derive: components["schemas"]["AlerteDerive"][];
+            /** Seuil Derive Points */
+            seuil_derive_points: number;
         };
         /** Tri */
         Tri: {
@@ -1968,9 +2190,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown | null;
-                    };
+                    "application/json": components["schemas"]["Sante"];
                 };
             };
         };
@@ -2868,84 +3088,6 @@ export interface operations {
             };
         };
     };
-    tableau_de_bord_api_tableau_de_bord_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    autotest_api_admin_autotest_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    journal_api_admin_journal_get: {
-        parameters: {
-            query?: {
-                limite?: number;
-                rapport_id?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     lister_alias_api_admin_alias_get: {
         parameters: {
             query?: never;
@@ -3199,6 +3341,39 @@ export interface operations {
             };
         };
     };
+    ecrire_debit_api_admin_debit_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DebitIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DebitEnregistre"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     utilisateurs_api_admin_utilisateurs_get: {
         parameters: {
             query?: never;
@@ -3415,6 +3590,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    tableau_de_bord_api_tableau_de_bord_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableauDeBord"];
+                };
+            };
+        };
+    };
+    progression_pipeline_api_pipeline_progression_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressionPipeline"];
+                };
+            };
+        };
+    };
+    autotest_api_admin_autotest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Autotest"];
+                };
+            };
+        };
+    };
+    journal_api_admin_journal_get: {
+        parameters: {
+            query?: {
+                limite?: number;
+                rapport_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalExploitation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

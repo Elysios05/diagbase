@@ -12,6 +12,7 @@ export function Layout() {
           DiagBase
         </Link>
         <nav aria-label="Navigation principale">
+          <NavLink to="/tableau-de-bord">Tableau de bord</NavLink>
           <NavLink to="/questions">Interroger</NavLink>
           <NavLink to="/suivi">Suivi</NavLink>
           <LiensRelecteur />

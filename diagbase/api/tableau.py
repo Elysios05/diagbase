@@ -1,0 +1,187 @@
+"""Dashboard routes (SPEC §9, issues #23 and #56).
+
+- ``GET /api/tableau-de-bord`` (Lecteur): volumes by state, automatic validation rate, review
+  queue, estimated AI cost, worker heartbeat, and score drift alerts from ``quality/derive.py``.
+- ``GET /api/pipeline/progression`` (Lecteur): pipeline progress from ``pipeline/arriere.py``
+  and the current extraction cap.
+- ``GET /api/admin/autotest`` and ``GET /api/admin/journal`` (Administrateur).
+
+The response models only describe JSON that already existed (plus new keys): they give the
+React screen its generated types.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from diagbase import models as m
+from diagbase import ops
+from diagbase.auth import CurrentUser, admin, lecteur
+from diagbase.config import get_settings
+from diagbase.db import get_session
+from diagbase.pipeline.arriere import debit_max, progression
+from diagbase.pipeline.workers import effective_settings
+from diagbase.quality.derive import SEUIL_POINTS, detecter_derives, points_depuis_base
+
+router = APIRouter(prefix="/api", tags=["exploitation"])
+
+FENETRE_DEBIT_MINUTES = 5
+
+
+class ScoreJour(BaseModel):
+    jour: str
+    moyenne: float
+    n: int
+
+
+class StatsAlias(BaseModel):
+    nombre: int
+    utilisations: int
+
+
+class AlerteDerive(BaseModel):
+    """A drop of the mean score for a diagnostic type or a firm (``quality/derive.py``)."""
+
+    dimension: Literal["type", "cabinet"]
+    valeur: str
+    moyenne_recente: float
+    moyenne_precedente: float
+    baisse_points: float
+    n_recent: int
+    n_precedent: int
+    depuis: datetime
+    jusqua: datetime
+    message: str
+
+
+class TableauDeBord(BaseModel):
+    nb_rapports: int
+    volumes: dict[str, int]
+    en_cours: int
+    termines: int
+    valides_auto: int
+    taux_validation_auto: float | None
+    seuil_qualite: int
+    file_de_revue: int
+    plus_ancien_en_revue_jours: int | None
+    cout_ia_total: float
+    cout_ia_par_rapport: float | None
+    # Age in seconds of the workers' last "still running" signal; None = never seen.
+    worker_dernier_battement_s: int | None
+    scores_par_jour: list[ScoreJour]
+    scores_par_type: dict[str, float]
+    diagnostics_par_type: dict[str, int]
+    expirent_sous_90_jours: int
+    alias: StatsAlias
+    # Older global indicator (relative drop), kept for the HTMX page.
+    derive: dict[str, Any]
+    # Drift alerts per diagnostic type and per firm, biggest drop first.
+    alertes_derive: list[AlerteDerive]
+    seuil_derive_points: float
+
+
+@router.get("/tableau-de-bord")
+def tableau_de_bord(
+    session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
+) -> TableauDeBord:
+    data = ops.dashboard(session)
+    data["seuil_qualite"] = effective_settings(session, get_settings()).quality_threshold
+    data["alertes_derive"] = [a.to_dict() for a in detecter_derives(points_depuis_base(session))]
+    data["seuil_derive_points"] = SEUIL_POINTS
+    return TableauDeBord.model_validate(data)
+
+
+class ProgressionPipeline(BaseModel):
+    par_etat: dict[str, int]
+    total: int
+    termines: int
+    en_attente_humaine: int
+    en_file: int
+    debit_par_minute: float
+    fenetre_minutes: int
+    reste_minutes: float | None
+    pourcentage: float
+    # Administrator's cap on extractions started per minute; None = no cap.
+    debit_max: int | None
+
+
+@router.get("/pipeline/progression")
+def progression_pipeline(
+    session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
+) -> ProgressionPipeline:
+    p = progression(session, fenetre_minutes=FENETRE_DEBIT_MINUTES)
+    return ProgressionPipeline(
+        par_etat=p.par_etat,
+        total=p.total,
+        termines=p.termines,
+        en_attente_humaine=p.en_attente_humaine,
+        en_file=p.en_file,
+        debit_par_minute=p.debit_par_minute,
+        fenetre_minutes=FENETRE_DEBIT_MINUTES,
+        reste_minutes=p.reste_minutes,
+        pourcentage=p.pourcentage,
+        debit_max=debit_max(session),
+    )
+
+
+class ControleAutotest(BaseModel):
+    controle: str
+    ok: bool
+    detail: str
+
+
+class Autotest(BaseModel):
+    ok: bool
+    controles: list[ControleAutotest]
+
+
+@router.get("/admin/autotest")
+def autotest(session: Session = Depends(get_session), _u: CurrentUser = Depends(admin)) -> Autotest:
+    checks = ops.selftest(session, get_settings())
+    return Autotest.model_validate({"ok": all(c["ok"] for c in checks), "controles": checks})
+
+
+class EntreeJournal(BaseModel):
+    id: int
+    horodatage: str
+    rapport_id: int | None
+    evenement: str
+    transition: str
+    acteur: str
+    detail: str | None
+
+
+class JournalExploitation(BaseModel):
+    entrees: list[EntreeJournal]
+
+
+@router.get("/admin/journal")
+def journal(
+    limite: int = 200,
+    rapport_id: int | None = None,
+    session: Session = Depends(get_session),
+    _u: CurrentUser = Depends(admin),
+) -> JournalExploitation:
+    q = select(m.Journal).order_by(m.Journal.id.desc()).limit(min(max(limite, 1), 2000))
+    if rapport_id is not None:
+        q = q.where(m.Journal.rapport_id == rapport_id)
+    return JournalExploitation(
+        entrees=[
+            EntreeJournal(
+                id=j.id,
+                horodatage=j.horodatage.isoformat(timespec="seconds"),
+                rapport_id=j.rapport_id,
+                evenement=j.evenement,
+                transition=j.transition,
+                acteur=j.acteur,
+                detail=j.detail,
+            )
+            for j in session.scalars(q).all()
+        ]
+    )

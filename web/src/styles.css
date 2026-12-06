@@ -982,3 +982,72 @@ progress {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Dashboard: headline numbers (same layout as the HTMX dashboard). */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1.2rem;
+}
+/* Two columns at most: the panels hold label/value lists that need some width. */
+.grid-tableau {
+  grid-template-columns: repeat(auto-fit, minmax(min(30rem, 100%), 1fr));
+}
+.kpi {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.kpi-label {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.kpi-value {
+  font-size: clamp(1.6rem, 6vw, 2.1rem);
+  line-height: 1.15;
+  margin: 0.15rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-ctx {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.kpi-link:hover {
+  border-color: var(--petrol);
+}
+.kpi-signal {
+  border-left: 4px solid var(--signal);
+}
+.progression {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+}
+.reglage-debit {
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+  margin-top: 0.8rem;
+}
+.alertes-derive {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.alerte-derive {
+  border-left: 4px solid var(--signal);
+  padding: 0.2rem 0 0.2rem 0.8rem;
+  margin-bottom: 0.8rem;
+}
+.alerte-derive p {
+  margin: 0.2rem 0;
+}
+.wrap-non {
+  white-space: nowrap;
+}

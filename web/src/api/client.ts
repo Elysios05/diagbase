@@ -54,6 +54,13 @@ export type Parametres = Schemas["Parametres"];
 export type ListeUtilisateurs = Schemas["ListeUtilisateurs"];
 export type CompteUtilisateur = Schemas["CompteUtilisateur"];
 export type Role = Schemas["Role"];
+export type TableauDeBord = Schemas["TableauDeBord"];
+export type AlerteDerive = Schemas["AlerteDerive"];
+export type ProgressionPipeline = Schemas["ProgressionPipeline"];
+export type Sante = Schemas["Sante"];
+export type Autotest = Schemas["Autotest"];
+export type JournalExploitation = Schemas["JournalExploitation"];
+export type EntreeJournal = Schemas["EntreeJournal"];
 
 /** An API error, with the French message written by the server (`detail`).
  *  `corps` keeps the whole JSON answer: a refused query also sends its SQL. */
@@ -203,6 +210,18 @@ export const api = {
     const nom = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `diagbase_requete.${format}`;
     return { fichier: await response.blob(), nom };
   },
+
+  // Dashboard (role "lecteur": everybody; the self-test and the journal are for administrators).
+  tableauDeBord: () => request<TableauDeBord>("/api/tableau-de-bord"),
+  progression: () => request<ProgressionPipeline>("/api/pipeline/progression"),
+  sante: () => request<Sante>("/api/health"),
+  autotest: () => request<Autotest>("/api/admin/autotest"),
+  journal: (limite: number) => request<JournalExploitation>(`/api/admin/journal?limite=${limite}`),
+  /** Cap on extractions started per minute; 0 removes it. Journaled by the server. */
+  enregistrerDebit: (debit: number) =>
+    putJson<{ debit_extractions_minute: number | null }>("/api/admin/debit", {
+      debit_extractions_minute: debit,
+    }),
 
   // Administration (role "admin", checked by the server on every call).
   doublons: () => request<Doublons>("/api/admin/doublons"),

@@ -8,6 +8,7 @@ import { RapportPage } from "./screens/RapportPage";
 import { RevueFilePage } from "./screens/RevueFilePage";
 import { RevuePage } from "./screens/RevuePage";
 import { SuiviPage } from "./screens/SuiviPage";
+import { TableauPage } from "./screens/TableauPage";
 
 /** The list of screens. To add one: create it in screens/ and add a <Route> here. */
 export function App() {
@@ -17,6 +18,7 @@ export function App() {
         <Route index element={<Navigate to="/suivi" replace />} />
         <Route path="connexion" element={<ConnexionPage />} />
         <Route path="suivi" element={<SuiviPage />} />
+        <Route path="tableau-de-bord" element={<TableauPage />} />
         {/* ":id" is a URL parameter, read in the screen with useParams(). */}
         <Route path="rapports/:id" element={<RapportPage />} />
         <Route path="questions" element={<QuestionsPage />} />
