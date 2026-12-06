@@ -6,7 +6,8 @@ Elle ne contient aucune règle métier ni aucun contrôle de droits : **c'est le
 (rôles vérifiés par l'API, SPEC §8). L'interface se contente d'afficher ce que l'API renvoie.
 
 Écrans disponibles : **connexion**, **suivi des rapports par état**, **détail d'un rapport** (avec le
-score qualité expliqué) et **revue** (file triée par priorité, puis décision champ par champ).
+score qualité expliqué) et **revue** (file triée par priorité avec les décisions par cause, puis
+décision champ par champ, correction à la main, forcer, relancer, rejeter).
 
 ## Lancer en développement
 
@@ -97,6 +98,15 @@ web/
 - **État d'un formulaire** : `useState<Record<number, Choix>>({})` garde la décision choisie pour
   chaque désaccord ; le bouton reste grisé tant qu'il en manque une. La `key` donnée à un composant
   (`<Decisions key={id} …>`) le remet à zéro quand on passe au rapport suivant.
+- **Confirmer avant d'agir** : forcer, rejeter et décider pour toute une cause demandent
+  `window.confirm(…)` avant d'envoyer la requête (la boîte de dialogue du navigateur, comme l'HTMX).
+  Dans les tests, `vi.spyOn(window, "confirm").mockReturnValue(true)` répond à la place de l'utilisateur.
+- **Ce que le serveur autorise** : l'écran ne décide pas quels champs se corrigent à la main ; il lit
+  `modifiable` dans la réponse de `GET /api/revue/{id}` et n'affiche une case que pour ces champs.
+  Le serveur refait le contrôle quand on enregistre (400 avec une phrase en français sinon).
+- **Une action, plusieurs caches** : après une décision, `invalidateQueries({ queryKey: ["revue"] })`
+  relit la file, l'écran de revue **et** les causes (`["revue", "triage"]`) : toutes les clés qui
+  commencent par `"revue"`.
 - **Types générés** : le serveur décrit ses réponses (modèles Pydantic) ; `npm run gen:api` en fait des
   types TypeScript. Si l'API change, `tsc` signale aussitôt les écrans à adapter.
 
