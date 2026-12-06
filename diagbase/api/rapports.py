@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -15,7 +15,7 @@ from diagbase import models as m
 from diagbase.auth import CurrentUser, lecteur, relecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session
-from diagbase.pipeline.depot import DepotRefuse, deposit
+from diagbase.pipeline.depot import MAX_SIZE, DepotRefuse, deposit
 from diagbase.quality import explication as ex
 
 router = APIRouter(prefix="/api/rapports", tags=["rapports"])
@@ -71,31 +71,89 @@ class ListeRapports(BaseModel):
     rapports: list[RapportResume]
 
 
+class ResultatDepot(BaseModel):
+    """Outcome of one deposited file.
+
+    ``action``: ``cree`` (new report), ``remplace`` (a report under review, rejected or in
+    error was reset with this file), ``doublon`` (same content already processed: ignored),
+    ``refuse`` (not a PDF, too large, or still being processed; ``message`` says why).
+    """
+
+    fichier: str
+    action: Literal["cree", "remplace", "doublon", "refuse"]
+    rapport_id: int | None
+    message: str
+
+
+class ReponseDepot(BaseModel):
+    """One result per file, in the order they were sent."""
+
+    resultats: list[ResultatDepot]
+
+
+class LimitesDepot(BaseModel):
+    """What the server accepts, so the deposit screen can say it before sending."""
+
+    formats: list[str]
+    accept: str
+    taille_max_mo: int
+    dossier_surveille: str
+
+
+def _too_large(name: str) -> str:
+    return f"« {name} » dépasse {MAX_SIZE // (1024 * 1024)} Mo"
+
+
 @router.post("")
 async def deposer(
     fichiers: list[UploadFile] = File(...),
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(relecteur),
-) -> dict[str, Any]:
+) -> ReponseDepot:
     settings = get_settings()
     resultats = []
     for f in fichiers:
+        name = f.filename or "rapport.pdf"
+        # Refuse an oversized file before reading it into memory (deposit() checks again).
+        if f.size is not None and f.size > MAX_SIZE:
+            resultats.append(
+                ResultatDepot(
+                    fichier=name, action="refuse", rapport_id=None, message=_too_large(name)
+                )
+            )
+            continue
         content = await f.read()
         try:
-            res = deposit(session, f.filename or "rapport.pdf", content, user.login, settings)
+            res = deposit(session, name, content, user.login, settings)
             session.commit()
+        except DepotRefuse as exc:
+            session.rollback()
             resultats.append(
+                ResultatDepot(fichier=name, action="refuse", rapport_id=None, message=str(exc))
+            )
+            continue
+        # model_validate checks that the pipeline's action is one of the documented values.
+        resultats.append(
+            ResultatDepot.model_validate(
                 {
-                    "fichier": f.filename,
+                    "fichier": name,
                     "action": res.action,
                     "rapport_id": res.rapport.id,
                     "message": res.message,
                 }
             )
-        except DepotRefuse as exc:
-            session.rollback()
-            resultats.append({"fichier": f.filename, "action": "refuse", "message": str(exc)})
-    return {"resultats": resultats}
+        )
+    return ReponseDepot(resultats=resultats)
+
+
+@router.get("/limites-depot")
+def limites_depot(_u: CurrentUser = Depends(relecteur)) -> LimitesDepot:
+    return LimitesDepot(
+        formats=["PDF"],
+        accept="application/pdf,.pdf",
+        taille_max_mo=MAX_SIZE // (1024 * 1024),
+        dossier_surveille=str(get_settings().inbox_dir),
+    )
 
 
 @router.get("")

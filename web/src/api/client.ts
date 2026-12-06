@@ -27,6 +27,9 @@ export type ChampExtrait = Schemas["ChampExtrait"];
 export type Triage = Schemas["Triage"];
 export type GroupeCause = Schemas["GroupeCause"];
 export type ResultatLot = Schemas["ResultatLot"];
+export type ResultatDepot = Schemas["ResultatDepot"];
+export type ReponseDepot = Schemas["ReponseDepot"];
+export type LimitesDepot = Schemas["LimitesDepot"];
 
 /** An API error, with the French message written by the server (`detail`). */
 export class ApiError extends Error {
@@ -84,6 +87,15 @@ export const api = {
   },
   rapport: (id: number) => request<RapportDetail>(`/api/rapports/${id}`),
   score: (id: number) => request<ScoreExplique>(`/api/rapports/${id}/score`),
+
+  // Deposit (role "relecteur", checked by the server).
+  limitesDepot: () => request<LimitesDepot>("/api/rapports/limites-depot"),
+  /** Sends PDF files as a multipart form; the browser sets the Content-Type itself. */
+  deposer: (fichiers: File[]) => {
+    const form = new FormData();
+    for (const f of fichiers) form.append("fichiers", f);
+    return request<ReponseDepot>("/api/rapports", { method: "POST", body: form });
+  },
 
   // Review (role "relecteur", checked by the server).
   fileRevue: () => request<FileRevue>("/api/revue"),
