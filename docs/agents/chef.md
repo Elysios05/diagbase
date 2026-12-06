@@ -58,6 +58,10 @@ une branche par tâche, PR relues par le chef).
 - 6 déc (questions du lot 3) : un **verdict illisible** sur un scan (laissé vide par l'extraction) devient une
   **erreur bloquante** → le rapport part toujours en revue (issue #15) ; **confirmation simple** avant « Relancer
   l'extraction », comme pour forcer et rejeter.
+- 6 déc (questions du lot 4) : un point de contrôle **vu mais illisible** sur un scan est signalé par
+  l'extraction avec l'alerte « verdict illisible » → le rapport part en revue (même règle que #15) ; dépôt :
+  libellé **« Déjà connu »** pour un fichier déjà traité ; le navigateur **signale avant l'envoi** un fichier de
+  plus de 50 Mo (le serveur garde le dernier mot).
 - Règles d'origine conservées : projet personnel et original, données 100 % synthétiques, aucune référence à
   une entreprise réelle, tests obligatoires, IA mockée, code en anglais, doc en français.
 
@@ -118,3 +122,6 @@ Tiré de la lecture de `reference-stage`, reformulé sans rien en reprendre :
 - 6 déc : lot 3 fusionné (#13 libellés, #14 actions secondaires de la revue, #16 zéro verdict faux : 8 → 0 sur 7 graines) ;
   `diagbase.egg-info` retiré du suivi. Lot 4 lancé : Contrôle (#15 + message d'année invalide ; autorisé par écrit à
   retirer les marqueurs xfail de `tests/extraction/test_verdicts.py`), Interface (confirmation « Relancer » + écran de dépôt).
+- 6 déc : lot 4 fusionné (#18 dépôt React + confirmation « Relancer », #19 verdict illisible → revue, message
+  d'année en français ; ligne de test Interface alignée par le chef, #17). Lot 5 lancé : Extraction (points illisibles),
+  Interface (triage `verdicts_illisibles`, libellé « Déjà connu », alerte 50 Mo, écran questions).
