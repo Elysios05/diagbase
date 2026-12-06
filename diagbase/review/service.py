@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import String, cast, func, or_, select, update
+from sqlalchemy import String, cast, delete, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from diagbase import models as m
@@ -94,6 +94,11 @@ class ResultatRevue:
     autres_sortis_de_revue: int = 0
     propagation_ok: bool = True
     message: str = ""
+
+
+def _effacer_brouillons(session: Session, rapport_id: int) -> None:
+    """The report leaves review: every reviewer's draft is obsolete (see review.brouillon)."""
+    session.execute(delete(m.BrouillonRevue).where(m.BrouillonRevue.rapport_id == rapport_id))
 
 
 # --- Lock ------------------------------------------------------------------------------
@@ -361,6 +366,7 @@ def apply_decisions(
         rapport.verrou_jusqua = None
         resume = ", ".join(f"{d.champ} → {Choix(d.choix).value}" for d in decisions) or "aucune"
         transition(session, rapport, Statut.PARSED, user, f"revue humaine : {resume}", "revue")
+        _effacer_brouillons(session, rapport.id)
         session.commit()
         alias_info = [(a.id, a.champ, a.valeur_variante, a.valeur_canonique) for a in created]
 
@@ -518,6 +524,7 @@ def _reapply(
                 "propagation",
             )
             released = 1
+            _effacer_brouillons(session, rapport.id)
         session.commit()
         return fixed, released
 
@@ -734,6 +741,7 @@ def force_validate(
                 v.libelle for v in illisibles
             )
         transition(session, rapport, Statut.PARSED, user, detail, "revue")
+        _effacer_brouillons(session, rapport.id)
         session.commit()
     return ResultatRevue(
         rapport_id=rapport_id,
@@ -779,6 +787,7 @@ def relancer(session: Session, rapport_id: int, user: str) -> m.Rapport:
         rapport.revu_par_humain = False
         rapport.verrou_par = rapport.verrou_jusqua = None
         transition(session, rapport, Statut.DISCOVERED, user, "extraction relancée", "revue")
+        _effacer_brouillons(session, rapport.id)
     else:
         raise RevueError(f"impossible de relancer un rapport à l'état {rapport.statut}")
     session.commit()
@@ -797,5 +806,6 @@ def rejeter(session: Session, rapport_id: int, user: str, motif: str) -> m.Rappo
         raise RevueVerrouillee(f"rapport en cours de revue par {rapport.verrou_par}")
     rapport.verrou_par = rapport.verrou_jusqua = None
     transition(session, rapport, Statut.REJECTED, user, f"rejeté : {motif}", "revue")
+    _effacer_brouillons(session, rapport.id)
     session.commit()
     return rapport

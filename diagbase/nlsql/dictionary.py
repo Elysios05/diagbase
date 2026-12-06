@@ -10,9 +10,10 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from diagbase.models import AliasDictionnaire
 from diagbase.views import VIEW_NAME
 
 # Columns whose distinct values are listed, in prompt order.
@@ -67,8 +68,22 @@ def build_value_dictionary(
     total = session.execute(text(f"SELECT COUNT(*) FROM {VIEW_NAME}")).scalar_one()
     return {
         "valeurs": valeurs,
+        "alias": validated_aliases(session),
         "dates": dates,
         "nb_diagnostics": int(total),
         "tronque": tronque,
         "genere_le": datetime.now().isoformat(timespec="seconds"),
     }
+
+
+def validated_aliases(session: Session) -> dict[str, dict[str, str]]:
+    """Aliases accepted by an administrator: ``{column: {normalised term: real value}}``."""
+    rows = session.scalars(
+        select(AliasDictionnaire)
+        .where(AliasDictionnaire.statut == "valide")
+        .order_by(AliasDictionnaire.id)
+    )
+    out: dict[str, dict[str, str]] = {}
+    for r in rows:
+        out.setdefault(r.colonne, {})[r.terme] = r.valeur
+    return out
