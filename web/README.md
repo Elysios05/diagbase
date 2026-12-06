@@ -1,7 +1,7 @@
 # Interface React de DiagBase
 
-Nouvelle interface (React 19 + TypeScript strict + Vite). Elle remplace écran par écran l'interface
-HTMX (`diagbase/web/`), qui reste en place tant que l'écran React équivalent n'existe pas.
+L'interface de DiagBase (React 19 + TypeScript strict + Vite). Elle a remplacé l'ancienne interface
+HTMX, retirée le 6 déc (#26) ; l'adresse `/` du serveur mène ici (`/app/`).
 Elle ne contient aucune règle métier ni aucun contrôle de droits : **c'est le serveur qui décide**
 (rôles vérifiés par l'API, SPEC §8). L'interface se contente d'afficher ce que l'API renvoie.
 
@@ -113,7 +113,7 @@ web/
   chaque désaccord ; le bouton reste grisé tant qu'il en manque une. La `key` donnée à un composant
   (`<Decisions key={id} …>`) le remet à zéro quand on passe au rapport suivant.
 - **Confirmer avant d'agir** : forcer, relancer l'extraction, rejeter et décider pour toute une cause demandent
-  `window.confirm(…)` avant d'envoyer la requête (la boîte de dialogue du navigateur, comme l'HTMX).
+  `window.confirm(…)` avant d'envoyer la requête (la boîte de dialogue du navigateur).
   Dans les tests, `vi.spyOn(window, "confirm").mockReturnValue(true)` répond à la place de l'utilisateur.
 - **Ce que le serveur autorise** : l'écran ne décide pas quels champs se corrigent à la main ; il lit
   `modifiable` dans la réponse de `GET /api/revue/{id}` et n'affiche une case que pour ces champs.
