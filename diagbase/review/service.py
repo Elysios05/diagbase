@@ -40,6 +40,7 @@ from diagbase.pipeline.workers import FORCE_MARKER, score_rapport
 from diagbase.quality.aliases import ALIAS_FIELDS, apply_aliases, get_path, set_path
 from diagbase.quality.libelles import libelle_champ
 from diagbase.quality.verdicts import verdicts_bloquants
+from diagbase.review.garde_alias import AliasCadastreAConfirmer, verifier_alias_cadastre
 
 log = logging.getLogger(__name__)
 
@@ -71,6 +72,12 @@ class RevueError(ValueError):
     pass
 
 
+class AliasARevoir(RevueError):
+    """An alias needs an explicit confirmation (#74); ``code`` lets the interface react."""
+
+    code = AliasCadastreAConfirmer.code
+
+
 class RevueVerrouillee(RevueError):
     pass
 
@@ -82,6 +89,8 @@ class Decision:
     valeur_ia: str | None = None
     valeur_reference: str | None = None
     valeur_saisie: Any = None
+    # Reason typed by the reviewer to confirm an alias between two different parcels (#74).
+    confirmation_alias: str | None = None
 
 
 @dataclass
@@ -334,9 +343,13 @@ def apply_decisions(
                     ) from exc
             alias = None
             if choix is Choix.REFERENCE_ALIAS and d.valeur_ia and d.valeur_reference:
-                alias = _alias(session, d.champ, d.valeur_ia, d.valeur_reference, user)
+                alias = _alias(
+                    session, d.champ, d.valeur_ia, d.valeur_reference, user, d.confirmation_alias
+                )
             elif choix is Choix.IA_ALIAS and d.valeur_ia and d.valeur_reference:
-                alias = _alias(session, d.champ, d.valeur_reference, d.valeur_ia, user)
+                alias = _alias(
+                    session, d.champ, d.valeur_reference, d.valeur_ia, user, d.confirmation_alias
+                )
             elif choix is Choix.IA and d.champ not in neutralisations:
                 neutralisations.append(d.champ)
             if alias is not None:
@@ -402,14 +415,28 @@ def apply_decisions(
     return result
 
 
-def _alias(session: Session, champ: str, variante: str, canonique: str, user: str) -> m.Alias:
+def _alias(
+    session: Session,
+    champ: str,
+    variante: str,
+    canonique: str,
+    user: str,
+    confirmation: str | None = None,
+) -> m.Alias:
     from diagbase.quality.aliases import upsert_alias
 
+    try:
+        motif = verifier_alias_cadastre(champ, variante, canonique, confirmation)
+    except AliasCadastreAConfirmer as exc:
+        raise AliasARevoir(str(exc)) from exc
     try:
         alias = upsert_alias(session, champ, variante, canonique, user)
     except ValueError as exc:
         raise RevueError(str(exc)) from exc
-    journal(session, None, "alias", user, f"{champ} : « {variante} » → « {canonique} »")
+    detail = f"{champ} : « {variante} » → « {canonique} »"
+    if motif:
+        detail += f" (confirmé, motif : {motif})"
+    journal(session, None, "alias", user, detail)
     return alias
 
 
