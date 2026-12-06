@@ -1,5 +1,5 @@
 // French labels shown on screen (same wording as the HTMX pages, diagbase/web/templating.py).
-import type { Choix, Operateur, Statut } from "./api/client";
+import type { Choix, Operateur, Role, Statut } from "./api/client";
 
 export const STATUT_LABELS: Record<Statut, string> = {
   DISCOVERED: "Déposé",
@@ -195,3 +195,12 @@ export const OPERATEUR_LABELS: Record<Operateur, string> = {
 
 /** Operators that need no value. */
 export const SANS_VALEUR: Operateur[] = ["est_vide", "n_est_pas_vide"];
+
+// Administration ----------------------------------------------------------------------------
+
+/** Roles (SPEC §8); the server keeps its own codes. */
+export const ROLE_LABELS: Record<Role, string> = {
+  lecteur: "Lecteur",
+  relecteur: "Relecteur",
+  admin: "Administrateur",
+};
