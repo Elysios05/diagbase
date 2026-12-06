@@ -1,16 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api, type ProgressionPipeline } from "../../api/client";
 import { frDuree, frNombre } from "../../labels";
-import { useMoi } from "../../useMoi";
 import { ErreurServeur } from "../ErreurServeur";
 
 const PROGRESSION_KEY = ["tableau", "progression"];
 const REFRESH_MS = 5000; // the workers move reports every few seconds
 
-/** Pipeline progress (issue #56): what the workers have left, how fast, how long. */
+/** Pipeline progress (issue #56): what the workers have left, how fast, how long. The cap is
+ *  only shown here; administrators set it in Administration → Réglages (issue #76). */
 export function Progression() {
-  const moi = useMoi();
   const progression = useQuery({
     queryKey: PROGRESSION_KEY,
     queryFn: api.progression,
@@ -48,7 +46,6 @@ export function Progression() {
             <dt>Plafond d'extractions</dt>
             <dd>{p.debit_max === null ? "sans plafond" : `${p.debit_max} par minute au plus`}</dd>
           </dl>
-          {moi.data?.role === "admin" && <ReglageDebit actuel={p.debit_max} />}
         </>
       )}
     </section>
@@ -61,57 +58,4 @@ function tempsRestant(p: ProgressionPipeline): string {
     return `inconnu : aucun rapport n'est sorti de la file depuis ${p.fenetre_minutes} min`;
   }
   return `environ ${frDuree(p.reste_minutes)}`;
-}
-
-/** Administrators set the cap on extractions started per minute (0 = no cap). The server
- *  checks the role and journals the change (before → after), like the quality threshold. */
-function ReglageDebit({ actuel }: { actuel: number | null }) {
-  const queryClient = useQueryClient();
-  const [debit, setDebit] = useState<string | null>(null); // null: not edited yet
-  const [message, setMessage] = useState<string | null>(null);
-
-  const enregistrer = useMutation({
-    mutationFn: (valeur: number) => api.enregistrerDebit(valeur),
-    onSuccess: async (res) => {
-      const apres = res.debit_extractions_minute;
-      setMessage(
-        apres === null
-          ? "Plafond retiré : les extractions ne sont plus limitées."
-          : `Plafond enregistré : ${apres} extraction(s) par minute au plus.`,
-      );
-      setDebit(null);
-      await queryClient.invalidateQueries({ queryKey: PROGRESSION_KEY });
-    },
-  });
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    if (debit !== null) enregistrer.mutate(Number(debit));
-  }
-
-  return (
-    <form className="stack reglage-debit" onSubmit={onSubmit}>
-      {message && <output className="flash-ok">{message}</output>}
-      <ErreurServeur erreur={enregistrer.error} />
-      <label>
-        Extractions lancées par minute au plus (0 = sans plafond)
-        <input
-          type="number"
-          min={0}
-          required
-          value={debit ?? String(actuel ?? 0)}
-          onChange={(e) => setDebit(e.target.value)}
-        />
-      </label>
-      <div>
-        <button className="btn" type="submit" disabled={debit === null || enregistrer.isPending}>
-          Enregistrer le plafond
-        </button>
-      </div>
-      <p className="hint">
-        Limite les appels à l'IA pendant un gros arriéré. Chaque changement est journalisé (avant →
-        après).
-      </p>
-    </form>
-  );
 }

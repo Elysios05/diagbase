@@ -5,7 +5,8 @@ import { ErreurServeur } from "../ErreurServeur";
 
 const PARAMETRES_KEY = ["admin", "parametres"];
 
-/** The automatic validation threshold (journaled before → after) and read-only settings. */
+/** Runtime settings, each journaled before → after by the server: automatic validation
+ *  threshold, cap on extractions per minute, silent-worker alert delay; then read-only ones. */
 export function Reglages() {
   const queryClient = useQueryClient();
   const parametres = useQuery({
@@ -61,6 +62,31 @@ export function Reglages() {
               </button>
             </div>
           </form>
+          <ReglageEntier
+            libelle="Extractions lancées par minute au plus (0 = sans plafond)"
+            min={0}
+            actuel={p.debit_extractions_minute ?? 0}
+            bouton="Enregistrer le plafond"
+            enregistrer={async (valeur) => {
+              const res = await api.enregistrerDebit(valeur);
+              return res.debit_extractions_minute === null
+                ? "Plafond retiré : les extractions ne sont plus limitées."
+                : `Plafond enregistré : ${res.debit_extractions_minute} extraction(s) par minute au plus.`;
+            }}
+            aide="Limite les appels à l'IA pendant un gros arriéré. La progression du tableau de bord l'affiche."
+          />
+          <ReglageEntier
+            libelle="Alerte « worker silencieux » après (minutes, 1 à 1440)"
+            min={1}
+            max={1440}
+            actuel={p.alerte_worker_delai_minutes}
+            bouton="Enregistrer le délai"
+            enregistrer={async (valeur) => {
+              const res = await api.enregistrerDelaiAlerte(valeur);
+              return `Délai d'alerte : ${p.alerte_worker_delai_minutes} → ${res.alerte_worker_delai_minutes} minute(s).`;
+            }}
+            aide="Un worker sans signe de vie depuis plus longtemps est signalé dans « Santé du système » du tableau de bord."
+          />
           <dl className="kv">
             <dt>Fournisseur IA</dt>
             <dd>
@@ -82,6 +108,76 @@ export function Reglages() {
         </>
       )}
     </section>
+  );
+}
+
+type ReglageEntierProps = {
+  libelle: string;
+  min: number;
+  max?: number;
+  actuel: number;
+  bouton: string;
+  /** Saves the value and returns the confirmation sentence. */
+  enregistrer: (valeur: number) => Promise<string>;
+  aide: string;
+};
+
+/** One whole-number setting with its own button. The server checks the bounds and the role. */
+function ReglageEntier({
+  libelle,
+  min,
+  max,
+  actuel,
+  bouton,
+  enregistrer,
+  aide,
+}: ReglageEntierProps) {
+  const queryClient = useQueryClient();
+  const [valeur, setValeur] = useState<string | null>(null); // null: not edited yet
+  const [message, setMessage] = useState<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: enregistrer,
+    onSuccess: async (texte) => {
+      setMessage(texte);
+      setValeur(null);
+      await queryClient.invalidateQueries({ queryKey: PARAMETRES_KEY });
+    },
+  });
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (valeur !== null) mutation.mutate(Number(valeur));
+  }
+
+  return (
+    <form className="stack reglage-separe" onSubmit={onSubmit}>
+      {message && <output className="flash-ok">{message}</output>}
+      <ErreurServeur erreur={mutation.error} />
+      <label>
+        {libelle}
+        <input
+          type="number"
+          min={min}
+          max={max}
+          required
+          value={valeur ?? String(actuel)}
+          onChange={(e) => setValeur(e.target.value)}
+        />
+      </label>
+      <div>
+        <button
+          className="btn"
+          type="submit"
+          disabled={valeur === null || mutation.isPending}
+        >
+          {bouton}
+        </button>
+      </div>
+      <p className="hint">
+        {aide} Chaque changement est journalisé (avant → après).
+      </p>
+    </form>
   );
 }
 

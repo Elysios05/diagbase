@@ -2,8 +2,6 @@ import { fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ANONYME, mockFetch, renderApp } from "../test-utils";
 
-const VIDE = { compteurs: {}, rapports: [] };
-
 function remplir(login: string, motDePasse: string) {
   fireEvent.change(screen.getByLabelText("Identifiant"), { target: { value: login } });
   fireEvent.change(screen.getByLabelText("Mot de passe"), { target: { value: motDePasse } });
@@ -13,7 +11,7 @@ function remplir(login: string, motDePasse: string) {
 describe("ConnexionPage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("envoie les identifiants puis ouvre le suivi", async () => {
+  it("envoie les identifiants puis ouvre la page d'accueil (tableau de bord)", async () => {
     let connecte = false;
     const fetchMock = mockFetch((url) => {
       if (url.pathname === "/api/connexion") {
@@ -25,13 +23,15 @@ describe("ConnexionPage", () => {
           ? { body: { ...ANONYME, login: "relecteur", nom: "Rémi Relecture", role: "relecteur", authentifie: true } }
           : { body: ANONYME };
       }
-      return { body: VIDE };
+      return { status: 404, body: { detail: "inconnu" } }; // the dashboard is not under test
     });
 
     renderApp("/connexion");
     remplir("relecteur", "relecteur");
 
-    expect(await screen.findByRole("heading", { name: "Suivi des rapports" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Tableau de bord" }),
+    ).toBeInTheDocument();
     expect(await screen.findByText("Rémi Relecture")).toBeInTheDocument();
     const appel = fetchMock.mock.calls.find(([u]) => String(u) === "/api/connexion");
     expect(JSON.parse(String(appel?.[1]?.body))).toEqual({
