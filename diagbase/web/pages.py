@@ -24,6 +24,7 @@ from diagbase.nlsql.variantes import FiltreTexte
 from diagbase.pipeline.depot import DepotRefuse, archive_committed, deposit
 from diagbase.pipeline.workers import effective_settings
 from diagbase.review import service as rv
+from diagbase.review.garde_alias import verifier_alias_cadastre
 from diagbase.security import sign_token, verify_password
 from diagbase.views import VIEW_COLUMNS
 from diagbase.web.templating import TEMPLATES
@@ -604,6 +605,9 @@ def admin_standardiser(
     user: CurrentUser = Depends(admin),
 ) -> Response:
     try:
+        # No reason field here: two different cadastral references are refused (the React
+        # screen offers the confirmation with a reason).
+        verifier_alias_cadastre(champ, variante, canonique)
         res = ops.standardise(session, champ, variante, canonique, user.login, bool(appliquer))
     except ValueError as exc:
         return back("/admin", erreur=str(exc))
