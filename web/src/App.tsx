@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
 import { ConnexionPage } from "./screens/ConnexionPage";
 import { DepotPage } from "./screens/DepotPage";
+import { QuestionsPage } from "./screens/QuestionsPage";
 import { RapportPage } from "./screens/RapportPage";
 import { RevueFilePage } from "./screens/RevueFilePage";
 import { RevuePage } from "./screens/RevuePage";
@@ -17,6 +18,7 @@ export function App() {
         <Route path="suivi" element={<SuiviPage />} />
         {/* ":id" is a URL parameter, read in the screen with useParams(). */}
         <Route path="rapports/:id" element={<RapportPage />} />
+        <Route path="questions" element={<QuestionsPage />} />
         <Route path="depot" element={<DepotPage />} />
         <Route path="revue" element={<RevueFilePage />} />
         <Route path="revue/:id" element={<RevuePage />} />

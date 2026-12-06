@@ -806,6 +806,28 @@ export interface components {
          * @enum {string}
          */
         Choix: "reference_alias" | "reference" | "ia_alias" | "ia" | "manuel";
+        /** ColonneVue */
+        ColonneVue: {
+            /** Nom */
+            nom: string;
+            /** Description */
+            description: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "nombre" | "booleen" | "date" | "texte";
+        };
+        /**
+         * Completude
+         * @description Rows with at least one empty field, and the columns concerned.
+         */
+        Completude: {
+            /** Nb Lignes Incompletes */
+            nb_lignes_incompletes: number;
+            /** Colonnes Avec Vides */
+            colonnes_avec_vides: string[];
+        };
         /** CompteIn */
         CompteIn: {
             /** Login */
@@ -948,6 +970,26 @@ export interface components {
             bien: components["schemas"]["BienIdentite"];
         };
         /**
+         * Dictionnaire
+         * @description Real values of the view, given to the AI (and useful to suggest filter values).
+         */
+        Dictionnaire: {
+            /** Valeurs */
+            valeurs: {
+                [key: string]: string[];
+            };
+            /** Dates */
+            dates: {
+                [key: string]: string | null;
+            };
+            /** Nb Diagnostics */
+            nb_diagnostics: number;
+            /** Tronque */
+            tronque: string[];
+            /** Genere Le */
+            genere_le: string;
+        };
+        /**
          * EcranRevue
          * @description Data of the review screen (``review.service.review_screen``).
          */
@@ -991,6 +1033,25 @@ export interface components {
             choix: {
                 [key: string]: string;
             };
+        };
+        /** EntreeHistorique */
+        EntreeHistorique: {
+            /** Id */
+            id: number;
+            /** Horodatage */
+            horodatage: string;
+            /** Utilisateur */
+            utilisateur: string;
+            /** Question */
+            question: string | null;
+            /** Sql */
+            sql: string | null;
+            /** Accepte */
+            accepte: boolean;
+            /** Motif Refus */
+            motif_refus: string | null;
+            /** Nb Lignes */
+            nb_lignes: number | null;
         };
         /**
          * EntreeRevue
@@ -1158,6 +1219,14 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * Historique
+         * @description The user's last queries (every user's for an administrator), newest first.
+         */
+        Historique: {
+            /** Requetes */
+            requetes: components["schemas"]["EntreeHistorique"][];
         };
         /** Identifiants */
         Identifiants: {
@@ -1334,6 +1403,22 @@ export interface components {
             /** Message */
             message: string | null;
         };
+        /**
+         * RefusRequete
+         * @description A refused query (status 400): the reason in French, and the SQL if there was one.
+         */
+        RefusRequete: {
+            /** Detail */
+            detail: string;
+            /** Motif */
+            motif: string;
+            /** Sql */
+            sql?: string | null;
+            /** Reformulation */
+            reformulation?: string | null;
+            /** Source */
+            source?: string | null;
+        };
         /** RejetIn */
         RejetIn: {
             /**
@@ -1349,6 +1434,43 @@ export interface components {
         ReponseDepot: {
             /** Resultats */
             resultats: components["schemas"]["ResultatDepot"][];
+        };
+        /**
+         * ReponseRequete
+         * @description An accepted query: what was understood, the SQL run, the rows and their completeness.
+         */
+        ReponseRequete: {
+            /** Ok */
+            ok: boolean;
+            /** Sql */
+            sql: string | null;
+            /** Reformulation */
+            reformulation: string | null;
+            /** Source */
+            source: string;
+            /** Colonnes */
+            colonnes: string[];
+            /** Lignes */
+            lignes: (string | number | boolean | null)[][];
+            /** Nb Lignes */
+            nb_lignes: number;
+            /** Tronque */
+            tronque: boolean;
+            completude: components["schemas"]["Completude"];
+            /** Question */
+            question: string | null;
+            /** Variantes */
+            variantes: components["schemas"]["VarianteProposee"][];
+            /** Variantes Appliquees */
+            variantes_appliquees: components["schemas"]["VarianteAppliquee"][];
+            /** Valeurs Proches */
+            valeurs_proches: components["schemas"]["ValeursProches"][];
+            /** Dictionnaire Genere Le */
+            dictionnaire_genere_le: string | null;
+            /** Requete Id */
+            requete_id: number | null;
+            /** Execute Le */
+            execute_le: string | null;
         };
         /**
          * ResultatDepot
@@ -1415,6 +1537,21 @@ export interface components {
         /** RoleIn */
         RoleIn: {
             role: components["schemas"]["Role"];
+        };
+        /**
+         * SchemaRequetes
+         * @description What can be queried: the view, its columns, the expert operators, the row limit.
+         */
+        SchemaRequetes: {
+            /** Vue */
+            vue: string;
+            /** Colonnes */
+            colonnes: components["schemas"]["ColonneVue"][];
+            /** Operateurs */
+            operateurs: string[];
+            /** Limite Max */
+            limite_max: number;
+            dictionnaire: components["schemas"]["Dictionnaire"];
         };
         /**
          * ScoreExplique
@@ -1510,6 +1647,18 @@ export interface components {
             /** Autres Causes */
             autres_causes: number[];
         };
+        /**
+         * ValeursProches
+         * @description For an empty result: existing values close to what was written.
+         */
+        ValeursProches: {
+            /** Colonne */
+            colonne: string;
+            /** Valeur */
+            valeur: string;
+            /** Proches */
+            proches: string[];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1523,12 +1672,35 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** VarianteAppliquee */
+        VarianteAppliquee: {
+            /** Colonne */
+            colonne: string;
+            /** Valeur */
+            valeur: string;
+        };
         /** VarianteIn */
         VarianteIn: {
             /** Colonne */
             colonne: string;
             /** Valeur */
             valeur: string;
+        };
+        /**
+         * VarianteProposee
+         * @description Another spelling found in the base for a text filter; never applied silently.
+         */
+        VarianteProposee: {
+            /** Colonne */
+            colonne: string;
+            /** Ecrit */
+            ecrit: string;
+            /** Valeur */
+            valeur: string;
+            /** Nb Lignes */
+            nb_lignes: number | null;
+            /** Incluse Par Defaut */
+            incluse_par_defaut: boolean;
         };
         /** Verrou */
         Verrou: {
@@ -2257,7 +2429,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ReponseRequete"];
+                };
+            };
+            /** @description Requête refusée (motif en français) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusRequete"];
                 };
             };
             /** @description Validation Error */
@@ -2290,7 +2471,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ReponseRequete"];
+                };
+            };
+            /** @description Requête refusée (motif en français) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusRequete"];
                 };
             };
             /** @description Validation Error */
@@ -2319,13 +2509,24 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description Fichier CSV ou XLSX (avec sa provenance) */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": unknown;
+                    "text/csv; charset=utf-8": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Requête refusée (motif en français) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusRequete"];
                 };
             };
             /** @description Validation Error */
@@ -2356,9 +2557,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["Historique"];
                 };
             };
             /** @description Validation Error */
@@ -2389,7 +2588,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ReponseRequete"];
+                };
+            };
+            /** @description Requête refusée (motif en français) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusRequete"];
                 };
             };
             /** @description Validation Error */
@@ -2418,9 +2626,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SchemaRequetes"];
                 };
             };
         };
