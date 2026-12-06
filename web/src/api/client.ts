@@ -26,6 +26,7 @@ export type ResultatRevue = Schemas["ResultatRevue"];
 export type ChampExtrait = Schemas["ChampExtrait"];
 export type Triage = Schemas["Triage"];
 export type GroupeCause = Schemas["GroupeCause"];
+export type GroupeIllisible = Schemas["GroupeIllisible"];
 export type ResultatLot = Schemas["ResultatLot"];
 export type ResultatDepot = Schemas["ResultatDepot"];
 export type ReponseDepot = Schemas["ReponseDepot"];

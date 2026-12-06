@@ -828,3 +828,13 @@ progress {
   width: min(14rem, 100%);
   accent-color: var(--petrol);
 }
+
+/* Triage: links to the reports whose verdict must be read on the document. */
+.liens-rapports {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.75rem;
+}

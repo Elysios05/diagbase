@@ -108,8 +108,8 @@ describe("DepotPage", () => {
     );
     const resultat = screen.getByRole("region", { name: "Résultat du dépôt" });
     const lignes = within(resultat).getAllByRole("listitem");
-    expect(lignes.map((l) => within(l).getByText(/^(Déposé|Ignoré|Remplacé|Refusé)$/).textContent))
-      .toEqual(["Déposé", "Ignoré", "Remplacé", "Refusé"]);
+    expect(lignes.map((l) => within(l).getByText(/^(Déposé|Déjà connu|Remplacé|Refusé)$/).textContent))
+      .toEqual(["Déposé", "Déjà connu", "Remplacé", "Refusé"]);
     expect(lignes[3]).toHaveTextContent("« notes.txt » n'est pas un PDF");
     expect(within(lignes[0] as HTMLElement).getByRole("link")).toHaveAttribute(
       "href",
@@ -127,6 +127,57 @@ describe("DepotPage", () => {
       "notes.txt",
     ]);
     expect(screen.queryByRole("list", { name: "Fichiers choisis" })).not.toBeInTheDocument();
+  });
+
+  it("signale avant l'envoi un fichier trop gros, sans l'empêcher (le serveur décide)", async () => {
+    const fetchMock = serveur();
+    renderApp("/depot");
+
+    const gros = pdf("gros.pdf");
+    // jsdom cannot hold 51 MB in memory: only the announced size matters here.
+    Object.defineProperty(gros, "size", { value: 51 * 1024 * 1024 });
+    await choisir(pdf("nouveau.pdf"), gros);
+
+    const choisis = screen.getByRole("list", { name: "Fichiers choisis" });
+    const [petit, grand] = within(choisis).getAllByRole("listitem") as HTMLElement[];
+    expect(within(grand as HTMLElement).getByText(/Trop volumineux/)).toHaveTextContent(
+      "plus de 50 Mo",
+    );
+    expect(within(petit as HTMLElement).queryByText(/Trop volumineux/)).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Un fichier dépasse la taille maximale (50 Mo)",
+    );
+
+    // Removing it clears the warning; nothing has been sent yet.
+    fireEvent.click(screen.getByRole("button", { name: "Retirer gros.pdf" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+  });
+
+  it("laisse envoyer un fichier signalé trop gros : le serveur a le dernier mot", async () => {
+    const fetchMock = mockFetch((url, init) => {
+      if (url.pathname === "/api/moi") return { body: RELECTEUR };
+      if (url.pathname === "/api/rapports/limites-depot") return { body: LIMITES };
+      if (url.pathname === "/api/rapports" && init?.method === "POST") {
+        const resultat: ResultatDepot = {
+          fichier: "gros.pdf",
+          action: "refuse",
+          rapport_id: null,
+          message: "« gros.pdf » dépasse 50 Mo",
+        };
+        return { body: { resultats: [resultat] } };
+      }
+      return { status: 404, body: { detail: "inconnu" } };
+    });
+    renderApp("/depot");
+    const gros = pdf("gros.pdf");
+    Object.defineProperty(gros, "size", { value: 60 * 1024 * 1024 });
+    await choisir(gros);
+
+    fireEvent.click(screen.getByRole("button", { name: "Déposer le fichier" }));
+    expect(await screen.findByText("Refusé")).toBeInTheDocument();
+    expect(screen.getByText("« gros.pdf » dépasse 50 Mo")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
   });
 
   it("continue après une erreur d'envoi et la montre sur la ligne du fichier", async () => {

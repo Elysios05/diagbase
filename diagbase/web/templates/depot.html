@@ -25,7 +25,7 @@
   <h2>Résultat du dépôt</h2>
   <ul class="results">
   {% for r in resultats %}
-    <li class="res-{{ r.action }}"><strong>{{ {'cree':'Déposé','remplace':'Remplacé','doublon':'Ignoré','refuse':'Refusé'}[r.action] }}</strong> — {{ r.message }}{% if r.id %} <a href="/rapports/{{ r.id }}">suivre</a>{% endif %}</li>
+    <li class="res-{{ r.action }}"><strong>{{ {'cree':'Déposé','remplace':'Remplacé','doublon':'Déjà connu','refuse':'Refusé'}[r.action] }}</strong> — {{ r.message }}{% if r.id %} <a href="/rapports/{{ r.id }}">suivre</a>{% endif %}</li>
   {% endfor %}
   </ul>
   <p><a class="btn" href="/suivi">Suivre la file</a></p>

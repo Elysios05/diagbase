@@ -13,7 +13,7 @@ type Envoi = Choisi & { resultat?: ResultatDepot; erreur?: string };
 const ACTIONS: Record<ResultatDepot["action"], { libelle: string; ton: string }> = {
   cree: { libelle: "Déposé", ton: "tone-ok" },
   remplace: { libelle: "Remplacé", ton: "tone-signal" },
-  doublon: { libelle: "Ignoré", ton: "tone-muted" },
+  doublon: { libelle: "Déjà connu", ton: "tone-muted" },
   refuse: { libelle: "Refusé", ton: "tone-danger" },
 };
 
@@ -41,6 +41,9 @@ function Depot({ limites }: { limites: LimitesDepot }) {
   const [choisis, setChoisis] = useState<Choisi[]>([]);
   const [envois, setEnvois] = useState<Envoi[]>([]);
   const [enCours, setEnCours] = useState(false);
+  // Only a warning before sending: the server checks the size again and has the last word.
+  const tailleMax = limites.taille_max_mo * 1024 * 1024;
+  const tropGros = choisis.filter((c) => c.fichier.size > tailleMax).length;
 
   function ajouter(fichiers: FileList | null) {
     if (!fichiers) return;
@@ -89,6 +92,11 @@ function Depot({ limites }: { limites: LimitesDepot }) {
                   <li key={c.cle}>
                     <span className="nom">{c.fichier.name}</span>
                     <span className="muted">{formatTaille(c.fichier.size)}</span>
+                    {c.fichier.size > tailleMax && (
+                      <span className="badge tone-signal">
+                        Trop volumineux : plus de {limites.taille_max_mo} Mo, le serveur le refusera
+                      </span>
+                    )}
                     <button
                       type="button"
                       className="btn-link"
@@ -100,6 +108,15 @@ function Depot({ limites }: { limites: LimitesDepot }) {
                   </li>
                 ))}
               </ul>
+              {tropGros > 0 && (
+                <p role="alert" className="alert">
+                  {tropGros === 1
+                    ? "Un fichier dépasse"
+                    : `${tropGros} fichiers dépassent`}{" "}
+                  la taille maximale ({limites.taille_max_mo} Mo) : retirez-le ou réduisez-le avant
+                  l'envoi, sinon le serveur le refusera.
+                </p>
+              )}
               <div className="actions-ligne">
                 <button
                   type="button"
@@ -126,7 +143,7 @@ function Depot({ limites }: { limites: LimitesDepot }) {
             <code>{limites.dossier_surveille}</code>
           </p>
           <p className="hint">
-            Un fichier déjà traité est ignoré ; un fichier en revue, rejeté ou en erreur est remplacé
+            Un fichier déjà traité est signalé « Déjà connu » et n'est pas retraité ; un fichier en revue, rejeté ou en erreur est remplacé
             et relancé ; un fichier en cours de traitement est refusé.
           </p>
         </section>
