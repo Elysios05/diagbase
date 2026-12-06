@@ -32,7 +32,13 @@ export function TableauPage() {
         <Progression />
         {d && <Derives alertes={d.alertes_derive} seuilPoints={d.seuil_derive_points} />}
         {d && <Volumes volumes={d.volumes} />}
-        {d && <Sante battementS={d.worker_dernier_battement_s} />}
+        {d && (
+          <Sante
+            battementS={d.worker_dernier_battement_s}
+            alertes={d.alertes_workers}
+            delaiMinutes={d.alerte_worker_delai_minutes}
+          />
+        )}
       </div>
       {moi.data?.role === "admin" && (
         <div className="grid-2 grid-tableau">

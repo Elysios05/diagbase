@@ -1,16 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../../api/client";
+import { api, type AlerteWorker } from "../../api/client";
 import { ilYA } from "../../labels";
 import { ErreurServeur } from "../ErreurServeur";
 
 const REFRESH_MS = 30_000;
 
-/** Health check (public route) and the workers' heartbeat.
+type Props = {
+  battementS: number | null;
+  alertes: AlerteWorker[];
+  delaiMinutes: number;
+};
+
+/** Health check (public route), silent-worker alerts and the workers' heartbeat.
  *
- *  The heartbeat age is shown as is, without judging it: deciding when a silent worker is
- *  an alert belongs to the server (issue #35, delay to be chosen by Alexandre). When that
- *  alert exists in the API, show it here, above the heartbeat line. */
-export function Sante({ battementS }: { battementS: number | null }) {
+ *  Deciding when a silent worker is an alert belongs to the server (pipeline/alerte.py,
+ *  delay set in Administration → Réglages): the screen only shows its sentences. */
+export function Sante({ battementS, alertes, delaiMinutes }: Props) {
   const sante = useQuery({
     queryKey: ["sante"],
     queryFn: api.sante,
@@ -21,6 +26,15 @@ export function Sante({ battementS }: { battementS: number | null }) {
     <section className="panel" aria-labelledby="titre-sante">
       <h2 id="titre-sante">Santé du système</h2>
       <ErreurServeur erreur={sante.error} />
+      {alertes.length > 0 && (
+        <ul className="alertes-workers" aria-label="Workers silencieux">
+          {alertes.map((a) => (
+            <li key={a.worker} className="flash-avertissement">
+              <span className="badge tone-danger">Worker silencieux</span> {a.message}
+            </li>
+          ))}
+        </ul>
+      )}
       <dl className="kv">
         <dt>Serveur et base</dt>
         <dd>
@@ -40,6 +54,10 @@ export function Sante({ battementS }: { battementS: number | null }) {
         <dt>Dernier battement des workers</dt>
         <dd>{battementS === null ? "jamais reçu" : ilYA(battementS)}</dd>
       </dl>
+      <p className="hint">
+        Un worker est signalé s'il ne donne plus signe de vie depuis plus de {delaiMinutes}{" "}
+        minute(s).
+      </p>
     </section>
   );
 }

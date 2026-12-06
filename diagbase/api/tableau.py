@@ -25,6 +25,7 @@ from diagbase import ops
 from diagbase.auth import CurrentUser, admin, lecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session
+from diagbase.pipeline.alerte import alert_delay_minutes, silent_workers
 from diagbase.pipeline.arriere import debit_max, progression
 from diagbase.pipeline.workers import effective_settings
 from diagbase.quality.derive import SEUIL_POINTS, detecter_derives, points_depuis_base
@@ -60,6 +61,15 @@ class AlerteDerive(BaseModel):
     message: str
 
 
+class AlerteWorker(BaseModel):
+    """A worker silent for longer than the delay (``pipeline/alerte.py``, issue #35)."""
+
+    worker: str
+    dernier_battement: datetime | None  # None = never seen (or unreadable heartbeat)
+    silence_secondes: int | None
+    message: str
+
+
 class TableauDeBord(BaseModel):
     nb_rapports: int
     volumes: dict[str, int]
@@ -84,6 +94,9 @@ class TableauDeBord(BaseModel):
     # Drift alerts per diagnostic type and per firm, biggest drop first.
     alertes_derive: list[AlerteDerive]
     seuil_derive_points: float
+    # Silent workers (empty = all fine) and the delay used to decide it, in minutes.
+    alertes_workers: list[AlerteWorker]
+    alerte_worker_delai_minutes: int
 
 
 @router.get("/tableau-de-bord")
@@ -94,6 +107,16 @@ def tableau_de_bord(
     data["seuil_qualite"] = effective_settings(session, get_settings()).quality_threshold
     data["alertes_derive"] = [a.to_dict() for a in detecter_derives(points_depuis_base(session))]
     data["seuil_derive_points"] = SEUIL_POINTS
+    data["alertes_workers"] = [
+        AlerteWorker(
+            worker=a.worker,
+            dernier_battement=a.dernier_battement,
+            silence_secondes=a.silence_secondes,
+            message=a.message,
+        )
+        for a in silent_workers(session)
+    ]
+    data["alerte_worker_delai_minutes"] = alert_delay_minutes(session)
     return TableauDeBord.model_validate(data)
 
 

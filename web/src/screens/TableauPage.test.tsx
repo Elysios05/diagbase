@@ -1,6 +1,7 @@
-// Dashboard: headline numbers, pipeline progress, drift alerts, health; self-test, journal and
-// extraction cap for administrators only. The server's answers are faked (fictitious data).
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+// Dashboard (home page): headline numbers, pipeline progress, drift alerts, health with the
+// silent-worker alert; self-test and journal for administrators only. The server's answers are
+// faked (fictitious data).
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   Autotest,
@@ -60,6 +61,8 @@ const TABLEAU: TableauDeBord = {
     },
   ],
   seuil_derive_points: 10,
+  alertes_workers: [],
+  alerte_worker_delai_minutes: 5,
 };
 
 const PROGRESSION: ProgressionPipeline = {
@@ -112,35 +115,25 @@ const JOURNAL: JournalExploitation = {
   ],
 };
 
-function serveur(moi: object, progression: ProgressionPipeline = PROGRESSION) {
-  let plafond = progression.debit_max; // the cap "stored" by the fake server
-  return mockFetch((url, init) => {
+function serveur(
+  moi: object,
+  progression: ProgressionPipeline = PROGRESSION,
+  tableau: TableauDeBord = TABLEAU,
+) {
+  return mockFetch((url) => {
     switch (url.pathname) {
       case "/api/moi":
         return { body: moi };
       case "/api/tableau-de-bord":
-        return { body: TABLEAU };
+        return { body: tableau };
       case "/api/pipeline/progression":
-        return { body: { ...progression, debit_max: plafond } };
+        return { body: progression };
       case "/api/health":
         return { body: SANTE };
       case "/api/admin/autotest":
         return { body: AUTOTEST };
       case "/api/admin/journal":
         return { body: JOURNAL };
-      case "/api/admin/debit": {
-        const corps = JSON.parse(String(init?.body)) as {
-          debit_extractions_minute: number;
-        };
-        if (corps.debit_extractions_minute < 0) {
-          return {
-            status: 400,
-            body: { detail: "Le débit doit être compris entre 0 et 10000." },
-          };
-        }
-        plafond = corps.debit_extractions_minute || null;
-        return { body: { debit_extractions_minute: plafond } };
-      }
       default:
         return { status: 404, body: { detail: "inconnu" } };
     }
@@ -186,6 +179,8 @@ describe("TableauPage", () => {
     // Health and heartbeat.
     expect(await screen.findByText("version 0.9.0", { exact: false })).toBeInTheDocument();
     expect(screen.getByText("il y a 12 s")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Workers silencieux" })).not.toBeInTheDocument();
+    expect(screen.getByText(/depuis plus de 5 minute\(s\)/)).toBeInTheDocument();
 
     // Administrator sections are not shown, and never requested.
     expect(screen.queryByRole("heading", { name: "Auto-test" })).not.toBeInTheDocument();
@@ -226,38 +221,56 @@ describe("TableauPage", () => {
     expect(screen.getByText("— rôle non configuré", { exact: false })).toBeInTheDocument();
   });
 
-  it("enregistre le plafond d'extractions et affiche le refus du serveur", async () => {
-    const fetchMock = serveur(ADMIN);
+  it("affiche l'alerte « worker silencieux » du serveur au-dessus du battement", async () => {
+    serveur(LECTEUR, PROGRESSION, {
+      ...TABLEAU,
+      worker_dernier_battement_s: 720,
+      alerte_worker_delai_minutes: 10,
+      alertes_workers: [
+        {
+          worker: "extraction-2",
+          dernier_battement: "2026-12-06T10:00:00",
+          silence_secondes: 720,
+          message:
+            "Le worker « extraction-2 » ne donne plus signe de vie depuis 12 minutes (seuil : 10 minutes).",
+        },
+      ],
+    });
     renderApp("/tableau-de-bord");
 
-    const champ = await screen.findByLabelText(/Extractions lancées par minute/);
-    const bouton = screen.getByRole("button", {
-      name: "Enregistrer le plafond",
+    const sante = await screen.findByRole("region", {
+      name: "Santé du système",
     });
-    expect(bouton).toBeDisabled();
-
-    fireEvent.change(champ, { target: { value: "30" } });
-    fireEvent.click(bouton);
-    expect(
-      await screen.findByText("Plafond enregistré : 30 extraction(s) par minute au plus."),
-    ).toBeInTheDocument();
-    const envoi = fetchMock.mock.calls.find(([input]) => String(input) === "/api/admin/debit");
-    expect(envoi?.[1]?.method).toBe("PUT");
-    expect(JSON.parse(String(envoi?.[1]?.body))).toEqual({
-      debit_extractions_minute: 30,
+    const alertes = await within(sante).findByRole("list", {
+      name: "Workers silencieux",
     });
-
-    fireEvent.change(champ, { target: { value: "0" } });
-    fireEvent.click(bouton);
     expect(
-      await screen.findByText("Plafond retiré : les extractions ne sont plus limitées."),
+      within(alertes).getByText(/ne donne plus signe de vie depuis 12 minutes/),
     ).toBeInTheDocument();
+    expect(within(alertes).getByText("Worker silencieux")).toBeInTheDocument();
+    expect(within(sante).getByText(/depuis plus de 10 minute\(s\)/)).toBeInTheDocument();
+    // The alert comes before the heartbeat line.
+    const battement = within(sante).getByText("Dernier battement des workers");
+    expect(
+      alertes.compareDocumentPosition(battement) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 
-    fireEvent.change(champ, { target: { value: "-3" } });
-    fireEvent.submit(champ.closest("form")!);
-    await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent("Le débit doit être compris"),
-    );
+  it("montre le plafond sans le réglage, même à l'administrateur (réglé dans Administration)", async () => {
+    serveur(ADMIN, { ...PROGRESSION, debit_max: 30 });
+    renderApp("/tableau-de-bord");
+    expect(await screen.findByText("30 par minute au plus")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "Auto-test" });
+    expect(screen.queryByLabelText(/Extractions lancées par minute/)).not.toBeInTheDocument();
+  });
+
+  it("est la page d'accueil", async () => {
+    serveur(LECTEUR);
+    renderApp("/");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Tableau de bord" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "DiagBase" })).toHaveAttribute("href", "/");
   });
 
   it("propose le lien Tableau de bord à tout le monde", async () => {

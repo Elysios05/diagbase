@@ -64,7 +64,7 @@ def test_parcours_react(server, browser, demo) -> None:
     dialogs: list[str] = []
     page.on("dialog", lambda d: (dialogs.append(d.message), d.accept()))
 
-    # 1. Login: a wrong password is explained, the right one opens the follow-up.
+    # 1. Login: a wrong password is explained, the right one opens the home page (dashboard).
     page.goto(app + "/connexion")
     page.get_by_label("Identifiant").fill("relecteur")
     page.get_by_label("Mot de passe").fill("pas-le-bon")
@@ -72,7 +72,7 @@ def test_parcours_react(server, browser, demo) -> None:
     expect(page.get_by_role("alert")).to_be_visible()
     page.get_by_label("Mot de passe").fill("relecteur")
     page.get_by_role("button", name="Se connecter").click()
-    expect(page).to_have_url(re.compile(r"/app/suivi$"))
+    expect(page).to_have_url(re.compile(r"/app/tableau-de-bord$"))
     nav = page.get_by_role("navigation", name="Navigation principale")
     expect(nav.get_by_role("link", name="Revue")).to_be_visible()
     shot(page, "react-1-connexion")
@@ -215,7 +215,7 @@ def _login(page: Page, app: str, login: str) -> None:
     page.get_by_label("Identifiant").fill(login)
     page.get_by_label("Mot de passe").fill(login)
     page.get_by_role("button", name="Se connecter").click()
-    expect(page).to_have_url(re.compile(r"/app/suivi$"))
+    expect(page).to_have_url(re.compile(r"/app/tableau-de-bord$"))
 
 
 def test_administration_react(server, browser, var_dir) -> None:

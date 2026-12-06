@@ -24,7 +24,7 @@ def login(page: Page, who: str) -> None:
     page.get_by_label("Identifiant").fill(who)
     page.get_by_label("Mot de passe").fill(who)
     page.get_by_role("button", name="Se connecter").click()
-    page.get_by_role("heading", name="Suivi des rapports").wait_for()
+    page.get_by_role("heading", level=1, name="Tableau de bord").wait_for()  # home page
 
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -34,7 +34,6 @@ with sync_playwright() as p:
         context = browser.new_context(viewport={"width": width, "height": height})
         page = context.new_page()
         login(page, "lecteur")
-        page.get_by_role("link", name="Tableau de bord").click()
         page.get_by_role("heading", name="Progression de la pipeline").wait_for()
         page.get_by_text("Serveur et base").wait_for()
         page.wait_for_timeout(500)
@@ -45,17 +44,9 @@ with sync_playwright() as p:
         context = browser.new_context(viewport={"width": width, "height": height})
         page = context.new_page()
         login(page, "admin")
-        page.goto(f"{BASE}/app/tableau-de-bord")
-        page.get_by_label("Extractions lancées par minute au plus (0 = sans plafond)").fill("30")
-        page.get_by_role("button", name="Enregistrer le plafond").click()
-        page.get_by_text("Plafond enregistré").wait_for()
         page.get_by_role("button", name="Lancer l'auto-test").click()
         page.locator(".controles li").first.wait_for()
         page.wait_for_timeout(500)
         page.screenshot(path=OUT / f"tableau-admin-{name}.png", full_page=True)
-        # Put the cap back for the next size.
-        page.get_by_label("Extractions lancées par minute au plus (0 = sans plafond)").fill("0")
-        page.get_by_role("button", name="Enregistrer le plafond").click()
-        page.get_by_text("Plafond retiré").wait_for()
         context.close()
     browser.close()

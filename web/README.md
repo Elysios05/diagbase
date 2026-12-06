@@ -13,9 +13,10 @@ avant l'envoi, résultat fichier par fichier) et **questions** (question en fran
 compris, complétude, tableau, SQL en repli, refus expliqué, export CSV/Excel, mode expert sans IA,
 historique et rejeu) et **administration** (doublons de biens mesurés avant correction, fusion
 après un aperçu avant/après, standardisation d'une valeur, alias appris, comptes et rôles, seuil
-qualité, archivage et sauvegarde ; administrateurs seulement, vérifié par le serveur) et **tableau
-de bord** (indicateurs, progression de la pipeline, volumes par état, alertes de dérive des scores,
-santé du système ; auto-test, journal et plafond d'extractions par minute pour les administrateurs).
+qualité, plafond d'extractions par minute et délai d'alerte « worker silencieux », archivage et
+sauvegarde ; administrateurs seulement, vérifié par le serveur) et **tableau de bord**, la page
+d'accueil (indicateurs, progression de la pipeline, volumes par état, alertes de dérive des scores,
+santé du système avec l'alerte « worker silencieux » ; auto-test et journal pour les administrateurs).
 
 ## Lancer en développement
 
