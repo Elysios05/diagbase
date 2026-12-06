@@ -83,7 +83,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     graine 1 : rapport_0097 et 0235 en `REVIEW_REQUIRED`).
   - Tests : `tests/extraction/test_points_illisibles.py` + `data/ocr_points_illisibles.json` (sorties tesseract
     figées, sans tesseract) ; test « aucune alerte sur PDF texte » (graine 11, 60 rapports).
-- 6 déc — **Documents Word (.docx)** (issue #32, branche `extraction/issue-32-documents-word`, PR en attente de relecture).
+- 6 déc — **Documents Word (.docx)** (issue #32, branche `extraction/issue-32-documents-word`, **PR #53**, en attente de relecture).
   - Lecture : `diagbase/extraction/wordtext.py` (python-docx, nouvelle dépendance ajoutée à `pyproject.toml`
     dans la PR, à approuver par le chef). Texte au même format que les PDF : paragraphes = lignes, tableaux =
     `cellule | cellule`, en-tête de page d'abord, pied de page à la fin ; contrôles de contenu, zones de texte,
