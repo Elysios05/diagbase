@@ -137,3 +137,18 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
   - Liste admin `GET /api/admin/standardisation` : elle vient de `ops.STANDARDISABLE` (hors de mon dossier),
     inchangée. `ALIAS_FIELDS` est inchangé. Suggestion au chef : y ajouter `bien.reference_cadastrale`.
   - `docs/resultats.md` et le chiffre de `docs/choix-techniques.md` (13 / 52) sont à régénérer par le chef.
+- 6 déc (issue #74, branche `controle/issue-74-garde-fou-cadastre`) :
+  - **Question à Alexandre posée sur #74** (3 options : A refuser tout alias entre deux parcelles différentes ;
+    B exiger une confirmation explicite avec motif ; C laisser tel quel). Recommandation : B.
+  - **B implémentée en attendant** (réversible, une seule fonction à changer :
+    `diagbase/review/garde_alias.py::verifier_alias_cadastre`). Concerne uniquement `bien.reference_cadastrale`
+    quand variante et valeur canonique sont deux références bien formées (`MH 0019`) **et** différentes après
+    standardisation (`kb0298` → `KB 0298` reste une simple variante). Une référence mal formée n'est pas gardée.
+  - **Pour l'Interface** : `Decision` a un nouveau champ optionnel `confirmation_alias: str | None` (motif
+    saisi par le relecteur ; vide = pas de confirmation). Sans motif, `apply_decisions` lève
+    `review.service.AliasARevoir` (sous-classe de `RevueError`, donc 4xx déjà géré) avec `.code ==
+    "alias_cadastre_a_confirmer"` et un message en français ; **rien n'est écrit** (ni alias, ni décision).
+    L'écran doit alors proposer « Confirmer quand même » avec un champ motif obligatoire, puis renvoyer la
+    même décision avec `confirmation_alias`. Le motif est inscrit au journal (`événement alias`, « confirmé,
+    motif : … »). Le brouillon (#39) enregistre ce champ comme les autres.
+  - Si Alexandre choisit A : faire lever sans condition dans `verifier_alias_cadastre` ; si C : retourner None.
