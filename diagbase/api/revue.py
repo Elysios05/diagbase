@@ -33,8 +33,10 @@ class DecisionsIn(BaseModel):
     decisions: list[DecisionIn] = Field(default_factory=list)
 
 
+# Reasons are checked in the routes (not with min_length) so the 400 carries a French
+# sentence the screens can show as is, instead of a 422 validation list.
 class RejetIn(BaseModel):
-    motif: str = Field(min_length=3)
+    motif: str = ""
 
 
 class LotIn(BaseModel):
@@ -45,7 +47,7 @@ class LotIn(BaseModel):
 
 
 class ForceIn(BaseModel):
-    motif: str = Field(min_length=5)
+    motif: str = ""
 
 
 class EntreeRevue(RapportResume):
@@ -83,6 +85,7 @@ class ChampExtrait(BaseModel):
     valeur: Any
     extrait: str | None
     en_desaccord: bool
+    modifiable: bool  # a reviewer may type a new value for it (choice "manuel")
 
 
 class EcranRevue(BaseModel):
@@ -122,6 +125,56 @@ class ResultatRevue(BaseModel):
     autres_sortis_de_revue: int
     propagation_ok: bool
     message: str
+
+
+class GroupeCause(BaseModel):
+    """One cause of the queue: same field, same document value, same reference value."""
+
+    champ: str
+    valeur_ia: str | None
+    valeur_reference: str | None
+    alias_possible: bool
+    rapports: list[int]
+    nb: int
+    verrouilles: int  # reports of the cause a reviewer has open (skipped by a batch decision)
+
+
+class Triage(BaseModel):
+    """The review queue grouped by cause (``review.service.triage``), largest first."""
+
+    groupes: list[GroupeCause]
+    structure_inexploitable: list[int]
+    autres_causes: list[int]
+
+
+class ResultatLot(BaseModel):
+    """Outcome of a decision applied to every report of a cause."""
+
+    traites: int
+    verrouilles_ignores: int
+    corriges_par_propagation: int
+    message: str
+
+
+# Measures are {valeur, unite} objects (and the type drives the whole extraction): a
+# reviewer cannot retype them in one text box; "relancer" or "rejeter" are the way out.
+MESURES = {"resultat.consommation_energie", "resultat.emissions_ges", "resultat.concentration_max"}
+
+
+def champ_modifiable(champ: str, valeur: Any) -> bool:
+    """Same rule as the HTMX screen: plain values only, plus the surface (number in m²)."""
+    if champ == "type_diagnostic" or champ in MESURES:
+        return False
+    return champ == "bien.surface" or valeur is None or isinstance(valeur, str | int | float)
+
+
+def _ecran(session: Session, r: m.Rapport) -> EcranRevue:
+    data = rv.review_screen(session, r)
+    for c in data["champs"]:
+        c["modifiable"] = data["raison"] != "structure" and champ_modifiable(
+            c["champ"], c["valeur"]
+        )
+    return EcranRevue.model_validate(data)
 
 
 REGLE_PRIORITE = (
@@ -165,16 +218,17 @@ def file_de_revue(
 
 
 @router.get("/triage")
-def triage(
-    session: Session = Depends(get_session), _u: CurrentUser = Depends(relecteur)
-) -> dict[str, Any]:
-    return rv.triage(session)
+def triage(session: Session = Depends(get_session), _u: CurrentUser = Depends(relecteur)) -> Triage:
+    return Triage.model_validate(rv.triage(session))
 
 
 @router.post("/lot")
-def decision_par_lot(body: LotIn, user: CurrentUser = Depends(relecteur)) -> dict[str, Any]:
+def decision_par_lot(body: LotIn, user: CurrentUser = Depends(relecteur)) -> ResultatLot:
+    if body.choix is rv.Choix.MANUEL:
+        # A typed value belongs to one report: it cannot be applied to a whole cause.
+        raise HTTPException(400, "Une saisie manuelle se fait rapport par rapport.")
     try:
-        return rv.decide_group(
+        res = rv.decide_group(
             session_factory(),
             body.champ,
             body.valeur_ia,
@@ -185,6 +239,7 @@ def decision_par_lot(body: LotIn, user: CurrentUser = Depends(relecteur)) -> dic
         )
     except rv.RevueError as exc:
         raise _http(exc) from exc
+    return ResultatLot.model_validate(res)
 
 
 @router.get("/suivant")
@@ -203,7 +258,7 @@ def ecran(
     r = session.get(m.Rapport, rapport_id)
     if r is None:
         raise HTTPException(404, f"Rapport n° {rapport_id} introuvable.")
-    return EcranRevue.model_validate(rv.review_screen(session, r))
+    return _ecran(session, r)
 
 
 @router.post("/{rapport_id}/verrou")
@@ -228,10 +283,31 @@ def deverrouiller(
     return {"statut": "libéré"}
 
 
+def _check_manuel(session: Session, rapport_id: int, decisions: list[DecisionIn]) -> None:
+    """A typed value: non-empty, and only for a field the screen offers to correct."""
+    manuelles = [d for d in decisions if d.choix is rv.Choix.MANUEL]
+    if not manuelles:
+        return
+    r = session.get(m.Rapport, rapport_id)
+    if r is None:
+        raise HTTPException(404, f"Rapport n° {rapport_id} introuvable.")
+    modifiables = {c.champ for c in _ecran(session, r).champs if c.modifiable}
+    for d in manuelles:
+        if d.champ not in modifiables:
+            raise HTTPException(400, f"Le champ {d.champ} ne se corrige pas à la main.")
+        if d.valeur_saisie is None or not str(d.valeur_saisie).strip():
+            raise HTTPException(400, f"Saisissez une valeur pour le champ {d.champ}.")
+
+
 @router.post("/{rapport_id}/decisions")
 def decider(
-    rapport_id: int, body: DecisionsIn, user: CurrentUser = Depends(relecteur)
+    rapport_id: int,
+    body: DecisionsIn,
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(relecteur),
 ) -> ResultatRevue:
+    """The four decisions of SPEC §6 on disagreements, plus fields corrected by hand."""
+    _check_manuel(session, rapport_id, body.decisions)
     decisions = [rv.Decision(**d.model_dump()) for d in body.decisions]
     try:
         res = rv.apply_decisions(session_factory(), rapport_id, user.login, decisions, _settings())
@@ -241,25 +317,23 @@ def decider(
 
 
 @router.post("/{rapport_id}/forcer")
-def forcer(
-    rapport_id: int, body: ForceIn, user: CurrentUser = Depends(relecteur)
-) -> dict[str, Any]:
+def forcer(rapport_id: int, body: ForceIn, user: CurrentUser = Depends(relecteur)) -> ResultatRevue:
     try:
         res = rv.force_validate(session_factory(), rapport_id, user.login, body.motif, _settings())
     except rv.RevueError as exc:
         raise _http(exc) from exc
-    return res.__dict__
+    return ResultatRevue.model_validate(res.__dict__)
 
 
 @router.post("/{rapport_id}/relancer")
 def relancer(
     rapport_id: int, session: Session = Depends(get_session), user: CurrentUser = Depends(relecteur)
-) -> dict[str, Any]:
+) -> RapportResume:
     try:
         r = rv.relancer(session, rapport_id, user.login)
     except rv.RevueError as exc:
         raise _http(exc) from exc
-    return rapport_summary(r)
+    return RapportResume.model_validate(rapport_summary(r))
 
 
 @router.post("/{rapport_id}/rejeter")
@@ -268,9 +342,11 @@ def rejeter(
     body: RejetIn,
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(relecteur),
-) -> dict[str, Any]:
+) -> RapportResume:
+    if len(body.motif.strip()) < 3:
+        raise HTTPException(400, "Indiquez le motif du rejet (au moins 3 caractères).")
     try:
-        r = rv.rejeter(session, rapport_id, user.login, body.motif)
+        r = rv.rejeter(session, rapport_id, user.login, body.motif.strip())
     except rv.RevueError as exc:
         raise _http(exc) from exc
-    return rapport_summary(r)
+    return RapportResume.model_validate(rapport_summary(r))
