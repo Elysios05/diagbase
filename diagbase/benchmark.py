@@ -35,6 +35,16 @@ FIELD_KIND = {
 }
 
 
+SOURCES = ("texte", "scanné (OCR)", "Word")
+
+
+def source_of(entry: dict[str, Any]) -> str:
+    """Kind of file of a ground-truth entry: text PDF, scanned PDF (OCR) or Word."""
+    if entry["fichier"].lower().endswith(".docx"):
+        return "Word"
+    return "scanné (OCR)" if entry["scanne"] else "texte"
+
+
 # --- Comparison helpers -------------------------------------------------------------------
 
 
@@ -103,6 +113,7 @@ class Rapport:
     cout: dict[str, Any] = field(default_factory=dict)
     reel: dict[str, Any] | None = None
     nb_scannes: int = 0
+    nb_par_source: dict[str, int] = field(default_factory=dict)
 
 
 # --- 1. Extraction precision ------------------------------------------------------------------
@@ -131,7 +142,7 @@ def measure_extraction(
             valides += 1
         except StructureError:
             payload = {}
-        source = "scanné (OCR)" if e["scanne"] else "texte"
+        source = source_of(e)
         for path, good in compare(e["attendu"], payload):
             name = re.sub(r"\[\]\.", ".", path)
             par_champ[name].add(good)
@@ -178,6 +189,7 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
 
     sf = session_factory()
     interventions = rejets = forcees = 0
+    par_source: dict[str, int] = defaultdict(int)
     corriges_par_propagation = sortis_par_propagation = 0
     decisions: dict[str, int] = defaultdict(int)
     reviewed: set[int] = set()
@@ -201,6 +213,7 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
             rv.acquire_lock(s, rid, "relecteur-simule", settings)
         reviewed.add(rid)
         interventions += 1
+        par_source[source_of(entry)] += 1
         if payload is None:
             with sf() as s:
                 rv.rejeter(s, rid, "relecteur-simule", "extraction inexploitable")
@@ -249,6 +262,7 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
         nb_alias = s.scalar(select(func.count()).select_from(m.Alias)) or 0
     return {
         "interventions": interventions,
+        "interventions_par_source": dict(par_source),
         "rejets": rejets,
         "validations_forcees": forcees,
         "corriges_par_propagation": corriges_par_propagation,
@@ -300,7 +314,13 @@ def measure_base(settings: Settings, by_file: dict[str, dict[str, Any]]) -> dict
     return scores
 
 
-def run_pipeline(work: Path, ref_dir: Path, pdf_dir: Path, settings: Settings) -> dict[str, Any]:
+def run_pipeline(
+    work: Path,
+    ref_dir: Path,
+    pdf_dir: Path,
+    settings: Settings,
+    by_file: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     from diagbase.bootstrap import (
         create_schema,
         ensure_demo_users,
@@ -320,9 +340,9 @@ def run_pipeline(work: Path, ref_dir: Path, pdf_dir: Path, settings: Settings) -
         ensure_demo_users(s)
         load_reference(s, ref_dir)
         s.commit()
-    for pdf in sorted(pdf_dir.glob("*.pdf")):
+    for doc in sorted((*pdf_dir.glob("*.pdf"), *pdf_dir.glob("*.docx"))):
         with sf() as s:
-            deposit(s, pdf.name, pdf.read_bytes(), "benchmark", settings)
+            deposit(s, doc.name, doc.read_bytes(), "benchmark", settings)
             s.commit()
     t0 = time.monotonic()
     run_until_idle(sf, settings)
@@ -336,7 +356,13 @@ def run_pipeline(work: Path, ref_dir: Path, pdf_dir: Path, settings: Settings) -
         retries = s.execute(
             select(func.sum(m.Rapport.retry_structure), func.sum(m.Rapport.retry_donnees))
         ).one()
+        committed_by_source: dict[str, int] = defaultdict(int)
+        if by_file:
+            for fichier, statut in s.execute(select(m.Rapport.fichier_source, m.Rapport.statut)):
+                if statut == m.Statut.COMMITTED.value and fichier in by_file:
+                    committed_by_source[source_of(by_file[fichier])] += 1
     return {
+        "verses_par_source": dict(committed_by_source),
         "statuts": {k: int(v) for k, v in counts.items()},
         "duree_s": round(time.monotonic() - t0, 1),
         "cout_pipeline": cost,
@@ -350,14 +376,24 @@ def run_pipeline(work: Path, ref_dir: Path, pdf_dir: Path, settings: Settings) -
 # --- Orchestration & report ------------------------------------------------------------------
 
 
-def run(work: Path, n: int = 200, seed: int = 42, reel: bool = False, n_reel: int = 20) -> Rapport:
-    from diagbase.demo.generator import generate
+def run(
+    work: Path,
+    n: int = 200,
+    seed: int = 42,
+    reel: bool = False,
+    n_reel: int = 20,
+    docx_ratio: float | None = None,
+) -> Rapport:
+    """``docx_ratio``: share of reports written as Word files (default: the demo's share)."""
+    from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
+
+    ratio = DEFAULT_DOCX_RATIO if docx_ratio is None else docx_ratio
 
     t0 = time.monotonic()
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    generate(work / "demo", n=n, seed=seed)
+    generate(work / "demo", n=n, seed=seed, docx_ratio=ratio)
     verite = json.loads((work / "demo" / "verite_terrain.json").read_text(encoding="utf-8"))
     by_file = {e["fichier"]: e for e in verite}
     pdf_dir = work / "demo" / "pdf"
@@ -368,7 +404,13 @@ def run(work: Path, n: int = 200, seed: int = 42, reel: bool = False, n_reel: in
         inbox_dir=work / "var" / "inbox",
     )
     settings.storage_dir.mkdir(parents=True, exist_ok=True)
-    res = Rapport(n=n, seed=seed, nb_scannes=sum(1 for e in verite if e["scanne"]))
+    nb_par_source = {k: sum(1 for e in verite if source_of(e) == k) for k in SOURCES}
+    res = Rapport(
+        n=n,
+        seed=seed,
+        nb_scannes=nb_par_source["scanné (OCR)"],
+        nb_par_source=nb_par_source,
+    )
 
     ext = measure_extraction(pdf_dir, verite, settings, res, None)
     res.par_champ, res.par_type, res.par_source = (
@@ -378,7 +420,7 @@ def run(work: Path, n: int = 200, seed: int = 42, reel: bool = False, n_reel: in
     )
     res.sorties_valides = ext["valides"]
 
-    res.pipeline = run_pipeline(work, work / "demo" / "reference", pdf_dir, settings)
+    res.pipeline = run_pipeline(work, work / "demo" / "reference", pdf_dir, settings, by_file)
     statuts = res.pipeline["statuts"]
     en_revue_sans_apprentissage = statuts.get("REVIEW_REQUIRED", 0)
     res.revue = simulate_review(settings, by_file)
@@ -432,10 +474,12 @@ def to_markdown(res: Rapport) -> str:
         "",
         "| Mesure | Valeur |",
         "|---|---|",
-        f"| PDF traités | {res.n} dont {res.nb_scannes} scannés (image sans texte) |",
+        f"| Documents traités | {res.n} : {res.nb_par_source.get('texte', 0)} PDF texte, "
+        f"{res.nb_scannes} PDF scannés (image sans texte), {res.nb_par_source.get('Word', 0)} Word |",
         f"| Sorties d'extraction valides au schéma | {res.sorties_valides}/{res.n} |",
         f"| Champs exacts (PDF texte) | {_pct(res.par_source.get('texte', Score()))} |",
         f"| Champs exacts (PDF scannés, OCR) | {_pct(res.par_source.get('scanné (OCR)', Score()))} |",
+        f"| Champs exacts (Word) | {_pct(res.par_source.get('Word', Score()))} |",
         f"| Versés sans intervention humaine | {termines}/{res.n} ({100 * termines / res.n:.0f} %) |",
         f"| Rapports en revue sans apprentissage | {res.revue['en_revue_sans_apprentissage']} |",
         f"| Interventions humaines avec alias | {res.revue['interventions']} |",
@@ -485,6 +529,19 @@ def to_markdown(res: Rapport) -> str:
         "revue le sont surtout pour des désaccords d'identité avec la base de référence "
         "(variantes d'écriture systématiques d'un cabinet ou d'une ville, faute dans la "
         "référence) : la règle « fiabilité d'abord » les fait arbitrer par un humain.",
+        "",
+        "### Par type de fichier",
+        "",
+        "| Type de fichier | Documents | Versés sans humain | Taux | Interventions humaines |",
+        "|---|---|---|---|---|",
+    ]
+    for src in SOURCES:
+        nb = res.nb_par_source.get(src, 0)
+        ok = res.pipeline.get("verses_par_source", {}).get(src, 0)
+        taux = f"{100 * ok / nb:.0f} %" if nb else "—"
+        iv = res.revue.get("interventions_par_source", {}).get(src, 0)
+        lines.append(f"| {src} | {nb} | {ok} | {taux} | {iv} |")
+    lines += [
         "",
         "## 3. Revue humaine qui apprend",
         "",
