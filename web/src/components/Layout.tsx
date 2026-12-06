@@ -25,7 +25,8 @@ export function Layout() {
   );
 }
 
-/** Shown to reviewers only: a convenience, the server still checks the role on every call. */
+/** Shown to reviewers (and the administration link to administrators only): a convenience,
+ *  the server still checks the role on every call. */
 function LiensRelecteur() {
   const moi = useMoi();
   const role = moi.data?.role;
@@ -34,6 +35,7 @@ function LiensRelecteur() {
     <>
       <NavLink to="/depot">Dépôt</NavLink>
       <NavLink to="/revue">Revue</NavLink>
+      {role === "admin" && <NavLink to="/admin">Administration</NavLink>}
     </>
   );
 }

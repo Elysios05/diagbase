@@ -735,6 +735,44 @@ form.inline {
   margin-top: 0.6rem;
 }
 
+/* Administration ------------------------------------------------------------------------ */
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-bottom: 1rem;
+}
+.dupgroup {
+  border-top: 1px solid var(--line);
+  padding: 0.8rem 0;
+}
+.dupgroup .actions-ligne {
+  margin-top: 0.5rem;
+}
+.apercu-fusion {
+  margin-top: 0.6rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--petrol);
+  border-radius: var(--radius);
+}
+.apercu-fusion h3 {
+  margin-top: 0;
+}
+.apercu-fusion tr.change td:last-child {
+  font-weight: 700;
+}
+.apercu-fusion .badge {
+  margin-left: 0.4rem;
+}
+.diagnostics-fusion {
+  margin: 0 0 0.8rem;
+  padding-left: 1.2rem;
+}
+#comptes td .alert {
+  margin: 0.3rem 0 0;
+}
+
 /* Medium screens: the PDF goes above the decisions. */
 @media (max-width: 1100px) {
   .workspace {

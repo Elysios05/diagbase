@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
+import { AdminPage } from "./screens/AdminPage";
 import { ConnexionPage } from "./screens/ConnexionPage";
 import { DepotPage } from "./screens/DepotPage";
 import { QuestionsPage } from "./screens/QuestionsPage";
@@ -22,6 +23,7 @@ export function App() {
         <Route path="depot" element={<DepotPage />} />
         <Route path="revue" element={<RevueFilePage />} />
         <Route path="revue/:id" element={<RevuePage />} />
+        <Route path="admin" element={<AdminPage />} />
         <Route path="*" element={<p>Page introuvable.</p>} />
       </Route>
     </Routes>
