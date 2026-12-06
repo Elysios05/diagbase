@@ -37,6 +37,8 @@ export type VarianteProposee = Schemas["VarianteProposee"];
 export type VarianteIn = Schemas["VarianteIn"];
 export type Historique = Schemas["Historique"];
 export type EntreeHistorique = Schemas["EntreeHistorique"];
+export type Suggestion = Schemas["SuggestionOut"];
+export type DetailColonne = Schemas["DetailColonne"];
 export type SchemaRequetes = Schemas["SchemaRequetes"];
 export type ColonneVue = Schemas["ColonneVue"];
 export type Filtre = Schemas["Filtre"];
@@ -219,6 +221,11 @@ export const api = {
   rejouer: (requeteId: number) =>
     postJson<ReponseRequete>(`/api/requetes/${requeteId}/rejouer`, {}),
   historique: () => request<Historique>("/api/requetes/historique?limite=15"),
+  /** Live suggestions for the text typed so far (empty under 2 letters). */
+  suggestions: (debut: string) =>
+    request<Schemas["Suggestions"]>(
+      `/api/requetes/suggestions?q=${encodeURIComponent(debut)}`,
+    ),
   schemaRequetes: () => request<SchemaRequetes>("/api/requetes/schema"),
   /** Downloads the rows of a query (its stored SQL is run again) as a CSV or XLSX file. */
   exporter: async (requeteId: number, format: FormatExport) => {

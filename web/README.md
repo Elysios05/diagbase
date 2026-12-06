@@ -143,6 +143,17 @@ web/
   L'export rejoue le SQL conservé de la requête (`requete_id`) : le fichier correspond à ce qui est affiché.
 - **Liste de suggestions** (mode expert) : `<input list="…">` + `<datalist>` propose les vraies valeurs
   de la colonne (lues dans le dictionnaire de `GET /api/requetes/schema`) sans interdire une autre saisie.
+- **Attendre la fin de la frappe** (suggestions de l'écran de questions) : `useTemporise(valeur, 150)`
+  (`src/useTemporise.ts`) ne rend la valeur qu'après 150 ms sans changement (anti-rebond, « debounce »). Un
+  `useEffect` lance un `setTimeout`, et sa fonction de nettoyage l'annule si la valeur change avant : taper
+  « valbrune » n'interroge le serveur qu'une fois. La requête (`useQuery`, clé `["suggestions", texte]`) ne part
+  que si le texte fait au moins 2 lettres (`enabled`).
+- **Liste déroulante accessible** (`ChampQuestion`) : modèle ARIA « combobox ». Le focus reste dans le champ ;
+  `role="listbox"` / `role="option"` décrivent la liste, `aria-activedescendant` désigne l'option en surbrillance.
+  Flèches haut/bas = parcourir, Entrée = choisir (seulement si on est entré dans la liste), Échap = fermer.
+  À la souris, on utilise `onMouseDown` + `preventDefault()` : un `onClick` arriverait après le `onBlur` du
+  champ, qui aurait déjà fermé la liste.
+- **Détail replié** (complétude) : `<details><summary>…</summary>…</details>` est replié par défaut, sans état React.
 - **Rafraîchir à des rythmes différents** (tableau de bord) : la progression se relit toutes les 5 s
   (`refetchInterval: 5000`), le reste toutes les 30 s ; chaque bloc a sa propre requête et sa clé.
 - **Une requête lancée seulement par un bouton** (auto-test) : `useQuery({ …, enabled: false })` ne part

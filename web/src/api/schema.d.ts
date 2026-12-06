@@ -471,6 +471,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/requetes/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggestions
+         * @description Live suggestions for the text typed so far (nothing under 2 letters).
+         */
+        get: operations["suggestions_api_requetes_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/alias": {
         parameters: {
             query?: never;
@@ -1045,6 +1065,8 @@ export interface components {
             nb_lignes_incompletes: number;
             /** Colonnes Avec Vides */
             colonnes_avec_vides: string[];
+            /** Detail Colonnes */
+            detail_colonnes: components["schemas"]["DetailColonne"][];
         };
         /** CompteActif */
         CompteActif: {
@@ -1202,6 +1224,20 @@ export interface components {
             extrait: string | null;
             /** Alias Possible */
             alias_possible: boolean;
+        };
+        /**
+         * DetailColonne
+         * @description Empty values of one column, over the rows returned (the truncated page if ``tronque``).
+         */
+        DetailColonne: {
+            /** Colonne */
+            colonne: string;
+            /** Nb Vides */
+            nb_vides: number;
+            /** Nb Lignes */
+            nb_lignes: number;
+            /** Pourcentage */
+            pourcentage: number;
         };
         /** DiagnosticFusion */
         DiagnosticFusion: {
@@ -2101,6 +2137,28 @@ export interface components {
          * @enum {string}
          */
         Statut: "DISCOVERED" | "EXTRACTING" | "EXTRACTED" | "PARSED" | "VALIDATED" | "COMMITTED" | "ARCHIVED" | "REVIEW_REQUIRED" | "REJECTED" | "ERROR";
+        /**
+         * SuggestionOut
+         * @description One proposal while typing; choosing it puts ``remplacement`` in the question field.
+         */
+        SuggestionOut: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "valeur" | "alias" | "question";
+            /** Texte */
+            texte: string;
+            /** Colonne */
+            colonne: string | null;
+            /** Remplacement */
+            remplacement: string;
+        };
+        /** Suggestions */
+        Suggestions: {
+            /** Suggestions */
+            suggestions: components["schemas"]["SuggestionOut"][];
+        };
         /** Suivant */
         Suivant: {
             /** Rapport Id */
@@ -3159,6 +3217,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemaRequetes"];
+                };
+            };
+        };
+    };
+    suggestions_api_requetes_suggestions_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Suggestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
