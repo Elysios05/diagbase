@@ -241,6 +241,29 @@ class Journal(Base):
         return f"{self.etat_avant or '∅'} → {self.etat_apres or '∅'}"
 
 
+class Fusion(Base):
+    """History of a merge of two entities (property or diagnostician), so it can be undone.
+
+    ``avant`` and ``apres`` hold the affected rows (the two entities, their diagnostics and
+    the diagnostics' control points and measures) as plain JSON, before and right after the
+    merge. See :mod:`diagbase.fusions`.
+    """
+
+    __tablename__ = "fusions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entite: Mapped[str] = mapped_column(String(20))  # "bien" or "diagnostiqueur"
+    # No foreign keys: the source entity no longer exists after the merge.
+    source_id: Mapped[int] = mapped_column(Integer)
+    cible_id: Mapped[int] = mapped_column(Integer, index=True)
+    acteur: Mapped[str] = mapped_column(String(80))
+    fusionne_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    avant: Mapped[dict[str, Any]] = mapped_column(JsonType)
+    apres: Mapped[dict[str, Any]] = mapped_column(JsonType)
+    annulee_le: Mapped[datetime | None] = mapped_column(DateTime)
+    annulee_par: Mapped[str | None] = mapped_column(String(80))
+
+
 class ScoreHistorique(Base):
     __tablename__ = "scores_historique"
 
