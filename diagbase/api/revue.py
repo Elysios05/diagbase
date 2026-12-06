@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -27,6 +28,8 @@ class DecisionIn(BaseModel):
     valeur_ia: str | None = None
     valeur_reference: str | None = None
     valeur_saisie: Any = None
+    # Reason confirming an alias between two different cadastral parcels (#82), journaled.
+    confirmation_alias: str | None = None
 
 
 class DecisionsIn(BaseModel):
@@ -204,6 +207,13 @@ def _http(exc: rv.RevueError) -> HTTPException:
     return HTTPException(409 if isinstance(exc, rv.RevueVerrouillee) else 400, str(exc))
 
 
+class RefusAlias(BaseModel):
+    """409 of a decision: an alias needs a confirmation with a reason (#82)."""
+
+    detail: str
+    code: str  # "alias_cadastre_a_confirmer": the screen offers « Confirmer quand même »
+
+
 @router.get("")
 def file_de_revue(
     session: Session = Depends(get_session), _u: CurrentUser = Depends(relecteur)
@@ -311,18 +321,26 @@ def _check_manuel(session: Session, rapport_id: int, decisions: list[DecisionIn]
             raise HTTPException(400, f"Saisissez une valeur pour le champ {d.champ}.")
 
 
-@router.post("/{rapport_id}/decisions")
+@router.post(
+    "/{rapport_id}/decisions",
+    response_model=ResultatRevue,
+    responses={409: {"model": RefusAlias, "description": "Alias à confirmer, ou verrou"}},
+)
 def decider(
     rapport_id: int,
     body: DecisionsIn,
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(relecteur),
-) -> ResultatRevue:
+) -> ResultatRevue | JSONResponse:
     """The four decisions of SPEC §6 on disagreements, plus fields corrected by hand."""
     _check_manuel(session, rapport_id, body.decisions)
     decisions = [rv.Decision(**d.model_dump()) for d in body.decisions]
     try:
         res = rv.apply_decisions(session_factory(), rapport_id, user.login, decisions, _settings())
+    except rv.AliasARevoir as exc:
+        # Same shape as an HTTPException body, plus a stable code the screen can test.
+        refus = RefusAlias(detail=str(exc), code=exc.code)
+        return JSONResponse(status_code=409, content=refus.model_dump())
     except rv.RevueError as exc:
         raise _http(exc) from exc
     return ResultatRevue.model_validate(res.__dict__)
