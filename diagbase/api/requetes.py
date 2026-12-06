@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from datetime import datetime
 from typing import Any, Literal
 
@@ -20,6 +21,7 @@ from diagbase.nlsql.executor import Resultat
 from diagbase.nlsql.expert import OPERATEURS, Filtre, Tri, column_type
 from diagbase.nlsql.export import CSV_MEDIA_TYPE, XLSX_MEDIA_TYPE, to_csv, to_xlsx
 from diagbase.nlsql.service import RejeuError, Reponse, ask, historique, rejouer, run_expert
+from diagbase.nlsql.suggestions import Suggestion, suggerer
 from diagbase.nlsql.variantes import FiltreTexte
 from diagbase.views import VIEW_COLUMNS, VIEW_NAME
 
@@ -65,11 +67,21 @@ class ExportIn(BaseModel):
 Cellule = str | int | float | bool | None
 
 
+class DetailColonne(BaseModel):
+    """Empty values of one column, over the rows returned (the truncated page if ``tronque``)."""
+
+    colonne: str
+    nb_vides: int
+    nb_lignes: int
+    pourcentage: float
+
+
 class Completude(BaseModel):
     """Rows with at least one empty field, and the columns concerned."""
 
     nb_lignes_incompletes: int
     colonnes_avec_vides: list[str]
+    detail_colonnes: list[DetailColonne]
 
 
 class VarianteProposee(BaseModel):
@@ -167,6 +179,19 @@ class SchemaRequetes(BaseModel):
     operateurs: list[str]
     limite_max: int
     dictionnaire: Dictionnaire
+
+
+class SuggestionOut(BaseModel):
+    """One proposal while typing; choosing it puts ``remplacement`` in the question field."""
+
+    type: Literal["valeur", "alias", "question"]
+    texte: str
+    colonne: str | None
+    remplacement: str
+
+
+class Suggestions(BaseModel):
+    suggestions: list[SuggestionOut]
 
 
 REFUS: dict[int | str, dict[str, Any]] = {
@@ -364,3 +389,33 @@ def schema(
             "dictionnaire": build_value_dictionary(session),
         }
     )
+
+
+# The value dictionary is read from the database; suggestions are asked at every pause in
+# typing, so it is kept in memory for a minute (per database engine, so tests stay isolated).
+DICTIONNAIRE_TTL_S = 60.0
+_cache_dictionnaire: dict[str, Any] = {"engine": None, "a": 0.0, "valeur": None}
+
+
+def _dictionnaire(session: Session) -> dict[str, Any]:
+    engine = _engine(session)
+    c = _cache_dictionnaire
+    if c["engine"] is not engine or time.monotonic() - c["a"] > DICTIONNAIRE_TTL_S:
+        c.update(engine=engine, a=time.monotonic(), valeur=build_value_dictionary(session))
+    valeur: dict[str, Any] = c["valeur"]
+    return valeur
+
+
+def vider_cache_dictionnaire() -> None:
+    _cache_dictionnaire.update(engine=None, a=0.0, valeur=None)
+
+
+@router.get("/suggestions")
+def suggestions(
+    q: str = Query("", max_length=2000),
+    session: Session = Depends(get_session),
+    _u: CurrentUser = Depends(lecteur),
+) -> Suggestions:
+    """Live suggestions for the text typed so far (nothing under 2 letters)."""
+    trouvees: list[Suggestion] = suggerer(None, q, dictionnaire=_dictionnaire(session))
+    return Suggestions.model_validate({"suggestions": trouvees})

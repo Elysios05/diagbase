@@ -1,6 +1,6 @@
 // Questions screen: ask in French, see what was understood, the rows, their completeness,
 // a refusal explained, the expert mode, the replay and the export.
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Historique, ReponseRequete, SchemaRequetes } from "../api/client";
 import { ANONYME, mockFetch, renderApp } from "../test-utils";
@@ -19,7 +19,11 @@ function reponse(over: Partial<ReponseRequete> = {}): ReponseRequete {
     ],
     nb_lignes: 2,
     tronque: false,
-    completude: { nb_lignes_incompletes: 1, colonnes_avec_vides: ["lot"] },
+    completude: {
+      nb_lignes_incompletes: 1,
+      colonnes_avec_vides: ["lot"],
+      detail_colonnes: [{ colonne: "lot", nb_vides: 1, nb_lignes: 2, pourcentage: 50 }],
+    },
     question: "diagnostics à Valbrune",
     variantes: [],
     variantes_appliquees: [],
@@ -187,7 +191,7 @@ describe("QuestionsPage", () => {
     const vide = reponse({
       lignes: [],
       nb_lignes: 0,
-      completude: { nb_lignes_incompletes: 0, colonnes_avec_vides: [] },
+      completude: { nb_lignes_incompletes: 0, colonnes_avec_vides: [], detail_colonnes: [] },
       question: "diagnostics à Valbrun",
       valeurs_proches: [{ colonne: "ville", valeur: "Valbrun", proches: ["Valbrune"] }],
     });
@@ -275,5 +279,141 @@ describe("QuestionsPage", () => {
     const appel = fetchMock.mock.calls.find(([input]) => String(input).includes("/export"));
     expect(String(appel?.[0])).toBe("/api/requetes/export?format=csv");
     expect(JSON.parse(String(appel?.[1]?.body))).toEqual({ requete_id: 5 });
+  });
+
+  it("détaille la complétude par colonne, repliée sous le résumé", async () => {
+    serveur((url) =>
+      url.pathname === "/api/requetes/question"
+        ? { body: reponse() }
+        : { status: 404, body: {} },
+    );
+    renderApp("/questions");
+    await poser("diagnostics à Valbrune");
+    const detail = (await screen.findByText("Détail par colonne")).closest(
+      "details",
+    );
+    expect(detail).not.toHaveAttribute("open");
+    expect(
+      within(detail as HTMLElement).getByText(
+        /Lot : vide sur 1 ligne\(s\) sur 2 \(50 %\)/i,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("pas de détail quand aucun champ n'est vide", async () => {
+    serveur((url) =>
+      url.pathname === "/api/requetes/question"
+        ? {
+            body: reponse({
+              completude: {
+                nb_lignes_incompletes: 0,
+                colonnes_avec_vides: [],
+                detail_colonnes: [],
+              },
+            }),
+          }
+        : { status: 404, body: {} },
+    );
+    renderApp("/questions");
+    await poser("diagnostics à Valbrune");
+    await screen.findByText("Aucun champ vide.", { exact: false });
+    expect(screen.queryByText("Détail par colonne")).not.toBeInTheDocument();
+  });
+});
+
+describe("Suggestions pendant la frappe", () => {
+  const SUGGESTIONS = {
+    suggestions: [
+      {
+        type: "valeur",
+        texte: "Valbrune",
+        colonne: "ville",
+        remplacement: "diagnostics à Valbrune",
+      },
+      {
+        type: "question",
+        texte: "Quels DPE à Valbrune ?",
+        colonne: null,
+        remplacement: "Quels DPE à Valbrune ?",
+      },
+    ],
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function avecSuggestions() {
+    return serveur((url) =>
+      url.pathname === "/api/requetes/suggestions"
+        ? {
+            body:
+              url.searchParams.get("q")!.length >= 2
+                ? SUGGESTIONS
+                : { suggestions: [] },
+          }
+        : { status: 404, body: {} },
+    );
+  }
+  const appelsSuggestions = (m: ReturnType<typeof mockFetch>) =>
+    m.mock.calls.filter(([i]) => String(i).includes("/suggestions"));
+
+  it("attend une pause dans la frappe avant d'interroger le serveur", async () => {
+    const fetchMock = avecSuggestions();
+    renderApp("/questions");
+    const champ = await screen.findByLabelText("Votre question");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    for (const t of ["di", "dia", "diag", "diagn"])
+      fireEvent.change(champ, { target: { value: t } });
+    expect(appelsSuggestions(fetchMock)).toHaveLength(0);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    await waitFor(() => expect(appelsSuggestions(fetchMock)).toHaveLength(1));
+    expect(String(appelsSuggestions(fetchMock)[0]?.[0])).toContain("q=diagn");
+  });
+
+  it("n'interroge pas sous 2 lettres", async () => {
+    const fetchMock = avecSuggestions();
+    renderApp("/questions");
+    const champ = await screen.findByLabelText("Votre question");
+    fireEvent.change(champ, { target: { value: "d" } });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(appelsSuggestions(fetchMock)).toHaveLength(0);
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("se choisit au clavier : flèche bas puis Entrée remplace le champ", async () => {
+    avecSuggestions();
+    renderApp("/questions");
+    const champ = await screen.findByLabelText("Votre question");
+    fireEvent.change(champ, { target: { value: "diagnostics à Valb" } });
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
+    expect(champ).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(champ, { key: "ArrowDown" });
+    expect(screen.getAllByRole("option")[0]).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(champ).toHaveAttribute("aria-activedescendant", "suggestion-0");
+    fireEvent.keyDown(champ, { key: "Enter" });
+    expect(champ).toHaveValue("diagnostics à Valbrune");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("se choisit à la souris, et Échap ferme la liste", async () => {
+    avecSuggestions();
+    renderApp("/questions");
+    const champ = await screen.findByLabelText("Votre question");
+    fireEvent.change(champ, { target: { value: "dpe Valb" } });
+    await screen.findByRole("listbox");
+    fireEvent.keyDown(champ, { key: "Escape" });
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    fireEvent.change(champ, { target: { value: "dpe Valbr" } });
+    fireEvent.mouseDown(
+      await screen.findByRole("option", { name: /Quels DPE à Valbrune/ }),
+    );
+    expect(champ).toHaveValue("Quels DPE à Valbrune ?");
   });
 });

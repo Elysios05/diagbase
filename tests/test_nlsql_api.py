@@ -34,6 +34,7 @@ def test_every_endpoint_declares_lecteur():
         "/api/requetes/export",
         "/api/requetes/schema",
         "/api/requetes/historique",
+        "/api/requetes/suggestions",
         "/api/requetes/{requete_id}/rejouer",
     }
     for route in routes:
@@ -50,7 +51,11 @@ def test_question(api, session):
     assert "F ou G" in body["reformulation"]
     assert body["sql"].endswith("LIMIT 500")
     assert body["nb_lignes"] == 1 and body["tronque"] is False
-    assert body["completude"] == {"nb_lignes_incompletes": 0, "colonnes_avec_vides": []}
+    assert body["completude"] == {
+        "nb_lignes_incompletes": 0,
+        "colonnes_avec_vides": [],
+        "detail_colonnes": [],
+    }
     row = session.scalars(select(m.RequeteJournal)).one()
     assert row.accepte and row.utilisateur == "anonyme"
 
