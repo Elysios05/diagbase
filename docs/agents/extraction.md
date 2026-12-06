@@ -100,3 +100,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Hors de mes fichiers : dépôt côté pipeline → **issue #51** ; API/écran (types acceptés, téléchargement d'un
     .docx) → **issue #52**. Questions à Alexandre (issue #1) : lire ou non les cases à cocher (recommandé : non),
     modifications suivies (recommandé : lues acceptées + alerte) ; comportements recommandés déjà en place.
+- 6 déc — **`type_force`** (branche `extraction/issue-65-type-force`, issue #65). `run_extraction(..., type_force=None)` :
+  si donné, `detect_type` n'est pas appelé ; prompt, schéma et heuristique du type forcé ; `type_detecte` = ce type ;
+  alerte « type de diagnostic forcé par une personne : X ». Code inconnu → traité comme type non reconnu (rien deviné).
+  Tests : `tests/extraction/test_type_force.py` (dont parcours reclasser → extraire via le worker). Aucune décision produit.
