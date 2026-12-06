@@ -201,3 +201,24 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Captures `accueil-*`, `sante-alerte-*`, `reglages-*`, `cadastre-motif-*` (`web/scripts/captures_reglages.py`,
   battement ancien et référence `MH 0019` ajoutés à la main) ; `captures_tableau.py` adapté. Textes
   provisoires, question posée sur #1. Prochaine étape : réponses d'Alexandre (textes, délai de #35).
+- 6 déc — issues #87, #66 et #82 (`interface/issue-87-actions-rapport`, une PR) : **actions sur un rapport**.
+  API (`diagbase/api/rapports.py`) : `POST /api/rapports/{id}/relance-erreur` (admin, `{motif}`) appelle
+  `pipeline.relance.restart_from_error` (`RelanceRefusee` → 400, phrase du serveur telle quelle) ;
+  `POST /api/rapports/{id}/reclasser` (relecteur, `{type_diagnostic, motif?}`) appelle
+  `pipeline.reclassement.reclassify` (`ReclassementRefuse` → 400) ; **choix** : un rapport en revue dont un
+  collègue tient le verrou → 409 « Rapport en cours de revue par … », et les brouillons de revue sont effacés
+  (le rapport quitte la revue, comme pour « Relancer l'extraction ») ; `GET /api/rapports/types-diagnostic`
+  (lecteur, code + libellé du référentiel). `EcranRevue.type` ajouté. #82 (`diagbase/api/revue.py`) :
+  `DecisionIn.confirmation_alias` ; `AliasARevoir` → **409 avec `{detail, code}`**
+  (`code = "alias_cadastre_a_confirmer"`, modèle `RefusAlias`) pour le distinguer du 409 de verrou.
+  Écran : composant `ActionsRapport.tsx` (panneau « Actions sur le rapport » du détail : « Relancer le rapport
+  en erreur » pour un admin sur ERROR, motif obligatoire ; « Reclasser (mauvais type de diagnostic) » pour
+  relecteur/admin sur revue ou erreur, liste sans le type actuel, lue à l'ouverture, motif facultatif ;
+  confirmation du navigateur ; refus du serveur tel quel) ; `Reclasser` réutilisé dans `ActionsRevue`
+  (désactivé sans verrou). Journal du détail : « Relance manuelle : Erreur → Déposé » / « Reclassement : … »,
+  détail JSON écrit en clair (types, motif, erreur précédente). Revue : sur le refus d'alias, champ « Motif de
+  la confirmation (journalisé) » + « Confirmer quand même » qui renvoie la décision avec `confirmation_alias`
+  sur les choix d'alias. Tests : `tests/interface/test_api_actions_rapport.py`,
+  `web/src/screens/ActionsRapport.test.tsx`. Captures `actions-rapport-*`, `relance-journal-*`,
+  `alias-cadastre-confirmation-*` (`web/scripts/captures_actions_rapport.py` ; un rapport mis en ERROR et un
+  désaccord cadastral MH 0019 / SV 0306 ajoutés à la main). Textes provisoires, question posée sur #1.
