@@ -107,7 +107,7 @@ def test_ecran_dit_quels_champs_se_corrigent_a_la_main(
         (
             "bien.annee_construction",
             "mille neuf cent",
-            "valeur invalide pour bien.annee_construction",
+            "n'est pas une année valide",
         ),
     ],
 )
