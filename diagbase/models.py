@@ -269,6 +269,21 @@ class DecisionRevue(Base):
     horodatage: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class BrouillonRevue(Base):
+    """Unsent review decisions of one reviewer on one report (one draft per pair)."""
+
+    __tablename__ = "brouillons_revue"
+    __table_args__ = (
+        UniqueConstraint("rapport_id", "relecteur", name="uq_brouillon_rapport_relecteur"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rapport_id: Mapped[int] = mapped_column(ForeignKey("rapports.id"), index=True)
+    relecteur: Mapped[str] = mapped_column(String(80))
+    decisions: Mapped[list[dict[str, Any]]] = mapped_column(JsonType, default=list)
+    maj_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
 class RefBien(Base):
     """Reference registry of properties (demo CSV)."""
 
