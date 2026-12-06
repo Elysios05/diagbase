@@ -96,3 +96,22 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Questions possibles pour Alexandre (non bloquantes, posées dans le rapport) : libellé « Ignoré » vs
   « Déjà connu » ; refuser dans le navigateur un fichier trop gros avant l'envoi.
   Prochaine étape : écran questions (ordre décidé).
+- 6 déc — lot 5 (`interface/questions-et-finitions`) : décisions d'Alexandre appliquées : dépôt, libellé
+  **« Déjà connu »** (React et HTMX) ; un fichier de plus de `taille_max_mo` (50 Mo, lu sur
+  `/api/rapports/limites-depot`) est **signalé** dès qu'il est choisi (badge sur la ligne + alerte), l'envoi
+  reste possible et le serveur refuse. Triage : modèle `GroupeIllisible` + clé `verdicts_illisibles` dans
+  `Triage` (`diagbase/api/revue.py`) ; la section « Causes les plus fréquentes » montre un bloc « Résultat
+  illisible sur le scan, à lire sur le document » (champ, nombre, liens vers chaque rapport), **sans
+  décision par lot**. Écran React **`/questions`** (lien « Interroger », tous les rôles) : question,
+  reformulation, complétude (lignes avec champs vides, cellules vides marquées), tableau (200 lignes au
+  plus, comme l'HTMX), SQL replié, refus expliqué (400 : motif + SQL proposé), autres écritures à cocher,
+  valeurs proches si aucun résultat, export CSV/Excel (rejoue le SQL conservé via `requete_id`), mode expert
+  (colonnes/opérateurs en français, valeurs suggérées par `<datalist>`, 6 filtres au plus), historique avec
+  « Rejouer le même SQL ». API : routes `/api/requetes/*` typées (`ReponseRequete`, `RefusRequete` déclaré en
+  400, `Historique`, `SchemaRequetes`), JSON inchangé, `diagbase/nlsql/` non modifié. Tests :
+  `tests/interface/test_api_requetes.py`, `test_api_triage_illisibles.py`,
+  `web/src/screens/QuestionsPage.test.tsx`, `DepotPage.test.tsx`, `RevueActions.test.tsx`. Captures
+  `questions-*`, `depot-trop-gros-*` (le script en profite pour tout régénérer).
+  Choix provisoires (questions posées dans le rapport) : en-têtes du tableau = nom de colonne mis en forme
+  (« Date visite », « Annee construction » : sans accents) ; libellés des opérateurs du mode expert.
+  Prochaine étape : écran d'administration (ordre décidé).

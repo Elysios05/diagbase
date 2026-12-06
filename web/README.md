@@ -6,9 +6,12 @@ Elle ne contient aucune règle métier ni aucun contrôle de droits : **c'est le
 (rôles vérifiés par l'API, SPEC §8). L'interface se contente d'afficher ce que l'API renvoie.
 
 Écrans disponibles : **connexion**, **suivi des rapports par état**, **détail d'un rapport** (avec le
-score qualité expliqué) et **revue** (file triée par priorité avec les décisions par cause, puis
-décision champ par champ, correction à la main, forcer, relancer, rejeter) et **dépôt** de PDF
-(glisser-déposer ou sélection, résultat fichier par fichier).
+score qualité expliqué), **revue** (file triée par priorité avec les décisions par cause et les
+verdicts illisibles à lire sur le document, puis décision champ par champ, correction à la main,
+forcer, relancer, rejeter), **dépôt** de PDF (glisser-déposer ou sélection, fichier trop gros signalé
+avant l'envoi, résultat fichier par fichier) et **questions** (question en français, ce qui a été
+compris, complétude, tableau, SQL en repli, refus expliqué, export CSV/Excel, mode expert sans IA,
+historique et rejeu).
 
 ## Lancer en développement
 
@@ -119,6 +122,22 @@ web/
   et renvoie pour chaque fichier `cree`, `remplace`, `doublon` ou `refuse` avec une phrase.
   Dans les tests : `fireEvent.change(input, { target: { files: [new File([...], "a.pdf")] } })` et
   `fireEvent.drop(zone, { dataTransfer: { files: [...] } })`.
+- **Prévenir sans interdire** (dépôt) : l'écran lit la taille maximale annoncée par le serveur
+  (`taille_max_mo`) et signale un fichier trop gros dès qu'il est choisi ; il le laisse envoyer quand
+  même, car c'est le serveur qui décide (il refuse et dit pourquoi).
+- **Une mutation pour plusieurs actions** (écran de questions) : poser une question, filtrer en mode
+  expert et rejouer une requête de l'historique passent par **un seul** `useMutation` dont la variable
+  est une union TypeScript (`{ genre: "question", … } | { genre: "expert", … } | { genre: "rejeu", … }`) ;
+  un `switch` sur `genre` choisit l'appel. L'écran montre toujours la dernière réponse (`requete.data`).
+- **Lire une erreur qui a un contenu** : un refus du garde-fou arrive en **400** avec `motif` et `sql`.
+  `ApiError` garde la réponse entière (`corps`) et `refusDe(erreur)` la reconnaît : l'écran affiche alors
+  « Requête refusée » avec le motif et le SQL proposé, au lieu d'un simple message d'erreur.
+- **Télécharger un fichier reçu par `fetch()`** (export) : la route d'export est un `POST`, on ne peut
+  donc pas faire un simple lien. On lit la réponse en `Blob`, on crée une adresse temporaire
+  (`URL.createObjectURL`), on clique sur un lien `<a download>` créé à la volée, puis on libère l'adresse.
+  L'export rejoue le SQL conservé de la requête (`requete_id`) : le fichier correspond à ce qui est affiché.
+- **Liste de suggestions** (mode expert) : `<input list="…">` + `<datalist>` propose les vraies valeurs
+  de la colonne (lues dans le dictionnaire de `GET /api/requetes/schema`) sans interdire une autre saisie.
 - **Types générés** : le serveur décrit ses réponses (modèles Pydantic) ; `npm run gen:api` en fait des
   types TypeScript. Si l'API change, `tsc` signale aussitôt les écrans à adapter.
 

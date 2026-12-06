@@ -10,6 +10,7 @@ Usage: python web/scripts/captures.py [base_url] [out_dir] [chrome_path]
 from __future__ import annotations
 
 import sys
+import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -109,6 +110,14 @@ with sync_playwright() as p:
         pdf = "application/pdf"
         page.get_by_role("navigation").get_by_role("link", name="Dépôt").click()
         page.get_by_role("heading", name="Déposer des rapports").wait_for()
+        # A file over the size limit is pointed out before sending (the server decides).
+        # (Playwright passes a buffer over 50 MB only as a file on disk.)
+        gros = Path(tempfile.gettempdir()) / "scan_trop_lourd.pdf"
+        gros.write_bytes(b"%PDF-1.4\n" + b"0" * (51 * 1024 * 1024))
+        page.get_by_label("Choisir des fichiers").set_input_files(gros)
+        page.get_by_role("alert").wait_for()
+        page.screenshot(path=OUT / f"depot-trop-gros-{name}.png", full_page=True)
+        page.get_by_role("button", name="Vider la liste").click()
         page.get_by_label("Choisir des fichiers").set_input_files(
             [
                 {"name": f"dpe_nouveau_{name}.pdf", "mimeType": pdf, "buffer": nouveau},
@@ -120,6 +129,32 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Déposer les 3 fichiers").click()
         page.get_by_role("link", name="Suivre la file").wait_for()
         page.screenshot(path=OUT / f"depot-resultat-{name}.png", full_page=True)
+
+        # Questions: an example question, then the expert mode, then a refused query.
+        page.get_by_role("navigation").get_by_role("link", name="Interroger").click()
+        page.get_by_role("heading", name="Interroger la base").wait_for()
+        page.get_by_role("button", name="Diagnostics électricité avec anomalies à Valbrune").click()
+        page.get_by_role("button", name="Poser la question").click()
+        page.get_by_role("region", name="Réponse").wait_for()
+        page.get_by_text("SQL exécuté").click()
+        page.screenshot(path=OUT / f"questions-reponse-{name}.png", full_page=True)
+
+        page.get_by_text("Mode expert : filtres sans IA").click()
+        page.get_by_role("combobox", name="Colonne 1").select_option("classe")
+        page.get_by_role("combobox", name="Opérateur 1").select_option("parmi")
+        page.get_by_role("combobox", name="Valeur 1").fill("F ; G")
+        page.get_by_role("button", name="Filtrer").click()
+        page.get_by_text("Mode expert : filtres appliqués").wait_for()
+        page.screenshot(path=OUT / f"questions-expert-{name}.png", full_page=True)
+
+        # The mock AI never writes a forbidden SQL: a value the server refuses shows a refusal.
+        page.get_by_role("combobox", name="Colonne 1").select_option("annee_construction")
+        page.get_by_role("combobox", name="Opérateur 1").select_option(">")
+        page.get_by_role("textbox", name="Valeur 1").fill("mille neuf cent")
+        page.get_by_role("button", name="Filtrer").click()
+        page.get_by_role("region", name="Réponse").get_by_role("alert").wait_for()
+        page.get_by_role("region", name="Réponse").scroll_into_view_if_needed()
+        page.screenshot(path=OUT / f"questions-refus-{name}.png")
         page.close()
     browser.close()
 print(f"captures écrites dans {OUT}")
