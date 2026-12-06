@@ -46,7 +46,7 @@ demander d'abord.
 | Équipe | Fichiers | Spec | Brief |
 |---|---|---|---|
 | Chef de projet | `diagbase/main.py`, `config.py`, `bootstrap.py`, `cli.py`, `pyproject.toml`, `tests/conftest.py`, `tests/factories.py`, `CLAUDE.md`, `README.md`, `docs/` (hors `docs/qa/`, `resultats.md`) | tout | `docs/agents/chef.md` |
-| Données | `diagbase/models.py`, `db.py`, `fusions.py`, `views.py`, `referentiel.py`, `demo_seed.py`, `diagbase/demo/`, `alembic/`, `data/`, `scripts/generer_demo.py` | §2, démo | `docs/agents/donnees.md` |
+| Données | `diagbase/models.py`, `db.py`, `fusions.py`, `sauvegarde.py`, `views.py`, `referentiel.py`, `demo_seed.py`, `diagbase/demo/`, `alembic/`, `data/`, `scripts/generer_demo.py` | §2, démo | `docs/agents/donnees.md` |
 | Extraction | `diagbase/extraction/` | §3 | `docs/agents/extraction.md` |
 | Pipeline | `diagbase/pipeline/` | §4 | `docs/agents/pipeline.md` |
 | Contrôle | `diagbase/quality/`, `diagbase/review/`, `normalisation.py`, `unites.py` | §5, §6 | `docs/agents/controle.md` |
