@@ -42,6 +42,18 @@ export type ColonneVue = Schemas["ColonneVue"];
 export type Filtre = Schemas["Filtre"];
 export type Operateur = Filtre["operateur"];
 export type FormatExport = "csv" | "xlsx";
+export type Doublons = Schemas["Doublons"];
+export type BienDoublon = Schemas["BienDoublon"];
+export type ApercuFusion = Schemas["ApercuFusion"];
+export type FicheBien = Schemas["FicheBien"];
+export type ResultatFusion = Schemas["ResultatFusion"];
+export type ResultatStandardisation = Schemas["ResultatStandardisation"];
+export type ListeAlias = Schemas["ListeAlias"];
+export type AliasAppris = Schemas["AliasAppris"];
+export type Parametres = Schemas["Parametres"];
+export type ListeUtilisateurs = Schemas["ListeUtilisateurs"];
+export type CompteUtilisateur = Schemas["CompteUtilisateur"];
+export type Role = Schemas["Role"];
 
 /** An API error, with the French message written by the server (`detail`).
  *  `corps` keeps the whole JSON answer: a refused query also sends its SQL. */
@@ -102,6 +114,17 @@ function postJson<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
 }
+
+function putJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Address of the JSON backup: a plain link, the browser downloads it with the session cookie. */
+export const SAUVEGARDE_URL = "/api/admin/sauvegarde";
 
 // One function per endpoint used by the screens.
 export const api = {
@@ -180,6 +203,62 @@ export const api = {
     const nom = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `diagbase_requete.${format}`;
     return { fichier: await response.blob(), nom };
   },
+
+  // Administration (role "admin", checked by the server on every call).
+  doublons: () => request<Doublons>("/api/admin/doublons"),
+  /** What a merge would do; nothing is changed. */
+  apercuFusion: (sourceId: number, cibleId: number) =>
+    request<ApercuFusion>(
+      `/api/admin/biens/fusion-apercu?source_id=${sourceId}&cible_id=${cibleId}`,
+    ),
+  fusionner: (sourceId: number, cibleId: number) =>
+    postJson<ResultatFusion>("/api/admin/biens/fusionner", {
+      source_id: sourceId,
+      cible_id: cibleId,
+    }),
+  champsStandardisables: () => request<{ champs: string[] }>("/api/admin/standardisation"),
+  /** `appliquer` false: only counts the rows that would change. */
+  standardiser: (champ: string, variante: string, canonique: string, appliquer: boolean) =>
+    postJson<ResultatStandardisation>("/api/admin/standardiser", {
+      champ,
+      variante,
+      canonique,
+      appliquer,
+    }),
+  alias: () => request<ListeAlias>("/api/admin/alias"),
+  supprimerAlias: (id: number) =>
+    request<{ statut: string }>(`/api/admin/alias/${id}`, { method: "DELETE" }),
+  parametres: () => request<Parametres>("/api/admin/parametres"),
+  enregistrerSeuil: (seuil: number) =>
+    putJson<{ seuil_qualite: number }>("/api/admin/parametres", {
+      seuil_qualite: seuil,
+    }),
+  utilisateurs: () => request<ListeUtilisateurs>("/api/admin/utilisateurs"),
+  creerCompte: (login: string, nom: string, role: Role, motDePasse: string) =>
+    postJson<{ login: string; role: Role }>("/api/admin/utilisateurs", {
+      login,
+      nom,
+      role,
+      mot_de_passe: motDePasse,
+    }),
+  changerRole: (login: string, role: Role) =>
+    putJson<{ login: string; role: Role }>(
+      `/api/admin/utilisateurs/${encodeURIComponent(login)}/role`,
+      {
+        role,
+      },
+    ),
+  changerActif: (login: string, actif: boolean) =>
+    putJson<{ login: string; actif: boolean }>(
+      `/api/admin/utilisateurs/${encodeURIComponent(login)}/actif`,
+      { actif },
+    ),
+  reinitialiserMotDePasse: (login: string, motDePasse: string) =>
+    putJson<{ login: string; statut: string }>(
+      `/api/admin/utilisateurs/${encodeURIComponent(login)}/mot-de-passe`,
+      { mot_de_passe: motDePasse },
+    ),
+  archiver: () => postJson<{ archives: number }>("/api/admin/archiver", {}),
 
   /** Next report to review after `apres` (null: the queue is empty). */
   suivant: (apres: number | null) => {

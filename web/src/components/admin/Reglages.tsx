@@ -1,0 +1,118 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { api, SAUVEGARDE_URL } from "../../api/client";
+import { ErreurServeur } from "../ErreurServeur";
+
+const PARAMETRES_KEY = ["admin", "parametres"];
+
+/** The automatic validation threshold (journaled before → after) and read-only settings. */
+export function Reglages() {
+  const queryClient = useQueryClient();
+  const parametres = useQuery({
+    queryKey: PARAMETRES_KEY,
+    queryFn: api.parametres,
+  });
+  const [seuil, setSeuil] = useState<string | null>(null); // null: not edited yet
+  const [message, setMessage] = useState<string | null>(null);
+
+  const enregistrer = useMutation({
+    mutationFn: (valeur: number) => api.enregistrerSeuil(valeur),
+    onSuccess: async (res) => {
+      setMessage(`Seuil qualité : ${parametres.data?.seuil_qualite} → ${res.seuil_qualite}.`);
+      setSeuil(null);
+      await queryClient.invalidateQueries({ queryKey: PARAMETRES_KEY });
+    },
+  });
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (seuil !== null) enregistrer.mutate(Number(seuil));
+  }
+
+  const p = parametres.data;
+  return (
+    <section className="panel" id="reglages" aria-labelledby="titre-reglages">
+      <h2 id="titre-reglages">Réglages</h2>
+      {message && <output className="flash-ok">{message}</output>}
+      <ErreurServeur erreur={parametres.error ?? enregistrer.error} />
+      {p && (
+        <>
+          <form className="stack" onSubmit={onSubmit}>
+            <label>
+              Seuil de validation automatique (40 à 100)
+              <input
+                type="number"
+                min={40}
+                max={100}
+                required
+                value={seuil ?? String(p.seuil_qualite)}
+                onChange={(e) => setSeuil(e.target.value)}
+              />
+            </label>
+            <div>
+              <button
+                className="btn"
+                type="submit"
+                disabled={seuil === null || enregistrer.isPending}
+              >
+                Enregistrer le seuil
+              </button>
+            </div>
+          </form>
+          <dl className="kv">
+            <dt>Fournisseur IA</dt>
+            <dd>
+              {p.fournisseur_ia}
+              {p.fournisseur_ia !== "mock" && ` · ${p.modele_ia}`}
+            </dd>
+            <dt>Reprises</dt>
+            <dd>
+              {p.max_retry_structure} pour la structure, {p.max_retry_donnees} pour les données
+            </dd>
+            <dt>Watchdog</dt>
+            <dd>{p.watchdog_s} s</dd>
+          </dl>
+          <p className="hint">
+            Le fournisseur et le modèle se règlent par variables d'environnement ; chaque changement
+            de seuil est journalisé (avant → après).
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Archive the filed reports (their PDF move to the archive folder) and download a backup. */
+export function Maintenance() {
+  const archiver = useMutation({ mutationFn: api.archiver });
+
+  function onArchiver() {
+    const question =
+      "Archiver tous les rapports versés ? Leurs PDF sont déplacés vers le dossier d'archives ; " +
+      "les diagnostics restent interrogeables.";
+    if (window.confirm(question)) archiver.mutate();
+  }
+
+  return (
+    <section className="panel" id="maintenance" aria-labelledby="titre-maintenance">
+      <h2 id="titre-maintenance">Maintenance</h2>
+      {archiver.data && (
+        <output className="flash-ok">{archiver.data.archives} rapport(s) archivé(s).</output>
+      )}
+      <ErreurServeur erreur={archiver.error} />
+      <div className="actions-ligne">
+        <button type="button" className="btn" disabled={archiver.isPending} onClick={onArchiver}>
+          Archiver les rapports versés
+        </button>
+        {/* A plain link: the browser downloads the file itself, with the session cookie. */}
+        <a className="btn" href={SAUVEGARDE_URL} download>
+          Télécharger une sauvegarde JSON
+        </a>
+      </div>
+      <p className="hint">
+        La sauvegarde contient toutes les tables, alias et journal compris. En production, utilisez
+        aussi pg_dump.
+      </p>
+    </section>
+  );
+}
