@@ -1,0 +1,45 @@
+name: docker
+
+# Builds the image and starts the whole stack (db, app, worker) as described in docs/qa/docker.md.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [Dockerfile, docker-compose.yml, docker/**, pyproject.toml, web/package-lock.json]
+  pull_request:
+    paths: [Dockerfile, docker-compose.yml, docker/**, pyproject.toml, web/package-lock.json, .github/workflows/docker.yml]
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start
+        run: docker compose up --build -d
+      - name: Wait for the app to be healthy
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8000/api/health && exit 0
+            sleep 5
+          done
+          docker compose logs app --tail 100
+          exit 1
+      - name: React interface is served
+        run: curl -fsS http://localhost:8000/app/ | grep -q '<div id="root">'
+      - name: The worker processes the demo
+        run: |
+          for i in $(seq 1 60); do
+            n=$(docker compose exec -T db psql -U diagbase -tAc "select count(*) from rapports where statut not in ('DISCOVERED','EXTRACTING')" 2>/dev/null || echo 0)
+            echo "rapports traités : $n"
+            [ "${n:-0}" -ge 20 ] && exit 0
+            sleep 5
+          done
+          docker compose logs worker --tail 100
+          exit 1
+      - name: Logs
+        if: always()
+        run: docker compose ps && docker compose logs --tail 40
+      - name: Stop
+        if: always()
+        run: docker compose down -v
