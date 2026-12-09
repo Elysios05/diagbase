@@ -31,7 +31,7 @@ describe("RapportPage", () => {
     expect(screen.getByText("Pénalité : date de visite dans le futur")).toBeInTheDocument();
     expect(screen.getByText("Date de visite absente")).toBeInTheDocument();
     // A reader cannot review: no button.
-    expect(screen.queryByRole("link", { name: "Réviser ce rapport" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Relire ce rapport" })).not.toBeInTheDocument();
   });
 
   it("propose la revue à un relecteur", async () => {
@@ -43,7 +43,7 @@ describe("RapportPage", () => {
 
     renderApp("/rapports/1");
 
-    expect(await screen.findByRole("link", { name: "Réviser ce rapport" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Relire ce rapport" })).toHaveAttribute(
       "href",
       "/revue/1",
     );

@@ -82,7 +82,6 @@ def dashboard(session: Session) -> dict[str, Any]:
     return {
         "plus_ancien_en_revue_jours": (utcnow() - oldest).days if oldest else None,
         "worker_dernier_battement_s": beat_age,
-        "derive": score_drift(session),
         "volumes": volumes,
         "nb_rapports": nb_rapports,
         "file_de_revue": volumes[Statut.REVIEW_REQUIRED.value],

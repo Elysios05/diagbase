@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from diagbase.api.colonnes import LIBELLES_COLONNES, libelle_colonne
 from diagbase.api.requetes import (
     Historique,
     RefusRequete,
@@ -16,6 +17,7 @@ from diagbase.api.requetes import (
     SchemaRequetes,
     Suggestions,
 )
+from diagbase.views import VIEW_COLUMNS
 from tests.interface.test_api_detail_revue import login
 
 
@@ -158,3 +160,55 @@ def test_suggestions_dictionnaire_en_cache(
     client.get("/api/requetes/suggestions", params={"q": "valb"}, headers=lect)
     assert len(appels) == 2
     requetes.vider_cache_dictionnaire()
+
+
+# --- French headings and expert limits (#24) ----------------------------------------------
+
+
+def test_chaque_colonne_de_la_vue_a_un_libelle_ecrit_a_la_main() -> None:
+    assert set(LIBELLES_COLONNES) == set(VIEW_COLUMNS)
+    for nom, libelle in LIBELLES_COLONNES.items():
+        assert libelle.strip() and "_" not in libelle, nom
+        assert libelle[0].isupper() or libelle[0].isdigit(), nom
+
+
+def test_schema_donne_le_libelle_de_chaque_colonne(
+    client: TestClient, lect: dict[str, str]
+) -> None:
+    schema = SchemaRequetes.model_validate(client.get("/api/requetes/schema", headers=lect).json())
+    assert len(schema.colonnes) == len(VIEW_COLUMNS)
+    libelles = {c.nom: c.libelle for c in schema.colonnes}
+    assert libelles["annee_construction"] == "Année de construction"
+    assert libelles["date_visite"] == "Date de visite"
+    assert schema.max_filtres == 6
+
+
+def test_reponse_donne_un_libelle_pour_chaque_colonne(
+    client: TestClient, lect: dict[str, str]
+) -> None:
+    r = client.post(
+        "/api/requetes/question", json={"question": "diagnostics à Valbrune"}, headers=lect
+    )
+    rep = ReponseRequete.model_validate(r.json())
+    cites = [*rep.colonnes, *rep.completude.colonnes_avec_vides]
+    cites += [d.colonne for d in rep.completude.detail_colonnes]
+    for nom in cites:
+        assert nom in rep.libelles, nom
+        assert rep.libelles[nom] == LIBELLES_COLONNES[nom]
+
+
+def test_colonne_calculee_lisible() -> None:
+    assert libelle_colonne("nb") == "Nombre"
+    assert libelle_colonne("nb_diagnostics") == "Nombre de diagnostics"
+    assert libelle_colonne("moyenne_score") == "Moyenne score"
+    assert libelle_colonne("") == "Colonne sans nom"
+
+
+def test_expert_au_plus_six_filtres(client: TestClient, lect: dict[str, str]) -> None:
+    filtre = {"colonne": "ville", "operateur": "=", "valeur": "Valbrune"}
+    ok = client.post("/api/requetes/expert", json={"filtres": [filtre] * 6}, headers=lect)
+    assert ok.status_code == 200
+    for route in ("/api/requetes/expert", "/api/requetes/export"):
+        r = client.post(route, json={"filtres": [filtre] * 7}, headers=lect)
+        assert r.status_code == 400, route
+        assert RefusRequete.model_validate(r.json()).motif.startswith("6 filtres au plus")

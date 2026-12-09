@@ -13,7 +13,7 @@ React screen its generated types.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -89,8 +89,6 @@ class TableauDeBord(BaseModel):
     diagnostics_par_type: dict[str, int]
     expirent_sous_90_jours: int
     alias: StatsAlias
-    # Older global indicator (relative drop), kept for the HTMX page.
-    derive: dict[str, Any]
     # Drift alerts per diagnostic type and per firm, biggest drop first.
     alertes_derive: list[AlerteDerive]
     seuil_derive_points: float

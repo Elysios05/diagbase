@@ -40,8 +40,11 @@ def test_depot_et_limites_refuses_au_lecteur(client: TestClient) -> None:
 
 def test_limites_annoncees(client: TestClient) -> None:
     body = client.get("/api/rapports/limites-depot", headers=login(client, "relecteur")).json()
-    assert body["formats"] == ["PDF"]
-    assert body["accept"] == "application/pdf,.pdf"
+    assert body["formats"] == ["PDF", "Word (.docx)"]
+    assert body["accept"] == (
+        "application/pdf,.pdf,"
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"
+    )
     assert body["taille_max_mo"] == 50
     assert body["dossier_surveille"]
 

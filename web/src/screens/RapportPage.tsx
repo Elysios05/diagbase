@@ -2,13 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import {
   api,
-  pdfUrl,
   type BienIdentite,
   type DiagnosticVerse,
   type EvenementJournal,
   type RapportDetail,
 } from "../api/client";
 import { ActionsRapport } from "../components/ActionsRapport";
+import { LienDocument, TexteExtrait } from "../components/Document";
 import { ScoreExplique } from "../components/ScoreExplique";
 import {
   STATUT_LABELS,
@@ -64,9 +64,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
         <span>
           Déposé par {r.depose_par ?? "—"} le {frDate(r.depose_le)}
         </span>
-        <a href={pdfUrl(r.id)} target="_blank" rel="noopener">
-          Ouvrir le PDF
-        </a>
+        <LienDocument rapportId={r.id} format={r.format} />
       </div>
       {r.message && (
         <p role="alert" className="alert">
@@ -76,7 +74,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       {peutReviser && r.statut === "REVIEW_REQUIRED" && (
         <p>
           <Link className="btn btn-primary" to={`/revue/${r.id}`}>
-            Réviser ce rapport
+            Relire ce rapport
           </Link>
         </p>
       )}
@@ -106,6 +104,12 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
           )}
         </section>
       </div>
+
+      {r.format === "docx" && (
+        <section className="panel" aria-label="Texte du document Word">
+          <TexteExtrait rapportId={r.id} />
+        </section>
+      )}
 
       <section className="panel">
         <h2>Score qualité expliqué</h2>

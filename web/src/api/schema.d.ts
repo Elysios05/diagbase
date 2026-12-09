@@ -221,15 +221,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rapports/{rapport_id}/pdf": {
+    "/api/rapports/{rapport_id}/document": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Pdf */
-        get: operations["pdf_api_rapports__rapport_id__pdf_get"];
+        /**
+         * Document
+         * @description The original file with its real type: a PDF opens in the browser, a .docx downloads.
+         */
+        get: operations["document_api_rapports__rapport_id__document_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1237,6 +1240,8 @@ export interface components {
         ColonneVue: {
             /** Nom */
             nom: string;
+            /** Libelle */
+            libelle: string;
             /** Description */
             description: string;
             /**
@@ -1543,6 +1548,11 @@ export interface components {
             rapport_id: number;
             /** Fichier */
             fichier: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "docx";
             statut: components["schemas"]["Statut"];
             /** Type */
             type: string | null;
@@ -1626,6 +1636,11 @@ export interface components {
             id: number;
             /** Fichier */
             fichier: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "docx";
             statut: components["schemas"]["Statut"];
             /** Type */
             type: string | null;
@@ -2036,6 +2051,11 @@ export interface components {
             id: number;
             /** Fichier */
             fichier: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "docx";
             statut: components["schemas"]["Statut"];
             /** Type */
             type: string | null;
@@ -2092,6 +2112,11 @@ export interface components {
             id: number;
             /** Fichier */
             fichier: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "pdf" | "docx";
             statut: components["schemas"]["Statut"];
             /** Type */
             type: string | null;
@@ -2192,6 +2217,10 @@ export interface components {
             source: string;
             /** Colonnes */
             colonnes: string[];
+            /** Libelles */
+            libelles: {
+                [key: string]: string;
+            };
             /** Lignes */
             lignes: (string | number | boolean | null)[][];
             /** Nb Lignes */
@@ -2331,6 +2360,8 @@ export interface components {
             colonnes: components["schemas"]["ColonneVue"][];
             /** Operateurs */
             operateurs: string[];
+            /** Max Filtres */
+            max_filtres: number;
             /** Limite Max */
             limite_max: number;
             dictionnaire: components["schemas"]["Dictionnaire"];
@@ -2490,10 +2521,6 @@ export interface components {
             /** Expirent Sous 90 Jours */
             expirent_sous_90_jours: number;
             alias: components["schemas"]["StatsAlias"];
-            /** Derive */
-            derive: {
-                [key: string]: unknown;
-            };
             /** Alertes Derive */
             alertes_derive: components["schemas"]["AlerteDerive"][];
             /** Seuil Derive Points */
@@ -2502,6 +2529,16 @@ export interface components {
             alertes_workers: components["schemas"]["AlerteWorker"][];
             /** Alerte Worker Delai Minutes */
             alerte_worker_delai_minutes: number;
+        };
+        /**
+         * TexteRapport
+         * @description Text read from the document (PDF or Word); empty before extraction.
+         */
+        TexteRapport: {
+            /** Texte */
+            texte: string;
+            /** Ocr */
+            ocr: boolean;
         };
         /** Tri */
         Tri: {
@@ -2988,7 +3025,7 @@ export interface operations {
             };
         };
     };
-    pdf_api_rapports__rapport_id__pdf_get: {
+    document_api_rapports__rapport_id__document_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3036,9 +3073,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["TexteRapport"];
                 };
             };
             /** @description Validation Error */
