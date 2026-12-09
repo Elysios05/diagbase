@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from diagbase import models as m
 from diagbase.normalisation import cle_identite_bien, normalize_address
 
-from .conftest import shot
+from .conftest import auto_confirm, shot
 
 pytestmark = pytest.mark.e2e
 
@@ -46,11 +46,14 @@ def _by_error(verite: list[dict], *, alias: bool) -> list[dict]:
 
 def _open_from_queue(page: Page, app: str, fichier: str) -> None:
     page.goto(app + "/revue")
+    # The queue refreshes itself right after loading: a click during the swap is lost (issue #97).
+    # Wait until the queue has finished loading, then click.
+    page.wait_for_load_state("networkidle")
     page.get_by_role("link", name=fichier, exact=True).click()
     expect(page.get_by_role("button", name="Libérer sans décider")).to_be_enabled(timeout=15_000)
 
 
-def test_parcours_react(server, browser, demo) -> None:
+def test_parcours_react(server, new_page, demo) -> None:
     out, verite = demo
     app = server + "/app"
     alias = _by_error(verite, alias=True)[:3]
@@ -59,10 +62,8 @@ def test_parcours_react(server, browser, demo) -> None:
     a_rejeter, a_relancer, a_forcer = (e["fichier"] for e in others)
     choisis = alias + others
 
-    page = browser.new_page(viewport={"width": 1280, "height": 800}, accept_downloads=True)
-    page.set_default_timeout(15_000)
-    dialogs: list[str] = []
-    page.on("dialog", lambda d: (dialogs.append(d.message), d.accept()))
+    page = new_page(accept_downloads=True)
+    confirms = auto_confirm(page)
 
     # 1. Login: a wrong password is explained, the right one opens the home page (dashboard).
     page.goto(app + "/connexion")
@@ -96,6 +97,7 @@ def test_parcours_react(server, browser, demo) -> None:
     shot(page, "react-3-suivi")
 
     # 4. Detail of one report: score explained and journal.
+    page.wait_for_load_state("networkidle")  # the list refreshes itself: do not click mid-swap
     page.get_by_role("link", name=alias[0]["fichier"], exact=True).click()
     expect(page.get_by_role("heading", level=1, name=alias[0]["fichier"])).to_be_visible()
     for titre in ("Score qualité expliqué", "Journal"):
@@ -148,7 +150,7 @@ def test_parcours_react(server, browser, demo) -> None:
     page.get_by_role("button", name="Valider malgré le score").click()
     expect(page.locator(".resultat")).to_be_visible()
     shot(page, "react-7-actions")
-    assert len(dialogs) == 3  # each side action asked for a confirmation
+    assert len(confirms()) == 3  # each side action asked for a confirmation
 
     # The follow-up reflects the actions: one rejected report.
     page.goto(app + "/suivi?statut=REJECTED")
@@ -157,7 +159,12 @@ def test_parcours_react(server, browser, demo) -> None:
     # 8. Question in French, answer with the SQL, then both exports.
     ville = alias[0]["canonique"]["bien"]["ville"]
     page.goto(app + "/questions")
-    page.get_by_label("Votre question").fill(f"Diagnostics à {ville}")
+    champ = page.get_by_label("Votre question")
+    champ.fill(f"Diagnostics à {ville}")
+    # The field offers suggestions once the server answers (timing varies): the drop-down
+    # covers the submit button. Leaving the field closes it for good (until the next typing).
+    champ.blur()
+    expect(page.get_by_role("listbox", name="Suggestions")).to_have_count(0)
     page.get_by_role("button", name="Poser la question").click()
     answer = page.get_by_label("Réponse")
     expect(answer).to_contain_text(ville)
@@ -218,13 +225,12 @@ def _login(page: Page, app: str, login: str) -> None:
     expect(page).to_have_url(re.compile(r"/app/tableau-de-bord$"))
 
 
-def test_administration_react(server, browser, var_dir) -> None:
+def test_administration_react(server, new_page, var_dir) -> None:
     app = server + "/app"
     _seed_biens(var_dir)
 
     # 1. A reviewer does not see the link, gets a refusal on the page and on the API.
-    page = browser.new_page(viewport={"width": 1280, "height": 800})
-    page.set_default_timeout(15_000)
+    page = new_page()
     _login(page, app, "relecteur")
     nav = page.get_by_role("navigation", name="Navigation principale")
     expect(nav.get_by_role("link", name="Revue")).to_be_visible()
@@ -236,10 +242,8 @@ def test_administration_react(server, browser, var_dir) -> None:
     page.close()
 
     # 2. The administrator opens the screen.
-    page = browser.new_page(viewport={"width": 1280, "height": 800})
-    page.set_default_timeout(15_000)
-    dialogs: list[str] = []
-    page.on("dialog", lambda d: (dialogs.append(d.message), d.accept()))
+    page = new_page()
+    confirms = auto_confirm(page)
     _login(page, app, "admin")
     page.get_by_role("navigation", name="Navigation principale").get_by_role(
         "link", name="Administration"
@@ -257,10 +261,10 @@ def test_administration_react(server, browser, var_dir) -> None:
     shot(page, "react-11-admin-apercu-fusion")
     apercu.get_by_role("button", name="Annuler").click()
     expect(apercu).to_have_count(0)
-    assert dialogs == []  # a preview never asks for confirmation
+    assert confirms() == []  # a preview never asks for confirmation
     groupe.get_by_role("button", name="Voir l'aperçu").click()
     apercu.get_by_role("button", name="Confirmer la fusion").click()
-    assert len(dialogs) == 1
+    assert len(confirms()) == 1
     expect(page.locator("#doublons .flash-ok")).to_contain_text("Fusion faite")
     expect(page.locator(".dupgroup", has_text="rue des Tilleul")).to_have_count(0)
     shot(page, "react-12-admin-fusion")
@@ -274,7 +278,7 @@ def test_administration_react(server, browser, var_dir) -> None:
     expect(standard.locator(".flash-ok")).to_contain_text("2 ligne(s) seraient modifiées")
     shot(page, "react-13-admin-standardisation")
     standard.get_by_role("button", name="Appliquer à 2 ligne(s)").click()
-    assert len(dialogs) == 2
+    assert len(confirms()) == 2
     expect(standard.locator(".flash-ok")).to_contain_text("2 ligne(s) standardisée(s)")
     standard.get_by_role("button", name="Prévisualiser").click()  # nothing left to replace
     expect(standard.locator(".flash-ok")).to_contain_text("0 ligne(s) seraient modifiées")
