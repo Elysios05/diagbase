@@ -8,11 +8,12 @@ import socket
 import subprocess
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import httpx
 import pytest
+from playwright.sync_api import BrowserContext, Page
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = ROOT / "test-results"
@@ -90,6 +91,65 @@ def browser():
         b = p.chromium.launch(**kwargs)
         yield b
         b.close()
+
+
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Keep each phase's report on the test item, so fixtures can tell if the test failed."""
+    outcome = yield
+    setattr(item, f"rep_{call.when}", outcome.get_result())
+
+
+@pytest.fixture
+def new_page(browser, request: pytest.FixtureRequest) -> Iterator[Callable[..., Page]]:
+    """Factory of pages that record a Playwright trace; the trace is kept only if the test fails.
+
+    Open the saved file with ``playwright show-trace test-results/trace-<test>-<n>.zip``.
+    """
+    contexts: list[BrowserContext] = []
+
+    def make(width: int = 1280, height: int = 800, **kwargs) -> Page:
+        context = browser.new_context(viewport={"width": width, "height": height}, **kwargs)
+        context.tracing.start(screenshots=True, snapshots=True, sources=True)
+        context.set_default_timeout(15_000)
+        contexts.append(context)
+        return context.new_page()
+
+    yield make
+    failed = getattr(request.node, "rep_call", None) is not None and request.node.rep_call.failed
+    for n, context in enumerate(contexts, start=1):
+        if failed:
+            SHOTS.mkdir(exist_ok=True)
+            context.tracing.stop(path=str(SHOTS / f"trace-{request.node.name}-{n}.zip"))
+        else:
+            context.tracing.stop()
+        context.close()
+
+
+_CONFIRM_SCRIPT = """
+window.confirm = (message) => {
+  const log = JSON.parse(sessionStorage.getItem("e2e-confirms") ?? "[]");
+  log.push(String(message));
+  sessionStorage.setItem("e2e-confirms", JSON.stringify(log));
+  return true;
+};
+"""
+
+
+def auto_confirm(page: Page) -> Callable[[], list[str]]:
+    """Answer "OK" to every ``window.confirm`` and return a reader of the questions asked.
+
+    Native dialogs handled through Playwright's ``dialog`` event sometimes arrive already closed
+    ("No dialog is showing"), which silently cancels the action (issue #97). Replacing
+    ``confirm`` in the page is deterministic; the log lives in ``sessionStorage`` so that it
+    survives page loads.
+    """
+    page.add_init_script(_CONFIRM_SCRIPT)
+
+    def asked() -> list[str]:
+        return page.evaluate("JSON.parse(sessionStorage.getItem('e2e-confirms') ?? '[]')")
+
+    return asked
 
 
 def shot(page, name: str) -> None:
