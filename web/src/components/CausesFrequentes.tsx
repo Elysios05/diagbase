@@ -152,7 +152,7 @@ function VerdictsIllisibles({ groupes }: { groupes: GroupeIllisible[] }) {
       <h3>Résultat illisible sur le scan, à lire sur le document</h3>
       <p className="hint">
         Pas de décision groupée pour cette cause : ouvrez chaque rapport, lisez
-        le résultat sur le PDF et saisissez-le avec « Corriger ».
+        le résultat sur le document et saisissez-le avec « Corriger ».
       </p>
       <div className="table-scroll">
         <table className="data">

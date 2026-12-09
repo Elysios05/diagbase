@@ -6,8 +6,8 @@ import { RELECTEUR } from "../fixtures";
 import { ANONYME, mockFetch, renderApp } from "../test-utils";
 
 const LIMITES: LimitesDepot = {
-  formats: ["PDF"],
-  accept: "application/pdf,.pdf",
+  formats: ["PDF", "Word (.docx)"],
+  accept: "application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx",
   taille_max_mo: 50,
   dossier_surveille: "var/inbox",
 };
@@ -79,11 +79,11 @@ describe("DepotPage", () => {
     serveur();
     renderApp("/depot");
 
-    expect(await screen.findByText(/Formats acceptés : PDF · 50 Mo au plus/)).toBeInTheDocument();
+    expect(await screen.findByText(/Formats acceptés : PDF, Word \(\.docx\) · 50 Mo au plus/)).toBeInTheDocument();
     expect(screen.getByText("var/inbox")).toBeInTheDocument();
     expect(screen.getByLabelText("Choisir des fichiers")).toHaveAttribute(
       "accept",
-      "application/pdf,.pdf",
+      "application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx",
     );
     expect(screen.getByRole("link", { name: "Dépôt" })).toBeInTheDocument();
   });
@@ -93,7 +93,7 @@ describe("DepotPage", () => {
     renderApp("/depot");
 
     await choisir(pdf("nouveau.pdf"), pdf("copie.pdf"), pdf("oubli.pdf"));
-    const zone = screen.getByText(/Glissez les PDF ici/).parentElement as HTMLElement;
+    const zone = screen.getByText(/Glissez ici des documents PDF ou Word/).parentElement as HTMLElement;
     fireEvent.drop(zone, {
       dataTransfer: { files: [pdf("v2.pdf"), new File(["texte"], "notes.txt")] },
     });

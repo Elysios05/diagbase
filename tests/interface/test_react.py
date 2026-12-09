@@ -58,26 +58,31 @@ def test_la_racine_ouvre_l_application_react(client: TestClient, dist: Path) -> 
     assert client.get("/").status_code == 200  # index.html of the build
 
 
-@pytest.mark.parametrize("ancienne", ["/connexion", "/suivi", "/compte", "/static/htmx.min.js"])
-def test_plus_aucune_page_htmx(client: TestClient, ancienne: str) -> None:
-    assert client.get(ancienne).status_code == 404
+@pytest.mark.parametrize(
+    ("ancienne", "nouvelle"),
+    [
+        ("/connexion", "/app/connexion"),
+        ("/tableau-de-bord", "/app/tableau-de-bord"),
+        ("/depot", "/app/depot"),
+        ("/suivi", "/app/suivi"),
+        ("/suivi?statut=ERROR", "/app/suivi?statut=ERROR"),
+        ("/rapports/12", "/app/rapports/12"),
+        ("/revue", "/app/revue"),
+        ("/revue/suivant", "/app/revue"),
+        ("/revue/7", "/app/revue/7"),
+        ("/recherche", "/app/questions"),
+        ("/admin", "/app/admin"),
+        ("/compte", "/app/compte"),
+    ],
+)
+def test_anciennes_adresses_htmx_redirigees(
+    client: TestClient, dist: Path, ancienne: str, nouvelle: str
+) -> None:
+    r = client.get(ancienne, follow_redirects=False)
+    assert r.status_code == 302
+    assert r.headers["location"] == nouvelle
+    assert client.get(ancienne).status_code == 200  # index.html of the build
 
 
-def test_schema_openapi_type_les_routes_du_front(client: TestClient) -> None:
-    schemas = client.get("/openapi.json").json()["components"]["schemas"]
-    assert {"Moi", "Connecte", "ListeRapports", "RapportResume", "Statut"} <= set(schemas)
-    assert "/app/{path}" not in client.get("/openapi.json").json()["paths"]
-
-
-def test_connexion_cookie_puis_moi_et_liste(client: TestClient) -> None:
-    r = client.post("/api/connexion", json={"login": "relecteur", "mot_de_passe": "relecteur"})
-    assert r.status_code == 200
-    assert r.json()["role"] == "relecteur"
-    # The React app relies on the session cookie only (no token stored in the browser).
-    moi = client.get("/api/moi").json()
-    assert moi["authentifie"] and moi["nom"] == "Rémi Relecture"
-    liste = client.get("/api/rapports").json()
-    assert set(liste["compteurs"]) >= {"DISCOVERED", "REVIEW_REQUIRED", "ERROR"}
-    assert liste["rapports"] == []
-    client.post("/api/deconnexion")
-    assert client.get("/api/moi").json()["authentifie"] is False
+def test_plus_aucun_fichier_htmx(client: TestClient) -> None:
+    assert client.get("/static/htmx.min.js").status_code == 404

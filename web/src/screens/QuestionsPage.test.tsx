@@ -13,6 +13,14 @@ function reponse(over: Partial<ReponseRequete> = {}): ReponseRequete {
     reformulation: "Diagnostics à Valbrune.",
     source: "mock",
     colonnes: ["diagnostic_id", "ville", "lot", "classe", "est_valide", "rapport_id"],
+    libelles: {
+      diagnostic_id: "N° du diagnostic",
+      ville: "Ville",
+      lot: "Lot",
+      classe: "Classe énergie",
+      est_valide: "Encore valide",
+      rapport_id: "N° du rapport",
+    },
     lignes: [
       [1, "Valbrune", "12", "F", true, 31],
       [2, "Valbrune", null, "C", false, 32],
@@ -63,12 +71,13 @@ const HISTORIQUE: Historique = {
 const SCHEMA: SchemaRequetes = {
   vue: "v_diagnostics_complets",
   colonnes: [
-    { nom: "ville", description: "ville", type: "texte" },
-    { nom: "classe", description: "classe énergie DPE (A à G)", type: "texte" },
-    { nom: "est_valide", description: "vrai si encore valide aujourd'hui", type: "booleen" },
-    { nom: "lot", description: "numéro de lot", type: "texte" },
+    { nom: "ville", libelle: "Ville", description: "ville", type: "texte" },
+    { nom: "classe", libelle: "Classe énergie", description: "classe énergie DPE (A à G)", type: "texte" },
+    { nom: "est_valide", libelle: "Encore valide", description: "vrai si encore valide aujourd'hui", type: "booleen" },
+    { nom: "lot", libelle: "Lot", description: "numéro de lot", type: "texte" },
   ],
   operateurs: ["=", "!=", "parmi", "est_vide"],
+  max_filtres: 6,
   limite_max: 500,
   dictionnaire: {
     valeurs: { ville: ["Valbrune", "Port-Ondine"], classe: ["C", "F"] },
@@ -124,7 +133,7 @@ describe("QuestionsPage", () => {
     );
     const lignes = within(zone).getAllByRole("row");
     expect(lignes).toHaveLength(3); // header + 2
-    expect(within(lignes[0] as HTMLElement).getByText("Est valide")).toBeInTheDocument();
+    expect(within(lignes[0] as HTMLElement).getByText("Encore valide")).toBeInTheDocument();
     expect(lignes[1]).toHaveTextContent("oui");
     expect(lignes[2]).toHaveTextContent("non");
     expect(within(lignes[2] as HTMLElement).getByTitle("Non renseigné dans le rapport")).toBeInTheDocument();
@@ -242,6 +251,44 @@ describe("QuestionsPage", () => {
         { colonne: "lot", operateur: "est_vide" },
       ],
     });
+  });
+
+  it("libellés français du serveur, opérateurs en clair, 6 filtres au plus", async () => {
+    serveur(() => ({ status: 404, body: {} }));
+    renderApp("/questions");
+    fireEvent.click(screen.getByText("Mode expert : filtres sans IA"));
+
+    const colonne = await screen.findByRole("combobox", { name: "Colonne 1" });
+    const options = within(colonne).getAllByRole("option").map((o) => o.textContent);
+    expect(options).toEqual(["— choisir —", "Ville", "Classe énergie", "Encore valide", "Lot"]);
+    const operateurs = within(screen.getByRole("combobox", { name: "Opérateur 1" }))
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+    expect(operateurs).toEqual(["est égal à", "est différent de", "est parmi (séparer par ;)", "est vide"]);
+
+    for (let i = 0; i < 5; i++) {
+      fireEvent.click(screen.getByRole("button", { name: "Ajouter un filtre" }));
+    }
+    expect(screen.getByRole("combobox", { name: "Colonne 6" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ajouter un filtre" })).not.toBeInTheDocument();
+  });
+
+  it("aucun nom technique dans les en-têtes du tableau", async () => {
+    serveur((url) =>
+      url.pathname === "/api/requetes/question" ? { body: reponse() } : { status: 404, body: {} },
+    );
+    renderApp("/questions");
+    await poser("diagnostics à Valbrune");
+    const zone = await screen.findByRole("region", { name: "Réponse" });
+    const entetes = within(zone).getAllByRole("columnheader").map((th) => th.textContent);
+    expect(entetes).toEqual([
+      "N° du diagnostic",
+      "Ville",
+      "Lot",
+      "Classe énergie",
+      "Encore valide",
+      "N° du rapport",
+    ]);
   });
 
   it("historique : rejoue le SQL d'une requête acceptée, pas d'une refusée", async () => {

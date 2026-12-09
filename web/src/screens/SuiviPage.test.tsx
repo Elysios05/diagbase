@@ -7,6 +7,7 @@ function rapport(id: number, statut: RapportResume["statut"]): RapportResume {
   return {
     id,
     fichier: `rapport_${String(id).padStart(4, "0")}.pdf`,
+    format: "pdf",
     statut,
     type: "DPE",
     score: statut === "COMMITTED" ? 96 : null,

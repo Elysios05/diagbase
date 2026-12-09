@@ -12,10 +12,17 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
+from diagbase.api.documents import (
+    ACCEPT,
+    MEDIA_TYPES,
+    FormatDocument,
+    format_document,
+    nom_telechargement,
+)
 from diagbase.auth import CurrentUser, admin, lecteur, relecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session
-from diagbase.pipeline.depot import MAX_SIZE, DepotRefuse, deposit
+from diagbase.pipeline.depot import ACCEPTED_FORMATS, MAX_SIZE, DepotRefuse, deposit
 from diagbase.pipeline.reclassement import ReclassementRefuse, reclassify
 from diagbase.pipeline.relance import RelanceRefusee, restart_from_error
 from diagbase.quality import explication as ex
@@ -29,6 +36,7 @@ def rapport_summary(r: m.Rapport) -> dict[str, Any]:
     return {
         "id": r.id,
         "fichier": r.fichier_source,
+        "format": format_document(r),
         "statut": r.statut,
         "type": r.type_detecte,
         "score": r.score_qualite,
@@ -51,6 +59,7 @@ class RapportResume(BaseModel):
 
     id: int
     fichier: str
+    format: FormatDocument  # "pdf" or "docx" (Word): a .docx has no preview, its text is shown
     statut: m.Statut
     type: str | None
     score: int | None
@@ -152,8 +161,8 @@ async def deposer(
 @router.get("/limites-depot")
 def limites_depot(_u: CurrentUser = Depends(relecteur)) -> LimitesDepot:
     return LimitesDepot(
-        formats=["PDF"],
-        accept="application/pdf,.pdf",
+        formats=list(ACCEPTED_FORMATS.values()),
+        accept=ACCEPT,
         taille_max_mo=MAX_SIZE // (1024 * 1024),
         dossier_surveille=str(get_settings().inbox_dir),
     )
@@ -493,25 +502,42 @@ def score(
     return ScoreExplique.model_validate(explication.to_dict())
 
 
-@router.get("/{rapport_id}/pdf")
-def pdf(
+@router.get("/{rapport_id}/document")
+def document(
     rapport_id: int, session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
 ) -> FileResponse:
+    """The original file with its real type: a PDF opens in the browser, a .docx downloads."""
     r = _get(session, rapport_id)
     path = Path(r.chemin_stockage)
     if not path.exists():
         raise HTTPException(404, "Fichier source introuvable sur le disque.")
+    fmt = format_document(r)
     return FileResponse(
         path,
-        media_type="application/pdf",
-        filename=r.fichier_source,
-        content_disposition_type="inline",
+        media_type=MEDIA_TYPES[fmt],
+        filename=nom_telechargement(r),
+        content_disposition_type="inline" if fmt == "pdf" else "attachment",
     )
+
+
+# Older address, kept so existing links keep working: same file, same real type.
+@router.get("/{rapport_id}/pdf", include_in_schema=False)
+def pdf(
+    rapport_id: int, session: Session = Depends(get_session), u: CurrentUser = Depends(lecteur)
+) -> FileResponse:
+    return document(rapport_id, session, u)
+
+
+class TexteRapport(BaseModel):
+    """Text read from the document (PDF or Word); empty before extraction."""
+
+    texte: str
+    ocr: bool
 
 
 @router.get("/{rapport_id}/texte")
 def texte(
     rapport_id: int, session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
-) -> dict[str, Any]:
+) -> TexteRapport:
     r = _get(session, rapport_id)
-    return {"texte": r.texte_pdf or "", "ocr": r.ocr_utilise}
+    return TexteRapport(texte=r.texte_pdf or "", ocr=r.ocr_utilise)

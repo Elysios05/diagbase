@@ -60,9 +60,10 @@ def test_tableau_de_bord_type_sans_derive(client: TestClient) -> None:
         "file_de_revue",
         "cout_ia_total",
         "worker_dernier_battement_s",
-        "derive",
     ):
         assert cle in body
+    # The older global indicator only served the HTMX page, removed in #26.
+    assert "derive" not in body
     assert body["alertes_derive"] == []
     assert body["seuil_derive_points"] == 10.0
 
