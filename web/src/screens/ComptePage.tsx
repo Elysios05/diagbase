@@ -4,6 +4,8 @@ import { Link } from "react-router";
 import { api } from "../api/client";
 import { ErreurServeur } from "../components/ErreurServeur";
 import { MOI_KEY, useMoi } from "../useMoi";
+import { dejaVue, marquerVue } from "../visite/memoire";
+import { useVisite } from "../visite/Visite";
 
 /** "Mon compte": who I am, and a form to change my own password (every role).
  *  The server checks the current password and the password rules; its refusal is shown as is. */
@@ -34,6 +36,7 @@ export function ComptePage() {
         <dd>{moi.data.role}</dd>
       </dl>
       <ChangerMotDePasse />
+      <VisiteGuidee login={moi.data.login} />
     </section>
   );
 }
@@ -120,5 +123,34 @@ function ChangerMotDePasse() {
         </button>
       </form>
     </>
+  );
+}
+
+/** Guided tour: start it again, or choose whether it opens by itself (remembered in this browser). */
+function VisiteGuidee({ login }: { login: string }) {
+  const { lancer } = useVisite();
+  const [auto, setAuto] = useState(() => !dejaVue(login));
+
+  return (
+    <section className="stack visite-compte">
+      <h2>Visite guidée</h2>
+      <p className="hint">Une courte présentation des écrans que votre rôle permet d'utiliser.</p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={auto}
+          onChange={(e) => {
+            setAuto(e.target.checked);
+            marquerVue(login, !e.target.checked);
+          }}
+        />{" "}
+        Ouvrir la visite à la prochaine connexion sur ce navigateur
+      </label>
+      <p>
+        <button type="button" className="btn" onClick={lancer}>
+          Lancer la visite
+        </button>
+      </p>
+    </section>
   );
 }

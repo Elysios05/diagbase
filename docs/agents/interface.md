@@ -264,3 +264,11 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   vert (un échec isolé sur 5 passages, non reproduit). Reste : le champ `derive` de `GET /api/tableau-de-bord`
   (« gardé pour la page HTMX ») n'a plus d'utilisateur ; anciennes adresses (`/suivi`…) non redirigées ;
   brief Qualité qui parle encore des e2e HTMX.
+- 6 déc — issue #27 (`interface/issue-27-visite-guidee`) : **visite guidée** (`web/src/visite/`). Boîte de dialogue
+  à étapes, sans bibliothèque, par rôle (lecteur 5 étapes, relecteur 7, administrateur 9, bienvenue et fin
+  comprises). Ouverte seule à la première connexion d'un compte sur un navigateur ; « déjà vue » dans
+  `localStorage` (try/catch ; stockage bloqué = jamais d'ouverture seule). « Mon compte » : « Lancer la visite »
+  + case d'ouverture automatique. Navigateur piloté (`navigator.webdriver`) = pas d'ouverture seule, donc e2e
+  et captures intacts, `tests/e2e/` non touché. Clavier : Tab piégé, Échap ferme, focus rendu à la fermeture.
+  **Textes provisoires** (`etapes.ts`), à valider par Alexandre. Tests : `web/src/visite/Visite.test.tsx`.
+  Captures `visite-*` (`web/scripts/captures_visite.py`). Prochaine étape : retours d'Alexandre sur les textes.
