@@ -160,5 +160,5 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
 - 9 déc (nuit) : #99 (mesure IA réelle, défaut Claude Haiku, plafond 2 €), #101 (libellés français des questions,
   documents Word dans l'interface, redirections des anciennes adresses, `derive` retiré du tableau de bord) et #100
   (e2e React stable, 20/20) fusionnés ; issues #24, #34, #52, #97 fermées. Restent ouvertes : #45 (Docker, chez
-  Alexandre, plus tard) et #1. À lancer par Alexandre : la mesure IA réelle (commande dans `docs/resultats.md`).
+  Alexandre, plus tard) et #1. À lancer par Alexandre : la mesure IA réelle (étapes dans `docs/agents/extraction.md`, Journal).
   Petit reste sans urgence : `ops.score_drift` n'est plus utilisé que par `tests/test_lecons.py`.
