@@ -120,3 +120,27 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Tests : `tests/extraction/test_troisieme_lecture.py` (sans tesseract).
   - Objectif ≥ 95 % sur chaque graine et zéro verdict faux atteint. Reste : erreurs de lecture diffuses
     (noms, libellés), matériau et localisation collés par l'OCR.
+- 9 déc — **Mesure en mode IA réel, prête à lancer** (issue #34, branche `extraction/issue-34-mode-ia-reel`).
+  Décision d'Alexandre (via le chef) : fournisseur **Anthropic**, plafond **2 €**. Modèle léger par défaut :
+  `anthropic/claude-haiku-5-5` (prix lus dans la table de litellm : 0,10 $ / 0,50 $ par million de jetons ;
+  modifiable par `--modele` ou `DIAGBASE_AI_MODEL`).
+  - Outil : `diagbase/extraction/mesure_reelle.py` (tests : `tests/extraction/test_mesure_reelle.py`, faux
+    fournisseur, aucun réseau). Il vérifie la clé `ANTHROPIC_API_KEY`, génère la démo, tire `--n` documents
+    (défaut 20, reproductible), **estime le coût avant** (taille réelle du prompt, taille de la réponse d'après
+    la vérité terrain, marge ×1,3) et demande confirmation (`--oui` pour s'en passer). Pendant la mesure :
+    arrêt propre avant tout appel qui dépasserait le plafond ; arrêt après 3 échecs d'appel de suite (clé
+    refusée, quota). Rapport Markdown (champs exacts par source et par type, verdicts faux/vides, coût réel
+    contre estimé, erreurs) écrit dans `var/mesure_reelle/` (option `--sortie`), jamais dans `docs/`.
+  - Pas-à-pas pour Alexandre :
+    1. Créer une clé sur https://console.anthropic.com (Settings > API keys ; ajouter quelques euros de crédit
+       dans Billing, sans lien avec un abonnement Claude).
+    2. `pip install -e ".[dev,llm]"` (installe litellm).
+    3. `export ANTHROPIC_API_KEY=sk-ant-...` (la clé reste dans le terminal, jamais dans le dépôt).
+    4. `python -m diagbase.extraction.mesure_reelle` : lit l'estimation, répond `o`. Options : `--n 20`,
+       `--plafond 2`, `--modele anthropic/...`, `--graine 42`, `--sortie dossier`.
+    5. Lire le rapport dans `var/mesure_reelle/`. Objectif : >= 95 % de champs exacts, zéro verdict faux.
+  - Autres fournisseurs possibles (même commande, autre `--modele` et autre clé), du moins cher au plus cher
+    selon la table litellm : `anthropic/claude-haiku-5-5` (0,10 / 0,50 $), `anthropic/claude-sonnet-5-5`
+    (2 / 10 $), `anthropic/claude-opus-5` (5 / 25 $). Les scans exigent tesseract installé (lecture locale).
+  - Limite : le taux 0,92 €/$ est une approximation (`--eur-par-usd`) ; l'estimation est prudente mais pas
+    exacte. Prochaine étape : Alexandre lance la mesure, on reporte les chiffres ici.
