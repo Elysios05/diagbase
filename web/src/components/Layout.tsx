@@ -2,12 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { api } from "../api/client";
 import { MOI_KEY, useMoi } from "../useMoi";
+import { VisiteProvider } from "../visite/Visite";
 import { CompteurRevue } from "./CompteurRevue";
 
 /** Page frame: header with navigation and account, then the current screen (<Outlet />). */
 export function Layout() {
   return (
-    <>
+    <VisiteProvider>
       <header className="topbar">
         <Link to="/" className="brand">
           DiagBase
@@ -24,7 +25,7 @@ export function Layout() {
       <main className="page">
         <Outlet />
       </main>
-    </>
+    </VisiteProvider>
   );
 }
 
@@ -89,8 +90,8 @@ function BandeauMotDePasse() {
   if (!moi.data?.mdp_a_changer || pathname === "/compte") return null;
   return (
     <p className="bandeau-signal">
-      Votre mot de passe est provisoire. <Link to="/compte">Choisissez-en un nouveau</Link> avant
-      de continuer.
+      Votre mot de passe est provisoire.{" "}
+      <Link to="/compte">Choisissez-en un nouveau</Link> avant de continuer.
     </p>
   );
 }
