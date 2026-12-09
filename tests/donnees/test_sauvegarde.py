@@ -116,9 +116,10 @@ def test_commandes_cli(
 ) -> None:
     _remplir(session)
     ns = argparse.Namespace
+    assert sauvegarde.run_cli(ns(cmd="purge-journal", jours=0, simulation=False)) == 0
+    assert _count(session) == 5  # 0 day: purge disabled, nothing deleted
+    # no duration given: default retention (365 days)
     assert sauvegarde.run_cli(ns(cmd="purge-journal", jours=None, simulation=False)) == 0
-    assert _count(session) == 5  # no duration chosen: nothing purged
-    assert sauvegarde.run_cli(ns(cmd="purge-journal", jours=365, simulation=False)) == 0
     session.expire_all()
     assert _count(session) == 3
     assert sauvegarde.run_cli(ns(cmd="sauvegarde", dossier=tmp_path / "sv")) == 0
