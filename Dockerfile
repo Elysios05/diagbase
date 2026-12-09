@@ -19,7 +19,8 @@ COPY pyproject.toml README.md ./
 COPY diagbase/__init__.py diagbase/__init__.py
 RUN pip install --no-cache-dir . && pip uninstall -y diagbase
 COPY . .
-RUN pip install --no-cache-dir --no-deps .
+# Editable install: the package stays in /app, next to alembic.ini and alembic/ (migrations).
+RUN pip install --no-cache-dir --no-deps -e .
 # The 200 fictitious demo PDFs are generated at build time (deterministic, seed 42).
 # The React build is served by FastAPI under /app/ (see diagbase/api/spa.py).
 COPY --from=web /web/dist /app/web-dist
