@@ -68,6 +68,22 @@ une branche par tâche, PR relues par le chef).
   sociale normalisée + organisme certificateur, fusion seulement après aperçu et confirmation, annulable (#77).
   Arriéré (#36) : **le présent d'abord** (dépôts faits par une personne prioritaires) tout en évacuant l'arriéré
   (un quart de chaque lot lui reste réservé), débit **sans plafond** par défaut, watchdog 10 min.
+- 9 déc : Alexandre demande au chef de **trancher lui-même** tout ce qui peut l'être et de ne lui poser que les
+  dernières questions. Décisions du chef :
+  - journal conservé **1 an** (`journal_retention_days = 365`, purge manuelle `diagbase purge-journal`, événements
+    protégés jamais purgés) (#30) ;
+  - alerte worker silencieux : **5 min**, **tableau de bord seul**, badge + phrase (#35) ;
+  - alias entre deux parcelles cadastrales : **motif obligatoire** (option B, #74), idem en standardisation ;
+  - pas de canal de notification supplémentaire pour les relecteurs (compteur dans l'en-tête suffit) (#25) ;
+  - écran questions : **libellés français écrits à la main** pour chaque colonne, opérateurs « est égal à »,
+    « est parmi (séparer par ;) », « est vide »…, 6 filtres max (#24) ;
+  - Word : cases à cocher jamais lues comme verdict ; modifications suivies lues comme acceptées avec alerte ;
+    dépôt et consultation des .docx dans l'interface : formats annoncés PDF + Word, fichier d'origine servi avec
+    son type, aperçu = texte extrait à la place du lecteur PDF (#52) ;
+  - libellé « Relancer » pour un rapport en erreur ; anciennes adresses (`/suivi`…) redirigées vers `/app/…` ;
+  - visite guidée : ne s'ouvre jamais seule dans un navigateur piloté (e2e) ;
+  - textes de l'interface : relecture de cohérence par l'équipe Interface, sans validation préalable d'Alexandre.
+  Restent à Alexandre : fournisseur/modèle/plafond de l'IA réelle (#34) et test Docker sur son poste (#45).
 - Règles d'origine conservées : projet personnel et original, données 100 % synthétiques, aucune référence à
   une entreprise réelle, tests obligatoires, IA mockée, code en anglais, doc en français.
 
@@ -140,3 +156,4 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   issues par équipe (#22–#45), équipes lancées sur leurs issues de priorité 1, le chef vérifie et fusionne.
 - 6 déc (midi) : #58, #60–#62, #64, #67, #69–#71 fusionnés ; limite d'utilisation atteinte vers 6 h, équipes relancées
   à 13 h 45 ; réponses d'Alexandre sur #23, #56, #28, #22, #36 ; issues #76 et #77 créées.
+- 9 déc : #92, #93, #95, #96 (HTMX retiré), #98 (visite guidée) fusionnés ; décisions du chef ci-dessus.
