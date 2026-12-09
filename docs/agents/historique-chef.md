@@ -30,3 +30,4 @@ La référence reste `docs/agents/chef.md` (procédures, état, décisions).
   et fais les PR » → issues #22–#45, section « Travail par issues » dans `CLAUDE.md`.
 - 6 déc, 13 h 45 : tableau de bord = page d'accueil ; débit réglé dans les paramètres ; #28 et #22 laissés au chef ;
   arriéré : « on priorise le présent et on évacue l'arriéré, choisis toi-même ».
+- 9 déc : « essaie de prendre le max de décisions toi-même ; pour les vraiment dernières, pose-moi tes questions ici ».

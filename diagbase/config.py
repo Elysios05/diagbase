@@ -40,7 +40,7 @@ class Settings(BaseSettings):
 
     # Journal purge (issue #30): entries older than this many days can be deleted by
     # ``diagbase purge-journal``. 0 = purge disabled (default until the duration is chosen).
-    journal_retention_days: int = 0
+    journal_retention_days: int = 365
 
     sql_max_rows: int = 500
     sql_timeout_ms: int = 5000
