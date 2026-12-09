@@ -100,10 +100,14 @@ def test_purge_garde_reclassement_fusions_et_recent(session: Session) -> None:
     assert session.scalar(select(func.count()).select_from(m.Fusion)) == 1
 
 
-def test_purge_desactivee_par_defaut(settings: Settings, session: Session) -> None:
-    assert settings.journal_retention_days == 0
+def test_conservation_par_defaut_un_an(settings: Settings) -> None:
+    # Décision du 9 déc : le journal est conservé un an par défaut.
+    assert settings.journal_retention_days == 365
+
+
+def test_purge_desactivee_a_zero(session: Session) -> None:
     _remplir(session)
-    assert purger_journal(session, settings.journal_retention_days) == 0
+    assert purger_journal(session, 0) == 0
     assert _count(session) == 5
 
 
