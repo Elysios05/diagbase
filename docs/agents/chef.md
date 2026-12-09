@@ -157,3 +157,8 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
 - 6 déc (midi) : #58, #60–#62, #64, #67, #69–#71 fusionnés ; limite d'utilisation atteinte vers 6 h, équipes relancées
   à 13 h 45 ; réponses d'Alexandre sur #23, #56, #28, #22, #36 ; issues #76 et #77 créées.
 - 9 déc : #92, #93, #95, #96 (HTMX retiré), #98 (visite guidée) fusionnés ; décisions du chef ci-dessus.
+- 9 déc (nuit) : #99 (mesure IA réelle, défaut Claude Haiku, plafond 2 €), #101 (libellés français des questions,
+  documents Word dans l'interface, redirections des anciennes adresses, `derive` retiré du tableau de bord) et #100
+  (e2e React stable, 20/20) fusionnés ; issues #24, #34, #52, #97 fermées. Restent ouvertes : #45 (Docker, chez
+  Alexandre, plus tard) et #1. À lancer par Alexandre : la mesure IA réelle (commande dans `docs/resultats.md`).
+  Petit reste sans urgence : `ops.score_drift` n'est plus utilisé que par `tests/test_lecons.py`.
