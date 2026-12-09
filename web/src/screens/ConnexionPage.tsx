@@ -28,7 +28,7 @@ export function ConnexionPage() {
     <section className="narrow">
       <h1>Se connecter</h1>
       <p className="lede">
-        Sans compte, vous pouvez consulter et interroger la base. Déposer et réviser des rapports
+        Sans compte, vous pouvez consulter et interroger la base. Déposer et relire des rapports
         demande un compte relecteur.
       </p>
       <form className="stack" onSubmit={onSubmit}>

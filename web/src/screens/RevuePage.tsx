@@ -4,13 +4,13 @@ import { Link, useNavigate, useParams } from "react-router";
 import {
   aliasAConfirmer,
   api,
-  pdfUrl,
   type Choix,
   type DecisionIn,
   type Desaccord,
   type EcranRevue,
 } from "../api/client";
 import { ActionsRevue, type Issue } from "../components/ActionsRevue";
+import { ApercuDocument, LienDocument } from "../components/Document";
 import { ScoreExplique } from "../components/ScoreExplique";
 import { DECISIONS, champLabel, typeLabel, valeurTexte } from "../labels";
 
@@ -69,17 +69,15 @@ export function RevuePage() {
       )}
 
       <div className="workspace">
-        <section className="pdfpane" aria-label="Document source">
-          {/* No sandbox: a sandboxed iframe cannot show the browser's PDF viewer. The PDF comes
-              from our own server (same origin). */}
-          {/* oxlint-disable-next-line react/iframe-missing-sandbox */}
-          <iframe src={`${pdfUrl(r.rapport_id)}#view=FitH`} title={`PDF du rapport ${r.fichier}`} />
+        <section
+          className={r.format === "docx" ? "pdfpane pdfpane-texte" : "pdfpane"}
+          aria-label="Document source"
+        >
+          <ApercuDocument rapportId={r.rapport_id} format={r.format} fichier={r.fichier} />
         </section>
         <section className="decisions">
           <p>
-            <a href={pdfUrl(r.rapport_id)} target="_blank" rel="noopener">
-              Ouvrir le PDF dans un nouvel onglet
-            </a>
+            <LienDocument rapportId={r.rapport_id} format={r.format} />
           </p>
           <Decisions key={r.rapport_id} ecran={r} verrouille={verrou.isSuccess} />
           <details className="panel">
@@ -293,7 +291,7 @@ function DesaccordChoix({ desaccord: d, index, choix, desactive, onChoisir }: De
       {d.extrait ? (
         <blockquote className="excerpt">{d.extrait}</blockquote>
       ) : (
-        <p className="hint">Valeur introuvable telle quelle dans le texte du PDF.</p>
+        <p className="hint">Valeur introuvable telle quelle dans le texte du document.</p>
       )}
       <div className="choices">
         {options.map((o) => (
@@ -389,7 +387,7 @@ function ChampsExtraits({ ecran: r, correction }: { ecran: EcranRevue; correctio
             <tr>
               <th>Champ</th>
               <th>Valeur extraite</th>
-              <th>Extrait du PDF</th>
+              <th>Extrait du document</th>
               {correction && <th>Corriger</th>}
             </tr>
           </thead>

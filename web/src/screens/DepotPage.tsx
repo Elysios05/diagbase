@@ -83,7 +83,7 @@ function Depot({ limites }: { limites: LimitesDepot }) {
       {envois.length > 0 && <Resultats envois={envois} />}
       <div className="grid-2">
         <section className="panel">
-          <h2>Envoyer des PDF</h2>
+          <h2>Envoyer des documents</h2>
           <ZoneDepot limites={limites} desactive={enCours} onFichiers={ajouter} />
           {choisis.length > 0 && (
             <>
@@ -136,7 +136,7 @@ function Depot({ limites }: { limites: LimitesDepot }) {
         <section className="panel">
           <h2>Dossier surveillé</h2>
           <p>
-            Pour un lot important, copiez les PDF dans le dossier surveillé ; ils sont déposés au
+            Pour un lot important, copiez les documents dans le dossier surveillé ; ils sont déposés au
             passage suivant des workers.
           </p>
           <p>
@@ -184,7 +184,7 @@ function ZoneDepot({ limites, desactive, onFichiers }: ZoneProps) {
       onDragLeave={() => setSurvol(false)}
       onDrop={onDrop}
     >
-      <p>Glissez les PDF ici, ou</p>
+      <p>Glissez ici des documents PDF ou Word (.docx), ou</p>
       <label className="btn">
         Choisir des fichiers
         <input

@@ -272,3 +272,31 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   et captures intacts, `tests/e2e/` non touché. Clavier : Tab piégé, Échap ferme, focus rendu à la fermeture.
   **Textes provisoires** (`etapes.ts`), à valider par Alexandre. Tests : `web/src/visite/Visite.test.tsx`.
   Captures `visite-*` (`web/scripts/captures_visite.py`). Prochaine étape : retours d'Alexandre sur les textes.
+- 9 déc — issues #24 et #52 + finitions (`interface/issue-24-finitions`, une PR ; décisions du chef du 9 déc).
+  **#24** : libellé français écrit à la main pour chaque colonne de la vue (`diagbase/api/colonnes.py`,
+  `LIBELLES_COLONNES` + repli lisible pour une colonne calculée, « nb_x » → « Nombre de x ») ;
+  `GET /api/requetes/schema` donne `libelle` par colonne et `max_filtres = 6` ; chaque réponse donne
+  `libelles` (colonnes, complétude, variantes) ; l'écran n'utilise plus que ces libellés (`colonneLabel`
+  supprimé). Mode expert : opérateurs déjà en clair, 6 filtres au plus vérifiés aussi par le serveur
+  (`/expert` et `/export` : 400 « 6 filtres au plus : … »). L'export CSV/XLSX garde les noms techniques
+  (fichier de données). **#52** : `limites-depot` annonce « PDF, Word (.docx) » et l'`accept` des deux
+  (tirés de `pipeline.depot.ACCEPTED_FORMATS`) ; `format: "pdf" | "docx"` dans `RapportResume` et
+  `EcranRevue` (déduit de l'extension du fichier stocké, `api/documents.py`) ; `GET /{id}/document` sert le
+  fichier avec son vrai type et un nom à la bonne extension (PDF en ligne, .docx en téléchargement) ;
+  `/{id}/pdf` garde la même réponse (hors schéma) ; `/{id}/texte` typé (`TexteRapport`). Écran :
+  `components/Document.tsx` (`LienDocument`, `ApercuDocument`, `TexteExtrait`) : pour un .docx, revue et
+  détail montrent le texte extrait à la place du lecteur PDF + « Télécharger le document Word » (visible
+  aussi sur téléphone, hauteur limitée). **Anciennes adresses HTMX** (`/connexion`, `/tableau-de-bord`,
+  `/depot`, `/suivi`, `/rapports/{id}`, `/revue`, `/revue/suivant`, `/revue/{id}`, `/recherche` →
+  `/app/questions`, `/admin`, `/compte`) : 302 vers `/app/…`, requête conservée (`api/spa.py`).
+  **`derive`** retiré de `GET /api/tableau-de-bord` (écran React ne l'utilisait pas) et de `ops.dashboard` ;
+  `ops.score_drift` gardé (testé par `tests/test_lecons.py`, dont **une ligne** a été ajustée : hors de nos
+  fichiers, signalé dans la PR). « Relancer » confirmé (déjà en place). **Textes** : règle écrite dans
+  `web/README.md` (section « Textes » : vouvoiement, majuscule au premier mot, pas de point final sur
+  titres/boutons, « … », vocabulaire rapport/document/diagnostic/revue/relire/relecteur, score qualité,
+  diagnostiqueur) et appliquée : « Relire ce rapport », « Envoyer des documents », « Extrait du
+  document », « Diagnostiqueur : » (au lieu de « Cabinet »), visite guidée (PDF ou Word, score qualité,
+  journal). Tests : `tests/interface/test_api_word.py`, `test_api_requetes.py` (libellés, 6 filtres),
+  `test_react.py` (redirections), `web/src/components/Document.test.tsx`, `QuestionsPage.test.tsx`.
+  Captures `questions-libelles-*`, `questions-expert-*`, `depot-word-*`, `rapport-word-*`, `revue-word-*`
+  (`web/scripts/captures_finitions.py`). `tests/e2e/` non touché.

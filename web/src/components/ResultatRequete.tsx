@@ -8,7 +8,7 @@ import {
   type ReponseRequete,
   type VarianteIn,
 } from "../api/client";
-import { colonneLabel, frDate, frNombre } from "../labels";
+import { frDate, frNombre } from "../labels";
 
 const MAX_LIGNES = 200; // same as the HTMX page: the export holds every row
 const CLASSES = ["classe", "classe_ges"];
@@ -107,7 +107,7 @@ function Completude({ reponse: r }: { reponse: ReponseRequete }) {
         {r.tronque && ", limite atteinte : affinez la question"}.{" "}
         {nb_lignes_incompletes > 0
           ? `${nb_lignes_incompletes} ligne(s) ont des champs vides (${colonnes_avec_vides
-              .map(colonneLabel)
+              .map((c) => r.libelles[c] ?? c)
               .join(
                 ", ",
               )}) : un champ vide signifie « non renseigné dans le rapport », pas « absent ».`
@@ -119,7 +119,7 @@ function Completude({ reponse: r }: { reponse: ReponseRequete }) {
           <ul>
             {detail_colonnes.map((d) => (
               <li key={d.colonne}>
-                {colonneLabel(d.colonne)} : vide sur {frNombre(d.nb_vides)}{" "}
+                {r.libelles[d.colonne] ?? d.colonne} : vide sur {frNombre(d.nb_vides)}{" "}
                 ligne(s) sur {frNombre(d.nb_lignes)} ({frNombre(d.pourcentage)}{" "}
                 %)
               </li>
@@ -201,7 +201,7 @@ function TableResultat({ reponse: r }: { reponse: ReponseRequete }) {
             <tr>
               {r.colonnes.map((c) => (
                 <th key={c} scope="col">
-                  {colonneLabel(c)}
+                  {r.libelles[c] ?? c}
                 </th>
               ))}
             </tr>

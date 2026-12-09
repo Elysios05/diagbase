@@ -22,7 +22,7 @@ export function Derives({ alertes, seuilPoints }: Props) {
                 <strong>
                   {a.dimension === "type"
                     ? `Type de diagnostic : ${typeLabel(a.valeur)}`
-                    : `Cabinet : ${a.valeur}`}
+                    : `Diagnostiqueur : ${a.valeur}`}
                 </strong>
               </p>
               <p>{a.message}</p>
@@ -34,7 +34,7 @@ export function Derives({ alertes, seuilPoints }: Props) {
         </ul>
       )}
       <p className="hint">
-        Pour chaque type de diagnostic et chaque cabinet, le score moyen des
+        Pour chaque type de diagnostic et chaque diagnostiqueur, le score moyen des
         derniers rapports est comparé à celui des rapports précédents (premier
         score de chaque rapport, avant toute correction). Une alerte apparaît
         dès une baisse de {frNombre(seuilPoints)} points.

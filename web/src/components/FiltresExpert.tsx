@@ -7,9 +7,8 @@ import {
   type Operateur,
   type SchemaRequetes,
 } from "../api/client";
-import { OPERATEUR_LABELS, SANS_VALEUR, colonneLabel } from "../labels";
+import { OPERATEUR_LABELS, SANS_VALEUR } from "../labels";
 
-const MAX_FILTRES = 6;
 
 /** One line of the filter builder, as typed by the user. */
 type Ligne = {
@@ -89,7 +88,7 @@ function Formulaire({
         <button type="submit" className="btn" disabled={occupe}>
           Filtrer
         </button>
-        {lignes.length < MAX_FILTRES && (
+        {lignes.length < schema.max_filtres && (
           <button type="button" className="btn-link" onClick={ajouter}>
             Ajouter un filtre
           </button>
@@ -147,10 +146,10 @@ function LigneFiltre({
         value={ligne.colonne}
         onChange={(e) => onModifier({ colonne: e.target.value, valeur: "" })}
       >
-        <option value="">—</option>
+        <option value="">— choisir —</option>
         {schema.colonnes.map((c) => (
           <option key={c.nom} value={c.nom} title={c.description}>
-            {colonneLabel(c.nom)}
+            {c.libelle}
           </option>
         ))}
       </select>

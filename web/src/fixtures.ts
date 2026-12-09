@@ -20,6 +20,7 @@ export function resume(id: number, over: Partial<RapportResume> = {}): RapportRe
   return {
     id,
     fichier: `rapport_${String(id).padStart(4, "0")}.pdf`,
+    format: "pdf",
     statut: "REVIEW_REQUIRED",
     type: "DPE",
     score: 52,
@@ -172,6 +173,7 @@ export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
   return {
     rapport_id: id,
     fichier: `rapport_${String(id).padStart(4, "0")}.pdf`,
+    format: "pdf",
     statut: "REVIEW_REQUIRED",
     type: "DPE",
     raison: "données",

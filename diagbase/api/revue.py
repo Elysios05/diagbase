@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
+from diagbase.api.documents import FormatDocument, format_document
 from diagbase.api.rapports import RapportResume, rapport_summary
 from diagbase.auth import CurrentUser, relecteur
 from diagbase.config import get_settings
@@ -96,6 +97,7 @@ class EcranRevue(BaseModel):
 
     rapport_id: int
     fichier: str
+    format: FormatDocument  # "docx": no preview, the extracted text is shown instead
     statut: m.Statut
     type: str | None  # detected diagnostic type (offered for reclassification, #66)
     raison: str  # "structure" (nothing usable extracted) or "données"
@@ -187,6 +189,7 @@ def champ_modifiable(champ: str, valeur: Any) -> bool:
 def _ecran(session: Session, r: m.Rapport) -> EcranRevue:
     data = rv.review_screen(session, r)
     data["type"] = r.type_detecte
+    data["format"] = format_document(r)
     for c in data["champs"]:
         c["modifiable"] = data["raison"] != "structure" and champ_modifiable(
             c["champ"], c["valeur"]

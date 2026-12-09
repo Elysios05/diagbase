@@ -172,11 +172,7 @@ export const DECISIONS: { choix: Choix; libelle: string; aide: string; alias: bo
 
 // Questions screen ------------------------------------------------------------------------
 
-/** Column of the queryable view as a heading: "date_visite" -> "Date visite". */
-export function colonneLabel(nom: string): string {
-  const texte = nom.replaceAll("_", " ");
-  return texte.charAt(0).toUpperCase() + texte.slice(1);
-}
+// Column headings come from the server (`libelle`, `libelles`): written by hand there.
 
 /** Operators of the expert mode, in plain French (the server keeps its own codes). */
 export const OPERATEUR_LABELS: Record<Operateur, string> = {

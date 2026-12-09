@@ -588,6 +588,31 @@ tr.disagree td:first-child {
   border-radius: var(--radius);
   background: var(--surface);
 }
+/* Text of a Word document, in place of the PDF viewer (#52). */
+.texte-document {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.8rem 1rem;
+}
+/* On the detail page the panel around it is enough. */
+.panel > .texte-document {
+  border: 0;
+  padding: 0;
+}
+.texte-document h2 {
+  margin-top: 0;
+}
+.texte-extrait {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  margin: 0;
+}
+.pdfpane-texte .texte-extrait {
+  max-height: calc(100vh - 16rem);
+  overflow-y: auto;
+}
 .decisions {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -835,6 +860,13 @@ form.inline {
   /* A PDF inside a phone screen is unreadable: the "open the PDF" link stays. */
   .pdfpane {
     display: none;
+  }
+  /* The text of a Word document stays readable on a phone. */
+  .pdfpane.pdfpane-texte {
+    display: block;
+  }
+  .pdfpane-texte .texte-extrait {
+    max-height: 40vh;
   }
   .decisions,
   .panel {
