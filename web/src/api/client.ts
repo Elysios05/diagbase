@@ -20,6 +20,8 @@ export type CritereExplique = Schemas["CritereExplique"];
 export type FileRevue = Schemas["FileRevue"];
 export type EntreeRevue = Schemas["EntreeRevue"];
 export type EcranRevue = Schemas["EcranRevue"];
+export type TexteRapport = Schemas["TexteRapport"];
+export type FormatDocument = RapportResume["format"];
 export type Desaccord = Schemas["Desaccord"];
 export type Choix = Schemas["Choix"];
 export type DecisionIn = Schemas["DecisionIn"];
@@ -118,9 +120,10 @@ export function aliasAConfirmer(error: unknown): boolean {
   );
 }
 
-/** Path of the source PDF (opened by the browser itself, not by fetch). */
-export function pdfUrl(rapportId: number): string {
-  return `/api/rapports/${rapportId}/pdf`;
+/** Path of the original document, PDF or Word (opened by the browser itself, not by fetch).
+ * A PDF opens in the browser; a Word document (.docx) is downloaded. */
+export function documentUrl(rapportId: number): string {
+  return `/api/rapports/${rapportId}/document`;
 }
 
 /** Turns a failed response into an ApiError carrying the server's French message. */
@@ -198,9 +201,12 @@ export const api = {
       motif: motif || null,
     }),
 
+  /** Text read from the document: the preview of a Word document, which browsers cannot show. */
+  texteRapport: (id: number) => request<TexteRapport>(`/api/rapports/${id}/texte`),
+
   // Deposit (role "relecteur", checked by the server).
   limitesDepot: () => request<LimitesDepot>("/api/rapports/limites-depot"),
-  /** Sends PDF files as a multipart form; the browser sets the Content-Type itself. */
+  /** Sends PDF and Word files as a multipart form; the browser sets the Content-Type itself. */
   deposer: (fichiers: File[]) => {
     const form = new FormData();
     for (const f of fichiers) form.append("fichiers", f);

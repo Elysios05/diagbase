@@ -187,7 +187,7 @@ export function Maintenance() {
 
   function onArchiver() {
     const question =
-      "Archiver tous les rapports versés ? Leurs PDF sont déplacés vers le dossier d'archives ; " +
+      "Archiver tous les rapports versés ? Leurs fichiers sont déplacés vers le dossier d'archives ; " +
       "les diagnostics restent interrogeables.";
     if (window.confirm(question)) archiver.mutate();
   }

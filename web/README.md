@@ -8,7 +8,7 @@ Elle ne contient aucune règle métier ni aucun contrôle de droits : **c'est le
 Écrans disponibles : **connexion**, **suivi des rapports par état**, **détail d'un rapport** (avec le
 score qualité expliqué), **revue** (file triée par priorité avec les décisions par cause et les
 verdicts illisibles à lire sur le document, puis décision champ par champ, correction à la main,
-forcer, relancer, rejeter), **dépôt** de PDF (glisser-déposer ou sélection, fichier trop gros signalé
+forcer, relancer, rejeter), **dépôt** de documents PDF ou Word `.docx` (glisser-déposer ou sélection, fichier trop gros signalé
 avant l'envoi, résultat fichier par fichier) et **questions** (question en français, ce qui a été
 compris, complétude, tableau, SQL en repli, refus expliqué, export CSV/Excel, mode expert sans IA,
 historique et rejeu) et **administration** (doublons de biens mesurés avant correction, fusion
@@ -21,7 +21,16 @@ santé du système avec l'alerte « worker silencieux » ; auto-test et journal 
 changement de son propre mot de passe ; un bandeau rappelle sur chaque écran qu'un mot de passe
 provisoire (posé par un administrateur) est à changer.
 
-**Visite guidée** (#27, textes provisoires) : une courte boîte de dialogue en étapes, différente par rôle
+**Documents Word** (#52) : un rapport déposé en `.docx` porte `format: "docx"` ; le navigateur ne sait pas
+l'afficher, donc le détail et la revue montrent le **texte lu par DiagBase** (`GET /api/rapports/{id}/texte`)
+à la place du lecteur PDF, avec « Télécharger le document Word ». Le fichier d'origine est servi par
+`GET /api/rapports/{id}/document` avec son vrai type (un PDF s'ouvre dans le navigateur, un `.docx` se
+télécharge) ; l'ancienne adresse `/{id}/pdf` reste valable. Code : `src/components/Document.tsx`.
+
+**Anciennes adresses** : les adresses de l'ancienne interface HTMX (`/suivi`, `/revue/12`, `/recherche`…)
+redirigent vers leur écran `/app/…` (`diagbase/api/spa.py`), pour que les favoris continuent de marcher.
+
+**Visite guidée** (#27) : une courte boîte de dialogue en étapes, différente par rôle
 (lecteur : tableau de bord, suivi, interrogation ; relecteur : + revue, dépôt ; administrateur : + administration,
 réglages). Elle s'ouvre toute seule à la première connexion d'un compte sur un navigateur, se parcourt au
 clavier (Tab reste dans la boîte, Échap la ferme) et se retient dans `localStorage`
@@ -175,6 +184,38 @@ web/
   pas toute seule ; le bouton appelle `refetch()` et le dernier résultat reste affiché.
 - **Types générés** : le serveur décrit ses réponses (modèles Pydantic) ; `npm run gen:api` en fait des
   types TypeScript. Si l'API change, `tsc` signale aussitôt les écrans à adapter.
+
+## Textes
+
+Règle commune à tous les textes visibles (relecture de cohérence du 9 déc, #24) ; un nouveau texte la suit :
+
+- **Vouvoiement**, phrases courtes, sans jargon quand un mot courant existe (« vide », pas « null »).
+- **Majuscule au premier mot seulement** : titres, boutons, onglets, en-têtes de colonnes
+  (« Score qualité expliqué », pas « Score Qualité Expliqué »). Les valeurs affichées dans un tableau ou un
+  badge restent en minuscules (« oui », « sans plafond »).
+- **Ponctuation** : un titre, un bouton, une étiquette de champ ou un en-tête n'a **pas de point final** ;
+  une phrase (aide, message, confirmation) en a un. Typographie française : « guillemets », espace avant
+  `:` `;` `?`, points de suspension en un seul caractère « … » (« Chargement… »).
+- **Boutons** : un verbe à l'infinitif qui dit ce qui va se passer (« Déposer le fichier », « Relancer »,
+  « Enregistrer la décision »).
+- **Vocabulaire** :
+  - **rapport** = un document déposé et son traitement (« Rapport n° 12 ») ; **document** = le fichier
+    lui-même, PDF ou Word (« Extrait du document », « Télécharger le document Word ») ; on n'écrit « PDF »
+    que lorsqu'il s'agit vraiment d'un PDF (« Ouvrir le PDF dans un nouvel onglet ») ;
+  - **diagnostic** = un résultat versé dans la base (DPE, amiante…) ; **bien** = le logement ou local ;
+    **diagnostiqueur** = l'entreprise qui a fait le diagnostic (pas « cabinet ») ;
+  - **revue** pour l'étape et l'écran, **relire** pour le verbe (« Relire ce rapport », « 3 rapport(s) à
+    relire »), **relecteur** pour le rôle ; jamais « réviser » ni « validation humaine » ;
+  - rôles : **lecteur**, **relecteur**, **administrateur** (l'identifiant `admin` n'apparaît que comme
+    compte de démonstration) ;
+  - **score qualité** et **seuil qualité** (sans « de ») ; **état** d'un rapport (pas « statut ») ;
+    **versé** pour un diagnostic entré dans la base ;
+  - **Relancer** pour un rapport en erreur ; « Relancer l'extraction » en revue ;
+  - **n°** en minuscules dans une phrase (« rapport n° 12 »), **N°** en tête d'un libellé
+    (« N° de certification »).
+- **Colonnes de l'écran questions** : jamais le nom technique ; le serveur fournit le libellé écrit à la
+  main (`diagbase/api/colonnes.py`, un test vérifie qu'aucune colonne n'en manque).
+- Le **message d'un refus du serveur** est affiché tel quel : il est déjà en français.
 
 ## Ajouter un écran
 

@@ -418,4 +418,4 @@ def test_battement_et_derive(client, session, settings):
     d = score_drift(session)
     assert d["alerte"] and "baissé" in d["message"]
     tb = client.get("/api/tableau-de-bord").json()
-    assert tb["derive"]["alerte"] and tb["worker_dernier_battement_s"] is not None
+    assert "derive" not in tb and tb["worker_dernier_battement_s"] is not None

@@ -8,7 +8,7 @@ const LECTEUR: Etape[] = [
   {
     titre: "Bienvenue dans DiagBase",
     texte:
-      "DiagBase rassemble les diagnostics immobiliers (DPE, amiante, plomb…) lus automatiquement dans des PDF. Cette visite dure une minute.",
+      "DiagBase rassemble les diagnostics immobiliers (DPE, amiante, plomb…) lus automatiquement dans des documents PDF ou Word. Cette visite dure une minute.",
   },
   {
     titre: "Tableau de bord",
@@ -18,7 +18,7 @@ const LECTEUR: Etape[] = [
   {
     titre: "Suivi",
     texte:
-      "« Suivi » liste les rapports selon leur état. Ouvrez un rapport pour voir ses champs, son score de qualité et son historique.",
+      "« Suivi » liste les rapports selon leur état. Ouvrez un rapport pour voir ses champs, son score qualité et son journal.",
   },
   {
     titre: "Interroger",
@@ -31,12 +31,12 @@ const RELECTEUR: Etape[] = [
   {
     titre: "Revue",
     texte:
-      "« Revue » propose les rapports à vérifier, les plus urgents d'abord. Comparez avec le document, puis acceptez ou corrigez chaque champ. Le système retient vos corrections.",
+      "« Revue » propose les rapports à relire, les plus urgents d'abord. Comparez avec le document, puis acceptez ou corrigez chaque champ. Le système retient vos corrections.",
   },
   {
     titre: "Dépôt",
     texte:
-      "« Dépôt » sert à envoyer des PDF, par glisser-déposer. Le résultat s'affiche fichier par fichier ; le rapport apparaît ensuite dans le suivi.",
+      "« Dépôt » sert à envoyer des documents PDF ou Word (.docx), par glisser-déposer. Le résultat s'affiche fichier par fichier ; le rapport apparaît ensuite dans le suivi.",
   },
 ];
 
@@ -49,7 +49,7 @@ const ADMIN: Etape[] = [
   {
     titre: "Réglages",
     texte:
-      "Au même endroit : le seuil de qualité, le plafond d'extractions par minute, le délai d'alerte « worker silencieux », l'archivage et la sauvegarde.",
+      "Au même endroit : le seuil qualité, le plafond d'extractions par minute, le délai d'alerte « worker silencieux », l'archivage et la sauvegarde.",
   },
 ];
 

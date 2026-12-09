@@ -45,7 +45,6 @@ const TABLEAU: TableauDeBord = {
   diagnostics_par_type: {},
   expirent_sous_90_jours: 0,
   alias: { nombre: 0, utilisations: 0 },
-  derive: {},
   alertes_derive: [
     {
       dimension: "type",

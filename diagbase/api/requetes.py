@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
+from diagbase.api.colonnes import libelle_colonne
 from diagbase.auth import CurrentUser, lecteur
 from diagbase.config import get_settings
 from diagbase.db import get_engine, get_session
@@ -115,6 +116,8 @@ class ReponseRequete(BaseModel):
     reformulation: str | None
     source: str
     colonnes: list[str]
+    # French heading of every column above, and of the columns cited in ``completude``.
+    libelles: dict[str, str]
     lignes: list[list[Cellule]]
     nb_lignes: int
     tronque: bool
@@ -157,6 +160,7 @@ class Historique(BaseModel):
 
 class ColonneVue(BaseModel):
     nom: str
+    libelle: str
     description: str
     type: Literal["nombre", "booleen", "date", "texte"]
 
@@ -177,6 +181,7 @@ class SchemaRequetes(BaseModel):
     vue: str
     colonnes: list[ColonneVue]
     operateurs: list[str]
+    max_filtres: int
     limite_max: int
     dictionnaire: Dictionnaire
 
@@ -199,6 +204,19 @@ REFUS: dict[int | str, dict[str, Any]] = {
 }
 
 
+# Expert mode: at most this many filter lines (the screen offers no more, decision of 9 Dec).
+MAX_FILTRES = 6
+TROP_DE_FILTRES = f"{MAX_FILTRES} filtres au plus : retirez-en avant de relancer."
+
+
+def _trop_de_filtres(filtres: list[Filtre] | None) -> JSONResponse | None:
+    if filtres is None or len(filtres) <= MAX_FILTRES:
+        return None
+    return JSONResponse(
+        status_code=400, content={"detail": TROP_DE_FILTRES, "motif": TROP_DE_FILTRES}
+    )
+
+
 def _engine(session: Session) -> Engine:
     bind = session.get_bind()
     return bind if isinstance(bind, Engine) else get_engine()
@@ -219,7 +237,12 @@ def _refus(rep: Reponse) -> JSONResponse:
 
 def _payload(rep: Reponse) -> ReponseRequete:
     assert rep.resultat is not None
-    return ReponseRequete.model_validate(rep.as_dict())
+    data = rep.as_dict()
+    noms = [*data["colonnes"], *data["completude"]["colonnes_avec_vides"]]
+    noms += [d["colonne"] for d in data["completude"]["detail_colonnes"]]
+    noms += [v["colonne"] for v in [*data["variantes"], *data["valeurs_proches"]]]
+    data["libelles"] = {nom: libelle_colonne(nom) for nom in noms}
+    return ReponseRequete.model_validate(data)
 
 
 @router.post("/question", response_model=ReponseRequete, responses=REFUS)
@@ -245,6 +268,8 @@ def requete_expert(
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(lecteur),
 ) -> ReponseRequete | JSONResponse:
+    if refus := _trop_de_filtres(body.filtres):
+        return refus
     rep = run_expert(
         session,
         _engine(session),
@@ -298,6 +323,8 @@ def exporter(
             variantes_retenues=_retenues(body.variantes_retenues),
         )
     elif body.filtres is not None:
+        if refus := _trop_de_filtres(body.filtres):
+            return refus
         rep = run_expert(
             session,
             _engine(session),
@@ -381,10 +408,16 @@ def schema(
         {
             "vue": VIEW_NAME,
             "colonnes": [
-                {"nom": nom, "description": desc, "type": column_type(nom)}
+                {
+                    "nom": nom,
+                    "libelle": libelle_colonne(nom),
+                    "description": desc,
+                    "type": column_type(nom),
+                }
                 for nom, desc in VIEW_COLUMNS.items()
             ],
             "operateurs": list(OPERATEURS),
+            "max_filtres": MAX_FILTRES,
             "limite_max": settings.sql_max_rows,
             "dictionnaire": build_value_dictionary(session),
         }
