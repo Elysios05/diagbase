@@ -11,8 +11,8 @@ CI verte (ruff, mypy, tests avec PostgreSQL 16, couverture du cœur ≥ 80 %, e2
 PDF (mode mock). **Jamais vérifié** : `docker compose up --build` sur un vrai poste, mode IA réel.
 
 ## Prochaines tâches (à confirmer par le chef)
-1. Job CI `web` (lint, build, Vitest) dès que `web/package.json` existe ; e2e Playwright qui suit la bascule
-   HTMX → React écran par écran.
+1. (Fait) Job CI `web` et e2e Playwright sur l'interface React. L'HTMX est retiré (#96) : il n'y a plus
+   d'e2e HTMX, seulement `tests/e2e/test_parcours_react.py`.
 2. Guide pour qu'Alexandre valide lui-même `docker compose up --build` sur son ordinateur.
 3. Rapport de relecture des PR à la demande du chef (`docs/qa/`).
 
@@ -51,3 +51,11 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   interventions). `docs/resultats.md` régénéré (200 documents, graine 42 : 150 texte, 20 scans, 30 Word ;
   champs exacts texte 100 %, scans 98,4 %, Word 100 % ; versés sans humain 155/200 = 78 %). Chiffres à reporter
   dans `docs/choix-techniques.md` signalés sur l'issue #72. Rien en attente.
+- 9 déc (issue #97, branche `qualite/issue-97-e2e-stable`) : parcours e2e React instable. Causes côté tests,
+  corrigées : (1) clic perdu quand une liste se rafraîchit toute seule juste après son chargement : on
+  attend `networkidle` avant de cliquer ; (2) la liste de suggestions du champ de question recouvre le bouton
+  « Poser la question » selon la vitesse du serveur : on quitte le champ et on attend que la liste disparaisse ;
+  (3) les boîtes de dialogue natives gérées par l'événement `dialog` de Playwright arrivaient parfois déjà
+  fermées (l'action était annulée en silence) : `window.confirm` est remplacé dans la page (`auto_confirm`).
+  Nouvelle fixture `new_page` : trace Playwright gardée dans `test-results/` seulement si le test échoue. La
+  visite guidée (#98) ne s'ouvre jamais en navigateur piloté : rien à gérer. Les e2e HTMX n'existent plus.
