@@ -652,7 +652,7 @@ tr.disagree td:first-child {
 }
 .champ-confiance {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.15rem 0.6rem;
   align-items: baseline;
   width: 100%;
@@ -670,11 +670,12 @@ tr.disagree td:first-child {
   outline: 2px solid var(--petrol);
 }
 .champ-confiance .champ-valeur {
+  grid-column: 2;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 .champ-confiance small {
-  grid-column: 2 / -1;
+  grid-column: 2;
   color: var(--ink-soft);
 }
 .bord-danger {
@@ -719,7 +720,8 @@ tr.disagree td:first-child {
 }
 .page-image .zone {
   position: absolute;
-  border: 3px solid;
+  border-width: 3px;
+  border-style: solid;
   border-radius: 2px;
   /* A little margin around the words, without hiding them. */
   margin: -3px;
