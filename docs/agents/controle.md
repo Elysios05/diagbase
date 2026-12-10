@@ -152,3 +152,32 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
     même décision avec `confirmation_alias`. Le motif est inscrit au journal (`événement alias`, « confirmé,
     motif : … »). Le brouillon (#39) enregistre ce champ comme les autres.
   - Si Alexandre choisit A : faire lever sans condition dans `verifier_alias_cadastre` ; si C : retourner None.
+- 10 déc (issue #104, branche `controle/issue-104-confiance-champ`) :
+  - **Confiance par champ** : `diagbase/quality/confiance.py` —
+    `confiance_par_champ(session, rapport) -> dict[str, Confiance]` (`Confiance(niveau, raisons)`,
+    `niveau` ∈ `sure` / `a_verifier` / `douteuse`, `to_dict()`), clé = chemin du champ au format de
+    `Rapport.positions` (#102) : `bien.adresse`, `bien.surface` (une mesure = un champ),
+    `resultat.points_controle[2].resultat` (indice à partir de 0). Helper public `champs_valeurs(payload)`.
+  - **Règles retenues (décision technique, à reporter dans `docs/choix-techniques.md` par le chef)** ;
+    le pire niveau l'emporte, toutes les raisons sont listées (raisons positives comprises) :
+    - **douteuse** : valeur absente de `positions` (ou liste vide) ; contrôle de **cohérence** du moteur
+      en échec sur ce champ (classe ↔ valeur, dates, unité…) ; contrôle de **plausibilité** en échec
+      (ajouté par rapport à l'issue : une valeur hors bornes est aussi suspecte qu'une incohérence).
+    - **à vérifier** : document lu par OCR (`ocr_utilise`, niveau rapport) ; valeur remplacée par un
+      **alias appris** (sortie brute de l'IA ≠ valeur stockée, et l'alias explique l'écart ; une simple
+      règle de standardisation ou une correction sans alias ne compte pas) ; contrôle de **concordance
+      avec la référence** en échec (désaccord, inconnu du registre, certification expirée) ; valeur
+      `AUTRE: …` hors vocabulaire ; `positions` à `None` (Word, ancien rapport : fail-closed) ; rapport
+      pas encore noté.
+    - **sûre** : retrouvée dans le document et rien de ce qui précède. Un champ que la référence ne
+      couvre pas (ex. classe énergie) peut être sûr ; s'il est couvert, il doit concorder. Un écart
+      **neutralisé par un relecteur** compte comme concordant (raison affichée).
+    - Champ `null` / mesure sans valeur / chaîne vide : pas de niveau (absent du résultat).
+  - Pas de stockage ; **aucune requête de référence** : on lit l'évaluation enregistrée (comme le score
+    expliqué : le relecteur voit les mêmes faits que le score). Une seule requête (table `alias`), testée.
+    Une ancienne évaluation sans `champs` n'accuse aucun champ.
+  - En attendant #102, `positions` est lu par `getattr` et les tests posent l'attribut sur l'instance
+    (objet factice de la forme de #102). À l'arrivée de #102 : lire `rapport.positions` directement et
+    retirer le `type: ignore` du test.
+  - Reste : route API + affichage (Interface) ; éventuellement l'OCR par page/zone si l'Extraction le
+    fournit un jour dans `positions`.
