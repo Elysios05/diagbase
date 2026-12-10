@@ -246,3 +246,30 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     tesseract ; scan généré lu avant/après : texte et mots identiques, si tesseract fra).
   - Reste : objectif ×2 atteint sur le temps d'attente avec ≥ 2 CPU libres, pas sur le calcul (×1,45) :
     le reste est le travail de tesseract lui-même, qu'on ne peut réduire qu'en lisant moins (perte).
+
+### Liasses scannées (#118)
+- 10 déc — **Découpage au dépôt d'une liasse scannée** (issue #118, branche
+  `extraction/issue-118-liasses-scannees`).
+  - `decoupage.lire_pour_decoupage(path) -> LectureDecoupage` (texte de chaque page, `nb_pages`,
+    `pages_ocr`, `duree_ocr`, `alertes`) : pages avec couche texte lues comme `extract_text` ; page sans
+    couche texte (< 40 caractères) → OCR du **haut de la page seulement** (`HEAD_FRACTION = 0,3`), une seule
+    lecture tesseract psm 4, pages lues en parallèle (`parallel_reads()`, même réglage que #109).
+    `pdftext.render_page_heads` (ne rend que le bandeau, en gris, **dans un seul fil** : pdfium n'est pas
+    sûr en multi-fils, mesuré : erreurs « Data format error » sinon) et `pdftext.ocr_head`.
+  - Branchement (autorisé par le chef dans #118) : `depot._split` appelle `lire_pour_decoupage` puis
+    `decouper_pages` (règles de #106 inchangées, donc aucune page de diagnostic perdue) et logue le temps
+    d'OCR. PDF texte : aucun OCR, même découpage qu'avant (testé). PDF d'une page : aucun OCR. Sans
+    tesseract, page illisible ou rendu impossible : pages vides → un seul rapport, comme avant.
+  - Choix de 0,3 : les 4 lignes de tête de toutes les mises en page du générateur finissent avant 21 % de
+    la hauteur (page de garde comprise) ; mesuré : 0,22 → 4 segments faux sur 407, 0,15 → 26 sur 214.
+  - Mesure (`/tmp/m118`, hors dépôt ; liasses `--liasses` du générateur passées par `demo/scan.py`,
+    graines 42 (6), 1, 2, 3 (60 chacune)) : **186/186 liasses et 649/649 segments exacts** (type +
+    pages). Temps ajouté (machine partagée 2 CPU) : 0,19 s par page scannée en parallèle (0,87 s par
+    liasse en moyenne), 0,33 s en série ; soit ~28 % d'une lecture OCR complète d'une page (1,37 s ici),
+    qui reste faite ensuite par l'extraction.
+  - Tests : `tests/extraction/test_liasses_scannees.py` (faux OCR : pages lues, PDF mixte, ordre en
+    parallèle, pannes, dépôt ; avec tesseract fra : 6 liasses scannées découpées exactement, dépôt,
+    diagnostic scanné seul ou suivi d'une annexe = un rapport).
+  - Limite : un intitulé plus bas que 30 % de la page (scan bruité, autre mise en page) n'est pas vu :
+    la page rejoint le segment d'avant (rien perdu, mais deux diagnostics peuvent rester ensemble). Les
+    rapports du générateur tiennent sur 1 page.
