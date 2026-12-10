@@ -106,6 +106,8 @@ class Rapport:
     par_champ: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
     par_type: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
     par_source: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
+    # Share of the non-null values framed in the page (issue #103), by source (PDF only).
+    localisation: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
     sorties_valides: int = 0
     pipeline: dict[str, Any] = field(default_factory=dict)
     revue: dict[str, Any] = field(default_factory=dict)
@@ -122,12 +124,14 @@ class Rapport:
 def measure_extraction(
     pdf_dir: Path, verite: list[dict[str, Any]], settings: Settings, res: Rapport, limit: int | None
 ) -> dict[str, Any]:
+    from diagbase.extraction.localisation import values_to_locate
     from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
     from diagbase.extraction.service import run_extraction
 
     par_champ: dict[str, Score] = defaultdict(Score)
     par_type: dict[str, Score] = defaultdict(Score)
     par_source: dict[str, Score] = defaultdict(Score)
+    localisation: dict[str, Score] = defaultdict(Score)
     valides = tokens_in = tokens_out = 0
     cout = 0.0
     entries = verite[:limit] if limit else verite
@@ -148,10 +152,15 @@ def measure_extraction(
             par_champ[name].add(good)
             par_type[e["attendu"]["type_diagnostic"]].add(good)
             par_source[source].add(good)
+        if source != "Word" and isinstance(payload, dict):
+            positions = o.positions or {}
+            for path in values_to_locate(payload):
+                localisation[source].add(path in positions)
     return {
         "par_champ": par_champ,
         "par_type": par_type,
         "par_source": par_source,
+        "localisation": localisation,
         "valides": valides,
         "n": len(entries),
         "tokens_entree": tokens_in,
@@ -419,6 +428,7 @@ def run(
         ext["par_source"],
     )
     res.sorties_valides = ext["valides"]
+    res.localisation = ext["localisation"]
 
     res.pipeline = run_pipeline(work, work / "demo" / "reference", pdf_dir, settings, by_file)
     statuts = res.pipeline["statuts"]
@@ -480,6 +490,10 @@ def to_markdown(res: Rapport) -> str:
         f"| Champs exacts (PDF texte) | {_pct(res.par_source.get('texte', Score()))} |",
         f"| Champs exacts (PDF scannés, OCR) | {_pct(res.par_source.get('scanné (OCR)', Score()))} |",
         f"| Champs exacts (Word) | {_pct(res.par_source.get('Word', Score()))} |",
+        f"| Valeurs localisées dans la page (PDF texte) | "
+        f"{_pct(res.localisation.get('texte', Score()))} |",
+        f"| Valeurs localisées dans la page (PDF scannés) | "
+        f"{_pct(res.localisation.get('scanné (OCR)', Score()))} |",
         f"| Versés sans intervention humaine | {termines}/{res.n} ({100 * termines / res.n:.0f} %) |",
         f"| Rapports en revue sans apprentissage | {res.revue['en_revue_sans_apprentissage']} |",
         f"| Interventions humaines avec alias | {res.revue['interventions']} |",
@@ -512,6 +526,20 @@ def to_markdown(res: Rapport) -> str:
     ]
     for t, s in sorted(res.par_type.items()):
         lines.append(f"| {t} | {_pct(s)} | {s.total} |")
+    lines += [
+        "",
+        "### Localisation des valeurs dans la page",
+        "",
+        "Part des valeurs non nulles extraites (et de l'extrait justificatif) retrouvées à "
+        "l'endroit où elles sont écrites, pour les encadrer en revue. Une valeur introuvable "
+        "n'a pas de zone (rien n'est deviné). Objectif : ≥ 95 % en PDF texte, ≥ 85 % en scan. "
+        "Les documents Word n'ont pas de page : ils ne sont pas comptés.",
+        "",
+        "| Source | Valeurs localisées | Total |",
+        "|---|---|---|",
+    ]
+    for src, s in sorted(res.localisation.items()):
+        lines.append(f"| {src} | {_pct(s)} | {s.total} |")
     lines += ["", "### Par champ", "", "| Champ | Exact | Total |", "|---|---|---|"]
     for f, s in sorted(res.par_champ.items(), key=lambda kv: (kv[1].pct, kv[0])):
         lines.append(f"| `{f}` | {_pct(s)} | {s.total} |")
