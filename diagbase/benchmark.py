@@ -119,6 +119,8 @@ class Rapport:
     nb_par_source: dict[str, int] = field(default_factory=dict)
     # Bundles (issue #117): see ``measure_liasses``. Empty when no bundle was asked for.
     liasses: dict[str, Any] = field(default_factory=dict)
+    # Damaged scans (issue #123): see ``measure_scans_abimes``. Empty when not asked for.
+    scans_abimes: dict[str, Any] = field(default_factory=dict)
 
 
 # --- 1. Extraction precision ------------------------------------------------------------------
@@ -399,10 +401,12 @@ def run(
     n_reel: int = 20,
     docx_ratio: float | None = None,
     liasses: int = 0,
+    scans_abimes: int = 0,
 ) -> Rapport:
     """``docx_ratio``: share of reports written as Word files (default: the demo's share).
     ``liasses``: bundles measured apart (``measure_liasses``); they never change the figures of
-    the regular reports."""
+    the regular reports. ``scans_abimes``: damaged copies of that many scans measured apart
+    (``measure_scans_abimes``), same guarantee."""
     from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
 
     ratio = DEFAULT_DOCX_RATIO if docx_ratio is None else docx_ratio
@@ -449,6 +453,8 @@ def run(
     res.base = measure_base(settings, by_file)
     if liasses:
         res.liasses = measure_liasses(work, work / "demo")
+    if scans_abimes:
+        res.scans_abimes = measure_scans_abimes(work, pdf_dir, verite, seed, scans_abimes)
 
     res.cout = {
         "prix_entree": settings.ai_price_input_per_mtok,
@@ -490,6 +496,7 @@ def to_markdown(res: Rapport) -> str:
         f"Généré le {datetime.now():%d/%m/%Y à %H:%M} par `python scripts/benchmark.py "
         f"--n {res.n} --seed {res.seed}"
         + (f" --liasses {res.liasses['n']}" if res.liasses else "")
+        + (f" --scans-abimes {res.scans_abimes['n']}" if res.scans_abimes else "")
         + f"` en {res.duree_s:.0f} s. Données 100 % synthétiques "
         "(générateur du dépôt), fournisseur IA **mock** (déterministe, sans réseau) sauf section "
         "« mode réel ».",
@@ -515,6 +522,7 @@ def to_markdown(res: Rapport) -> str:
         f"| Coût IA estimé par rapport (reprises comprises) | "
         f"{res.cout['cout_par_rapport_avec_reprises'] * 100:.2f} cent(s) |",
         *_liasses_summary(res.liasses),
+        *_abimes_summary(res.scans_abimes),
         "",
     ]
     lines += [
@@ -665,6 +673,7 @@ def to_markdown(res: Rapport) -> str:
         ]
         lines += [f"| {k} | {_pct(v)} |" for k, v in sorted(r["par_source"].items())]
     lines += _liasses_markdown(res.liasses)
+    lines += _abimes_markdown(res.scans_abimes)
     lines += [
         "",
         "## Limites",
@@ -810,4 +819,67 @@ def _liasses_markdown(liasses: dict[str, Any]) -> list[str]:
     if liasses["erreurs"]:
         lines += ["", "Liasses mal découpées :", ""]
         lines += [f"- {e}" for e in liasses["erreurs"]]
+    return lines
+
+
+# --- Damaged scans (issue #123) -------------------------------------------------------------
+# Harder copies of the first scans of the set (stronger rotation, heavy noise, low resolution),
+# read by tesseract with the mock extraction in their own folder: they never change the figures
+# of the regular reports. Same measure as ``diagbase.extraction.mesure_lecture``.
+
+
+def measure_scans_abimes(
+    work: Path, pdf_dir: Path, verite: list[dict[str, Any]], seed: int, n: int
+) -> dict[str, Any]:
+    """Figures by kind of damage: documents, exact fields, wrong verdicts (inverted or
+    invented, listed) and verdicts left empty for review (« verdict illisible » alerts)."""
+    from diagbase.extraction.mesure_lecture import measure_damaged_scans
+
+    found = measure_damaged_scans(pdf_dir, verite, work / "scans_abimes", seed, n)
+    par_jeu: dict[str, dict[str, Any]] = {}
+    for kind, r in found.items():
+        par_jeu[kind] = {
+            "documents": r.documents,
+            "champs": Score(ok=r.champs_exacts, total=r.champs),
+            "verdicts_faux": list(r.verdicts_faux),
+            "verdicts_en_revue": r.verdicts_en_revue,
+        }
+    return {"n": sum(j["documents"] for j in par_jeu.values()), "par_jeu": par_jeu}
+
+
+def _abimes_summary(abimes: dict[str, Any]) -> list[str]:
+    """Row of the « En bref » table (none without damaged scans)."""
+    if not abimes:
+        return []
+    faux = sum(len(j["verdicts_faux"]) for j in abimes["par_jeu"].values())
+    return [f"| Verdicts faux (scans abîmés) | {faux} |"]
+
+
+def _abimes_markdown(abimes: dict[str, Any]) -> list[str]:
+    """Section 8 of the report (none without damaged scans)."""
+    if not abimes:
+        return []
+    lines = [
+        "",
+        "## 8. Scans abîmés",
+        "",
+        f"Copies abîmées des {abimes['n']} premiers scans de ce jeu, plus dégradées que "
+        "ceux du générateur, tour à tour : **rotation** de 2 à 3,5°, **bruit** (flou et taches denses), **basse "
+        "résolution** (120 dpi). Lues par tesseract dans un dossier à part : elles ne changent "
+        "aucun chiffre des sections précédentes. Un **verdict faux** est un verdict inversé ou "
+        "inventé (objectif : zéro) ; un **verdict en revue** est un verdict laissé vide avec "
+        "l'alerte « verdict illisible » : le rapport part en revue humaine.",
+        "",
+        "| Jeu | Documents | Champs exacts | Verdicts faux | Verdicts en revue |",
+        "|---|---|---|---|---|",
+    ]
+    for kind, j in abimes["par_jeu"].items():
+        lines.append(
+            f"| {kind} | {j['documents']} | {j['champs'].ok}/{j['champs'].total} "
+            f"({_pct(j['champs'])}) | {len(j['verdicts_faux'])} | {j['verdicts_en_revue']} |"
+        )
+    faux = [(k, f) for k, j in abimes["par_jeu"].items() for f in j["verdicts_faux"]]
+    if faux:
+        lines += ["", "Verdicts faux :", ""]
+        lines += [f"- {k} — {f}" for k, f in faux]
     return lines
