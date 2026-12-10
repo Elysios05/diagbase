@@ -166,3 +166,12 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   bug trouvé et corrigé : l'image installait le paquet dans site-packages, d'où `alembic/env.py` introuvable au
   démarrage → installation éditable dans le Dockerfile. La pile démarre (db, app healthy, worker traite la démo).
   Reste : la validation sur le Mac d'Alexandre.
+- 10 déc : README remis à jour (chiffres du 6 déc, captures React, Word, limites). Discussion « commercialisation »
+  avec Alexandre : priorité à une publication open source propre ; nettoyage du dépôt (dont la partie agents) à
+  la fin. 4 améliorations lancées : positions des valeurs (#102 modèle, #103 localisation), confiance par champ
+  (#104), revue avec zones encadrées (#105), découpage des dossiers de diagnostic technique (#106, puis #107
+  pipeline), Docling optionnel mesuré (#108, priorité 2). Ordre de fusion prévu : #102 → #103/#104/#106 → #105/#107.
+- 10 déc : Rust étudié à la demande d'Alexandre (« seulement si le gain de performance et d'hébergement est net ») :
+  profil mesuré, écarté. Le temps de calcul est dans tesseract (≈ 83 % d'une page scannée de ≈ 12,8 s), pas dans
+  le Python ; mémoire ≈ 220 Mo par processus, dominée par les bibliothèques. À la place : #109 (scans 2× plus
+  vite, sans perte), à lancer après #106.
