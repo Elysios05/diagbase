@@ -10,11 +10,13 @@ import os
 import re
 import shutil
 import statistics
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw
 
 log = logging.getLogger(__name__)
 
@@ -24,6 +26,29 @@ OCR_TIMEOUT_S = 60
 # Tesseract is multi-threaded (OpenMP): several workers each spawning N threads thrash the
 # CPU (minutes per page). One thread per OCR process scales with the number of workers.
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+
+
+def _default_parallel_reads() -> int:
+    """One tesseract process per CPU this process may use, at most the 3 readings of a page.
+    A worker handles one report at a time, so this never runs more tesseract processes than
+    CPUs; on a single CPU the readings stay sequential."""
+    try:
+        cpus = len(os.sched_getaffinity(0))
+    except AttributeError:  # not on Linux
+        cpus = os.cpu_count() or 1
+    return max(1, min(3, cpus))
+
+
+def parallel_reads() -> int:
+    """Tesseract readings of one scanned page run at the same time:
+    ``DIAGBASE_OCR_LECTURES_PARALLELES`` (1 to 3), else :func:`_default_parallel_reads`.
+    The text is the same whatever the value: only the waiting time changes."""
+    raw = os.environ.get("DIAGBASE_OCR_LECTURES_PARALLELES", "").strip()
+    if raw.isdigit() and int(raw) >= 1:
+        return min(3, int(raw))
+    return _default_parallel_reads()
+
+
 GRID_HEADERS = {
     "code",
     "point",
@@ -379,7 +404,7 @@ def erase_rules(image: Image.Image) -> Image.Image:
     run. Pages without rules get the light grey cleaning only: measured, that alone gives
     tesseract a useful second opinion on some form pages."""
     gray = image.convert("L")
-    ink = gray.point(lambda v: 0 if v < INK_LEVEL else 255).filter(ImageFilter.MinFilter(3))
+    ink = _min3x3(gray.point(lambda v: 0 if v < INK_LEVEL else 255))
     horizontal = _ink_runs(ink)
     vertical = _ink_runs(ink.transpose(Image.Transpose.TRANSPOSE))
     out = gray.point(lambda v: PAPER_LEVEL if v >= SHADING_LEVEL else v)
@@ -389,6 +414,37 @@ def erase_rules(image: Image.Image) -> Image.Image:
     for x, y0, y1 in vertical:
         draw.rectangle((x - 1, y0, x + 1, y1), fill=PAPER_LEVEL)
     return out
+
+
+def _min3x3(image: Image.Image) -> Image.Image:
+    """Same pixels as ``image.filter(ImageFilter.MinFilter(3))`` (edges repeated), 3 to 4
+    times faster: the minimum of a 3x3 square is the minimum over 3 rows of the minimum over
+    3 columns, and each is two ``ImageChops.darker`` with the image shifted by one pixel."""
+    return _min3_rows(_min3_columns(image))
+
+
+def _min3_columns(image: Image.Image) -> Image.Image:
+    """Minimum of each pixel and its left and right neighbours (edge pixel repeated)."""
+    width, height = image.size
+    if width < 2:
+        return image.copy()
+    left = image.copy()  # left[x] = image[x - 1]
+    left.paste(image.crop((0, 0, width - 1, height)), (1, 0))
+    right = image.copy()  # right[x] = image[x + 1]
+    right.paste(image.crop((1, 0, width, height)), (0, 0))
+    return ImageChops.darker(image, ImageChops.darker(left, right))
+
+
+def _min3_rows(image: Image.Image) -> Image.Image:
+    """Minimum of each pixel and its upper and lower neighbours (edge pixel repeated)."""
+    width, height = image.size
+    if height < 2:
+        return image.copy()
+    up = image.copy()  # up[y] = image[y - 1]
+    up.paste(image.crop((0, 0, width, height - 1)), (0, 1))
+    down = image.copy()  # down[y] = image[y + 1]
+    down.paste(image.crop((0, 1, width, height)), (0, 0))
+    return ImageChops.darker(image, ImageChops.darker(up, down))
 
 
 def _ink_runs(ink: Image.Image) -> list[tuple[int, int, int]]:
@@ -403,6 +459,18 @@ def _ink_runs(ink: Image.Image) -> list[tuple[int, int, int]]:
     ]
 
 
+def grey_if_colourless(image: Image.Image) -> Image.Image:
+    """One grey channel instead of three when every pixel is grey (R = G = B), as on a black
+    and white scan: the same pixels, hence the same tesseract output, read about a quarter
+    faster. A page with any colour is returned unchanged."""
+    if image.mode != "RGB":
+        return image
+    red, green, blue = image.split()
+    if ImageChops.difference(red, green).getbbox() or ImageChops.difference(red, blue).getbbox():
+        return image
+    return red
+
+
 def _ocr_page(path: Path, index: int, lang: str) -> tuple[str, dict[str, Any]]:
     """Text of a scanned page and the words it was built from (boxes in PDF points)."""
     import pypdfium2 as pdfium
@@ -411,18 +479,20 @@ def _ocr_page(path: Path, index: int, lang: str) -> tuple[str, dict[str, Any]]:
     pdf = pdfium.PdfDocument(str(path))
     try:
         width, height = pdf[index].get_size()
-        image = pdf[index].render(scale=OCR_DPI / 72).to_pil()
+        image = grey_if_colourless(pdf[index].render(scale=OCR_DPI / 72).to_pil())
     finally:
         pdf.close()
     # psm 4 (one column of variable-size text) copes best with skewed scans; psm 6 (one
     # uniform block) keeps dotted-leader forms together. Keep the one with more fields, plus
-    # the confident words that only the other pass read.
+    # the confident words that only the other pass read. A third reading, without the table
+    # rules (psm 4: measured as good as psm 4 + 6 here), is kept row by row where tesseract
+    # is more confident (:func:`best_rows`).
     from diagbase.extraction.heuristique import Document
 
-    def read(img: Image.Image, psm: int) -> dict[str, list[Any]] | None:
+    def read(img_path: str, psm: int) -> dict[str, list[Any]] | None:
         try:
             data: dict[str, list[Any]] = pytesseract.image_to_data(
-                img,
+                img_path,
                 lang=lang,
                 config=f"--psm {psm}",
                 timeout=OCR_TIMEOUT_S,
@@ -433,21 +503,35 @@ def _ocr_page(path: Path, index: int, lang: str) -> tuple[str, dict[str, Any]]:
             return None
         return data
 
+    # Each image is written once, as an uncompressed TIFF: same pixels, hence the same
+    # tesseract output as the PNG pytesseract would write for every reading, without the PNG
+    # compression (and tesseract reads it faster). The three readings run side by side when
+    # several CPUs are available (:func:`parallel_reads`); the result does not depend on it.
+    with (
+        tempfile.TemporaryDirectory(prefix="diagbase_ocr_") as tmp,
+        ThreadPoolExecutor(max_workers=parallel_reads()) as pool,
+    ):
+        page_file = str(Path(tmp) / "page.tif")
+        image.save(page_file, format="TIFF", compression="raw")
+        first = [pool.submit(read, page_file, psm) for psm in (4, 6)]
+        erased_file = str(Path(tmp) / "sans_traits.tif")
+        erase_rules(image).save(erased_file, format="TIFF", compression="raw")
+        third_reading = pool.submit(read, erased_file, 4)
+        readings = [f.result() for f in first]
+        third = third_reading.result()
+
     scale = 72 / OCR_DPI  # back to PDF points, same geometry as the text layer
-    passes: list[tuple[int, dict[str, list[Any]]]] = []
-    for psm in (4, 6):
-        data = read(image, psm)
-        if data is not None:
-            passes.append((len(Document(render_ocr_data(data, scale)).kv), data))
+    passes = [
+        (len(Document(render_ocr_data(data, scale)).kv), data)
+        for data in readings
+        if data is not None
+    ]
     if not passes:
         return "", _page_words(width, height, [], ocr=True)
     passes.sort(key=lambda p: -p[0])  # stable: psm 4 wins a tie
     best = passes[0][1]
     for _, other in passes[1:]:
         best = union_ocr_words(best, other)
-    # Third reading, without the table rules (psm 4: measured as good as psm 4 + 6 here),
-    # kept row by row where tesseract is more confident.
-    third = read(erase_rules(image), 4)
     rows = _ocr_rows(best, scale)[0] if third is None else best_rows(best, third, scale)
     return _render(rows), _page_words(width, height, rows, ocr=True)
 
