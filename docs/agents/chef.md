@@ -183,3 +183,7 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   sans perte ; la piste « sauter des lectures » écartée car elle perd de la précision), #120 (dépôt et détail des
   liasses ; libellé « Rapports créés : »), #121 (liasses dans Docker et le benchmark). README mis à jour.
   En cours : #118 (liasses scannées). Ensuite : #108 (Docling, mesure avant décision d'Alexandre).
+- 10 déc (nuit) : #122 (liasses scannées : lecture du haut de page, 186/186 liasses exactes) fusionnée. Correctif
+  chef : verrou unique `diagbase/pdfium_verrou.py` autour de tous les appels pdfium (pdfium n'est pas thread-safe ;
+  la route des pages de revue tourne dans le pool de threads de FastAPI, parfois avec le worker intégré). Un test
+  vérifie que tout `pdfium.PdfDocument(` hors du générateur est sous `with PDFIUM:`. Prochaine : #108 (Docling).
