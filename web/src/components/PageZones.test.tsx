@@ -35,8 +35,78 @@ describe("Zones et confiance par champ", () => {
       "À vérifierVille du bienValbruneLue par OCR.Non retrouvé dans le document",
       "SûreClasse énergieD",
     ]);
-    // Page 1 first, nothing framed until a field is chosen.
+    // At opening, the most doubtful field is chosen: its page shown, its zone framed.
+    expect(boutons[0]).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Page 1 sur 2")).toBeInTheDocument();
+    expect(screen.getAllByTestId("zone")).toHaveLength(1);
+    expect(screen.getAllByTestId("zone")[0]).toHaveClass("bord-danger");
+    expect(
+      screen.getByText("Raison sociale du diagnostiqueur : encadré sur cette page."),
+    ).toBeInTheDocument();
+  });
+
+  it("à l'ouverture, la page du premier champ s'affiche, même si ce n'est pas la première", async () => {
+    mockFetch((url, init) => {
+      const method = init?.method ?? "GET";
+      if (url.pathname === "/api/moi") return { body: RELECTEUR };
+      if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
+      if (url.pathname === "/api/revue/1/verrou" && method === "POST") {
+        return { body: { verrou_par: "relecteur" } };
+      }
+      const base = ecran(1);
+      return {
+        body: ecran(1, {
+          confiances: {
+            ...base.confiances,
+            "resultat.classe_energie": {
+              niveau: "douteuse",
+              raisons: ["Incohérente avec la consommation."],
+              libelle: "Classe énergie",
+              valeur: "D",
+            },
+            "diagnostiqueur.raison_sociale": {
+              niveau: "sure",
+              raisons: [],
+              libelle: "Raison sociale du diagnostiqueur",
+              valeur: "Diag. Hirondelle",
+            },
+          },
+        }),
+      };
+    });
+    renderApp("/revue/1");
+    expect(await screen.findByText("Page 2 sur 2")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Page 2 du document" })).toBeInTheDocument();
+    expect(screen.getAllByTestId("zone")).toHaveLength(1);
+  });
+
+  it("pas de doublon : « introuvable » déjà dit par Contrôle, la liste ne le répète pas", async () => {
+    mockFetch((url, init) => {
+      const method = init?.method ?? "GET";
+      if (url.pathname === "/api/moi") return { body: RELECTEUR };
+      if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
+      if (url.pathname === "/api/revue/1/verrou" && method === "POST") {
+        return { body: { verrou_par: "relecteur" } };
+      }
+      return {
+        body: ecran(1, {
+          confiances: {
+            "bien.ville": {
+              niveau: "douteuse",
+              raisons: ["introuvable dans le document : à lire sur le PDF"],
+              libelle: "Ville du bien",
+              valeur: "Valbrune",
+            },
+          },
+        }),
+      };
+    });
+    renderApp("/revue/1");
+    const bouton = await screen.findByRole("button", { name: /Ville du bien/ });
+    expect(bouton).toHaveTextContent("Introuvable dans le document : à lire sur le PDF");
+    expect(screen.queryByText("Non retrouvé dans le document")).not.toBeInTheDocument();
+    // Under the page, in place of the frame, the sentence stays.
+    expect(screen.getByText("Ville du bien : non retrouvé dans le document.")).toBeInTheDocument();
     expect(screen.queryAllByTestId("zone")).toHaveLength(0);
   });
 

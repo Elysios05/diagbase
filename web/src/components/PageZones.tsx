@@ -18,21 +18,47 @@ const ORDRE: NiveauConfiance[] = ["douteuse", "a_verifier", "sure"];
 export type Positions = Record<string, Zone[]> | null;
 export type Confiances = Record<string, ConfianceChamp>;
 
-/** The chosen field and the page shown, shared by the list and the page. `rapportId`: on
- * another report ("Rapport suivant" keeps the screen), start again from page 1. */
-export function useZoneChoisie(rapportId: number, positions: Positions | undefined) {
-  const [etat, setEtat] = useState({ rapportId, champ: null as string | null, page: 1 });
+/** The chosen field and the page shown, shared by the list and the page.
+ * Until the reviewer clicks, the first field of the list (the most doubtful) is chosen and
+ * its page shown. `rapportId`: on another report ("Rapport suivant" keeps the screen), start
+ * again from that default. `clic`: the reviewer chose, so the frame may be scrolled to. */
+export function useZoneChoisie(
+  rapportId: number,
+  positions: Positions | undefined,
+  confiances: Confiances | undefined,
+) {
+  const [etat, setEtat] = useState({
+    rapportId,
+    champ: null as string | null, // null = the default (first of the list)
+    page: null as number | null, // null = the page of the chosen field
+    clic: false,
+  });
   // Adjusting state while rendering when an input changes (React docs, "You might not
   // need an effect"): the stale choice is never shown.
-  if (etat.rapportId !== rapportId) setEtat({ rapportId, champ: null, page: 1 });
+  if (etat.rapportId !== rapportId) {
+    setEtat({ rapportId, champ: null, page: null, clic: false });
+  }
+  const champ = etat.champ ?? champsTries(confiances ?? {})[0]?.[0] ?? null;
+  const pageDuChamp = champ ? positions?.[champ]?.[0]?.page : undefined;
+  const page = etat.page ?? pageDuChamp ?? 1;
   return {
-    champ: etat.champ,
-    page: etat.page,
-    setPage: (page: number) => setEtat({ ...etat, page }),
-    choisir: (champ: string) =>
-      setEtat({ ...etat, champ, page: positions?.[champ]?.[0]?.page ?? etat.page }),
+    champ,
+    page,
+    clic: etat.clic,
+    setPage: (nouvelle: number) => setEtat({ ...etat, page: nouvelle }),
+    // A field without a zone keeps the page shown.
+    choisir: (nouveau: string) =>
+      setEtat({
+        ...etat,
+        champ: nouveau,
+        page: positions?.[nouveau]?.[0]?.page ?? page,
+        clic: true,
+      }),
   };
 }
+
+/** Contrôle may already say the value was not found: then the list does not repeat it. */
+const DEJA_DIT = "introuvable dans le document";
 
 type Choisi = {
   libelle: string;
@@ -83,7 +109,10 @@ export function ListeConfiance({ confiances, positions, choisi, onChoisir }: Lis
       <ol className="liste-confiance">
         {champs.map(([champ, c]) => {
           const niveau = NIVEAUX[c.niveau];
-          const sansZone = positions !== null && (positions[champ] ?? []).length === 0;
+          const sansZone =
+            positions !== null &&
+            (positions[champ] ?? []).length === 0 &&
+            !c.raisons.some((r) => r.toLowerCase().includes(DEJA_DIT));
           return (
             <li key={champ}>
               <button
@@ -127,17 +156,20 @@ type PageProps = {
   onPage: (page: number) => void;
   /** The chosen field: its label, level and zones (null = nothing framed). */
   choisi: Choisi | null;
+  /** Scroll the frame into view: only after a click, not when the screen opens. */
+  defiler: boolean;
 };
 
 /** One page of the PDF as an image, with the chosen field's zones framed over it. */
-export function PageDocument({ rapportId, nbPages, page, onPage, choisi }: PageProps) {
+export function PageDocument({ rapportId, nbPages, page, onPage, choisi, defiler }: PageProps) {
   const [erreur, setErreur] = useState<number | null>(null);
   const zones = (choisi?.zones ?? []).filter((z) => z.page === page);
   const ton = choisi?.niveau ? NIVEAUX[choisi.niveau].ton : "petrol";
 
-  // Bring the framed zone into view when it appears (on a phone, the page is below the
-  // list). A stable ref callback runs when the frame is mounted, not at every render (the
-  // detail page is re-read every 5 s). scrollIntoView is missing in the test DOM.
+  // Bring the framed zone into view when it appears after a click (on a phone, the page is
+  // below the list; at opening the screen stays at the top). A stable ref callback runs when
+  // the frame is mounted, not at every render (the detail page is re-read every 5 s).
+  // scrollIntoView is missing in the test DOM.
   const montrer = useCallback((el: HTMLDivElement | null) => {
     el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
   }, []);
@@ -181,7 +213,7 @@ export function PageDocument({ rapportId, nbPages, page, onPage, choisi }: PageP
           {zones.map((z, i) => (
             <div
               key={`${choisi?.libelle}-${z.x0}-${z.top}-${i}`}
-              ref={i === 0 ? montrer : undefined}
+              ref={i === 0 && defiler ? montrer : undefined}
               className={`zone bord-${ton}`}
               data-testid="zone"
               style={{
@@ -208,7 +240,7 @@ type DocumentProps = {
 /** Detail page: the list and the page side by side (the page goes under the list on a
  * phone). The review screen places the same two pieces in its own layout. */
 export function DocumentConfiance({ rapportId, nbPages, positions, confiances }: DocumentProps) {
-  const zone = useZoneChoisie(rapportId, positions);
+  const zone = useZoneChoisie(rapportId, positions, confiances);
   return (
     <div className="zones-detail">
       {Object.keys(confiances).length > 0 && (
@@ -227,6 +259,7 @@ export function DocumentConfiance({ rapportId, nbPages, positions, confiances }:
         page={zone.page}
         onPage={zone.setPage}
         choisi={champChoisi(zone.champ, positions, confiances)}
+        defiler={zone.clic}
       />
     </div>
   );

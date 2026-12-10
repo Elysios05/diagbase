@@ -9,6 +9,7 @@ Usage: python web/scripts/captures_zones.py [base_url] [out_dir] [chrome_path]
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -44,27 +45,31 @@ with sync_playwright() as p:
         login(page, "relecteur")
         rid = review_report(page)
 
-        # Review: the list from the most doubtful field, the page beside (below on a phone).
+        # Review at opening: the most doubtful field is chosen, its zone framed on its page;
+        # the page beside the list (below it on a phone).
         page.goto(f"{BASE}/app/revue/{rid}")
-        page.get_by_role("img", name="Page 1 du document").wait_for()
+        page.locator(".page-image img").wait_for()
         page.wait_for_load_state("networkidle")
         page.screenshot(path=OUT / f"zones-revue-{name}.png")
 
-        # A click on the most doubtful field found in the document frames its zone.
+        # A click on a sure field moves the frame (and brings it into view).
         liste = page.get_by_role("region", name="Confiance par champ")
-        liste.get_by_role("button").filter(
-            has_not_text="Non retrouvé dans le document"
-        ).first.click()
+        liste.get_by_role("button", name=re.compile("^Sûre")).first.click()
         page.locator(".zone").first.wait_for()
         page.wait_for_timeout(600)  # smooth scroll
         page.screenshot(path=OUT / f"zones-revue-choix-{name}.png")
 
-        # A field that was not found: said in words, nothing framed.
-        manquant = liste.get_by_role("button", name="Non retrouvé dans le document")
+        # A field that was not found: said in words under the page, nothing framed.
+        manquant = liste.get_by_role("button").filter(
+            has_text=re.compile("introuvable dans le document|Non retrouvé", re.IGNORECASE)
+        )
+        absent = OUT / f"zones-revue-absent-{name}.png"
         if manquant.count() > 0:
             manquant.first.click()
             page.locator(".page-choisi").scroll_into_view_if_needed()
-            page.screenshot(path=OUT / f"zones-revue-absent-{name}.png")
+            page.screenshot(path=absent)
+        else:
+            absent.unlink(missing_ok=True)  # never leave an outdated capture
 
         # Detail: the same list and page.
         page.goto(f"{BASE}/app/rapports/{rid}")
