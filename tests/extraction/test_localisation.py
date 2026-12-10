@@ -462,3 +462,72 @@ def test_pdf_scannes_generes(tmp_path):
     found, total, misses = _rate(tmp_path / "pdf", scans)
     assert total > 20
     assert found / total >= 0.85, misses
+
+
+# --- Pipeline: Rapport.positions filled by the extraction worker ----------------------------
+
+
+@pytest.fixture
+def jeu(tmp_path: Path) -> tuple[Path, list[dict[str, Any]]]:
+    from diagbase.demo.generator import generate
+
+    generate(tmp_path / "jeu", n=6, seed=5, docx_ratio=0)
+    verite = json.loads((tmp_path / "jeu" / "verite_terrain.json").read_text(encoding="utf-8"))
+    return tmp_path / "jeu" / "pdf", verite
+
+
+def _deposit_and_extract(session: Any, settings: Settings, name: str, content: bytes) -> Any:
+    from diagbase.db import session_factory
+    from diagbase.pipeline import workers
+    from diagbase.pipeline.depot import deposit
+
+    rapport = deposit(session, name, content, "alice", settings).rapport
+    session.commit()
+    assert workers.extract_one(session_factory(), rapport.id, settings)
+    session.expire_all()
+    return session.get(type(rapport), rapport.id)
+
+
+def test_worker_remplit_les_positions_d_un_pdf_texte(session, settings, jeu):
+    pdf_dir, verite = jeu
+    e = next(x for x in verite if not x["scanne"])
+    rapport = _deposit_and_extract(
+        session, settings, "r.pdf", (pdf_dir / e["fichier"]).read_bytes()
+    )
+    assert rapport.positions
+    zone = rapport.positions["bien.code_postal"][0]
+    assert zone["page"] == 1 and zone["x0"] < zone["x1"] and zone["top"] < zone["bottom"]
+
+
+def test_worker_word_sans_positions(session, settings, tmp_path):
+    from tests.extraction.docx_factory import docx_from_text
+
+    content = docx_from_text("Diagnostic de performance énergétique\nCode postal 88160", "tableau")
+    rapport = _deposit_and_extract(session, settings, "r.docx", content)
+    assert rapport.sortie_brute and rapport.texte_pdf  # extracted, but no page to frame
+    assert rapport.positions is None
+
+
+def test_reprise_remplace_les_positions(session, settings, jeu):
+    from diagbase.db import session_factory
+    from diagbase.models import Statut
+    from diagbase.pipeline import workers
+    from diagbase.pipeline.depot import _reset
+
+    pdf_dir, verite = jeu
+    e = next(x for x in verite if not x["scanne"])
+    rapport = _deposit_and_extract(
+        session, settings, "r.pdf", (pdf_dir / e["fichier"]).read_bytes()
+    )
+    fresh = rapport.positions
+    assert fresh
+    # A previous, stale localisation is replaced by the new extraction.
+    rapport.positions = {"bien.ville": [{"page": 9, "x0": 0, "top": 0, "x1": 1, "bottom": 1}]}
+    rapport.statut = Statut.DISCOVERED.value
+    session.commit()
+    assert workers.extract_one(session_factory(), rapport.id, settings)
+    session.expire_all()
+    assert session.get(type(rapport), rapport.id).positions == fresh
+    # Restarting a report forgets its positions until the next extraction.
+    _reset(rapport)
+    assert rapport.positions is None
