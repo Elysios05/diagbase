@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from diagbase.benchmark import Score, compare, run, to_markdown
+from diagbase.benchmark import Score, _liasses_markdown, compare, run, to_markdown
 
 
 def test_compare_apparie_les_listes_par_code():
@@ -78,3 +78,62 @@ def test_compare_apparie_les_risques_erp_par_code():
     res = compare(exp, got)
     assert all(ok for _, ok in res)
     assert ("resultat.risques[].code", True) in res
+
+
+def test_benchmark_mesure_les_liasses_a_part(tmp_path, monkeypatch):
+    """Issue #117: bundles are measured in their own base; the regular figures do not move."""
+    from diagbase import db
+
+    monkeypatch.setattr(db, "_engine", None)
+    seul = run(tmp_path / "seul", n=6, seed=3)
+    monkeypatch.setattr(db, "_engine", None)
+    res = run(tmp_path / "avec", n=6, seed=3, liasses=3)
+    assert not seul.liasses
+    assert res.liasses["n"] == 3 and res.liasses["exactes"] == 3
+    assert res.liasses["diagnostics"].pct == 100
+    assert res.liasses["champs"].total > 0 and res.liasses["champs"].pct == 100
+    assert sum(res.liasses["statuts"].values()) == res.liasses["diagnostics"].total
+    # The 6 regular reports give exactly the same figures with or without bundles.
+    assert res.pipeline["statuts"] == seul.pipeline["statuts"]
+    assert {k: (v.ok, v.total) for k, v in res.par_source.items()} == {
+        k: (v.ok, v.total) for k, v in seul.par_source.items()
+    }
+    assert res.revue["interventions"] == seul.revue["interventions"]
+    md = to_markdown(res)
+    assert "--liasses 3" in md
+    assert "| Liasses découpées exactement (type + pages) | 3/3 |" in md
+    assert "## 7. Liasses" in md and "mal découpées" not in md
+    md_seul = to_markdown(seul)
+    assert "Liasses" not in md_seul and "--liasses" not in md_seul
+
+
+def test_liasse_mal_decoupee_compte_ses_champs_faux(tmp_path, monkeypatch):
+    import json
+
+    from diagbase import db
+    from diagbase.benchmark import measure_liasses
+    from diagbase.demo.generator import generate
+
+    monkeypatch.setattr(db, "_engine", None)
+    demo = tmp_path / "demo"
+    generate(demo, n=2, seed=4, n_liasses=2)
+    manifest = demo / "verite_liasses.json"
+    verite = json.loads(manifest.read_text(encoding="utf-8"))
+    # Pretend the truth says otherwise for the first bundle: one diagnostic shifted by a page.
+    verite[0]["diagnostics"][0]["page_fin"] += 1
+    manifest.write_text(json.dumps(verite), encoding="utf-8")
+    res = measure_liasses(tmp_path, demo)
+    assert res["exactes"] == 1
+    assert res["diagnostics"].total - res["diagnostics"].ok == 1
+    assert res["champs"].pct < 100
+    assert len(res["erreurs"]) == 1 and res["erreurs"][0].startswith(verite[0]["fichier"])
+    md = "\n".join(_liasses_markdown(res))
+    assert "Liasses mal découpées" in md and verite[0]["fichier"] in md
+
+
+def test_payload_tolere_une_sortie_vide_ou_illisible():
+    from diagbase.benchmark import _payload
+
+    assert _payload(None) == {}
+    assert _payload("pas du JSON") == {}
+    assert _payload('{"a": 1}') == {"a": 1}
