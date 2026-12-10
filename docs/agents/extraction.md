@@ -309,7 +309,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
 
 ### Scans abîmés (#123)
 - 10 déc — **Zéro verdict faux sur les scans abîmés** (issue #123, branche
-  `extraction/issue-123-verdicts-scans-abimes`). Décision du chef (dans #123) : options 1 et 2 —
+  `extraction/issue-123-verdicts-scans-abimes`, **PR #125**, en attente de relecture). Décision du chef (dans #123) : options 1 et 2 —
   corriger à la source quand c'est sûr, sinon verdict vidé + alerte « verdict illisible » ; jeux abîmés
   ajoutés au benchmark officiel (autorisation écrite pour `diagbase/benchmark.py`,
   `scripts/benchmark.py`, `tests/test_benchmark.py`, `docs/resultats.md`).
