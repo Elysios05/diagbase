@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
+from diagbase.pdfium_verrou import PDFIUM
 from diagbase.quality.aliases import get_path
 from diagbase.quality.confiance import champs_valeurs, confiance_par_champ
 from diagbase.quality.libelles import libelle_champ
@@ -55,30 +56,32 @@ class ConfianceChamp(BaseModel):
 
 def nb_pages(path: Path) -> int | None:
     """Number of pages of a stored PDF, or None if it cannot be opened."""
-    try:
-        pdf = pdfium.PdfDocument(path)
-    except (pdfium.PdfiumError, OSError):
-        return None
-    try:
-        return len(pdf)
-    finally:
-        pdf.close()
+    with PDFIUM:
+        try:
+            pdf = pdfium.PdfDocument(path)
+        except (pdfium.PdfiumError, OSError):
+            return None
+        try:
+            return len(pdf)
+        finally:
+            pdf.close()
 
 
 def rendre_page(path: Path, numero: int, largeur: int) -> bytes | None:
     """PNG of page ``numero`` (from 1), ``largeur`` pixels wide; None if there is no such page."""
-    pdf = pdfium.PdfDocument(path)
-    try:
-        if not 1 <= numero <= len(pdf):
-            return None
-        page = pdf[numero - 1]
+    with PDFIUM:
+        pdf = pdfium.PdfDocument(path)
         try:
-            bitmap = page.render(scale=largeur / page.get_width())
-            image = bitmap.to_pil()
+            if not 1 <= numero <= len(pdf):
+                return None
+            page = pdf[numero - 1]
+            try:
+                bitmap = page.render(scale=largeur / page.get_width())
+                image = bitmap.to_pil().copy()
+            finally:
+                page.close()
         finally:
-            page.close()
-    finally:
-        pdf.close()
+            pdf.close()
     buf = io.BytesIO()
     image.save(buf, format="PNG", optimize=True)
     return buf.getvalue()
