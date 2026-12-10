@@ -22,9 +22,15 @@ Pure functions: no database, no network. Pages are numbered from 1, bounds inclu
 from __future__ import annotations
 
 import io
+import logging
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
+
+from PIL import Image
 
 from diagbase.extraction.detection import (
     TITLE_WEIGHT,
@@ -32,9 +38,23 @@ from diagbase.extraction.detection import (
     title_types,
     type_scores,
 )
-from diagbase.extraction.pdftext import PdfText
+from diagbase.extraction.pdftext import (
+    MIN_CHARS_PER_PAGE,
+    PdfText,
+    extract_text,
+    ocr_available,
+    ocr_head,
+    parallel_reads,
+    render_page_heads,
+)
 from diagbase.normalisation import strip_accents
 from diagbase.referentiel import TypeDiagnostic
+
+log = logging.getLogger(__name__)
+
+# Top part of a scanned page read to split a bundle: the 4 head lines of every demo layout end
+# above 21 % of the page height (cover page included); the margin covers a skewed scan.
+HEAD_FRACTION = 0.3
 
 # The title of a report sits in its first lines (after the firm's header line).
 HEAD_LINES = 4
@@ -152,6 +172,56 @@ def decouper_pages(pages: list[str]) -> list[Segment]:
 def decouper(document: PdfText) -> list[Segment]:
     """Segments of a document read by ``extract_text`` (scanned pages: their OCR text)."""
     return decouper_pages(pages_du_texte(document))
+
+
+@dataclass
+class LectureDecoupage:
+    """What the deposit reads of a PDF to split it (see :func:`lire_pour_decoupage`)."""
+
+    pages: list[str]  # text of each page: text layer, or the OCR of the top of a scanned page
+    nb_pages: int
+    pages_ocr: int = 0  # scanned pages whose top was read by OCR
+    duree_ocr: float = 0.0  # seconds spent on that OCR (wall clock)
+    alertes: list[str] = field(default_factory=list)
+
+
+def lire_pour_decoupage(path: Path, ocr: bool = True, lang: str = "fra") -> LectureDecoupage:
+    """Text of each page of a PDF, enough to split it, without the full OCR of the extraction.
+
+    Pages with a text layer are read as by ``extract_text``. A page without one (scanned) is
+    read by OCR on its top only (:data:`HEAD_FRACTION`, where report titles sit), the pages
+    side by side when several CPUs are available. Without tesseract, or with ``ocr=False``,
+    scanned pages stay empty: the PDF then goes through as one report, as before."""
+    document = extract_text(path, ocr_enabled=False)
+    pages = pages_du_texte(document) if document.nb_pages else []
+    lecture = LectureDecoupage(pages, document.nb_pages, alertes=list(document.alertes))
+    scanned = [i for i, text in enumerate(pages) if len(text.strip()) < MIN_CHARS_PER_PAGE]
+    if not scanned or not ocr or not ocr_available():
+        return lecture
+    start = time.perf_counter()
+    try:
+        images = render_page_heads(path, scanned, HEAD_FRACTION)
+    except Exception as exc:  # unreadable pages: split on the text layer alone, as before
+        log.warning("cannot render the scanned pages of %s: %s", path, exc)
+        lecture.alertes.append(f"pages scannées illisibles : {exc}")
+        return lecture
+
+    def read(image: Image.Image) -> str:
+        try:
+            return ocr_head(image, lang)
+        except Exception as exc:  # one unreadable page must not block the deposit
+            log.warning("OCR of a page head failed for %s: %s", path, exc)
+            return ""
+
+    # Tesseract runs in its own processes: the pages are read side by side.
+    with ThreadPoolExecutor(max_workers=parallel_reads()) as pool:
+        for index, text in zip(scanned, pool.map(read, images), strict=True):
+            pages[index] = text
+            if not text.strip():
+                lecture.alertes.append(f"haut de la page {index + 1} illisible par OCR")
+    lecture.pages_ocr = len(scanned)
+    lecture.duree_ocr = time.perf_counter() - start
+    return lecture
 
 
 def extraire_pages(pdf_bytes: bytes, debut: int, fin: int) -> bytes:
