@@ -78,3 +78,22 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
     (l'issue le croyait absent). Test de contrat ajouté. Alternative laissée à Alexandre : statu quo (rapport
     corrigé = nouveau dépôt du fichier, qui remplace déjà un rapport `ERROR`).
   - Route et bouton : issue `[interface]` ouverte. Tests : `tests/pipeline/test_relance.py`.
+- 10 déc — issue #107 (dépôt des liasses), décisions du chef dans l'issue. `diagbase/pipeline/depot.py` :
+  - un PDF d'au moins 2 pages est lu **au dépôt** (couche texte seulement, pas d'OCR : une liasse scannée
+    reste un seul rapport) puis passé à `decouper` ; 2 segments ou plus → une `Liasse` (empreinte du PDF
+    entier, stocké une fois) + un `Rapport` par segment, avec son propre fichier (`extraire_pages`),
+    `liasse_id`, `pages_liasse_debut/fin`, nom `<fichier> (p. a-b).pdf`. Journal : « découpé depuis la liasse
+    n° X (« nom »), pages a–b, type « … » ». Ensuite pipeline normale. Word (.docx) jamais découpé.
+  - doublon de liasse (même empreinte) : règles d'aujourd'hui appliquées à chacun de ses rapports
+    (un rapport encore en cours → tout le fichier refusé ; en revue/rejeté/erreur → relancé ; versé → doublon).
+    Un segment dont les octets sont déjà connus n'est pas recréé (règles d'un fichier connu, sans refus).
+    Limite : `extraire_pages` n'est pas déterministe (octets différents à chaque appel), donc un même
+    diagnostic dans deux liasses différentes donne deux rapports ; la dédup des diagnostics se fait au versement.
+  - `DepotResultat` : + `rapports`, `nb_rapports`, `liasse` (action et `rapport` inchangés). Affichage :
+    issue #114 `[interface]`. Dossier surveillé et API : même code.
+  - `diagbase demo` dépose 5 liasses (`seed_demo(n_liasses=5)`, autorisé par le chef pour cet usage) ;
+    l'image Docker pré-génère sans `--liasses` : rien n'y change tant que Qualité n'ajoute pas l'option.
+  - Mesure : 20 liasses de démo → 20/20 découpées exactement, 69/69 segments aux bonnes pages ; après la
+    pipeline 53 versés (type conforme), 16 en revue, tous pour le désaccord de raison sociale du
+    diagnostiqueur avec la référence (alias de cabinet, attendu), aucun lié au découpage.
+  - Tests : `tests/pipeline/test_depot_liasses.py`. PR à relire.
