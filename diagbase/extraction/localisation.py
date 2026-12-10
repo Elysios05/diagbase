@@ -85,7 +85,7 @@ VOCABULARY: dict[str, list[str]] = {
     "NON_VERIFIABLE": ["non vérifiable", "NV"],
     "APPARTEMENT": ["appartement", "app."],
     "MAISON": ["maison"],
-    "LOCAL": ["local"],
+    "LOCAL": ["local commercial", "local"],
     "IMMEUBLE": ["immeuble"],
 }
 # Labels of narrative reports, beside those of the heuristic's table.
@@ -96,6 +96,20 @@ EXTRA_LABELS: dict[str, list[str]] = {
     "presence_plomb": ["Conclusion", "Concl."],
     "presence_termites": ["Conclusion", "Concl."],
 }
+# Sentences of narrative reports from which the extraction reads a verdict (same sentences
+# as the heuristic extractor): the sentence is the source of the coded value.
+PHRASES: dict[tuple[str, str], list[str]] = {
+    ("presence_amiante", "ABSENCE"): ["il n'a pas été repéré"],
+    ("presence_amiante", "PRESENCE"): ["il a été repéré"],
+    ("presence_termites", "ABSENCE"): ["il n'a pas été repéré"],
+    ("presence_termites", "PRESENCE"): ["il a été repéré"],
+    ("presence_plomb", "ABSENCE"): ["Aucun revêtement ne présente de concentration au-delà"],
+    ("presence_plomb", "PRESENCE"): ["Des revêtements contenant du plomb au-delà"],
+}
+# Values whose word, found once in the whole document, can only be this value (« un
+# appartement » in a narrative report). Never a verdict: « présence » once may be the title
+# (« État relatif à la présence de termites »), « conforme » once the legend of a grid.
+SELF_EVIDENT = {"appartement", "maison", "immeuble", "local commercial"}
 VOCABULARY_FIELDS = {
     "type_bien",
     "presence_amiante",
@@ -107,11 +121,10 @@ VOCABULARY_FIELDS = {
 # A positive verdict word preceded by a negation is the negative verdict (« Non exposé »).
 NEGATED = r"(?<!non )(?<!pas )"
 SHORT = 2  # values of at most this many letters/digits are placed next to their context only
-# Off the context's line, the nearest line wins; the horizontal gap only breaks ties, and a
-# value above its context comes after any value below it.
+# Off the context's line, the nearest line below wins; the horizontal gap only breaks ties.
 VERTICAL_WEIGHT = 10.0
 HORIZONTAL_WEIGHT = 0.25
-ABOVE_PENALTY = 200.0
+LEFT_PENALTY = 200.0  # on the same line, a value left of its label is a last resort
 MAX_CONTEXT_DISTANCE = 600.0  # about a page width: further, the context is not this value's
 ROW_GAP = 0.5  # points: boxes this close vertically sit on the same line
 
@@ -136,14 +149,17 @@ def fold(text: str, lower: bool = True) -> str:
 
 # « m² » / « cm² » as tesseract reads them (« m? », « m° », « m* »): the same reading as
 # the heuristic's ``clean_ocr``, kept one character for one so that boxes stay aligned.
-OCR_SQUARE = re.compile(r"(?<![^\W_])(c?m)[?°*]")
+OCR_SQUARE = re.compile(r"(?<![^\W_])(c?m)[?°*](?!\d)")
+# « Cl. » (classe) read with a capital I, as the heuristic reads it back.
+OCR_CLASS = re.compile(r"(?<![^\W_])CI\.")
 # Letter + digits codes (« R01 », « E05 ») as tesseract may read them (« ROI », « EO5 »):
 # the heuristic reads them back the same way (``normalize_code``).
 OCR_DIGITS = {"0": "[0o]", "1": "[1il]", "5": "[5s]"}
 
 
 def _ocr_units(text: str) -> str:
-    return OCR_SQUARE.sub(lambda m: m.group(1) + "2", text)
+    text = OCR_SQUARE.sub(lambda m: m.group(1) + "2", text)
+    return OCR_CLASS.sub("Cl.", text)
 
 
 @dataclass
@@ -327,8 +343,13 @@ def _search_for(key: str, value: Any) -> _Search | None:
                 continue
             written = NEGATED + written if value == "PRESENCE" else written
             (case_patterns if short else patterns).append(written)
-            if _alnum_count(form) >= 4:  # « maison » once in a document: not ambiguous
+            if form in SELF_EVIDENT:
                 unique.add(written)
+        for phrase in PHRASES.get((key, value), []):
+            sentence = _words_pattern(phrase)
+            if sentence:  # long and exact: found once, it is the source of the verdict
+                patterns.append(sentence)
+                unique.add(sentence)
         return _Search(patterns, True, unique=frozenset(unique), case_patterns=case_patterns)
     code = _code_pattern(text) if key == "code" else None
     if code:
@@ -379,12 +400,18 @@ def _distance(context: _Box, box: _Box) -> tuple[int, float]:
     if box.x0 < context.x1 and context.x0 < box.x1 and gap_y == 0.0:
         return (2, float("inf"))  # the « label » is part of the value (« Diag. Hirondelle »)
     if gap_y == 0.0:  # same line: the value follows its label (« Sism.: 3 | Radon: 3 »)
-        return (0, gap_x + (ABOVE_PENALTY if box.x1 <= context.x0 else 0.0))
-    above = ABOVE_PENALTY if box.bottom <= context.top else 0.0
-    return (1, HORIZONTAL_WEIGHT * gap_x + VERTICAL_WEIGHT * gap_y + above)
+        return (0, gap_x + (LEFT_PENALTY if box.x1 <= context.x0 else 0.0))
+    if box.bottom <= context.top:
+        return (2, float("inf"))  # a value never comes before its label or its row code
+    return (1, HORIZONTAL_WEIGHT * gap_x + VERTICAL_WEIGHT * gap_y)
 
 
-def _choose(hits: list[_Hit], context: list[_Box], search: _Search) -> list[_Hit]:
+def _choose(
+    hits: list[_Hit], context: list[_Box], search: _Search, row: bool = False
+) -> list[_Hit]:
+    """Occurrences kept. ``row``: the context is the code of a list row; an ambiguous value
+    (« C », « Non exposé ») is then taken on the row's own line only, never from the row
+    above or below whose verdict the OCR read when it missed this one."""
     if not hits:
         return []
     if not context:
@@ -394,6 +421,8 @@ def _choose(hits: list[_Hit], context: list[_Box], search: _Search) -> list[_Hit
         return hits
     scored = [(min(_distance(c, h.boxes[0]) for c in context), h) for h in hits]
     rank, best = min(d for d, _ in scored)
+    if row and search.needs_context and rank > 0:
+        return []
     if best > MAX_CONTEXT_DISTANCE:  # context on another page, or far from every occurrence
         return [] if search.needs_context else hits
     return [h for (r, d), h in scored if r == rank and d <= best + 1.0]
@@ -484,7 +513,7 @@ def localiser(pages: list[dict[str, Any]], extraction: dict[str, Any]) -> dict[s
             context = [b for h in found.get(row_key, []) for b in h.boxes]
         else:
             context = _label_boxes(doc, key)
-        chosen = _choose(hits, context, search)
+        chosen = _choose(hits, context, search, row=row_key is not None)
         if chosen:
             found[path] = chosen
     return {path: _zones(hits, doc) for path, hits in found.items()}

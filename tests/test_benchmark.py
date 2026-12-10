@@ -45,6 +45,8 @@ def test_benchmark_bout_en_bout(tmp_path, monkeypatch):
     texte = res.localisation["texte"]
     assert texte.total > 0 and texte.pct >= 95
     assert "Valeurs localisées dans la page (PDF texte)" in md
+    assert res.localisation_par_champ["bien.code_postal"].pct == 100
+    assert "| `bien.code_postal` | 100.0 % |" in md
 
 
 def test_benchmark_compte_les_word_separement(tmp_path, monkeypatch):
