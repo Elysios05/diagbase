@@ -25,7 +25,7 @@ Pas-à-pas et erreurs fréquentes : [docs/qa/docker.md](docs/qa/docker.md). Sans
 ## Ce que fait DiagBase
 
 - **Dépôt** par l'interface web, l'API ou un dossier surveillé ; PDF texte, PDF scannés et Word (.docx).
-  Doublons détectés par empreinte, alerte au-delà de 50 Mo.
+  Doublons détectés par empreinte ; fichiers de plus de 50 Mo refusés avec un message clair.
 - **Pipeline à états** avec deux compteurs de reprise distincts (structure / données), workers en base
   (`SELECT … FOR UPDATE SKIP LOCKED`) idempotents, watchdog, alerte si un worker se tait, journal de chaque
   transition et bouton « Relancer » pour les rapports en erreur.
