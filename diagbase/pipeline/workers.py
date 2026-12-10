@@ -125,12 +125,16 @@ def extract_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) 
             rapport.ocr_utilise = outcome.ocr_utilise
             rapport.type_detecte = outcome.type_detecte
             rapport.sortie_brute = outcome.sortie_brute
+            # Where each value is written, framed in the review (issue #103); None for Word.
+            # (the model types a zone as dict[str, float]; Zone is a TypedDict of the same shape)
+            rapport.positions = outcome.positions  # type: ignore[assignment]
             rapport.tokens_entree += outcome.tokens_entree
             rapport.tokens_sortie += outcome.tokens_sortie
             rapport.cout_ia_estime += outcome.cout_estime
             rapport.message_erreur = None
         else:
             rapport.sortie_brute = None
+            rapport.positions = None
             rapport.message_erreur = error
         rapport.extraction_debut = None
         transition(session, rapport, Statut.EXTRACTED, WORKER, error)
