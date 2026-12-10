@@ -61,6 +61,8 @@ peut aussi tourner à part : `diagbase worker` (boucle) ou `diagbase worker --on
 | `DIAGBASE_SECRET_KEY` | à changer | signature des sessions |
 | `DIAGBASE_AUTH_TRUST_HEADER` | `false` | faire confiance à `X-Utilisateur` (derrière un proxy authentifiant uniquement) |
 | `DIAGBASE_OCR_ENABLED`, `DIAGBASE_OCR_LANG` | `true`, `fra` | OCR de repli |
+| `DIAGBASE_OCR_LECTURES_PARALLELES` | nombre de CPU, au plus 3 | lectures tesseract d'une même page menées en parallèle (#109) |
+| `DIAGBASE_LECTURE_SCAN` | `tesseract` | `docling` ou `meilleure` : lecture des scans par Docling, extra `.[layout]` (~6 Go, modèles téléchargés au premier usage), non mesurée à ce jour (#108) |
 
 ## Tests et qualité
 
