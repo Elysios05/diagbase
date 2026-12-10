@@ -98,6 +98,26 @@ class Diagnostiqueur(Base):
     nom_operateur: Mapped[str | None] = mapped_column(String(200))
 
 
+class Liasse(Base):
+    """A PDF bundle holding several diagnostics of one property (a technical diagnostic file).
+
+    The bundle is stored once; it is split into one ``Rapport`` per diagnostic, each pointing back
+    to it with ``liasse_id`` and the page range it came from.
+    """
+
+    __tablename__ = "liasses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fichier_source: Mapped[str] = mapped_column(String(300))
+    chemin_stockage: Mapped[str] = mapped_column(String(500))
+    empreinte_sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    nb_pages: Mapped[int] = mapped_column(Integer)
+    depose_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    depose_par: Mapped[str] = mapped_column(String(80))
+
+    rapports: Mapped[list[Rapport]] = relationship(back_populates="liasse")
+
+
 class Rapport(Base):
     __tablename__ = "rapports"
 
@@ -127,8 +147,19 @@ class Rapport(Base):
     cout_ia_estime: Mapped[float] = mapped_column(Float, default=0.0)
     message_erreur: Mapped[str | None] = mapped_column(Text)
     maj_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    # Where each extracted field was read in the PDF, for highlighting in review:
+    # {"bien.adresse": [{"page": 1, "x0": .., "top": .., "x1": .., "bottom": ..,
+    #   "largeur_page": .., "hauteur_page": ..}], ...}. PDF points, origin top-left, pages from 1.
+    # None for a Word file or before extraction.
+    positions: Mapped[dict[str, list[dict[str, float]]] | None] = mapped_column(JsonType)
+    # Set when the report was cut out of a bundle: which bundle, and which pages (1-based,
+    # inclusive) of the bundle it covers.
+    liasse_id: Mapped[int | None] = mapped_column(ForeignKey("liasses.id"), index=True)
+    pages_liasse_debut: Mapped[int | None] = mapped_column(Integer)
+    pages_liasse_fin: Mapped[int | None] = mapped_column(Integer)
 
     diagnostics: Mapped[list[Diagnostic]] = relationship(back_populates="rapport")
+    liasse: Mapped[Liasse | None] = relationship(back_populates="rapports")
 
 
 class Diagnostic(Base):

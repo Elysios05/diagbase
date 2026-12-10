@@ -393,6 +393,7 @@ class GenerationResult:
     out_dir: Path
     entries: list[dict[str, Any]]
     stats: dict[str, Any]
+    liasses: list[dict[str, Any]] = field(default_factory=list)
 
 
 # ----------------------------------------------------------------------------- reference
@@ -1052,15 +1053,22 @@ def generate(
     seed: int = 42,
     docx_ratio: float = 0.0,
     n_doublons: int | None = 0,
+    n_liasses: int = 0,
 ) -> GenerationResult:
     """Generate ``n`` reports (PDF, and Word for a share ``docx_ratio`` of them), the reference
     CSVs and ``verite_terrain.json`` into ``out_dir``. All files go to ``out_dir/pdf`` (the folder
     keeps its name). ``n_doublons``: properties written with two address spellings (``None``:
     a few, from 30 reports on). Both are off by default so that existing callers (benchmark,
     audits) keep their PDF-only set; the demo (``demo_seed``, ``scripts/generer_demo.py``) turns
-    them on with ``DEFAULT_DOCX_RATIO`` and ``None``."""
+    them on with ``DEFAULT_DOCX_RATIO`` and ``None``.
+
+    ``n_liasses``: bundles (several diagnostics of one property in one PDF) written to
+    ``out_dir/liasses``, with their splitting ground truth in ``verite_liasses.json``. Off by
+    default; drawn from their own random stream, so the regular reports do not change."""
     if n < 1:
         raise ValueError("n doit être >= 1")
+    if n_liasses < 0:
+        raise ValueError("n_liasses doit être >= 0")
     out = Path(out_dir)
     pdf_dir = out / "pdf"
     pdf_dir.mkdir(parents=True, exist_ok=True)
@@ -1080,7 +1088,32 @@ def generate(
         json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     stats = compute_stats(entries)
-    return GenerationResult(out_dir=out, entries=entries, stats=stats)
+    liasses = _generate_liasses(out, ref, n_liasses, seed)
+    stats["liasses"] = len(liasses)
+    return GenerationResult(out_dir=out, entries=entries, stats=stats, liasses=liasses)
+
+
+def _generate_liasses(
+    out: Path, ref: Referentiel, n_liasses: int, seed: int
+) -> list[dict[str, Any]]:
+    # Imported here: ``liasses`` builds on this module.
+    from diagbase.demo.liasses import plan_liasses, render_liasse
+
+    liasse_dir = out / "liasses"
+    for old in liasse_dir.glob("liasse_*.pdf"):
+        old.unlink()
+    manifest = out / "verite_liasses.json"
+    if n_liasses == 0:
+        manifest.unlink(missing_ok=True)
+        return []
+    liasse_dir.mkdir(parents=True, exist_ok=True)
+    entries = []
+    for liasse in plan_liasses(ref, n_liasses, seed):
+        pdf, entry = render_liasse(liasse, seed)
+        (liasse_dir / liasse.fichier).write_bytes(pdf)
+        entries.append(entry)
+    manifest.write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return entries
 
 
 def compute_stats(entries: list[dict[str, Any]]) -> dict[str, Any]:
