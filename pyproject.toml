@@ -32,6 +32,11 @@ dev = [
   "mypy>=1.10",
   "playwright>=1.45",
 ]
+# Optional reading of the scans by Docling (layout and table models, torch): several GB,
+# never required, not in the Docker image (#108). Models are downloaded on first use.
+layout = [
+  "docling>=2.158",
+]
 
 [project.scripts]
 diagbase = "diagbase.cli:main"
@@ -65,6 +70,7 @@ testpaths = ["tests"]
 markers = [
   "e2e: test de bout en bout navigateur (Playwright)",
   "postgres: nécessite un PostgreSQL (DIAGBASE_TEST_PG_URL)",
+  "docling: nécessite l'extra .[layout] (Docling), sauté sinon",
 ]
 addopts = "-m 'not e2e'"
 
