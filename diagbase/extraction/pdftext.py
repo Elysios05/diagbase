@@ -6,6 +6,7 @@ and the deterministic mock extractor."""
 from __future__ import annotations
 
 import logging
+import math
 import os
 import re
 import shutil
@@ -14,6 +15,7 @@ import tempfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -520,6 +522,83 @@ def _ink_runs(ink: Image.Image) -> list[tuple[int, int, int]]:
     ]
 
 
+# Deskewing (issue #123). Scans rotated by more than ~1 degree put the verdict at the right of
+# a grid row level with the code of the next row: tesseract then reads rows with the wrong
+# verdict (inverted). Such pages are straightened before OCR. Below DESKEW_MIN_DEG the page is
+# left untouched (rows are already re-assembled by :func:`_merge_rows`), so lightly rotated
+# scans give exactly the same text as before.
+DESKEW_MIN_DEG = 1.5
+DESKEW_MAX_DEG = 6.0
+
+
+def _alignment(ink: Image.Image, angle: float) -> float:
+    """How sharply the text lines of ``ink`` (ink = 255) stand out once rotated by ``angle``:
+    the sum of squared differences between the ink of successive pixel rows (projection
+    profile). Highest when the lines are horizontal."""
+    rotated = ink.rotate(angle, resample=Image.Resampling.BILINEAR, fillcolor=0)
+    profile = rotated.resize((1, rotated.height), Image.Resampling.BOX).tobytes()
+    return float(sum((a - b) ** 2 for a, b in pairwise(profile)))
+
+
+def estimate_skew(image: Image.Image) -> float:
+    """Angle in degrees (Pillow's ``rotate`` convention) that makes the text lines of a grey
+    page horizontal; 0.0 when no angle within :data:`DESKEW_MAX_DEG` does better than none.
+    Coarse search (0.5 degree steps) on a reduced image, then 0.1 and 0.05 degree steps. A
+    coarse angle of at most 0.5 degree (true angle below ~0.75, far from
+    :data:`DESKEW_MIN_DEG`) is returned as is: lightly rotated pages cost one coarse search."""
+    grey = image.convert("L")
+    coarse = grey.reduce(6).point(lambda p: 255 if p < INK_LEVEL else 0)
+    fine = grey.reduce(3).point(lambda p: 255 if p < INK_LEVEL else 0)
+    steps = int(DESKEW_MAX_DEG * 2)
+    best = max((i / 2 for i in range(-steps, steps + 1)), key=lambda a: _alignment(coarse, a))
+    if abs(best) <= 0.5:
+        return best
+    best = max((best + i / 10 for i in range(-5, 6)), key=lambda a: _alignment(fine, a))
+    best = max((best + i / 20 for i in range(-2, 3)), key=lambda a: _alignment(fine, a))
+    if _alignment(fine, best) <= _alignment(fine, 0.0):
+        return 0.0
+    return round(best, 2)
+
+
+def deskew(image: Image.Image) -> tuple[Image.Image, float]:
+    """``image`` straightened, and the angle applied (0.0: image returned unchanged)."""
+    angle = estimate_skew(image)
+    if abs(angle) < DESKEW_MIN_DEG:
+        return image, 0.0
+    paper = 255 if image.mode == "L" else (255, 255, 255)
+    return image.rotate(angle, resample=Image.Resampling.BICUBIC, fillcolor=paper), angle
+
+
+def unrotate_words(
+    rows: list[list[Word]], angle: float, width: float, height: float
+) -> list[list[Word]]:
+    """Boxes of words read on a page straightened by ``angle`` (:func:`deskew`), put back on
+    the page as it is in the PDF (``width`` x ``height`` points): each box becomes the box
+    around its four corners rotated back about the page centre."""
+    if not angle:
+        return rows
+    # Pillow rotates counter-clockwise as seen on screen (y axis pointing down): undoing it
+    # turns each point clockwise on screen by ``angle`` about the centre.
+    rad = math.radians(angle)
+    cos, sin = math.cos(rad), math.sin(rad)
+    cx, cy = width / 2, height / 2
+
+    def back(x: float, y: float) -> tuple[float, float]:
+        dx, dy = x - cx, y - cy
+        return cx + dx * cos - dy * sin, cy + dx * sin + dy * cos
+
+    out: list[list[Word]] = []
+    for row in rows:
+        new_row: list[Word] = []
+        for w in row:
+            bottom = w.bottom if w.bottom is not None else w.top + 1
+            corners = [back(x, y) for x in (w.x0, w.right) for y in (w.top, bottom)]
+            xs, ys = [c[0] for c in corners], [c[1] for c in corners]
+            new_row.append(Word(w.text, min(xs), min(ys), max(xs), w.conf, max(ys)))
+        out.append(new_row)
+    return out
+
+
 def grey_if_colourless(image: Image.Image) -> Image.Image:
     """One grey channel instead of three when every pixel is grey (R = G = B), as on a black
     and white scan: the same pixels, hence the same tesseract output, read about a quarter
@@ -544,6 +623,9 @@ def _ocr_page(path: Path, index: int, lang: str) -> tuple[str, dict[str, Any]]:
             image = grey_if_colourless(pdf[index].render(scale=OCR_DPI / 72).to_pil().copy())
         finally:
             pdf.close()
+    image, angle = deskew(image)
+    if angle:
+        log.info("scanned page %s of %s straightened by %.2f degrees", index + 1, path, angle)
     # psm 4 (one column of variable-size text) copes best with skewed scans; psm 6 (one
     # uniform block) keeps dotted-leader forms together. Keep the one with more fields, plus
     # the confident words that only the other pass read. A third reading, without the table
@@ -595,7 +677,8 @@ def _ocr_page(path: Path, index: int, lang: str) -> tuple[str, dict[str, Any]]:
     for _, other in passes[1:]:
         best = union_ocr_words(best, other)
     rows = _ocr_rows(best, scale)[0] if third is None else best_rows(best, third, scale)
-    return _render(rows), _page_words(width, height, rows, ocr=True)
+    located = unrotate_words(rows, angle, width, height)
+    return _render(rows), _page_words(width, height, located, ocr=True)
 
 
 def render_page_heads(

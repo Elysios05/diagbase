@@ -1,6 +1,6 @@
 # Résultats du benchmark
 
-Généré le 10/12/2026 à 21:46 par `python scripts/benchmark.py --n 200 --seed 42 --liasses 10` en 194 s. Données 100 % synthétiques (générateur du dépôt), fournisseur IA **mock** (déterministe, sans réseau) sauf section « mode réel ».
+Généré le 10/12/2026 à 23:45 par `python scripts/benchmark.py --n 200 --seed 42 --liasses 10 --scans-abimes 20` en 115 s. Données 100 % synthétiques (générateur du dépôt), fournisseur IA **mock** (déterministe, sans réseau) sauf section « mode réel ».
 
 ## En bref
 
@@ -20,6 +20,7 @@ Généré le 10/12/2026 à 21:46 par `python scripts/benchmark.py --n 200 --seed
 | Coût IA estimé par rapport (reprises comprises) | 1.25 cent(s) |
 | Liasses découpées exactement (type + pages) | 10/10 |
 | Champs exacts (rapports issus de liasses) | 100.0 % |
+| Verdicts faux (scans abîmés) | 0 |
 
 ## 1. Précision de l'extraction
 
@@ -148,7 +149,7 @@ Par champ (PDF texte et scannés ensemble), du moins au mieux localisé. Les val
 
 ## 2. Pipeline et validation automatique
 
-Après un premier passage sans aucune intervention : COMMITTED = 155, REVIEW_REQUIRED = 45 (en 88.7 s ; reprises : 0 de structure, 135 de données).
+Après un premier passage sans aucune intervention : COMMITTED = 155, REVIEW_REQUIRED = 45 (en 33.6 s ; reprises : 0 de structure, 135 de données).
 
 **Taux de validation automatique : 77.5 %.** Les rapports en revue le sont surtout pour des désaccords d'identité avec la base de référence (variantes d'écriture systématiques d'un cabinet ou d'une ville, faute dans la référence) : la règle « fiabilité d'abord » les fait arbitrer par un humain.
 
@@ -229,6 +230,16 @@ Non demandé (`--reel` pour mesurer un vrai modèle si une clé d'API est prése
 | GAZ | 100.0 % | 240 |
 | PLOMB | 100.0 % | 18 |
 | TERMITES | 100.0 % | 112 |
+
+## 8. Scans abîmés
+
+Copies abîmées des 20 premiers scans de ce jeu, plus dégradées que ceux du générateur, tour à tour : **rotation** de 2 à 3,5°, **bruit** (flou et taches denses), **basse résolution** (120 dpi). Lues par tesseract dans un dossier à part : elles ne changent aucun chiffre des sections précédentes. Un **verdict faux** est un verdict inversé ou inventé (objectif : zéro) ; un **verdict en revue** est un verdict laissé vide avec l'alerte « verdict illisible » : le rapport part en revue humaine.
+
+| Jeu | Documents | Champs exacts | Verdicts faux | Verdicts en revue |
+|---|---|---|---|---|
+| rotation | 7 | 241/246 (98.0 %) | 0 | 0 |
+| bruit | 7 | 118/270 (43.7 %) | 0 | 2 |
+| basse résolution | 6 | 163/176 (92.6 %) | 0 | 2 |
 
 ## Limites
 
