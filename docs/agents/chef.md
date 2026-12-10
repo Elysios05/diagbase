@@ -192,3 +192,6 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   mesuré). Découverte importante, #123 : sur des scans plus abîmés (rotation, basse résolution), 4 verdicts faux
   (dont un point de contrôle inventé). Décision du chef : option 1 (vider le verdict + alerte « verdict illisible »
   quand la ligne est douteuse) ET option 2 (jeux dégradés ajoutés au benchmark), priorité 1.
+- 10 déc (nuit) : #125 (#123) fusionnée après vérifications locales complètes (CI GitHub bloquée : quota/paiement
+  du compte, signalé à Alexandre). Zéro verdict faux sur 6 graines de scans abîmés (8 avant), pages penchées
+  redressées avant OCR. Suite ouverte : #126 (verdicts manquants sans alerte, redressement au découpage).
