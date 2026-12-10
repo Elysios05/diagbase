@@ -9,6 +9,7 @@ import {
 } from "../api/client";
 import { ActionsRapport } from "../components/ActionsRapport";
 import { LienDocument, TexteExtrait } from "../components/Document";
+import { DocumentConfiance } from "../components/PageZones";
 import { ScoreExplique } from "../components/ScoreExplique";
 import {
   STATUT_LABELS,
@@ -104,6 +105,18 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
           )}
         </section>
       </div>
+
+      {r.nb_pages !== null && (
+        <section className="panel">
+          <h2>Document</h2>
+          <DocumentConfiance
+            rapportId={r.id}
+            nbPages={r.nb_pages}
+            positions={r.positions}
+            confiances={r.confiances}
+          />
+        </section>
+      )}
 
       {r.format === "docx" && (
         <section className="panel" aria-label="Texte du document Word">

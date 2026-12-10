@@ -11,6 +11,7 @@ import {
 } from "../api/client";
 import { ActionsRevue, type Issue } from "../components/ActionsRevue";
 import { ApercuDocument, LienDocument } from "../components/Document";
+import { ListeConfiance, PageDocument, champChoisi, useZoneChoisie } from "../components/PageZones";
 import { ScoreExplique } from "../components/ScoreExplique";
 import { DECISIONS, champLabel, typeLabel, valeurTexte } from "../labels";
 
@@ -34,6 +35,9 @@ export function RevuePage() {
     prendreVerrou({ rapportId: id, reprendre: false });
   }, [id, prendreVerrou, oublierVerrou]);
 
+  // The field chosen in the confidence list and the page shown (#105).
+  const zone = useZoneChoisie(id, ecran.data?.positions, ecran.data?.confiances);
+
   if (ecran.isPending) return <p className="hint">Chargement…</p>;
   if (ecran.isError) {
     return (
@@ -43,6 +47,7 @@ export function RevuePage() {
     );
   }
   const r = ecran.data;
+  const choisi = champChoisi(zone.champ, r.positions, r.confiances);
   return (
     <>
       <p className="crumbs">
@@ -70,15 +75,39 @@ export function RevuePage() {
 
       <div className="workspace">
         <section
-          className={r.format === "docx" ? "pdfpane pdfpane-texte" : "pdfpane"}
+          className={r.format === "docx" ? "pdfpane pdfpane-texte" : "pdfpane pdfpane-page"}
           aria-label="Document source"
         >
-          <ApercuDocument rapportId={r.rapport_id} format={r.format} fichier={r.fichier} />
+          {r.nb_pages === null ? (
+            <ApercuDocument rapportId={r.rapport_id} format={r.format} fichier={r.fichier} />
+          ) : (
+            <PageDocument
+              rapportId={r.rapport_id}
+              nbPages={r.nb_pages}
+              page={zone.page}
+              onPage={zone.setPage}
+              choisi={choisi}
+              defiler={zone.clic}
+            />
+          )}
         </section>
+        {/* Word: no page to show, the screen stays as it was (#105). */}
+        {r.nb_pages !== null && Object.keys(r.confiances).length > 0 && (
+          <section className="confiances" aria-label="Confiance par champ">
+            <ListeConfiance
+              confiances={r.confiances}
+              positions={r.positions}
+              choisi={zone.champ}
+              onChoisir={zone.choisir}
+            />
+          </section>
+        )}
         <section className="decisions">
-          <p>
-            <LienDocument rapportId={r.rapport_id} format={r.format} />
-          </p>
+          {r.nb_pages === null && (
+            <p>
+              <LienDocument rapportId={r.rapport_id} format={r.format} />
+            </p>
+          )}
           <Decisions key={r.rapport_id} ecran={r} verrouille={verrou.isSuccess} />
           <details className="panel">
             <summary>Pourquoi ce rapport est en revue (score expliqué)</summary>

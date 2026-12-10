@@ -1,5 +1,5 @@
 // Word documents (#52): no PDF viewer for a .docx, its extracted text instead, and a download
-// link to the original file; a PDF keeps its viewer and its "open" link.
+// link to the original file; a PDF shows its pages as images and keeps its "open" link.
 import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RELECTEUR, SCORE, detail, ecran } from "../fixtures";
@@ -8,6 +8,8 @@ import { mockFetch, renderApp } from "../test-utils";
 const TEXTE = "CONSTAT DE RISQUE D'EXPOSITION AU PLOMB\nRapport fictif W1";
 
 function serveur(format: "pdf" | "docx", texte = TEXTE) {
+  // A Word document has no page to show (#105): the server says so with nb_pages = null.
+  const word = format === "docx" ? { nb_pages: null, positions: null, confiances: {} } : {};
   return mockFetch((url, init) => {
     const method = init?.method ?? "GET";
     if (url.pathname === "/api/moi") return { body: RELECTEUR };
@@ -17,9 +19,9 @@ function serveur(format: "pdf" | "docx", texte = TEXTE) {
       return { body: { verrou_par: "relecteur" } };
     }
     if (url.pathname === "/api/revue/1") {
-      return { body: ecran(1, { fichier: `constat_w1.${format}`, format }) };
+      return { body: ecran(1, { fichier: `constat_w1.${format}`, format, ...word }) };
     }
-    return { body: { ...detail(1), fichier: `constat_w1.${format}`, format } };
+    return { body: { ...detail(1), fichier: `constat_w1.${format}`, format, ...word } };
   });
 }
 
@@ -38,7 +40,7 @@ describe("Document d'origine", () => {
     expect(lien).toHaveAttribute("download");
   });
 
-  it("revue d'un PDF : le lecteur du navigateur et le lien d'ouverture", async () => {
+  it("revue d'un PDF : la page en image et le lien d'ouverture du PDF", async () => {
     const fetchMock = serveur("pdf");
     const { container } = renderApp("/revue/1");
 
@@ -46,7 +48,12 @@ describe("Document d'origine", () => {
       "href",
       "/api/rapports/1/document",
     );
-    expect(container.querySelector("iframe")?.getAttribute("src")).toBe("/api/rapports/1/document#view=FitH");
+    // The page is an image rendered by the server (#105); the PDF viewer opens in a new tab.
+    expect(screen.getByRole("img", { name: "Page 1 du document" })).toHaveAttribute(
+      "src",
+      "/api/rapports/1/pages/1",
+    );
+    expect(container.querySelector("iframe")).toBeNull();
     expect(screen.queryByText("Texte du document Word")).not.toBeInTheDocument();
     const urls = fetchMock.mock.calls.map(([u]) => String(u));
     expect(urls.some((u) => u.includes("/texte"))).toBe(false);

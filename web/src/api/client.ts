@@ -21,6 +21,9 @@ export type FileRevue = Schemas["FileRevue"];
 export type EntreeRevue = Schemas["EntreeRevue"];
 export type EcranRevue = Schemas["EcranRevue"];
 export type TexteRapport = Schemas["TexteRapport"];
+export type Zone = Schemas["Zone"];
+export type ConfianceChamp = Schemas["ConfianceChamp"];
+export type NiveauConfiance = ConfianceChamp["niveau"];
 export type FormatDocument = RapportResume["format"];
 export type Desaccord = Schemas["Desaccord"];
 export type Choix = Schemas["Choix"];
@@ -124,6 +127,11 @@ export function aliasAConfirmer(error: unknown): boolean {
  * A PDF opens in the browser; a Word document (.docx) is downloaded. */
 export function documentUrl(rapportId: number): string {
   return `/api/rapports/${rapportId}/document`;
+}
+
+/** One page of a PDF as an image (#105). The width is the server's default (1000 px). */
+export function pageUrl(rapportId: number, page: number): string {
+  return `/api/rapports/${rapportId}/pages/${page}`;
 }
 
 /** Turns a failed response into an ApiError carrying the server's French message. */
