@@ -168,7 +168,7 @@ describe("DepotPage", () => {
     await choisir(pdf("liasse.pdf"));
     fireEvent.click(screen.getByRole("button", { name: "Déposer le fichier" }));
 
-    expect(await screen.findByText("Découpé en 3 diagnostics :")).toBeInTheDocument();
+    expect(await screen.findByText("Rapports créés :")).toBeInTheDocument();
     const liste = screen.getByRole("list", { name: "Rapports issus de liasse.pdf" });
     const rapports = within(liste).getAllByRole("listitem") as HTMLElement[];
     expect(rapports.map((r) => r.textContent)).toEqual([

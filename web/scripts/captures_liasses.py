@@ -2,9 +2,10 @@
 into several reports, and the detail of a report that comes from a bundle.
 
 Needs a running server with the build, a demo base (``diagbase demo``: it deposits bundles too)
-and a bundle PDF not yet deposited, for instance one generated with
+and two bundle PDFs not yet deposited (one per screen size: without a worker, the same file
+sent twice is refused as « en cours de traitement »), for instance generated with
 ``diagbase.demo.generator.generate(out, n=4, seed=7, n_liasses=4)``.
-Usage: python web/scripts/captures_liasses.py liasse.pdf [base_url] [out_dir] [chrome_path]
+Usage: python web/scripts/captures_liasses.py a.pdf b.pdf [base_url] [out_dir] [chrome_path]
 """
 
 from __future__ import annotations
@@ -14,10 +15,10 @@ from pathlib import Path
 
 from playwright.sync_api import Page, sync_playwright
 
-LIASSE = Path(sys.argv[1])
-BASE = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8765"
-OUT = Path(sys.argv[3] if len(sys.argv) > 3 else "docs/captures/react")
-CHROME = sys.argv[4] if len(sys.argv) > 4 else None
+LIASSES = [Path(sys.argv[1]), Path(sys.argv[2])]
+BASE = sys.argv[3] if len(sys.argv) > 3 else "http://localhost:8765"
+OUT = Path(sys.argv[4] if len(sys.argv) > 4 else "docs/captures/react")
+CHROME = sys.argv[5] if len(sys.argv) > 5 else None
 SIZES = {"mobile": (390, 844), "bureau": (1280, 800)}
 
 
@@ -32,22 +33,19 @@ def login(page: Page, who: str) -> None:
 OUT.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME)
-    second_report = 0
-    for name, (width, height) in SIZES.items():
+    for (name, (width, height)), liasse in zip(SIZES.items(), LIASSES, strict=True):
         page = browser.new_page(viewport={"width": width, "height": height})
         login(page, "relecteur")
         page.goto(f"{BASE}/app/depot")
         page.get_by_role("heading", name="Déposer des rapports").wait_for()
-        page.get_by_label("Choisir des fichiers").set_input_files(LIASSE)
+        page.get_by_label("Choisir des fichiers").set_input_files(liasse)
         page.get_by_role("button", name="Déposer le fichier").click()
         page.get_by_role("link", name="Suivre la file").wait_for()
         page.screenshot(path=OUT / f"depot-liasse-{name}.png", full_page=True)
 
-        # Detail of the second report of the bundle (the first deposit made it; the second
-        # sending of the same file is « Déjà connu » and lists the same reports).
+        # Detail of the second report of the bundle.
         links = page.locator(".liasse-rapports a")
-        if not second_report:
-            second_report = int((links.nth(1).text_content() or "").split("n° ")[1])
+        second_report = int((links.nth(1).text_content() or "").split("n° ")[1])
         page.goto(f"{BASE}/app/rapports/{second_report}")
         page.get_by_text("Extrait de la liasse").wait_for()
         page.screenshot(path=OUT / f"rapport-liasse-{name}.png")

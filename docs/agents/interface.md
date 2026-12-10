@@ -336,6 +336,6 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   « nom.pdf », pages a–b » + « Ouvrir la liasse entière (N pages) ». Suivi inchangé. Tests :
   `tests/interface/test_api_liasses.py`, `test_api_depot.py` adapté, `DepotPage.test.tsx`,
   `RapportPage.test.tsx`. Captures `depot-liasse-*`, `rapport-liasse-*` (`web/scripts/captures_liasses.py`).
-  Limite : juste après le dépôt le type est inconnu (`type_detecte` n'est rempli qu'à l'extraction ; le type
-  reconnu au découpage n'est écrit que dans le journal) → à proposer à Pipeline. Choix provisoire : la phrase
-  « Découpé en N diagnostics » répète un peu le message du serveur. Prochaine étape : retours sur la PR.
+  Décisions du chef (10 déc) : la liste est titrée « Rapports créés : » (évite de répéter le message du
+  serveur) ; le type n'est pas affiché dès le dépôt (il apparaît à l'extraction, quelques secondes après) : pas
+  d'issue. Prochaine étape : retours sur la PR.
