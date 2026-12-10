@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 
 from diagbase import models as m
 from diagbase.api.documents import FormatDocument, format_document
-from diagbase.api.rapports import RapportResume, rapport_summary
+from diagbase.api.pages import ConfianceChamp, Zone, confiances_de, positions_de
+from diagbase.api.rapports import RapportResume, pages_du_rapport, rapport_summary
 from diagbase.auth import CurrentUser, relecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session, session_factory
@@ -114,6 +115,10 @@ class EcranRevue(BaseModel):
     alertes: list[str]
     verrou_par: str | None
     choix: dict[str, str]
+    nb_pages: int | None  # pages of the PDF (None for a Word document), see /pages/{n}
+    # Where each value is written, by field path (#105); None = values not located.
+    positions: dict[str, list[Zone]] | None
+    confiances: dict[str, ConfianceChamp]  # confidence of each non-null field (#104)
 
 
 class Verrou(BaseModel):
@@ -190,6 +195,9 @@ def _ecran(session: Session, r: m.Rapport) -> EcranRevue:
     data = rv.review_screen(session, r)
     data["type"] = r.type_detecte
     data["format"] = format_document(r)
+    data["nb_pages"] = pages_du_rapport(r)
+    data["positions"] = positions_de(r)
+    data["confiances"] = confiances_de(session, r)
     for c in data["champs"]:
         c["modifiable"] = data["raison"] != "structure" and champ_modifiable(
             c["champ"], c["valeur"]

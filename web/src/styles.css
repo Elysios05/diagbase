@@ -613,6 +613,137 @@ tr.disagree td:first-child {
   max-height: calc(100vh - 16rem);
   overflow-y: auto;
 }
+/* A page of the PDF with the zone of the chosen value framed (#105). The page is on the
+   left; on the right, the fields by confidence above the decisions. */
+.workspace:has(.pdfpane-page) {
+  grid-template-areas:
+    "doc conf"
+    "doc dec";
+}
+.workspace .pdfpane-page {
+  grid-area: doc;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+.workspace .confiances {
+  grid-area: conf;
+}
+.workspace:has(.pdfpane-page) .decisions {
+  grid-area: dec;
+}
+.confiances {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+}
+.confiances h2,
+.zones-detail h2 {
+  margin-top: 0;
+}
+.liste-confiance {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+.champ-confiance {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.15rem 0.6rem;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+.champ-confiance[aria-pressed="true"] {
+  background: var(--paper);
+  outline: 2px solid var(--petrol);
+}
+.champ-confiance .champ-valeur {
+  grid-column: 2;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.champ-confiance small {
+  grid-column: 2;
+  color: var(--ink-soft);
+}
+.bord-danger {
+  border-color: var(--danger);
+}
+.bord-signal {
+  border-color: var(--signal);
+}
+.bord-ok {
+  border-color: var(--ok);
+}
+.bord-petrol {
+  border-color: var(--petrol);
+}
+.champ-confiance.bord-danger,
+.champ-confiance.bord-signal,
+.champ-confiance.bord-ok {
+  border-top-color: var(--line);
+  border-right-color: var(--line);
+  border-bottom-color: var(--line);
+}
+.page-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  margin-bottom: 0.5rem;
+}
+.page-choisi {
+  margin: 0 0 0.5rem;
+}
+.page-image {
+  position: relative;
+  overflow: hidden; /* the shade around the frame stops at the page */
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.page-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.page-image .zone {
+  position: absolute;
+  border-width: 3px;
+  border-style: solid;
+  border-radius: 2px;
+  /* A little margin around the words, without hiding them. */
+  margin: -3px;
+  padding: 3px;
+  box-sizing: content-box;
+  background: rgb(255 255 255 / 0%);
+  box-shadow: 0 0 0 2000px rgb(20 42 47 / 8%);
+  pointer-events: none;
+}
+.zones-detail {
+  display: grid;
+  grid-template-columns: minmax(16rem, 26rem) minmax(0, 1fr);
+  gap: 1.2rem;
+  align-items: start;
+}
+.zones-detail .liste-confiance {
+  max-height: none;
+}
+.zones-detail .page-document {
+  max-width: 50rem;
+}
+
 .decisions {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -853,6 +984,16 @@ form.inline {
     height: 60vh;
     min-height: 0;
   }
+  /* The fields by confidence, then the page, then the decisions. */
+  .workspace:has(.pdfpane-page) {
+    grid-template-areas:
+      "conf"
+      "doc"
+      "dec";
+  }
+  .workspace .pdfpane-page {
+    max-height: none;
+  }
 }
 
 /* Small screens: tighter cells so the status column stays visible. */
@@ -862,7 +1003,8 @@ form.inline {
     display: none;
   }
   /* The text of a Word document stays readable on a phone. */
-  .pdfpane.pdfpane-texte {
+  .pdfpane.pdfpane-texte,
+  .pdfpane.pdfpane-page {
     display: block;
   }
   .pdfpane-texte .texte-extrait {
@@ -1025,7 +1167,8 @@ progress {
   color: var(--ink-soft);
 }
 @media (max-width: 900px) {
-  .questions {
+  .questions,
+  .zones-detail {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -300,3 +300,28 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   `test_react.py` (redirections), `web/src/components/Document.test.tsx`, `QuestionsPage.test.tsx`.
   Captures `questions-libelles-*`, `questions-expert-*`, `depot-word-*`, `rapport-word-*`, `revue-word-*`
   (`web/scripts/captures_finitions.py`). `tests/e2e/` non touché.
+- 10 déc — issue #105 (`interface/issue-105-revue-zones`) : **page du PDF avec zones et confiance par champ**
+  (décisions du chef dans #105), branchée sur les vraies données (#102 `Rapport.positions`, #103 positions
+  remplies par le worker, #104 `quality.confiance.confiance_par_champ`). API : `diagbase/api/pages.py` (rendu
+  `pypdfium2` + Pillow ; modèles `Zone` et `ConfianceChamp` = niveau, raisons, `libelle`, `valeur` lue par
+  `confiance.champs_valeurs`) ; libellé d'un élément de liste par sa clé (`CLES_LISTES` : « Résultat du point de
+  contrôle E03 ») sinon par son rang (indice à partir de 0 → « n° 1 ») ; `GET /api/rapports/{id}/pages/{n}?largeur=`
+  (lecteur, PNG, largeur 200 à 2000, défaut 1000, `Cache-Control: private, max-age=86400` + ETag
+  empreinte-page-largeur, 304 ; 404 en français pour un Word, une page absente, un fichier absent) ;
+  `nb_pages`, `positions` (**null** = valeurs non localisées : Word ou rapport extrait avant #103, l'écran dit
+  alors « emplacement dans le document non disponible » et jamais « non retrouvé ») et `confiances` ajoutés à
+  `RapportDetail` et `EcranRevue`. Écran : `components/PageZones.tsx` (`ListeConfiance` triée douteuse → à
+  vérifier → sûre, badge couleur + mot, raisons de Contrôle, « Non retrouvé dans le document » ; `PageDocument` :
+  image, Précédente / Suivante, « Ouvrir le PDF dans un nouvel onglet », cadres en pourcentages de la page, zone
+  amenée à l'écran par un ref callback stable ; `useZoneChoisie` remis à zéro sur un autre rapport ;
+  `DocumentConfiance` pour le détail, panneau « Document »). Revue : page à gauche, liste au-dessus des
+  décisions ; ≤ 1100 px : liste, page, décisions (la page n'est plus masquée sur téléphone). Word inchangé.
+  **Décisions du chef (10 déc, même PR)** : à l'ouverture (revue et panneau Document du détail), le premier
+  champ de la liste (le plus douteux) est choisi d'office, sa page affichée et sa zone encadrée (sans faire
+  défiler l'écran : le défilement vers le cadre n'a lieu qu'après un clic) ; la liste n'ajoute plus « Non
+  retrouvé dans le document » quand une raison de Contrôle dit déjà « introuvable dans le document » (la phrase
+  reste sous la page, à la place du cadre). Tests : `tests/interface/test_api_pages.py`,
+  `web/src/components/PageZones.test.tsx`, `Document.test.tsx` adapté (l'iframe PDF de la revue est remplacée
+  par l'image ; aucun e2e ne la cherchait). Captures `zones-*` (`web/scripts/captures_zones.py`, démo fraîche,
+  rien de factice ; `zones-revue-absent-*` n'est produite que si un champ du rapport capturé est introuvable,
+  ce qui n'arrive pas dans la démo actuelle : le cas est couvert par Vitest). Prochaine étape : retours d'Alexandre / du chef sur la PR.
