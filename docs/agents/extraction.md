@@ -306,3 +306,37 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     (~ moins de 20 min) ; test réel : `DIAGBASE_TEST_DOCLING=1 pytest -m docling`.
   - Tests : `tests/extraction/test_lecture_docling.py` (faux document Docling, choix de la lecture, replis,
     cache, localisation, outil de mesure ; vrais types `docling_core` marqués `docling`, sautés sans l'extra).
+
+### Scans abîmés (#123)
+- 10 déc — **Zéro verdict faux sur les scans abîmés** (issue #123, branche
+  `extraction/issue-123-verdicts-scans-abimes`, **PR #125**, en attente de relecture). Décision du chef (dans #123) : options 1 et 2 —
+  corriger à la source quand c'est sûr, sinon verdict vidé + alerte « verdict illisible » ; jeux abîmés
+  ajoutés au benchmark officiel (autorisation écrite pour `diagbase/benchmark.py`,
+  `scripts/benchmark.py`, `tests/test_benchmark.py`, `docs/resultats.md`).
+  - Cause (rotation) : sur une page penchée de 2 à 3,5°, le verdict à droite d'une ligne arrive à la
+    hauteur du code de la ligne suivante (13 pt entre deux lignes, ~20 pt de dérive sur la largeur du
+    tableau) ; deux des trois lectures tesseract (psm 4, sans traits) recollaient alors le mauvais verdict.
+  - **À la source** : `pdftext.deskew` redresse la page avant l'OCR quand elle penche de plus de
+    1,5° (`DESKEW_MIN_DEG`) ; angle mesuré par profil de projection (Pillow seul, ±6°, pas de 0,5° puis
+    0,1° et 0,05°). Les scans du générateur (±0,9°) ne sont jamais tournés : texte identique à avant.
+    `unrotate_words` remet les boîtes des mots sur la page d'origine (localisation #103). Coût : 0,05 à 0,15 s
+    par page droite, ~0,2 s par page penchée.
+  - **Filet** (scans seulement) : code à 3 caractères ambigu (« EOl1 » = E01 ou E11) → illisible ;
+    même code lu deux fois avec deux verdicts (`clear_contradictions`, points et risques ; relectures d'un
+    risque sur une ligne à part via `_rereads`) → verdict vidé + alerte ; zone sismique / radon à
+    plusieurs chiffres (« 2 ‘ 3 ») → vidé + alerte ; ligne illisible au-dessus de la ligne
+    « Localisation : … » du premier point désormais signalée. Correction sûre : négation collée à de la
+    ponctuation (« “NON EXPOSÉ », « NON -EXPOSÉ ») lue « non exposé » (elle donnait « exposé »).
+  - Mesure (`mesure_lecture --n 200 --max 20 --degrades`, `/tmp/m123`, hors dépôt) — verdicts faux
+    avant → après : graine 42 : 4 → 0 ; 1 : 0 → 0 ; 2 : 1 → 0 ; 3 : 0 → 0 ; 4 : 2 → 0 (dont 1 sur les
+    scans du benchmark : zone 4 lue 5) ; 5 : 1 → 0. Champs exacts des scans du benchmark **inchangés**
+    sur les 6 graines (42 : 684/692, 98,8 %) ; valeurs localisées inchangées. Rotation : 71,5 → 98,0 %
+    (42), 62,7 → 92,2 (1), 75,7 → 98,2 (2), 77,4 → 94,2 (3), 85,7 → 96,9 (4), 76,4 → 97,2 (5).
+  - Benchmark : section « 8. Scans abîmés » (`--scans-abimes 20` par défaut, 0 = aucune) : par jeu,
+    champs exacts, verdicts faux, verdicts en revue ; ligne « Verdicts faux (scans abîmés) » dans
+    « En bref ». `docs/resultats.md` régénéré : seuls la durée et la nouvelle section changent.
+  - Tests : `tests/extraction/test_scans_abimes.py` (+ `data/ocr_scans_abimes.json`, sorties tesseract
+    figées ; un scan penché lu pour de vrai si tesseract fra) ; `tests/test_benchmark.py`.
+  - Reste : le jeu **bruit** reste faible (38 à 63 % des champs, 0 verdict faux) : tesseract lit mal
+    les taches denses (lignes coupées, « 12.2 » pour le radon) ; une ligne de risque sans verdict lisible
+    et sans alerte peut manquer (pas un verdict faux, mais pas en revue non plus) → à proposer en issue.
