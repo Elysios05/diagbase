@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select
@@ -18,6 +18,17 @@ from diagbase.api.documents import (
     FormatDocument,
     format_document,
     nom_telechargement,
+)
+from diagbase.api.pages import (
+    LARGEUR_DEFAUT,
+    LARGEUR_MAX,
+    LARGEUR_MIN,
+    ConfianceChamp,
+    Zone,
+    confiances_de,
+    nb_pages,
+    positions_de,
+    rendre_page,
 )
 from diagbase.auth import CurrentUser, admin, lecteur, relecteur
 from diagbase.config import get_settings
@@ -263,6 +274,9 @@ class RapportDetail(RapportResume):
     neutralisations: list[str]
     diagnostics: list[DiagnosticVerse]
     journal: list[EvenementJournal]
+    nb_pages: int | None  # pages of the PDF (None for a Word document), see /pages/{n}
+    positions: dict[str, list[Zone]]  # where each value is written, by field path (#105)
+    confiances: dict[str, ConfianceChamp]  # confidence of each non-null field (#104)
 
 
 def _statut(value: str | None) -> m.Statut | None:
@@ -355,6 +369,9 @@ def detail(
             )
             for j in journal
         ],
+        nb_pages=pages_du_rapport(r),
+        positions=positions_de(r),
+        confiances=confiances_de(session, r),
     )
 
 
@@ -518,6 +535,51 @@ def document(
         filename=nom_telechargement(r),
         content_disposition_type="inline" if fmt == "pdf" else "attachment",
     )
+
+
+def pages_du_rapport(r: m.Rapport) -> int | None:
+    """Pages of the stored PDF; None for a Word document or a missing file."""
+    path = Path(r.chemin_stockage)
+    if format_document(r) != "pdf" or not path.exists():
+        return None
+    return nb_pages(path)
+
+
+@router.get(
+    "/{rapport_id}/pages/{numero}",
+    response_class=Response,
+    responses={200: {"content": {"image/png": {}}}, 304: {"description": "Image inchangée"}},
+)
+def page(
+    rapport_id: int,
+    numero: int,
+    largeur: int = Query(
+        LARGEUR_DEFAUT, description=f"Largeur en pixels, plafonnée à {LARGEUR_MAX}"
+    ),
+    if_none_match: str | None = Header(None),
+    session: Session = Depends(get_session),
+    _u: CurrentUser = Depends(lecteur),
+) -> Response:
+    """Page ``numero`` (from 1) of the PDF as a PNG, to draw the value zones over it (#105).
+
+    The stored file never changes (its name is its SHA-256), so the image is cached by the
+    browser and identified by an ETag made of the fingerprint, the page and the width.
+    """
+    r = _get(session, rapport_id)
+    if format_document(r) != "pdf":
+        raise HTTPException(404, "Un document Word n'a pas de page à afficher.")
+    path = Path(r.chemin_stockage)
+    if not path.exists():
+        raise HTTPException(404, "Fichier source introuvable sur le disque.")
+    largeur = min(max(largeur, LARGEUR_MIN), LARGEUR_MAX)
+    etag = f'"{r.empreinte_sha256}-{numero}-{largeur}"'
+    cache = {"ETag": etag, "Cache-Control": "private, max-age=86400"}
+    if if_none_match == etag:
+        return Response(status_code=304, headers=cache)
+    png = rendre_page(path, numero, largeur)
+    if png is None:
+        raise HTTPException(404, f"Le document n'a pas de page {numero}.")
+    return Response(png, media_type="image/png", headers=cache)
 
 
 # Older address, kept so existing links keep working: same file, same real type.
