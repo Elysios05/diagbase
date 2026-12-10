@@ -1,6 +1,6 @@
 """Génère le jeu de démonstration synthétique (PDF et Word fictifs, référence CSV, vérité terrain).
 
-Usage : python scripts/generer_demo.py --out demo --n 200 --seed 42
+Usage : python scripts/generer_demo.py --out demo --n 200 --seed 42 [--liasses 10]
 """
 
 from __future__ import annotations
@@ -33,10 +33,21 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="biens à l'adresse écrite de deux façons (défaut : quelques-uns dès 30 rapports)",
     )
+    parser.add_argument(
+        "--liasses",
+        type=int,
+        default=0,
+        help="liasses : PDF réunissant 2 à 5 diagnostics d'un même bien (défaut : 0)",
+    )
     args = parser.parse_args(argv)
     start = time.perf_counter()
     result = generate(
-        args.out, n=args.n, seed=args.seed, docx_ratio=args.word, n_doublons=args.doublons
+        args.out,
+        n=args.n,
+        seed=args.seed,
+        docx_ratio=args.word,
+        n_doublons=args.doublons,
+        n_liasses=args.liasses,
     )
     print(json.dumps(result.stats, ensure_ascii=False, indent=2))
     print(
