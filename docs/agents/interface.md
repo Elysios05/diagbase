@@ -316,8 +316,12 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   amenée à l'écran par un ref callback stable ; `useZoneChoisie` remis à zéro sur un autre rapport ;
   `DocumentConfiance` pour le détail, panneau « Document »). Revue : page à gauche, liste au-dessus des
   décisions ; ≤ 1100 px : liste, page, décisions (la page n'est plus masquée sur téléphone). Word inchangé.
-  Choix provisoires : rien d'encadré avant un clic ; la mention « Non retrouvé dans le document » double la
-  raison de Contrôle (« introuvable dans le document… »). Tests : `tests/interface/test_api_pages.py`,
+  **Décisions du chef (10 déc, même PR)** : à l'ouverture (revue et panneau Document du détail), le premier
+  champ de la liste (le plus douteux) est choisi d'office, sa page affichée et sa zone encadrée (sans faire
+  défiler l'écran : le défilement vers le cadre n'a lieu qu'après un clic) ; la liste n'ajoute plus « Non
+  retrouvé dans le document » quand une raison de Contrôle dit déjà « introuvable dans le document » (la phrase
+  reste sous la page, à la place du cadre). Tests : `tests/interface/test_api_pages.py`,
   `web/src/components/PageZones.test.tsx`, `Document.test.tsx` adapté (l'iframe PDF de la revue est remplacée
   par l'image ; aucun e2e ne la cherchait). Captures `zones-*` (`web/scripts/captures_zones.py`, démo fraîche,
-  rien de factice). Prochaine étape : retours d'Alexandre / du chef sur la PR.
+  rien de factice ; `zones-revue-absent-*` n'est produite que si un champ du rapport capturé est introuvable,
+  ce qui n'arrive pas dans la démo actuelle : le cas est couvert par Vitest). Prochaine étape : retours d'Alexandre / du chef sur la PR.
