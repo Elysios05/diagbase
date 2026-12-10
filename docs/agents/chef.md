@@ -178,3 +178,8 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
 - 10 déc : #110 (confiance par champ), #111 (modèle liasses/positions, migration 0008), #112 (découpage) fusionnés.
   Décision du chef sur la question de #106 (issue #1) : option A — une page sans type en tête, ou une page de garde
   au milieu, est rattachée au diagnostic voisin ; aucune page de diagnostic n'est jamais perdue.
+- 10 déc (soir) : fusionnés #115 (dépôt des liasses), #116 (revue avec zones encadrées ; décisions du chef :
+  champ le plus douteux sélectionné à l'ouverture, pas de doublon « non retrouvé »), #119 (scans : calcul −31 %,
+  sans perte ; la piste « sauter des lectures » écartée car elle perd de la précision), #120 (dépôt et détail des
+  liasses ; libellé « Rapports créés : »), #121 (liasses dans Docker et le benchmark). README mis à jour.
+  En cours : #118 (liasses scannées). Ensuite : #108 (Docling, mesure avant décision d'Alexandre).
