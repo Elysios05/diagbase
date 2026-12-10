@@ -119,6 +119,25 @@ describe("Zones et confiance par champ", () => {
     ).toBeInTheDocument();
   });
 
+  it("valeurs pas encore localisées : emplacement inconnu, jamais « non retrouvé »", async () => {
+    mockFetch((url, init) => {
+      const method = init?.method ?? "GET";
+      if (url.pathname === "/api/moi") return { body: RELECTEUR };
+      if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
+      if (url.pathname === "/api/revue/1/verrou" && method === "POST") {
+        return { body: { verrou_par: "relecteur" } };
+      }
+      return { body: ecran(1, { positions: null }) };
+    });
+    renderApp("/revue/1");
+    fireEvent.click(await screen.findByRole("button", { name: /Classe énergie/ }));
+    expect(
+      screen.getByText("Classe énergie : emplacement dans le document non disponible."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Non retrouvé dans le document")).not.toBeInTheDocument();
+    expect(screen.queryAllByTestId("zone")).toHaveLength(0);
+  });
+
   it("sans confiance calculée : la page seule, sans liste", async () => {
     mockFetch((url, init) => {
       const method = init?.method ?? "GET";

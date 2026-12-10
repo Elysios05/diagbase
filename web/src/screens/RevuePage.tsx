@@ -36,7 +36,7 @@ export function RevuePage() {
   }, [id, prendreVerrou, oublierVerrou]);
 
   // The field chosen in the confidence list and the page shown (#105).
-  const zone = useZoneChoisie(id, ecran.data?.positions ?? {});
+  const zone = useZoneChoisie(id, ecran.data?.positions);
 
   if (ecran.isPending) return <p className="hint">Chargement…</p>;
   if (ecran.isError) {

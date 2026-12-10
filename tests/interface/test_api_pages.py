@@ -128,7 +128,7 @@ def test_detail_annonce_les_pages_sans_zone_ni_confiance_avant_extraction(
 ) -> None:
     body = client.get(f"/api/rapports/{rapport}", headers=login(client, "lecteur")).json()
     assert body["nb_pages"] == 2
-    assert body["positions"] == {}
+    assert body["positions"] is None
     assert body["confiances"] == {}
 
 
@@ -143,19 +143,6 @@ ZONE = {
     "largeur_page": 595.0,
     "hauteur_page": 842.0,
 }
-
-
-class FauxModuleConfiance:
-    """Stands for ``diagbase.quality.confiance`` (#104) with the shape agreed there."""
-
-    @staticmethod
-    def confiance_par_champ(session: Session, rapport: m.Rapport) -> dict[str, Any]:
-        return {
-            "resultat.classe_energie": SimpleNamespace(niveau="sure", raisons=[]),
-            "diagnostiqueur.raison_sociale": SimpleNamespace(
-                niveau="douteuse", raisons=["Non retrouvé dans le document."]
-            ),
-        }
 
 
 @pytest.fixture
@@ -176,8 +163,8 @@ def en_revue(
     session.expire_all()
     rapport = session.get(m.Rapport, rid)
     assert rapport is not None and rapport.statut == m.Statut.REVIEW_REQUIRED
-    monkeypatch.setattr(pages, "_module_confiance", lambda: FauxModuleConfiance)
-    monkeypatch.setattr(pages, "_positions_brutes", lambda r: {"resultat.classe_energie": [ZONE]})
+    rapport.positions = {"resultat.classe_energie": [ZONE]}
+    session.commit()
     return rid
 
 
@@ -188,50 +175,52 @@ def test_revue_et_detail_donnent_positions_et_confiances(client: TestClient, en_
         assert body["nb_pages"] == 2
         assert body["positions"] == {"resultat.classe_energie": [ZONE]}
         conf = body["confiances"]
-        assert conf["resultat.classe_energie"] == {
-            "niveau": "sure",
-            "raisons": [],
-            "libelle": "Classe énergie",
-            "valeur": "D",
-        }
-        assert conf["diagnostiqueur.raison_sociale"]["niveau"] == "douteuse"
-        assert conf["diagnostiqueur.raison_sociale"]["valeur"] == "Diag. Hirondelle"
+        # Located in the document, on page 1 (quality.confiance decides the level).
+        classe = conf["resultat.classe_energie"]
+        assert classe["libelle"] == "Classe énergie"
+        assert classe["valeur"] == "D"
+        assert any("(page 1)" in r for r in classe["raisons"])
+        # Not located, and in disagreement with the reference: doubtful, said in French.
+        societe = conf["diagnostiqueur.raison_sociale"]
+        assert societe["niveau"] == "douteuse"
+        assert societe["libelle"] == "Raison sociale du diagnostiqueur"
+        assert societe["valeur"] == "Diag. Hirondelle"
+        assert societe["raisons"]
+        assert all(c["niveau"] in ("douteuse", "a_verifier", "sure") for c in conf.values())
 
 
 # --- helpers -------------------------------------------------------------------------------
 
 
-def test_positions_de_lit_la_colonne_quand_elle_existe() -> None:
-    assert pages.positions_de(SimpleNamespace()) == {}  # type: ignore[arg-type]
-    assert pages.positions_de(SimpleNamespace(positions=None)) == {}  # type: ignore[arg-type]
+def test_positions_de() -> None:
+    assert pages.positions_de(SimpleNamespace(positions=None)) is None  # type: ignore[arg-type]
     zones = pages.positions_de(SimpleNamespace(positions={"bien.adresse": [ZONE]}))  # type: ignore[arg-type]
     assert zones["bien.adresse"][0].page == 1
 
 
-def test_valeur_chemin() -> None:
+def test_libelle_des_chemins() -> None:
     payload = {
-        "bien": {"adresse": "1 rue Fictive"},
         "resultat": {
-            "points_controle": [
-                {"code": "E01", "resultat": "conforme"},
-                {"code": "E02", "resultat": "anomalie"},
-            ]
-        },
+            "points_controle": [{"code": "E01", "resultat": "conforme"}, {"resultat": "anomalie"}],
+            "pieces": [{"nom_piece": "Séjour"}],
+        }
     }
-    assert pages.valeur_chemin(payload, "bien.adresse") == "1 rue Fictive"
-    assert pages.valeur_chemin(payload, "resultat.points_controle[1].resultat") == "anomalie"
-    assert pages.valeur_chemin(payload, "resultat.points_controle[E01].resultat") == "conforme"
-    assert pages.valeur_chemin(payload, "resultat.points_controle[9].resultat") is None
-    assert pages.valeur_chemin(payload, "resultat.points_controle[X].resultat") is None
-    assert pages.valeur_chemin(payload, "bien[0].adresse") is None
-    assert pages.valeur_chemin(None, "bien.adresse") is None
+    assert pages.libelle(payload, "bien.adresse") == "Adresse du bien"
+    assert (
+        pages.libelle(payload, "resultat.points_controle[0].resultat")
+        == "Résultat du point de contrôle E01"
+    )
+    # No key on the item: its rank.
+    assert pages.libelle(payload, "resultat.points_controle[1].resultat") == (
+        "Résultat du point de contrôle 1"
+    )
+    assert pages.libelle(payload, "resultat.pieces[0].nom_piece") == "Pieces n° 1 : nom piece"
+    assert pages.libelle(payload, "resultat.etiquettes[3]") == "Etiquettes n° 4"
+    assert pages.libelle(payload, "resultat.champ_inconnu") == "Champ inconnu"
 
 
-def test_sans_module_de_confiance_rien_n_est_invente(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(pages, "_module_confiance", lambda: None)
-    assert pages.confiances_de(None, SimpleNamespace(json_extrait={"a": 1})) == {}  # type: ignore[arg-type]
+def test_rien_avant_extraction() -> None:
+    assert pages.confiances_de(None, SimpleNamespace(json_extrait=None)) == {}  # type: ignore[arg-type]
 
 
 def test_nb_pages_d_un_fichier_illisible(tmp_path: Any) -> None:
