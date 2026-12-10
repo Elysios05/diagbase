@@ -171,6 +171,11 @@ def normalize_code(raw: str, letters: str) -> str | None:
     if not m or len(m.group(2)) < 2 or not re.search(r"[0-9oO]", m.group(2)):
         return None
     digits = m.group(2).translate(str.maketrans("oOIl|S", "001115"))
+    # Three characters: one glyph read twice. « 0O2 », « o01 » -> 02, 01 whichever is the
+    # extra one; « Ol1 » is E01 with the « 1 » doubled or E11 with a stray « O »: unreadable
+    # (#123: E01's verdict was attached to an invented E11).
+    if len(digits) == 3 and digits[1] == digits[2] != digits[0]:
+        return None
     digits = digits[-2:].rjust(2, "0")
     return f"{m.group(1)}{digits}"
 
@@ -369,6 +374,46 @@ def clear_unreadable_verdicts(resultat: dict[str, Any]) -> list[str]:
     return alertes
 
 
+# Lists whose item key is unique in a report (a code): two items with the same key are two
+# readings of one row. Materials are not: one material may sit in several places.
+UNIQUE_KEY_LISTS = (("points_controle", "code", "resultat"), ("risques", "code", "exposition"))
+
+
+def clear_contradictions(resultat: dict[str, Any]) -> list[str]:
+    """One item per code, verdict emptied with an alert when OCR read the same code twice
+    with different verdicts (« R06 … NON EXPOSÉ » and « R06 … EXPOSÉ », issue #123): which
+    one is on the page cannot be told, so neither is kept."""
+    alertes: list[str] = []
+    for name, key, verdict in UNIQUE_KEY_LISTS:
+        items = resultat.get(name)
+        if not isinstance(items, list):
+            continue
+        kept: list[Any] = []
+        first: dict[str, dict[str, Any]] = {}
+        seen: dict[str, set[str]] = {}
+        for item in items:
+            cle = item.get(key) if isinstance(item, dict) else None
+            if not cle or cle == UNREADABLE_KEY:
+                kept.append(item)
+                continue
+            if cle not in first:
+                first[cle] = item
+                kept.append(item)
+            elif not first[cle].get("libelle") and item.get("libelle"):
+                first[cle]["libelle"] = item["libelle"]
+            if item.get(verdict) is not None:
+                seen.setdefault(cle, set()).add(str(item[verdict]))
+        for cle, verdicts in seen.items():
+            if len(verdicts) > 1:
+                first[cle][verdict] = None
+                lu = " / ".join(sorted(verdicts))
+                alertes.append(
+                    f"{UNREADABLE_VERDICT}resultat.{name}[{cle}].{verdict} (lu « {lu} »)"
+                )
+        resultat[name] = kept
+    return alertes
+
+
 def extract(texte: str, code: TypeDiagnostic, ocr: bool = False) -> dict[str, Any]:
     """Heuristic extraction; with ``ocr``, unreadable verdicts are left empty with an alert."""
     doc = Document(texte)
@@ -446,12 +491,13 @@ def extract(texte: str, code: TypeDiagnostic, ocr: bool = False) -> dict[str, An
     elif code is TypeDiagnostic.TERMITES:
         payload["resultat"], extrait = _termites(doc)
     elif code is TypeDiagnostic.ERP:
-        payload["resultat"], extrait = _erp(doc, alertes)
+        payload["resultat"], extrait = _erp(doc, alertes, ocr)
     elif code is TypeDiagnostic.CARREZ:
         payload["resultat"], extrait = _carrez(doc)
 
     if ocr and isinstance(payload.get("resultat"), dict):
         alertes += clear_unreadable_verdicts(payload["resultat"])
+        alertes += clear_contradictions(payload["resultat"])
     for path, value in (
         ("bien.adresse", adresse),
         ("date_visite", payload["date_visite"]),
@@ -838,9 +884,14 @@ def unread_rows(
         if prefix
         else r"(?!)"  # rows without a code (asbestos materials)
     )
+    # Row right before the first one read, or above its « Localisation : … » line (the
+    # continuation of an unread first row, #123).
+    top = first - 1
+    if top >= 1 and _continuation(lines[top]) is not None:
+        top -= 1
     found: list[tuple[str | None, str, str]] = []
     for i, line in enumerate(lines):
-        if i in used or i < first - 1 or not _is_row_like(line):
+        if i in used or i < top or not _is_row_like(line):
             continue
         if _continuation(line) is not None:
             continue
@@ -852,7 +903,7 @@ def unread_rows(
                 found.append((code, m.group("rest"), line))
             continue
         edge = verdict_word is not None and verdict_word.search(line) is not None
-        if first < i < last or (edge and i in (first - 1, last + 1)):
+        if first < i < last or (edge and i in (top, first - 1, last + 1)):
             found.append((None, line, line))
     return found
 
@@ -959,6 +1010,11 @@ def _int_or_none(raw: str | None) -> int | None:
     return int(m.group(0)) if m else None
 
 
+# « NON EXPOSÉ » with OCR punctuation stuck to the words (« “NON EXPOSÉ », « NON -EXPOSÉ »):
+# without it, « EXPOSÉ » alone matched and the risk was read as present (#123).
+NEGATED_EXPO = re.compile(
+    r"(?:^|\s)[^\w\s]*non[^\w\s]*\s+[^\w\s]*expos[ée][^\w\s]*\s*$", re.IGNORECASE
+)
 EXPO_RE = re.compile(r"(?:\.{3,}|::|\s|^)(non exposé|exposé|oui|non)\s*$", re.IGNORECASE)
 
 
@@ -973,6 +1029,10 @@ def _erp_row(row: tuple[str, list[str]]) -> dict[str, Any] | None:
     code, cells = row
     text = " | ".join(c for c in cells if not PUNCT_ONLY.match(c))
     flat = re.sub(r"\s*\|\s*", " ", text).strip()
+    negated = NEGATED_EXPO.search(flat)
+    if negated:  # « “NON EXPOSÉ », « NON -EXPOSÉ »: the negation is read, never dropped
+        libelle = strip_leader_noise(flat[: negated.start()])
+        return {"code": code, "libelle": libelle, "exposition": "ABSENCE"}
     m = EXPO_RE.search(flat)
     if not m:
         return None
@@ -1021,14 +1081,56 @@ def _erp_line(line: str, alertes: list[str]) -> dict[str, Any] | None:
     return None
 
 
-def _erp(doc: Document, alertes: list[str] | None = None) -> tuple[dict[str, Any], str | None]:
+def _level(doc: Document, field: str, ocr: bool, alertes: list[str]) -> tuple[int | None, bool]:
+    """Seismic zone or radon level (one digit), and whether it was read but left empty. On a
+    scan, a value holding several different digits (« 2 ‘ 3 »: two rows read as one) is
+    unreadable: emptied with an alert (#123)."""
+    raw = doc.get(field)
+    if ocr and raw is not None and len(set(re.findall(r"\d", raw))) > 1:
+        name = "zone_sismicite" if field == "zone_sismicite" else "potentiel_radon"
+        alertes.append(f"{UNREADABLE_VERDICT}resultat.{name} (lu « {raw.strip()} »)")
+        return None, True
+    return _int_or_none(raw), False
+
+
+REREAD = re.compile(r"^[\W_]*(?P<code>R\s?[0-9oOIlS]{2,3})(?![\w'])")
+
+
+def _rereads(lines: list[str], used: set[int], known: set[str]) -> list[dict[str, Any]]:
+    """Risks of a scan read a second time on a line of their own (« _ RO6 Pollution des
+    sols EXPOSÉ » after « RO6 Pollution des sols NON EXPOSÉ »: rows shifted on a rotated
+    page, #123). Returned so that :func:`clear_contradictions` compares the two verdicts;
+    lines without a readable exposure are left to :func:`unread_rows`."""
+    found: list[dict[str, Any]] = []
+    for i, line in enumerate(lines):
+        m = REREAD.match(line)
+        code = normalize_code(m.group("code"), "R") if m and i not in used else None
+        if code is None or code not in known:
+            continue
+        rest = line[m.end() :] if m else ""
+        flat = re.sub(r"\s*\|\s*", " ", rest).strip()
+        if NEGATED_EXPO.search(flat):
+            exposition = "ABSENCE"
+        else:
+            e = EXPO_RE.search(flat)
+            if not e:
+                continue
+            exposition = EXPO[fold(e.group(1))]
+        found.append({"code": code, "libelle": None, "exposition": exposition})
+        used.add(i)
+    return found
+
+
+def _erp(
+    doc: Document, alertes: list[str] | None = None, ocr: bool = False
+) -> tuple[dict[str, Any], str | None]:
     alertes = [] if alertes is None else alertes
-    zone = _int_or_none(doc.get("zone_sismicite"))
-    radon = _int_or_none(doc.get("radon"))
-    if zone is None:
+    zone, zone_unread = _level(doc, "zone_sismicite", ocr, alertes)
+    radon, radon_unread = _level(doc, "radon", ocr, alertes)
+    if zone is None and not zone_unread:
         m = doc.search(r"zone de sismicité (\d)")
         zone = int(m.group(1)) if m else None
-    if radon is None:
+    if radon is None and not radon_unread:
         m = doc.search(r"potentiel radon de niveau (\d)")
         radon = int(m.group(1)) if m else None
     risques: list[dict[str, Any]] = []
@@ -1041,6 +1143,8 @@ def _erp(doc: Document, alertes: list[str] | None = None) -> tuple[dict[str, Any
         elif ERP_HEADER.match(fold(line)):
             used.add(i)
     known = {r["code"] for r in risques if r["code"]}
+    if ocr:
+        risques += _rereads(doc.lines, used, known)
     for code, rest, line in unread_rows(doc.lines, used, "R", known, ERP_VERDICT_WORD):
         if code is None:
             alertes.append(_unread_alert("risques", UNREADABLE_KEY, "exposition", line))

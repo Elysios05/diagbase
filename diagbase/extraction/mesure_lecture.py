@@ -116,6 +116,8 @@ class ReadingResult:
     champs: int = 0
     champs_exacts: int = 0
     verdicts_faux: list[str] = field(default_factory=list)
+    # Verdicts left empty with a « verdict illisible » alert: the report goes to review (#123).
+    verdicts_en_revue: int = 0
     valeurs: int = 0  # values of the outputs that should be located
     valeurs_localisees: int = 0
     lectures_retenues: dict[str, int] = field(default_factory=dict)  # pages by reading kept
@@ -144,6 +146,7 @@ def measure(
     from diagbase.benchmark import compare
     from diagbase.config import Settings
     from diagbase.extraction import lecture_docling
+    from diagbase.extraction.heuristique import UNREADABLE_VERDICT
     from diagbase.extraction.localisation import values_to_locate
     from diagbase.extraction.schemas import StructureError, loads_tolerant
     from diagbase.extraction.service import cached_text, run_extraction
@@ -186,6 +189,9 @@ def measure(
                 payload = {}
             payload = payload if isinstance(payload, dict) else {}
             audit_verdicts(e["fichier"], e["attendu"], payload, tally)
+            res.verdicts_en_revue += sum(
+                1 for a in payload.get("alertes") or [] if str(a).startswith(UNREADABLE_VERDICT)
+            )
             for _path, good in compare(e["attendu"], payload):
                 res.champs += 1
                 res.champs_exacts += good
@@ -204,20 +210,20 @@ def to_markdown(results: dict[str, list[ReadingResult]]) -> str:
         lines += [
             f"### {name}",
             "",
-            "| Lecture | Documents (pages) | Champs exacts | Verdicts faux | s / page "
-            "| Valeurs localisées | Pages lues par | 1er chargement |",
-            "|---|---|---|---|---|---|---|---|",
+            "| Lecture | Documents (pages) | Champs exacts | Verdicts faux | Verdicts en revue "
+            "| s / page | Valeurs localisées | Pages lues par | 1er chargement |",
+            "|---|---|---|---|---|---|---|---|---|",
         ]
         for r in rows:
             if r.erreur:
-                lines.append(f"| {r.lecture} | non mesurée : {r.erreur} | | | | | | |")
+                lines.append(f"| {r.lecture} | non mesurée : {r.erreur} | | | | | | | |")
                 continue
             first = f"{r.premier_chargement:.1f} s" if r.premier_chargement is not None else "—"
             used = ", ".join(f"{k} {v}" for k, v in sorted(r.lectures_retenues.items())) or "—"
             lines.append(
                 f"| {r.lecture} | {r.documents} ({r.pages}) "
                 f"| {r.champs_exacts}/{r.champs} ({r.pct_champs:.1f} %) "
-                f"| {len(r.verdicts_faux)} | {r.s_par_page:.1f} "
+                f"| {len(r.verdicts_faux)} | {r.verdicts_en_revue} | {r.s_par_page:.1f} "
                 f"| {r.valeurs_localisees}/{r.valeurs} ({r.pct_localisees:.0f} %) | {used} "
                 f"| {first} |"
             )
@@ -241,6 +247,25 @@ def degraded_set(
         degrade_scan(pdf_dir / e["fichier"], target / e["fichier"], kind, rng)
         out.append({**e, "degradation": kind})
     return out
+
+
+def measure_damaged_scans(
+    pdf_dir: Path, verite: list[dict[str, Any]], work: Path, seed: int, max_scans: int = 20
+) -> dict[str, ReadingResult]:
+    """Tesseract reading of the damaged copies (:func:`degraded_set`) of the first
+    ``max_scans`` scans of ``verite``, one result per kind of :data:`DEGRADATIONS` (the
+    benchmark's « scans abîmés » section, issue #123)."""
+    scans = [e for e in verite if e.get("scanne")][:max_scans]
+    degraded = degraded_set(pdf_dir, scans, work / "pdf_abimes", seed)
+    return {
+        kind: measure(
+            work / "pdf_abimes",
+            [e for e in degraded if e["degradation"] == kind],
+            "tesseract",
+            work / "lectures" / kind.replace(" ", "_"),
+        )
+        for kind in DEGRADATIONS
+    }
 
 
 def main() -> None:  # pragma: no cover - command line wrapper, measured by hand

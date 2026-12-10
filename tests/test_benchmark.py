@@ -137,3 +137,35 @@ def test_payload_tolere_une_sortie_vide_ou_illisible():
     assert _payload(None) == {}
     assert _payload("pas du JSON") == {}
     assert _payload('{"a": 1}') == {"a": 1}
+
+
+def test_scans_abimes_section_a_part(tmp_path, monkeypatch):
+    """Issue #123: damaged scans measured apart, by kind, with wrong and reviewed verdicts."""
+    from diagbase import benchmark
+    from diagbase.extraction import mesure_lecture
+    from diagbase.extraction.mesure_lecture import DEGRADATIONS, ReadingResult
+
+    calls = []
+
+    def fake(pdf_dir, verite, work, seed, max_scans):
+        calls.append((seed, max_scans))
+        out = {}
+        for i, kind in enumerate(DEGRADATIONS):
+            r = ReadingResult("tesseract", documents=2, champs=10, champs_exacts=9 - i)
+            r.verdicts_en_revue = i
+            out[kind] = r
+        out["rotation"].verdicts_faux = ["inversé : rapport_0001.pdf resultat.x"]
+        return out
+
+    monkeypatch.setattr(mesure_lecture, "measure_damaged_scans", fake)
+    abimes = benchmark.measure_scans_abimes(tmp_path, tmp_path, [], 42, 6)
+    assert calls == [(42, 6)]
+    assert abimes["n"] == 6
+    assert abimes["par_jeu"]["bruit"]["champs"] == Score(ok=8, total=10)
+    md = "\n".join(benchmark._abimes_markdown(abimes))
+    assert "## 8. Scans abîmés" in md
+    assert "| rotation | 2 | 9/10 (90.0 %) | 1 | 0 |" in md
+    assert "| basse résolution | 2 | 7/10 (70.0 %) | 0 | 2 |" in md
+    assert "- rotation — inversé : rapport_0001.pdf resultat.x" in md
+    assert benchmark._abimes_summary(abimes) == ["| Verdicts faux (scans abîmés) | 1 |"]
+    assert benchmark._abimes_markdown({}) == [] and benchmark._abimes_summary({}) == []
