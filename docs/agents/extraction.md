@@ -208,3 +208,41 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     texte → positions remplies ; Word → None ; reprise → positions remplacées.
   - Reste : rien sur #103. Les valeurs sans zone (surtout codes mal lus sur scan) sont classées « douteuses »
     par la confiance par champ (#104).
+- 10 déc — **Scans plus rapides, sans perte** (issue #109, branche `extraction/issue-109-scans-rapides`).
+  - Changé dans `pdftext._ocr_page` : 1) image donnée à tesseract en **TIFF non compressé**, écrite une
+    fois par image (avant : PNG compressé par pytesseract à chaque lecture) ; 2) page **en un seul canal
+    gris** quand tous ses pixels sont gris (R = G = B, cas des scans noir et blanc ; une page en couleur
+    reste en RVB) : mêmes pixels, même sortie tesseract, ~25 % de calcul tesseract en moins ; 3) les
+    **3 lectures en parallèle** (fils + processus tesseract), réglage `DIAGBASE_OCR_LECTURES_PARALLELES`
+    (1 à 3), défaut = nombre de CPU utilisables, plafonné à 3 (un worker traite un rapport à la fois, et
+    `OMP_THREAD_LIMIT=1` reste) ; 4) `erase_rules` : `MinFilter(3)` remplacé par 4 `ImageChops.darker`
+    sur l'image décalée d'un pixel (pixels identiques, ~3× plus rapide). `_ink_runs` est déjà une
+    expression régulière par rangée (≈ 0,04 s) : réécriture sur toute l'image essayée, pas plus rapide,
+    retirée.
+  - **Sans perte, par construction** : texte OCR **et** mots/positions identiques à l'octet près à main
+    (graines 42 n=200, 1, 2, 3 n=300 : 110 scans). Donc mêmes champs, verdicts, alertes « verdict
+    illisible » et positions. Graine 42 (verdicts, scans) : 684/692 champs exacts (98,8 %), 95/95
+    verdicts, 0 faux.
+  - Mesure (`/tmp/m109`, hors dépôt ; machine partagée 2 CPU, chargée par d'autres tâches, donc bruitée ;
+    temps par page scannée, mur / CPU) :
+
+    | Graine (scans) | Avant (main) | Après, lectures en série | Après, en parallèle (2 CPU) |
+    |---|---|---|---|
+    | 42 (20) | 2,69 / 2,64 s | 1,86 / 1,85 s | 1,64 / 1,85 s |
+    | 1 (30) | 2,63 / 2,61 s | 1,73 / 1,73 s | 1,59 / 1,72 s |
+    | 2 (30) | 3,00 / 2,93 s | 1,90 / 2,00 s | 1,85 / 2,17 s |
+    | 3 (30) | 2,90 / 2,88 s | — | 1,22 / 1,92 s |
+
+    Calcul (CPU, ce qui coûte en hébergement) : **−31 %** (×1,45). Temps d'attente : ×1,45 sur 1 CPU,
+    ×1,6 à ×2,4 sur 2 CPU selon la charge (×2,4 quand la machine était libre) ; avec 3 CPU libres, les
+    3 lectures se recouvrent entièrement.
+  - **Piste 1 écartée (lectures conditionnelles)**, mesurée sur 50 scans (graines 42 et 1) : la 3e lecture
+    change le texte de 32 pages, la lecture psm 6 de 9 ; aucun seuil de confiance tesseract ne les isole
+    (une page à 92,6 % de confiance moyenne et 2 mots < 60 % a besoin de la 3e lecture). Sauter une
+    lecture changerait le texte : contraire à « aucune perte ». Écarté aussi : `tessedit_do_invert=0`
+    (plus rapide mais change la sortie), BMP (change la sortie).
+  - Tests : `tests/extraction/test_ocr_rapide.py` (filtre minimum = `MinFilter(3)` sur images aléatoires,
+    page grise / en couleur, réglage, 3 lectures sur TIFF non compressés en série et en parallèle sans
+    tesseract ; scan généré lu avant/après : texte et mots identiques, si tesseract fra).
+  - Reste : objectif ×2 atteint sur le temps d'attente avec ≥ 2 CPU libres, pas sur le calcul (×1,45) :
+    le reste est le travail de tesseract lui-même, qu'on ne peut réduire qu'en lisant moins (perte).
