@@ -174,3 +174,37 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     complet cité dans une annexe (« repérage amiante ») ouvre un segment.
   - Reste : refaire la mesure sur les liasses de #102 (`--liasses`) quand elle sera fusionnée ; l'intégration
     au dépôt est une issue Pipeline.
+- 10 déc — **Localisation des valeurs dans la page** (issue #103, branche `extraction/issue-103-localisation`).
+  - `diagbase/extraction/localisation.py` : `localiser(pages, extraction) -> {chemin: [Zone]}` (format de #102 :
+    points PDF, origine en haut à gauche, page à partir de 1 ; chemins `bien.adresse`,
+    `resultat.points_controle[2].resultat`, `extrait_justificatif`). `values_to_locate` liste les valeurs non
+    nulles (hors `type_diagnostic`, `alertes`, `niveau_confiance`). `PdfText.pages` garde les mots et leurs
+    boîtes de chaque page (pdfplumber ; pour un scan, les mots tesseract d'où vient le texte) ; `None` pour un
+    Word. `run_extraction` remplit `ExtractionOutcome.positions` (jamais bloquant : erreur → `None`, loguée).
+    Les anciens caches de texte sans mots sont relus une fois.
+  - Comparaison tolérante (casse, accents, espaces, coupures de ligne, ponctuation, virgule/point, zéros
+    finaux, milliers, dates `19/09/2017`, `06.09.2022`, `1er octobre 2023` pour `2017-09-19`…). Sur un scan
+    seulement : « m? » = « m² », « CI. » = « Cl. », chiffres de code lus O/I/S (« ROI » = R01). Rien deviné :
+    « 65,3 » n'est jamais 65.2, « R0O3 » n'est pas R03.
+  - Contexte : libellés de l'heuristique (`LABELS`) pour les champs simples, code/matériau de la ligne pour
+    les listes. Plusieurs occurrences : la plus proche (même ligne d'abord, puis ligne en dessous ; jamais
+    au-dessus ni à gauche de son libellé), sinon toutes. Valeurs courtes (« D », « 2 ») et codées : seulement
+    près de leur contexte ; verdicts de ligne seulement sur la ligne de leur code.
+  - Valeurs codées (demande du chef, via #104) cherchées sous leur forme écrite : `CONFORME` « C »/« conforme »,
+    `ANOMALIE` « A », `NON_VERIFIABLE` « NV », `ABSENCE` « Non »/« Abs. »/« Non exposé », `PRESENCE`
+    « Exposé » (jamais précédé de « non »), `APPARTEMENT` « App. » ; phrases des rapports rédigés
+    (« il n'a pas été repéré », « Aucun revêtement ne présente… »). Mot unique sans libellé accepté seulement
+    pour le type de bien (« un appartement », « un local commercial ») : jamais pour un verdict (titre
+    « … présence de termites », légende « C = conforme »).
+  - Mesure (fournisseur mock, `/tmp/m103`, hors dépôt) : **PDF texte 100 % (8 131/8 131)** sur graines 42
+    (n=80) et 7 (n=300) ; **scans 98,3 % (2 937/2 988)** sur graines 42, 7, 1, 2, 3. Restent sans zone sur
+    scan : codes mal lus par tesseract (« R0O3 », « Go02 ») et donc le verdict de leur ligne (risques ERP
+    87 %, résultats de points 91 %). Contrôle visuel des zones sur un scan de gaz : correctes.
+  - Benchmark : part localisée par source et par champ (`diagbase/benchmark.py`, autorisé par #103).
+  - Tests : `tests/extraction/test_localisation.py` (pages faites à la main, PDF texte générés, scans générés
+    si tesseract fra) ; `tests/test_benchmark.py`.
+  - Branché (après fusion de #111, autorisé par #103) : `extract_one` écrit `rapport.positions` (None si
+    l'extraction échoue ou pour un Word) ; `depot._reset` les remet à None (re-dépôt, relance). Tests : PDF
+    texte → positions remplies ; Word → None ; reprise → positions remplacées.
+  - Reste : rien sur #103. Les valeurs sans zone (surtout codes mal lus sur scan) sont classées « douteuses »
+    par la confiance par champ (#104).

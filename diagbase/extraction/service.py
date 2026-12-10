@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from diagbase.config import Settings
 from diagbase.extraction.detection import detect_type
+from diagbase.extraction.localisation import Zone, localiser
 from diagbase.extraction.pdftext import PdfText, extract_text
 from diagbase.extraction.providers import get_provider
+from diagbase.extraction.schemas import StructureError, loads_tolerant
 from diagbase.extraction.wordtext import extract_docx_text, is_docx, is_legacy_doc
 from diagbase.referentiel import TypeDiagnostic
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -24,6 +29,9 @@ class ExtractionOutcome:
     tokens_entree: int = 0
     tokens_sortie: int = 0
     cout_estime: float = 0.0
+    # Where each value is written (issue #103), for ``Rapport.positions``; None for a Word
+    # document or an unreadable output.
+    positions: dict[str, list[Zone]] | None = None
 
 
 def estimate_cost(settings: Settings, tokens_in: int, tokens_out: int) -> float:
@@ -47,9 +55,13 @@ def cached_text(pdf_path: Path, settings: Settings) -> PdfText:
     cache = pdf_path.with_name(f"{pdf_path.name}.texte.{mode}.json")
     if cache.exists() and cache.stat().st_mtime >= pdf_path.stat().st_mtime:
         try:
-            return PdfText(**json.loads(cache.read_text(encoding="utf-8")))
+            cached = PdfText(**json.loads(cache.read_text(encoding="utf-8")))
         except (ValueError, TypeError):
             pass
+        else:
+            # Caches written before the word boxes were kept are read again (once).
+            if cached.pages is not None or is_docx(pdf_path) or is_legacy_doc(pdf_path):
+                return cached
     pdf = read_document(pdf_path, settings)
     if pdf.texte:
         with contextlib.suppress(OSError):  # read-only storage: no cache, still correct
@@ -100,6 +112,7 @@ def run_extraction(
         except (json.JSONDecodeError, AttributeError):
             pass  # left to the tolerant parser / structure retry
     return ExtractionOutcome(
+        positions=locate(pdf, out.sortie_brute),
         texte=pdf.texte,
         ocr_utilise=pdf.ocr_utilise,
         type_detecte=code.value,
@@ -108,3 +121,21 @@ def run_extraction(
         tokens_sortie=out.tokens_sortie,
         cout_estime=estimate_cost(settings, out.tokens_entree, out.tokens_sortie),
     )
+
+
+def locate(pdf: PdfText, sortie_brute: str) -> dict[str, list[Zone]] | None:
+    """Zones of the values of an AI answer in the document. Never fails the extraction: an
+    unreadable answer or an unexpected error gives no positions (logged)."""
+    if pdf.pages is None:
+        return None
+    try:
+        payload = loads_tolerant(sortie_brute)
+    except StructureError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    try:
+        return localiser(pdf.pages, payload)
+    except Exception:  # the highlight is a help for the review, never a blocker
+        log.exception("localisation of the extracted values failed")
+        return None
