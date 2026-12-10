@@ -173,5 +173,8 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Benchmark : part localisée par source et par champ (`diagbase/benchmark.py`, autorisé par #103).
   - Tests : `tests/extraction/test_localisation.py` (pages faites à la main, PDF texte générés, scans générés
     si tesseract fra) ; `tests/test_benchmark.py`.
-  - **Reste** : brancher `rapport.positions = outcome.positions` dans `diagbase/pipeline/workers.py`
-    (`extract_one`) quand #102 (PR #111) sera fusionnée — une ligne + un test.
+  - Branché (après fusion de #111, autorisé par #103) : `extract_one` écrit `rapport.positions` (None si
+    l'extraction échoue ou pour un Word) ; `depot._reset` les remet à None (re-dépôt, relance). Tests : PDF
+    texte → positions remplies ; Word → None ; reprise → positions remplacées.
+  - Reste : rien sur #103. Les valeurs sans zone (surtout codes mal lus sur scan) sont classées « douteuses »
+    par la confiance par champ (#104).
