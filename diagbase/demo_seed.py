@@ -22,6 +22,9 @@ from diagbase.pipeline.workers import run_until_idle
 
 log = logging.getLogger(__name__)
 
+# Bundles of the demo: a few PDFs holding several diagnostics, split at deposit (issue #107).
+DEMO_LIASSES = 5
+
 
 def ajouter_doublons_diagnostiqueurs(session: Session, nb: int = 3) -> int:
     """Create ``nb`` look-alike diagnosticians so the duplicate screen has something to show.
@@ -76,8 +79,13 @@ def seed_demo(
     force: bool = False,
     run_pipeline: bool = True,
     source: Path | None = None,
+    n_liasses: int = DEMO_LIASSES,
 ) -> dict[str, int]:
-    """``source``: a directory already produced by the generator (e.g. at image build time)."""
+    """``source``: a directory already produced by the generator (e.g. at image build time).
+
+    ``n_liasses``: bundles (several diagnostics in one PDF) generated and deposited too; the
+    deposit splits each of them into one report per diagnostic. With ``source``, the bundles
+    already in ``source/liasses`` are used, if any."""
     from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
 
     settings = settings or get_settings()
@@ -97,7 +105,14 @@ def seed_demo(
         out = settings.data_dir / "demo"
         if out.exists():
             shutil.rmtree(out)
-        generate(out, n=n, seed=seed, docx_ratio=DEFAULT_DOCX_RATIO, n_doublons=None)
+        generate(
+            out,
+            n=n,
+            seed=seed,
+            docx_ratio=DEFAULT_DOCX_RATIO,
+            n_doublons=None,
+            n_liasses=n_liasses,
+        )
     with sf() as session:
         load_reference(session, out / "reference")
         session.commit()
@@ -117,6 +132,17 @@ def seed_demo(
                 deposes += 1
             except DepotRefuse as exc:
                 log.warning("%s", exc)
+    liasses = rapports_liasses = 0
+    liasse_dir = out / "liasses"
+    for bundle in sorted(liasse_dir.glob("*.pdf")) if liasse_dir.is_dir() else []:
+        with sf() as session:
+            try:
+                res = deposit(session, bundle.name, bundle.read_bytes(), "demo", settings)
+                session.commit()
+                liasses += 1
+                rapports_liasses += res.nb_rapports
+            except DepotRefuse as exc:
+                log.warning("%s", exc)
     traites = run_until_idle(sf, settings) if run_pipeline else 0
     doublons = 0
     if run_pipeline:
@@ -128,4 +154,6 @@ def seed_demo(
         "deposes": deposes,
         "etapes": traites,
         "diagnostiqueurs_doublons": doublons,
+        "liasses": liasses,
+        "rapports_liasses": rapports_liasses,
     }
