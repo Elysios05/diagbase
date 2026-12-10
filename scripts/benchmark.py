@@ -1,6 +1,7 @@
 """Benchmark DiagBase on the synthetic demo PDFs and publish docs/resultats.md.
 
 Usage : python scripts/benchmark.py [--n 200] [--seed 42] [--reel] [--n-reel 20] [--docx-ratio 0.15]
+                                [--liasses 10]
 """
 
 from __future__ import annotations
@@ -23,6 +24,9 @@ def main() -> None:
     parser.add_argument(
         "--docx-ratio", type=float, default=None, help="part de Word (défaut : démo)"
     )
+    parser.add_argument(
+        "--liasses", type=int, default=10, help="liasses mesurées à part (défaut : 10 ; 0 = aucune)"
+    )
     parser.add_argument("--travail", type=Path, default=ROOT / "var" / "benchmark")
     parser.add_argument("--sortie", type=Path, default=ROOT / "docs" / "resultats.md")
     args = parser.parse_args()
@@ -34,6 +38,7 @@ def main() -> None:
         reel=args.reel,
         n_reel=args.n_reel,
         docx_ratio=args.docx_ratio,
+        liasses=args.liasses,
     )
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     args.sortie.write_text(to_markdown(res), encoding="utf-8")

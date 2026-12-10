@@ -26,12 +26,13 @@ Laisse le terminal ouvert : il affiche les journaux des trois services (`db`, `a
 
 ## 3. Ce que tu dois voir (dans l'ordre)
 1. **Construction** (3 à 8 minutes la première fois) : construction de l'interface React (étape Node,
-   `npm ci` puis `npm run build`), installation de Tesseract (la lecture des scans), des dépendances Python, puis la ligne qui génère les 200 PDF fictifs. Les fois suivantes, c'est quasi
+   `npm ci` puis `npm run build`), installation de Tesseract (la lecture des scans), des dépendances Python, puis la ligne qui génère les 200 documents fictifs et 5 liasses (un PDF qui réunit plusieurs
+   diagnostics d'un même bien). Les fois suivantes, c'est quasi
    instantané grâce au cache.
 2. `db` : « database system is ready to accept connections ».
 3. `app` : les migrations s'appliquent, puis `Uvicorn running on http://0.0.0.0:8000`.
 4. `worker` démarre **seulement quand `app` est « healthy »** (un peu moins d'une minute) : il dépose les
-   200 PDF (« démo ») puis écrit `worker démarré (fournisseur IA : mock)`, puis des lignes « traités : … ».
+   200 documents et les 5 liasses (« démo » ; chaque liasse est découpée en un rapport par diagnostic) puis écrit `worker démarré (fournisseur IA : mock)`, puis des lignes « traités : … ».
 5. Dans un autre terminal, `docker compose ps` doit montrer `db` et `app` en `healthy`, et `worker` en `running`.
 
 ## 4. Vérifier dans le navigateur

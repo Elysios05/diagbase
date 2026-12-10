@@ -59,3 +59,14 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   fermées (l'action était annulée en silence) : `window.confirm` est remplacé dans la page (`auto_confirm`).
   Nouvelle fixture `new_page` : trace Playwright gardée dans `test-results/` seulement si le test échoue. La
   visite guidée (#98) ne s'ouvre jamais en navigateur piloté : rien à gérer. Les e2e HTMX n'existent plus.
+- 10 déc (issue #117, branche `qualite/issue-117-liasses-docker-benchmark`) : l'image Docker génère la démo
+  avec `--liasses 5` (le worker les dépose et les découpe). Benchmark : option `--liasses N` (défaut 10 dans
+  `scripts/benchmark.py`, 0 dans `run()`), mesurée **dans une base à part** (`measure_liasses`, fonctions
+  séparées en fin de `diagbase/benchmark.py`) : liasses découpées exactement (type détecté + pages, d'après
+  `verite_liasses.json`) et champs exacts des rapports découpés ; un diagnostic mal découpé compte tous ses
+  champs faux. Un test vérifie que les liasses ne changent aucun chiffre des rapports simples. Mesures
+  (200 + 10 liasses, graine 42) : 10/10 liasses découpées exactement, 33/33 diagnostics, 100 % des 1000
+  champs. `docs/resultats.md` régénéré : les chiffres des 200 rapports ont bougé **à cause du code déjà
+  fusionné dans main** depuis le 6 déc (vérifié : même résultat avec `--liasses 0`) : scans 98,4 → 98,8 %,
+  localisation ajoutée (texte 100 %, scans 95,8 %), coût 1,26 → 1,25 cent. Le README (au chef) cite encore
+  98,4 %. Docker non construit ici (pas de démon) : c'est le workflow `docker` de la CI qui le vérifie.

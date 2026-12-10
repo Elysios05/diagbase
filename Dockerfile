@@ -21,10 +21,11 @@ RUN pip install --no-cache-dir . && pip uninstall -y diagbase
 COPY . .
 # Editable install: the package stays in /app, next to alembic.ini and alembic/ (migrations).
 RUN pip install --no-cache-dir --no-deps -e .
-# The 200 fictitious demo PDFs are generated at build time (deterministic, seed 42).
+# The 200 fictitious demo documents and 5 bundles (several diagnostics in one PDF, split at
+# deposit time) are generated at build time (deterministic, seed 42).
 # The React build is served by FastAPI under /app/ (see diagbase/api/spa.py).
 COPY --from=web /web/dist /app/web-dist
-RUN python scripts/generer_demo.py --out /app/demo --n 200 --seed 42
+RUN python scripts/generer_demo.py --out /app/demo --n 200 --seed 42 --liasses 5
 
 ENV DIAGBASE_DATA_DIR=/data \
     DIAGBASE_INBOX_DIR=/data/inbox \

@@ -117,6 +117,8 @@ class Rapport:
     reel: dict[str, Any] | None = None
     nb_scannes: int = 0
     nb_par_source: dict[str, int] = field(default_factory=dict)
+    # Bundles (issue #117): see ``measure_liasses``. Empty when no bundle was asked for.
+    liasses: dict[str, Any] = field(default_factory=dict)
 
 
 # --- 1. Extraction precision ------------------------------------------------------------------
@@ -396,8 +398,11 @@ def run(
     reel: bool = False,
     n_reel: int = 20,
     docx_ratio: float | None = None,
+    liasses: int = 0,
 ) -> Rapport:
-    """``docx_ratio``: share of reports written as Word files (default: the demo's share)."""
+    """``docx_ratio``: share of reports written as Word files (default: the demo's share).
+    ``liasses``: bundles measured apart (``measure_liasses``); they never change the figures of
+    the regular reports."""
     from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
 
     ratio = DEFAULT_DOCX_RATIO if docx_ratio is None else docx_ratio
@@ -406,7 +411,7 @@ def run(
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    generate(work / "demo", n=n, seed=seed, docx_ratio=ratio)
+    generate(work / "demo", n=n, seed=seed, docx_ratio=ratio, n_liasses=liasses)
     verite = json.loads((work / "demo" / "verite_terrain.json").read_text(encoding="utf-8"))
     by_file = {e["fichier"]: e for e in verite}
     pdf_dir = work / "demo" / "pdf"
@@ -442,6 +447,8 @@ def run(
     res.revue["en_revue_sans_apprentissage"] = en_revue_sans_apprentissage
     res.revue["economisees"] = en_revue_sans_apprentissage - res.revue["interventions"]
     res.base = measure_base(settings, by_file)
+    if liasses:
+        res.liasses = measure_liasses(work, work / "demo")
 
     res.cout = {
         "prix_entree": settings.ai_price_input_per_mtok,
@@ -481,7 +488,9 @@ def to_markdown(res: Rapport) -> str:
         "# Résultats du benchmark",
         "",
         f"Généré le {datetime.now():%d/%m/%Y à %H:%M} par `python scripts/benchmark.py "
-        f"--n {res.n} --seed {res.seed}` en {res.duree_s:.0f} s. Données 100 % synthétiques "
+        f"--n {res.n} --seed {res.seed}"
+        + (f" --liasses {res.liasses['n']}" if res.liasses else "")
+        + f"` en {res.duree_s:.0f} s. Données 100 % synthétiques "
         "(générateur du dépôt), fournisseur IA **mock** (déterministe, sans réseau) sauf section "
         "« mode réel ».",
         "",
@@ -505,6 +514,7 @@ def to_markdown(res: Rapport) -> str:
         f"| **Interventions économisées par les alias** | **{res.revue['economisees']}** |",
         f"| Coût IA estimé par rapport (reprises comprises) | "
         f"{res.cout['cout_par_rapport_avec_reprises'] * 100:.2f} cent(s) |",
+        *_liasses_summary(res.liasses),
         "",
     ]
     lines += [
@@ -654,6 +664,7 @@ def to_markdown(res: Rapport) -> str:
             "|---|---|",
         ]
         lines += [f"| {k} | {_pct(v)} |" for k, v in sorted(r["par_source"].items())]
+    lines += _liasses_markdown(res.liasses)
     lines += [
         "",
         "## Limites",
@@ -673,3 +684,130 @@ def to_markdown(res: Rapport) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+# --- Bundles (issue #117) -------------------------------------------------------------------
+# Kept apart from the regular measures: bundles run in their own database, so asking for them
+# never changes the figures of the regular reports (no shared alias, no shared review queue).
+
+
+def _payload(sortie_brute: str | None) -> dict[str, Any]:
+    from diagbase.extraction.schemas import StructureError, loads_tolerant
+
+    if not sortie_brute:
+        return {}
+    try:
+        payload = loads_tolerant(sortie_brute)
+    except StructureError:
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def measure_liasses(work: Path, demo_dir: Path) -> dict[str, Any]:
+    """Deposit the bundles of ``demo_dir/liasses`` in a fresh database, run the pipeline, then
+    compare with ``verite_liasses.json``:
+
+    - a bundle is split exactly when it gives one report per diagnostic, each with the right
+      pages and the right detected type (and nothing else);
+    - the fields of each diagnostic are compared to what is written (``attendu``), on the
+      extraction of the report cut at its pages; a diagnostic not found counts all its fields
+      as wrong.
+    """
+    from diagbase.db import session_factory
+
+    verite = json.loads((demo_dir / "verite_liasses.json").read_text(encoding="utf-8"))
+    settings = Settings(
+        ai_provider="mock",
+        database_url=f"sqlite:///{work / 'liasses.db'}",
+        data_dir=work / "var-liasses",
+        inbox_dir=work / "var-liasses" / "inbox",
+    )
+    settings.storage_dir.mkdir(parents=True, exist_ok=True)
+    pipeline = run_pipeline(work, demo_dir / "reference", demo_dir / "liasses", settings)
+
+    exactes = 0
+    diagnostics = Score()
+    champs = Score()
+    par_type: dict[str, Score] = defaultdict(Score)
+    erreurs: list[str] = []
+    with session_factory()() as s:
+        for entry in verite:
+            liasse = s.scalar(select(m.Liasse).where(m.Liasse.fichier_source == entry["fichier"]))
+            rapports = list(liasse.rapports) if liasse is not None else []
+            by_pages = {(r.pages_liasse_debut, r.pages_liasse_fin): r for r in rapports}
+            exact = len(rapports) == len(entry["diagnostics"])
+            for d in entry["diagnostics"]:
+                r = by_pages.get((d["page_debut"], d["page_fin"]))
+                found = r is not None and r.type_detecte == d["type_diagnostic"]
+                diagnostics.add(found)
+                exact = exact and found
+                payload = _payload(r.sortie_brute) if r is not None else {}
+                for _, good in compare(d["attendu"], payload):
+                    champs.add(good)
+                    par_type[d["type_diagnostic"]].add(good)
+            exactes += int(exact)
+            if not exact:
+                attendu = ", ".join(
+                    f"{d['type_diagnostic']} p. {d['page_debut']}-{d['page_fin']}"
+                    for d in entry["diagnostics"]
+                )
+                obtenu = ", ".join(
+                    f"{r.type_detecte or '?'} p. {r.pages_liasse_debut}-{r.pages_liasse_fin}"
+                    for r in sorted(rapports, key=lambda r: r.pages_liasse_debut or 0)
+                )
+                erreurs.append(f"{entry['fichier']} : attendu {attendu} ; obtenu {obtenu or '—'}")
+    return {
+        "n": len(verite),
+        "exactes": exactes,
+        "diagnostics": diagnostics,
+        "champs": champs,
+        "par_type": dict(par_type),
+        "statuts": pipeline["statuts"],
+        "erreurs": erreurs,
+    }
+
+
+def _liasses_summary(liasses: dict[str, Any]) -> list[str]:
+    """Rows of the « En bref » table (none without bundles)."""
+    if not liasses:
+        return []
+    return [
+        f"| Liasses découpées exactement (type + pages) | {liasses['exactes']}/{liasses['n']} |",
+        f"| Champs exacts (rapports issus de liasses) | {_pct(liasses['champs'])} |",
+    ]
+
+
+def _liasses_markdown(liasses: dict[str, Any]) -> list[str]:
+    """Section 7 of the report (none without bundles)."""
+    if not liasses:
+        return []
+    st = liasses["statuts"]
+    lines = [
+        "",
+        "## 7. Liasses (plusieurs diagnostics dans un PDF)",
+        "",
+        f"{liasses['n']} liasses synthétiques (2 à 5 diagnostics d'un même bien, avec ou sans "
+        "page de garde et sommaire) déposées dans une base à part : elles ne changent aucun "
+        "chiffre des sections précédentes. Une liasse est **découpée exactement** quand elle "
+        "donne un rapport par diagnostic, chacun avec les bonnes pages et le bon type détecté "
+        "(vérité `verite_liasses.json`). Les champs de chaque diagnostic sont comparés à ce qui "
+        "est écrit, comme en section 1 ; un diagnostic mal découpé compte tous ses champs faux.",
+        "",
+        "| Mesure | Valeur |",
+        "|---|---|",
+        f"| Liasses découpées exactement | {liasses['exactes']}/{liasses['n']} |",
+        f"| Diagnostics retrouvés (type + pages) | {liasses['diagnostics'].ok}/"
+        f"{liasses['diagnostics'].total} |",
+        f"| Champs exacts | {_pct(liasses['champs'])} ({liasses['champs'].total} champs) |",
+        "| États après la pipeline | "
+        + ", ".join(f"{k} = {v}" for k, v in sorted(st.items()))
+        + " |",
+        "",
+        "| Type | Champs exacts | Total |",
+        "|---|---|---|",
+    ]
+    lines += [f"| {t} | {_pct(s)} | {s.total} |" for t, s in sorted(liasses["par_type"].items())]
+    if liasses["erreurs"]:
+        lines += ["", "Liasses mal découpées :", ""]
+        lines += [f"- {e}" for e in liasses["erreurs"]]
+    return lines
