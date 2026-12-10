@@ -144,3 +144,33 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     (2 / 10 $), `anthropic/claude-opus-5` (5 / 25 $). Les scans exigent tesseract installé (lecture locale).
   - Limite : le taux 0,92 €/$ est une approximation (`--eur-par-usd`) ; l'estimation est prudente mais pas
     exacte. Prochaine étape : Alexandre lance la mesure, on reporte les chiffres ici.
+
+### Découpage (#106)
+- 10 déc — **Découpage d'une liasse en diagnostics** (issue #106, branche `extraction/issue-106-decoupage`).
+  - `diagbase/extraction/decoupage.py` : `decouper(PdfText) -> list[Segment]` (`Segment(type, page_debut,
+    page_fin, raisons)`, pages à partir de 1, bornes comprises), `decouper_pages(list[str])`,
+    `pages_du_texte(PdfText)` (lit les marques `[page N]` ; un Word sans marque = 1 page) et
+    `extraire_pages(pdf_bytes, debut, fin) -> bytes` (pypdfium2). Pur : ni base ni réseau ; pages scannées =
+    texte OCR déjà produit par `extract_text`.
+  - Règles : page **titrée** (un seul intitulé de rapport dans ses 4 premières lignes, recollées car les
+    titres longs sont coupés sur les scans) ; page de garde (« Dossier de diagnostic technique », « DDT »)
+    ou sommaire (« Sommaire », « Table des matières », ou intitulés de plusieurs types) → aucun segment ;
+    page **typée** (intitulé plus bas, scan bruité) ; sinon page **indécise** (vide, annexe, simple mention) →
+    rejoint le segment précédent. Un type différent ouvre un segment, le même type le prolonge. Aucun type
+    trouvé → un seul segment de type inconnu sur tout le document (un PDF d'un seul diagnostic donne
+    toujours un seul segment).
+  - Choix techniques (à confirmer, posés sur #1) : pages indécises **avant** le premier diagnostic →
+    rattachées au premier segment (aucune page de diagnostic perdue) ; garde/sommaire **au milieu** →
+    rattachés au segment précédent (idem) ; en tête → ignorés.
+  - `detection.py` : ajout de `type_scores` et `title_types` (`detect_type` inchangé).
+  - Mesure en attendant #102 : `tests/extraction/liasse_factory.py` concatène 2 à 5 rapports de types
+    différents du générateur (20 % avec page de garde, 15 % avec sommaire, 15 % des rapports suivis d'une
+    annexe photos sans titre), scans compris (OCR tesseract réel). Graines 42 (60 liasses), 1, 2, 3
+    (100 chacune) : **1 263/1 263 segments exacts (type + pages), 100 %**, dont 418/418 dans des liasses
+    contenant des scans. Test : graine 7, 25 liasses PDF texte, ≥ 95 % exigé (100 % obtenu), et chaque
+    segment découpé par `extraire_pages` est relu du bon type.
+  - Limite : les rapports du générateur tiennent sur 1 page et portent tous leur intitulé en tête ; les vraies
+    liasses (rapports de plusieurs pages, annexes citant un autre diagnostic) seront plus dures. Un intitulé
+    complet cité dans une annexe (« repérage amiante ») ouvre un segment.
+  - Reste : refaire la mesure sur les liasses de #102 (`--liasses`) quand elle sera fusionnée ; l'intégration
+    au dépôt est une issue Pipeline.

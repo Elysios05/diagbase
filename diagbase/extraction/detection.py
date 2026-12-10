@@ -32,17 +32,40 @@ _RULES: list[tuple[str, TypeDiagnostic, int]] = [
 ]
 _EXCLUDE = [r"gaz a effet de serre", r"emis\. ges", r"emissions ges"]
 MIN_SCORE = 4
+# A rule this heavy is a report title (« Diagnostic de performance énergétique »), not a mention.
+TITLE_WEIGHT = 10
 
 
-def detect_type(texte: str) -> TypeDiagnostic | None:
+def _fold(texte: str) -> str:
     folded = strip_accents(texte).lower()
     for pattern in _EXCLUDE:
         folded = re.sub(pattern, " ", folded)
+    return folded
+
+
+def type_scores(texte: str) -> dict[TypeDiagnostic, int]:
+    """Score of each type found in ``texte`` (types without any match are absent)."""
+    folded = _fold(texte)
     scores: dict[TypeDiagnostic, int] = {}
     for pattern, code, weight in _RULES:
         hits = len(re.findall(pattern, folded))
         if hits:
             scores[code] = scores.get(code, 0) + weight * min(hits, 3)
+    return scores
+
+
+def title_types(texte: str) -> set[TypeDiagnostic]:
+    """Types whose report title (a rule of weight >= ``TITLE_WEIGHT``) appears in ``texte``."""
+    folded = _fold(texte)
+    return {
+        code
+        for pattern, code, weight in _RULES
+        if weight >= TITLE_WEIGHT and re.search(pattern, folded)
+    }
+
+
+def detect_type(texte: str) -> TypeDiagnostic | None:
+    scores = type_scores(texte)
     if not scores:
         return None
     best, score = max(scores.items(), key=lambda kv: kv[1])
