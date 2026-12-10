@@ -152,7 +152,7 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
     même décision avec `confirmation_alias`. Le motif est inscrit au journal (`événement alias`, « confirmé,
     motif : … »). Le brouillon (#39) enregistre ce champ comme les autres.
   - Si Alexandre choisit A : faire lever sans condition dans `verifier_alias_cadastre` ; si C : retourner None.
-- 10 déc (issue #104, branche `controle/issue-104-confiance-champ`) :
+- 10 déc (issue #104, branche `controle/issue-104-confiance-champ`, PR #110) :
   - **Confiance par champ** : `diagbase/quality/confiance.py` —
     `confiance_par_champ(session, rapport) -> dict[str, Confiance]` (`Confiance(niveau, raisons)`,
     `niveau` ∈ `sure` / `a_verifier` / `douteuse`, `to_dict()`), clé = chemin du champ au format de
