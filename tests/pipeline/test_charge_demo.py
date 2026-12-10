@@ -27,7 +27,7 @@ class ArretBrutal(BaseException):
 
 
 def _charge(n, settings, engine, monkeypatch):
-    seed_demo(n=n, settings=settings, run_pipeline=False)
+    seed_demo(n=n, settings=settings, run_pipeline=False, n_liasses=0)
     sf = session_factory()
     real = extraction_service.run_extraction
     calls = {"n": 0}
