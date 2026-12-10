@@ -241,6 +241,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rapports/{rapport_id}/pages/{numero}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Page
+         * @description Page ``numero`` (from 1) of the PDF as a PNG, to draw the value zones over it (#105).
+         *
+         *     The stored file never changes (its name is its SHA-256), so the image is cached by the
+         *     browser and identified by an ETag made of the fingerprint, the page and the width.
+         */
+        get: operations["page_api_rapports__rapport_id__pages__numero__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rapports/{rapport_id}/texte": {
         parameters: {
             query?: never;
@@ -1306,6 +1329,23 @@ export interface components {
             mdp_a_changer: boolean;
         };
         /**
+         * ConfianceChamp
+         * @description Confidence of one extracted field, with what the review list shows next to it.
+         */
+        ConfianceChamp: {
+            /**
+             * Niveau
+             * @enum {string}
+             */
+            niveau: "douteuse" | "a_verifier" | "sure";
+            /** Raisons */
+            raisons: string[];
+            /** Libelle */
+            libelle: string;
+            /** Valeur */
+            valeur: unknown;
+        };
+        /**
          * Connecte
          * @description Answer to a successful login (the session cookie is also set).
          */
@@ -1589,6 +1629,16 @@ export interface components {
             /** Choix */
             choix: {
                 [key: string]: string;
+            };
+            /** Nb Pages */
+            nb_pages: number | null;
+            /** Positions */
+            positions: {
+                [key: string]: components["schemas"]["Zone"][];
+            };
+            /** Confiances */
+            confiances: {
+                [key: string]: components["schemas"]["ConfianceChamp"];
             };
         };
         /** EntreeHistorique */
@@ -2102,6 +2152,16 @@ export interface components {
             diagnostics: components["schemas"]["DiagnosticVerse"][];
             /** Journal */
             journal: components["schemas"]["EvenementJournal"][];
+            /** Nb Pages */
+            nb_pages: number | null;
+            /** Positions */
+            positions: {
+                [key: string]: components["schemas"]["Zone"][];
+            };
+            /** Confiances */
+            confiances: {
+                [key: string]: components["schemas"]["ConfianceChamp"];
+            };
         };
         /**
          * RapportResume
@@ -2635,6 +2695,26 @@ export interface components {
             /** Verrou Par */
             verrou_par: string;
         };
+        /**
+         * Zone
+         * @description Where a value is written: a box on one page, in PDF points (origin top left).
+         */
+        Zone: {
+            /** Page */
+            page: number;
+            /** X0 */
+            x0: number;
+            /** Top */
+            top: number;
+            /** X1 */
+            x1: number;
+            /** Bottom */
+            bottom: number;
+            /** Largeur Page */
+            largeur_page: number;
+            /** Hauteur Page */
+            hauteur_page: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -3044,6 +3124,50 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    page_api_rapports__rapport_id__pages__numero__get: {
+        parameters: {
+            query?: {
+                /** @description Largeur en pixels, plafonnée à 2000 */
+                largeur?: number;
+            };
+            header?: {
+                "if-none-match"?: string | null;
+            };
+            path: {
+                rapport_id: number;
+                numero: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                };
+            };
+            /** @description Image inchangée */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
