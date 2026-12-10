@@ -241,6 +241,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rapports/{rapport_id}/liasse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document Liasse
+         * @description The whole bundle the report was split from (PDF, opened in the browser).
+         */
+        get: operations["document_liasse_api_rapports__rapport_id__liasse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rapports/{rapport_id}/pages/{numero}": {
         parameters: {
             query?: never;
@@ -1941,6 +1961,22 @@ export interface components {
             entrees: components["schemas"]["EntreeJournal"][];
         };
         /**
+         * LiasseOrigine
+         * @description The bundle a report was split from; the whole file is at ``/{id}/liasse``.
+         */
+        LiasseOrigine: {
+            /** Id */
+            id: number;
+            /** Fichier */
+            fichier: string;
+            /** Nb Pages */
+            nb_pages: number;
+            /** Page Debut */
+            page_debut: number | null;
+            /** Page Fin */
+            page_fin: number | null;
+        };
+        /**
          * LimitesDepot
          * @description What the server accepts, so the deposit screen can say it before sending.
          */
@@ -2093,6 +2129,20 @@ export interface components {
             variantes_retenues?: components["schemas"]["VarianteIn"][] | null;
         };
         /**
+         * RapportDepose
+         * @description One report made from a deposited file, with where it comes from in a bundle.
+         */
+        RapportDepose: {
+            /** Id */
+            id: number;
+            /** Type */
+            type: string | null;
+            /** Page Debut */
+            page_debut: number | null;
+            /** Page Fin */
+            page_fin: number | null;
+        };
+        /**
          * RapportDetail
          * @description Everything the detail screen shows about one report.
          */
@@ -2133,6 +2183,7 @@ export interface components {
             cout_ia: number;
             /** Message */
             message: string | null;
+            liasse: components["schemas"]["LiasseOrigine"] | null;
             bien: components["schemas"]["BienIdentite"] | null;
             /** Extrait Justificatif */
             extrait_justificatif: string | null;
@@ -2310,6 +2361,11 @@ export interface components {
          *     ``action``: ``cree`` (new report), ``remplace`` (a report under review, rejected or in
          *     error was reset with this file), ``doublon`` (same content already processed: ignored),
          *     ``refuse`` (not a PDF, too large, or still being processed; ``message`` says why).
+         *
+         *     A bundle (« liasse ») holding several diagnostics is split into one report per diagnostic:
+         *     ``liasse_id`` is set, ``rapport_ids`` / ``rapports`` list them in page order and
+         *     ``rapport_id`` is the first one. A single file gives one report and ``liasse_id`` null;
+         *     a refused file gives none.
          */
         ResultatDepot: {
             /** Fichier */
@@ -2323,6 +2379,14 @@ export interface components {
             rapport_id: number | null;
             /** Message */
             message: string;
+            /** Nb Rapports */
+            nb_rapports: number;
+            /** Rapport Ids */
+            rapport_ids: number[];
+            /** Rapports */
+            rapports: components["schemas"]["RapportDepose"][];
+            /** Liasse Id */
+            liasse_id: number | null;
         };
         /** ResultatFusion */
         ResultatFusion: {
@@ -3123,6 +3187,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_liasse_api_rapports__rapport_id__liasse_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rapport_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */

@@ -325,3 +325,17 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   par l'image ; aucun e2e ne la cherchait). Captures `zones-*` (`web/scripts/captures_zones.py`, démo fraîche,
   rien de factice ; `zones-revue-absent-*` n'est produite que si un champ du rapport capturé est introuvable,
   ce qui n'arrive pas dans la démo actuelle : le cas est couvert par Vitest). Prochaine étape : retours d'Alexandre / du chef sur la PR.
+- 10 déc — issue #114 (`interface/issue-114-depot-liasses`) : décision du chef (option 1) appliquée. API
+  (`diagbase/api/rapports.py`) : `ResultatDepot` gagne `nb_rapports`, `rapport_ids`, `rapports`
+  (`RapportDepose` : id, type si connu, pages de la liasse) et `liasse_id` (null pour un fichier simple ; 0 /
+  listes vides pour un refus) ; `RapportDetail.liasse` (`LiasseOrigine` : id, fichier, nb_pages, pages du
+  rapport) ; nouvelle route `GET /api/rapports/{id}/liasse` (lecteur, PDF de la liasse entière ouvert dans le
+  navigateur, 404 en français si le rapport n'en vient pas ou si le fichier manque). Écrans : dépôt → sous le
+  message du serveur, « Découpé en N diagnostics : » puis un lien par rapport (« Rapport n° X », type si connu,
+  « pages a–b ») ; un fichier simple garde « Voir le rapport n° … ». Détail → ligne « Extrait de la liasse
+  « nom.pdf », pages a–b » + « Ouvrir la liasse entière (N pages) ». Suivi inchangé. Tests :
+  `tests/interface/test_api_liasses.py`, `test_api_depot.py` adapté, `DepotPage.test.tsx`,
+  `RapportPage.test.tsx`. Captures `depot-liasse-*`, `rapport-liasse-*` (`web/scripts/captures_liasses.py`).
+  Décisions du chef (10 déc) : la liste est titrée « Rapports créés : » (évite de répéter le message du
+  serveur) ; le type n'est pas affiché dès le dépôt (il apparaît à l'extraction, quelques secondes après) : pas
+  d'issue. Prochaine étape : retours sur la PR.

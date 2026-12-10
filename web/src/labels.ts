@@ -68,6 +68,11 @@ export function typeLabel(type: string | null): string {
   return TYPE_LABELS[type] ?? type;
 }
 
+/** Pages of a bundle: "page 3" or "pages 3–5". */
+export function pagesLabel(debut: number, fin: number): string {
+  return debut === fin ? `page ${debut}` : `pages ${debut}–${fin}`;
+}
+
 /** "2026-12-05T14:03:00" -> "05/12/2026 14:03". */
 export function frDate(iso: string | null): string {
   if (!iso) return "—";

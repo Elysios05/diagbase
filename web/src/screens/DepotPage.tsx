@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, type DragEvent, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api, type LimitesDepot, type ResultatDepot } from "../api/client";
-import { formatTaille } from "../labels";
+import { formatTaille, pagesLabel, typeLabel } from "../labels";
 
 /** A file chosen by the user; `cle` is a stable React key (two files may share a name). */
 type Choisi = { cle: number; fichier: File };
@@ -260,9 +260,35 @@ function LigneResultat({ envoi }: { envoi: Envoi }) {
     <>
       <span className={`badge ${action.ton}`}>{action.libelle}</span>
       <span>{resultat.message}</span>
-      {resultat.rapport_id !== null && (
-        <Link to={`/rapports/${resultat.rapport_id}`}>Voir le rapport n° {resultat.rapport_id}</Link>
+      {resultat.liasse_id !== null ? (
+        <RapportsDeLaLiasse resultat={resultat} />
+      ) : (
+        resultat.rapport_id !== null && (
+          <Link to={`/rapports/${resultat.rapport_id}`}>
+            Voir le rapport n° {resultat.rapport_id}
+          </Link>
+        )
       )}
     </>
+  );
+}
+
+/** A bundle (« liasse ») split at deposit: one link per report made from it, in page order. */
+function RapportsDeLaLiasse({ resultat }: { resultat: ResultatDepot }) {
+  return (
+    <div className="liasse-rapports">
+      <p>Rapports créés :</p>
+      <ul aria-label={`Rapports issus de ${resultat.fichier}`}>
+        {resultat.rapports.map((r) => (
+          <li key={r.id}>
+            <Link to={`/rapports/${r.id}`}>Rapport n° {r.id}</Link>
+            {r.type !== null && <span>{typeLabel(r.type)}</span>}
+            {r.page_debut !== null && r.page_fin !== null && (
+              <span className="muted">{pagesLabel(r.page_debut, r.page_fin)}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
