@@ -18,6 +18,8 @@ from typing import Any
 
 from PIL import Image, ImageChops, ImageDraw
 
+from diagbase.pdfium_verrou import PDFIUM
+
 log = logging.getLogger(__name__)
 
 MIN_CHARS_PER_PAGE = 40
@@ -476,12 +478,13 @@ def _ocr_page(path: Path, index: int, lang: str) -> tuple[str, dict[str, Any]]:
     import pypdfium2 as pdfium
     import pytesseract
 
-    pdf = pdfium.PdfDocument(str(path))
-    try:
-        width, height = pdf[index].get_size()
-        image = grey_if_colourless(pdf[index].render(scale=OCR_DPI / 72).to_pil())
-    finally:
-        pdf.close()
+    with PDFIUM:
+        pdf = pdfium.PdfDocument(str(path))
+        try:
+            width, height = pdf[index].get_size()
+            image = grey_if_colourless(pdf[index].render(scale=OCR_DPI / 72).to_pil().copy())
+        finally:
+            pdf.close()
     # psm 4 (one column of variable-size text) copes best with skewed scans; psm 6 (one
     # uniform block) keeps dotted-leader forms together. Keep the one with more fields, plus
     # the confident words that only the other pass read. A third reading, without the table
@@ -546,17 +549,19 @@ def render_page_heads(
     import pypdfium2 as pdfium
 
     images: list[Image.Image] = []
-    pdf = pdfium.PdfDocument(str(path))
-    try:
-        for index in indices:
-            page = pdf[index]
-            height = page.get_size()[1]
-            # crop = (left, bottom, right, top) in PDF points, cut off the rendered page.
-            crop = (0, height * (1 - fraction), 0, 0)
-            images.append(page.render(scale=dpi / 72, crop=crop, grayscale=True).to_pil())
-            page.close()
-    finally:
-        pdf.close()
+    with PDFIUM:
+        pdf = pdfium.PdfDocument(str(path))
+        try:
+            for index in indices:
+                page = pdf[index]
+                height = page.get_size()[1]
+                # crop = (left, bottom, right, top) in PDF points, cut off the rendered page.
+                crop = (0, height * (1 - fraction), 0, 0)
+                bitmap = page.render(scale=dpi / 72, crop=crop, grayscale=True)
+                images.append(bitmap.to_pil().copy())
+                page.close()
+        finally:
+            pdf.close()
     return images
 
 
@@ -609,11 +614,12 @@ def extract_text(path: Path, ocr_enabled: bool = True, lang: str = "fra") -> Pdf
         try:
             import pypdfium2 as pdfium
 
-            doc = pdfium.PdfDocument(str(path))
-            pages = [""] * len(doc)
-            sizes = [doc[i].get_size() for i in range(len(doc))]
+            with PDFIUM:
+                doc = pdfium.PdfDocument(str(path))
+                pages = [""] * len(doc)
+                sizes = [doc[i].get_size() for i in range(len(doc))]
+                doc.close()
             boxes = [_page_words(w, h, []) for w, h in sizes]
-            doc.close()
         except Exception as exc:
             return PdfText("", False, [*alertes, f"PDF illisible : {exc}"], 0)
     ocr_used = False

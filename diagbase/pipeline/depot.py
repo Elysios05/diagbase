@@ -196,14 +196,17 @@ def _page_count(path: Path) -> int:
     the extraction reports the problem, as before)."""
     import pypdfium2 as pdfium
 
-    try:
-        document = pdfium.PdfDocument(str(path))
-    except Exception:
-        return 0
-    try:
-        return len(document)
-    finally:
-        document.close()
+    from diagbase.pdfium_verrou import PDFIUM
+
+    with PDFIUM:
+        try:
+            document = pdfium.PdfDocument(str(path))
+        except Exception:
+            return 0
+        try:
+            return len(document)
+        finally:
+            document.close()
 
 
 def _split(path: Path) -> tuple[list[Segment], int]:

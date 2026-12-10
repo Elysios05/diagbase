@@ -48,6 +48,7 @@ from diagbase.extraction.pdftext import (
     render_page_heads,
 )
 from diagbase.normalisation import strip_accents
+from diagbase.pdfium_verrou import PDFIUM
 from diagbase.referentiel import TypeDiagnostic
 
 log = logging.getLogger(__name__)
@@ -228,18 +229,19 @@ def extraire_pages(pdf_bytes: bytes, debut: int, fin: int) -> bytes:
     """A new PDF made of pages ``debut`` to ``fin`` (from 1, bounds included) of ``pdf_bytes``."""
     import pypdfium2 as pdfium
 
-    source = pdfium.PdfDocument(pdf_bytes)
-    try:
-        total = len(source)
-        if not 1 <= debut <= fin <= total:
-            raise ValueError(f"pages {debut} à {fin} hors du document ({total} pages)")
-        target = pdfium.PdfDocument.new()
+    with PDFIUM:
+        source = pdfium.PdfDocument(pdf_bytes)
         try:
-            target.import_pages(source, list(range(debut - 1, fin)))
-            out = io.BytesIO()
-            target.save(out)
-            return out.getvalue()
+            total = len(source)
+            if not 1 <= debut <= fin <= total:
+                raise ValueError(f"pages {debut} à {fin} hors du document ({total} pages)")
+            target = pdfium.PdfDocument.new()
+            try:
+                target.import_pages(source, list(range(debut - 1, fin)))
+                out = io.BytesIO()
+                target.save(out)
+                return out.getvalue()
+            finally:
+                target.close()
         finally:
-            target.close()
-    finally:
-        source.close()
+            source.close()
