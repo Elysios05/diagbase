@@ -187,3 +187,8 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   chef : verrou unique `diagbase/pdfium_verrou.py` autour de tous les appels pdfium (pdfium n'est pas thread-safe ;
   la route des pages de revue tourne dans le pool de threads de FastAPI, parfois avec le worker intégré). Un test
   vérifie que tout `pdfium.PdfDocument(` hors du générateur est sous `with PDFIUM:`. Prochaine : #108 (Docling).
+- 10 déc (nuit) : #124 (Docling en option, défaut tesseract) fusionnée sans mesure : huggingface.co bloqué par le
+  réseau de la session. Recommandation de l'équipe, retenue : ne pas adopter pour l'instant (5,9 Go, aucun gain
+  mesuré). Découverte importante, #123 : sur des scans plus abîmés (rotation, basse résolution), 4 verdicts faux
+  (dont un point de contrôle inventé). Décision du chef : option 1 (vider le verdict + alerte « verdict illisible »
+  quand la ligne est douteuse) ET option 2 (jeux dégradés ajoutés au benchmark), priorité 1.
