@@ -301,22 +301,23 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Captures `questions-libelles-*`, `questions-expert-*`, `depot-word-*`, `rapport-word-*`, `revue-word-*`
   (`web/scripts/captures_finitions.py`). `tests/e2e/` non touché.
 - 10 déc — issue #105 (`interface/issue-105-revue-zones`) : **page du PDF avec zones et confiance par champ**
-  (décisions du chef dans #105). API : `diagbase/api/pages.py` (rendu `pypdfium2` + Pillow, modèles `Zone` et
-  `ConfianceChamp` = niveau, raisons, `libelle` via `quality.libelles.libelle_champ`, `valeur` lue au chemin, y
-  compris `liste[2].x` et `liste[E01].x` avec `verdicts.CLES_LISTES`) ; `GET /api/rapports/{id}/pages/{n}?largeur=`
+  (décisions du chef dans #105), branchée sur les vraies données (#102 `Rapport.positions`, #103 positions
+  remplies par le worker, #104 `quality.confiance.confiance_par_champ`). API : `diagbase/api/pages.py` (rendu
+  `pypdfium2` + Pillow ; modèles `Zone` et `ConfianceChamp` = niveau, raisons, `libelle`, `valeur` lue par
+  `confiance.champs_valeurs`) ; libellé d'un élément de liste par sa clé (`CLES_LISTES` : « Résultat du point de
+  contrôle E03 ») sinon par son rang (indice à partir de 0 → « n° 1 ») ; `GET /api/rapports/{id}/pages/{n}?largeur=`
   (lecteur, PNG, largeur 200 à 2000, défaut 1000, `Cache-Control: private, max-age=86400` + ETag
   empreinte-page-largeur, 304 ; 404 en français pour un Word, une page absente, un fichier absent) ;
-  `nb_pages`, `positions`, `confiances` ajoutés à `RapportDetail` et `EcranRevue`. En attendant #102/#104 :
-  `positions` lu par `getattr` (vide tant que la colonne n'existe pas), confiance via
-  `importlib.import_module("diagbase.quality.confiance")` (vide si absent) : à remplacer par des imports directs
-  quand ils sont dans main. Écran : `components/PageZones.tsx` (`ListeConfiance` triée douteuse → à vérifier →
-  sûre, badge couleur + mot, raisons, « Non retrouvé dans le document » ; `PageDocument` : image de la page,
-  Précédente / Suivante, « Ouvrir le PDF dans un nouvel onglet », cadres en pourcentages de la page, zone
+  `nb_pages`, `positions` (**null** = valeurs non localisées : Word ou rapport extrait avant #103, l'écran dit
+  alors « emplacement dans le document non disponible » et jamais « non retrouvé ») et `confiances` ajoutés à
+  `RapportDetail` et `EcranRevue`. Écran : `components/PageZones.tsx` (`ListeConfiance` triée douteuse → à
+  vérifier → sûre, badge couleur + mot, raisons de Contrôle, « Non retrouvé dans le document » ; `PageDocument` :
+  image, Précédente / Suivante, « Ouvrir le PDF dans un nouvel onglet », cadres en pourcentages de la page, zone
   amenée à l'écran par un ref callback stable ; `useZoneChoisie` remis à zéro sur un autre rapport ;
-  `DocumentConfiance` pour le détail). Revue : page à gauche, liste au-dessus des décisions à droite ;
-  ≤ 1100 px : liste, page, décisions (la page n'est plus masquée sur téléphone). Détail : panneau « Document ».
-  Word : inchangé (texte extrait, pas de liste). Rien n'est encadré tant qu'on n'a pas cliqué sur un champ
-  (choix provisoire). Tests : `tests/interface/test_api_pages.py`, `web/src/components/PageZones.test.tsx`,
-  `Document.test.tsx` adapté (l'iframe PDF de la revue est remplacée par l'image : à signaler à Qualité si un
-  e2e la cherche). Captures `zones-*` (`web/scripts/captures_zones.py` : zones réelles trouvées par pdfplumber,
-  niveaux factices injectés par une route Playwright tant que #102–#104 ne sont pas dans main).
+  `DocumentConfiance` pour le détail, panneau « Document »). Revue : page à gauche, liste au-dessus des
+  décisions ; ≤ 1100 px : liste, page, décisions (la page n'est plus masquée sur téléphone). Word inchangé.
+  Choix provisoires : rien d'encadré avant un clic ; la mention « Non retrouvé dans le document » double la
+  raison de Contrôle (« introuvable dans le document… »). Tests : `tests/interface/test_api_pages.py`,
+  `web/src/components/PageZones.test.tsx`, `Document.test.tsx` adapté (l'iframe PDF de la revue est remplacée
+  par l'image ; aucun e2e ne la cherchait). Captures `zones-*` (`web/scripts/captures_zones.py`, démo fraîche,
+  rien de factice). Prochaine étape : retours d'Alexandre / du chef sur la PR.
