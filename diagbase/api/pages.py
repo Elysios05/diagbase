@@ -3,12 +3,11 @@
 The browser shows a page as a PNG rendered here by ``pypdfium2`` (no PDF library in the web
 app) and draws a frame over the zone of each value. Zones are in PDF points, origin at the top
 left, pages numbered from 1 (``Rapport.positions``, #102/#103); the web app scales them to the
-image. The confidence of each field (#104) is computed on demand by the quality module.
+image. The confidence of each field (#104) is computed on demand by ``quality.confiance``.
 """
 
 from __future__ import annotations
 
-import importlib
 import io
 import re
 from pathlib import Path
@@ -20,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from diagbase import models as m
 from diagbase.quality.aliases import get_path
+from diagbase.quality.confiance import champs_valeurs, confiance_par_champ
 from diagbase.quality.libelles import libelle_champ
 from diagbase.quality.verdicts import CLES_LISTES
 
@@ -84,74 +84,53 @@ def rendre_page(path: Path, numero: int, largeur: int) -> bytes | None:
     return buf.getvalue()
 
 
-def _positions_brutes(r: m.Rapport) -> Any:
-    # ``Rapport.positions`` arrives with #102: read it softly until then.
-    return getattr(r, "positions", None)
-
-
-def positions_de(r: m.Rapport) -> dict[str, list[Zone]]:
-    """Zones of every located value; empty for a Word document or before extraction."""
-    brut = _positions_brutes(r)
-    if not isinstance(brut, dict):
-        return {}
-    return {str(champ): [Zone.model_validate(z) for z in zones] for champ, zones in brut.items()}
-
-
-_INDEXED = re.compile(r"^(?P<liste>[\w.]+)\[(?P<cle>[^\]]*)\]\.(?P<reste>[\w.]+)$")
-
-
-def valeur_chemin(payload: dict[str, Any] | None, path: str) -> Any:
-    """Value at a benchmark path: ``bien.adresse``, ``resultat.points_controle[2].resultat``
-    (item index) or ``resultat.points_controle[E01].resultat`` (item key)."""
-    if not payload:
+def positions_de(r: m.Rapport) -> dict[str, list[Zone]] | None:
+    """Zones of every located value; None when the values were not located (Word document,
+    before extraction, or extracted before #103): "not found" then means nothing."""
+    if r.positions is None:
         return None
+    return {champ: [Zone.model_validate(z) for z in zones] for champ, zones in r.positions.items()}
+
+
+_INDEXED = re.compile(r"^(?P<liste>[\w.]+)\[(?P<index>\d+)\](?P<reste>.*)$")
+
+
+def libelle(payload: dict[str, Any], path: str) -> str:
+    """Readable label of a field path, first letter in capitals.
+
+    An item of a result list is named by its key when the list has one
+    (``resultat.points_controle[2].resultat`` -> "Résultat du point de contrôle E03"),
+    otherwise by its rank (``… n° 3``).
+    """
     mo = _INDEXED.match(path)
-    if mo is None:
-        return get_path(payload, path)
-    items = get_path(payload, mo["liste"])
-    if not isinstance(items, list):
-        return None
-    cle = mo["cle"]
-    item: Any = None
-    if cle.isdigit():
-        item = items[int(cle)] if int(cle) < len(items) else None
-    else:
-        champ_cle = CLES_LISTES.get(mo["liste"].rsplit(".", 1)[-1])
-        item = next(
-            (
-                i
-                for i in items
-                if isinstance(i, dict) and champ_cle and str(i.get(champ_cle)) == cle
-            ),
-            None,
-        )
-    return get_path(item, mo["reste"]) if isinstance(item, dict) else None
-
-
-def _majuscule(texte: str) -> str:
+    texte = libelle_champ(path)
+    if mo:
+        items = get_path(payload, mo["liste"])
+        index = int(mo["index"])
+        item = items[index] if isinstance(items, list) and index < len(items) else None
+        cle = CLES_LISTES.get(mo["liste"].rsplit(".", 1)[-1])
+        if isinstance(item, dict) and cle and item.get(cle) not in (None, ""):
+            texte = libelle_champ(f"{mo['liste']}[{item[cle]}]{mo['reste']}")
+        if texte == path or texte.startswith(f"{mo['liste']}["):
+            liste = mo["liste"].rsplit(".", 1)[-1].replace("_", " ")
+            reste = mo["reste"].lstrip(".").replace("_", " ")
+            texte = f"{liste} n° {index + 1}" + (f" : {reste}" if reste else "")
+    elif texte == path:
+        texte = path.rsplit(".", 1)[-1].replace("_", " ")
     return texte[:1].upper() + texte[1:]
-
-
-def _module_confiance() -> Any:
-    """``diagbase.quality.confiance`` (#104), or None while it is not delivered."""
-    try:
-        return importlib.import_module("diagbase.quality.confiance")
-    except ModuleNotFoundError:
-        return None
 
 
 def confiances_de(session: Session, r: m.Rapport) -> dict[str, ConfianceChamp]:
     """Confidence of each non-null field (#104); empty for a report not yet extracted."""
-    module = _module_confiance()
-    if module is None or r.json_extrait is None:
+    if r.json_extrait is None:
         return {}
-    resultat: dict[str, Any] = module.confiance_par_champ(session, r)
+    valeurs = champs_valeurs(r.json_extrait)
     return {
         champ: ConfianceChamp(
             niveau=c.niveau,
             raisons=list(c.raisons),
-            libelle=_majuscule(libelle_champ(champ)),
-            valeur=valeur_chemin(r.json_extrait, champ),
+            libelle=libelle(r.json_extrait, champ),
+            valeur=valeurs.get(champ),
         )
-        for champ, c in resultat.items()
+        for champ, c in confiance_par_champ(session, r).items()
     }

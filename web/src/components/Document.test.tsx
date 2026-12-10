@@ -9,7 +9,7 @@ const TEXTE = "CONSTAT DE RISQUE D'EXPOSITION AU PLOMB\nRapport fictif W1";
 
 function serveur(format: "pdf" | "docx", texte = TEXTE) {
   // A Word document has no page to show (#105): the server says so with nb_pages = null.
-  const word = format === "docx" ? { nb_pages: null, positions: {}, confiances: {} } : {};
+  const word = format === "docx" ? { nb_pages: null, positions: null, confiances: {} } : {};
   return mockFetch((url, init) => {
     const method = init?.method ?? "GET";
     if (url.pathname === "/api/moi") return { body: RELECTEUR };

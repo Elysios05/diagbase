@@ -1635,7 +1635,7 @@ export interface components {
             /** Positions */
             positions: {
                 [key: string]: components["schemas"]["Zone"][];
-            };
+            } | null;
             /** Confiances */
             confiances: {
                 [key: string]: components["schemas"]["ConfianceChamp"];
@@ -2157,7 +2157,7 @@ export interface components {
             /** Positions */
             positions: {
                 [key: string]: components["schemas"]["Zone"][];
-            };
+            } | null;
             /** Confiances */
             confiances: {
                 [key: string]: components["schemas"]["ConfianceChamp"];

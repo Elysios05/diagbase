@@ -14,12 +14,13 @@ export const NIVEAUX: Record<NiveauConfiance, { libelle: string; ton: string }> 
 };
 const ORDRE: NiveauConfiance[] = ["douteuse", "a_verifier", "sure"];
 
-export type Positions = Record<string, Zone[]>;
+/** Zones by field path; null = the values were not located (nothing can be "not found"). */
+export type Positions = Record<string, Zone[]> | null;
 export type Confiances = Record<string, ConfianceChamp>;
 
 /** The chosen field and the page shown, shared by the list and the page. `rapportId`: on
  * another report ("Rapport suivant" keeps the screen), start again from page 1. */
-export function useZoneChoisie(rapportId: number, positions: Positions) {
+export function useZoneChoisie(rapportId: number, positions: Positions | undefined) {
   const [etat, setEtat] = useState({ rapportId, champ: null as string | null, page: 1 });
   // Adjusting state while rendering when an input changes (React docs, "You might not
   // need an effect"): the stale choice is never shown.
@@ -29,11 +30,16 @@ export function useZoneChoisie(rapportId: number, positions: Positions) {
     page: etat.page,
     setPage: (page: number) => setEtat({ ...etat, page }),
     choisir: (champ: string) =>
-      setEtat({ ...etat, champ, page: positions[champ]?.[0]?.page ?? etat.page }),
+      setEtat({ ...etat, champ, page: positions?.[champ]?.[0]?.page ?? etat.page }),
   };
 }
 
-type Choisi = { libelle: string; niveau: NiveauConfiance | null; zones: Zone[] };
+type Choisi = {
+  libelle: string;
+  niveau: NiveauConfiance | null;
+  zones: Zone[];
+  localise: boolean; // false: the position is unknown, not "not found"
+};
 
 /** What the page needs to know about the chosen field (null = nothing chosen). */
 export function champChoisi(
@@ -46,7 +52,8 @@ export function champChoisi(
   return {
     libelle: conf?.libelle ?? champ,
     niveau: conf?.niveau ?? null,
-    zones: positions[champ] ?? [],
+    zones: positions?.[champ] ?? [],
+    localise: positions !== null,
   };
 }
 
@@ -76,7 +83,7 @@ export function ListeConfiance({ confiances, positions, choisi, onChoisir }: Lis
       <ol className="liste-confiance">
         {champs.map(([champ, c]) => {
           const niveau = NIVEAUX[c.niveau];
-          const sansZone = (positions[champ] ?? []).length === 0;
+          const sansZone = positions !== null && (positions[champ] ?? []).length === 0;
           return (
             <li key={champ}>
               <button
@@ -88,7 +95,7 @@ export function ListeConfiance({ confiances, positions, choisi, onChoisir }: Lis
                 <span className={`badge tone-${niveau.ton}`}>{niveau.libelle}</span>
                 <span className="champ-nom">{c.libelle}</span>
                 <span className="champ-valeur">{valeurTexte(c.valeur)}</span>
-                {c.raisons.length > 0 && <small>{c.raisons.join(" ; ")}</small>}
+                {c.raisons.length > 0 && <small>{majuscule(c.raisons.join(" ; "))}</small>}
                 {sansZone && <small className="muted">Non retrouvé dans le document</small>}
               </button>
             </li>
@@ -97,6 +104,20 @@ export function ListeConfiance({ confiances, positions, choisi, onChoisir }: Lis
       </ol>
     </>
   );
+}
+
+/** The reasons come in lower case (they are also used inside sentences). */
+function majuscule(texte: string): string {
+  return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
+
+/** One sentence on where the chosen value is, under the page buttons. */
+function ouEstIl(choisi: Choisi, surCettePage: boolean): string {
+  if (!choisi.localise) return `${choisi.libelle} : emplacement dans le document non disponible.`;
+  if (choisi.zones.length === 0) return `${choisi.libelle} : non retrouvé dans le document.`;
+  if (surCettePage) return `${choisi.libelle} : encadré sur cette page.`;
+  const pages = [...new Set(choisi.zones.map((z) => z.page))];
+  return `${choisi.libelle} : écrit page ${pages.join(", ")}.`;
 }
 
 type PageProps = {
@@ -145,15 +166,7 @@ export function PageDocument({ rapportId, nbPages, page, onPage, choisi }: PageP
         </button>
         <LienDocument rapportId={rapportId} format="pdf" />
       </div>
-      {choisi && (
-        <p className="hint page-choisi">
-          {choisi.zones.length === 0
-            ? `${choisi.libelle} : non retrouvé dans le document.`
-            : zones.length > 0
-              ? `${choisi.libelle} : encadré sur cette page.`
-              : `${choisi.libelle} : écrit page ${choisi.zones.map((z) => z.page).join(", ")}.`}
-        </p>
-      )}
+      {choisi && <p className="hint page-choisi">{ouEstIl(choisi, zones.length > 0)}</p>}
       {erreur === page ? (
         <p role="alert" className="alert">
           Impossible d'afficher la page {page}. Ouvrez le PDF pour la lire.

@@ -275,7 +275,8 @@ class RapportDetail(RapportResume):
     diagnostics: list[DiagnosticVerse]
     journal: list[EvenementJournal]
     nb_pages: int | None  # pages of the PDF (None for a Word document), see /pages/{n}
-    positions: dict[str, list[Zone]]  # where each value is written, by field path (#105)
+    # Where each value is written, by field path (#105); None = values not located.
+    positions: dict[str, list[Zone]] | None
     confiances: dict[str, ConfianceChamp]  # confidence of each non-null field (#104)
 
 
