@@ -106,3 +106,22 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
   - Limite connue : si un futur rapport porte le numéro de certification de la source supprimée, le pipeline recréera un
     diagnostiqueur. Pas de table d'alias pour l'instant (à proposer si besoin).
 
+
+- 10 déc — issue #102 (`donnees/issue-102-modele-liasses-positions`) : modèle des liasses et des positions.
+  - Contrat validé par le chef sur l'issue. Migration `0008_liasses_positions` (réversible, testée SQLite et
+    PostgreSQL 16) : table `liasses` (`Liasse` : fichier, chemin, empreinte unique, `nb_pages`, dépôt) ;
+    `Rapport.positions` (JSON, `None` pour un Word ou avant extraction ; forme dans `docs/modele.md`) ;
+    `Rapport.liasse_id` (FK nullable indexée) + `pages_liasse_debut` / `pages_liasse_fin` (1-based, inclus).
+    Relations `Liasse.rapports` / `Rapport.liasse`.
+  - Piège SQLite : ajouter une FK reconstruit `rapports`, ce qui casse la vue `v_diagnostics_complets` ; la
+    migration la supprime puis la recrée (version 3, inchangée) et redonne le droit au rôle lecture seule.
+    Noté dans `docs/modele.md` §7.
+  - Générateur : `generate(..., n_liasses=0)` et `scripts/generer_demo.py --liasses N` (module
+    `diagbase/demo/liasses.py`). Liasse = 2 à 5 diagnostics différents d'un même bien, même cabinet, même
+    visite, sans erreur volontaire ni scan ; ouverture tour à tour aucune / page de garde / garde + sommaire.
+    Fichiers dans `<out>/liasses/liasse_NNNN.pdf`, vérité terrain à part dans `<out>/verite_liasses.json`
+    (`nb_pages`, `page_de_garde`, `sommaire`, et par diagnostic `type_diagnostic`, `page_debut`, `page_fin`,
+    `attendu`, `canonique`) pour ne pas toucher `verite_terrain.json` ni le benchmark. Flux aléatoire à part :
+    les rapports ordinaires ne changent pas. Octets reproductibles (date et /ID de PDFium fixés).
+  - Reste : `demo_seed` / `diagbase demo` n'ingèrent pas encore les liasses (attend le découpage #106 et le
+    pipeline #107).
