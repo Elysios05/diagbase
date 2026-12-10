@@ -75,6 +75,7 @@ class Bien(Base):
 ```mermaid
 erDiagram
     rapports ||--o{ diagnostics : "produit"
+    liasses |o--o{ rapports : "découpée en"
     biens ||--o{ diagnostics : "concerne"
     diagnostiqueurs ||--o{ diagnostics : "signe"
     types_diagnostic ||--o{ diagnostics : "est du type"
@@ -107,7 +108,8 @@ ligne de A » (ex. un bien a plusieurs diagnostics).
 
 | Table | À quoi elle sert |
 |---|---|
-| `rapports` (`Rapport`) | Un PDF déposé et tout son parcours : empreinte (anti-doublon), `statut`, texte extrait, JSON de l'IA, score, tentatives, coût en jetons, verrou du worker. |
+| `rapports` (`Rapport`) | Un PDF déposé et tout son parcours : empreinte (anti-doublon), `statut`, texte extrait, JSON de l'IA, score, tentatives, coût en jetons, verrou du worker. `positions` : où chaque champ a été lu dans le PDF (pour le surlignage en revue, voir plus bas). S'il vient d'une liasse : `liasse_id` et ses pages dans la liasse (`pages_liasse_debut`, `pages_liasse_fin`, numérotées à partir de 1, bornes comprises). |
+| `liasses` (`Liasse`) | Un PDF qui contient **plusieurs diagnostics** d'un même bien (dossier de diagnostic technique). Stocké une fois (empreinte unique, `nb_pages`), puis découpé en un `Rapport` par diagnostic. Un rapport déposé seul a `liasse_id` vide. |
 | `journal` (`Journal`) | Chaque changement d'état d'un rapport (qui, quand, de quel état à quel état). Sert d'historique. |
 | `scores_historique` (`ScoreHistorique`) | Chaque calcul de score qualité d'un rapport (alimente le tableau de bord et la détection de dérive). |
 
@@ -136,6 +138,21 @@ ligne de A » (ex. un bien a plusieurs diagnostics).
 | `fusions` (`Fusion`) | Historique d'une fusion de deux biens ou diagnostiqueurs, pour pouvoir l'annuler. Volontairement **sans clés étrangères** : la source n'existe plus après la fusion. |
 Doublons de diagnostiqueurs : `diagbase/doublons_diagnostiqueurs.py` (même raison sociale normalisée et même organisme certificateur ; aperçu puis fusion confirmée, annulable).
 | `ref_biens`, `ref_diagnostiqueurs` | Registres de référence (chargés depuis des CSV de démo) auxquels on compare les données extraites. |
+
+**Forme de `Rapport.positions`** (JSON, vide pour un Word ou avant l'extraction) : la clé est le chemin du champ,
+le même que dans le benchmark ; la valeur, la liste des rectangles où il a été lu.
+
+```json
+{
+  "bien.adresse": [{"page": 1, "x0": 72.0, "top": 140.5, "x1": 310.2, "bottom": 152.0,
+                    "largeur_page": 595.0, "hauteur_page": 842.0}],
+  "resultat.points_controle[2].resultat": [{"page": 3, "x0": 400.0, "top": 500.0, "...": "..."}],
+  "extrait_justificatif": [...]
+}
+```
+
+Coordonnées en points PDF, origine **en haut à gauche** (comme pdfplumber), page numérotée à partir de 1.
+`largeur_page` / `hauteur_page` permettent à l'interface de convertir en pourcentages, quel que soit le zoom.
 
 À part : la **vue** `v_diagnostics_complets` (`diagbase/views.py`) aplatit diagnostics + bien + diagnostiqueur +
 type + rapport. C'est la seule chose que les questions en français ont le droit de lire. Ce n'est pas une
@@ -233,7 +250,7 @@ Bonus, sans requête : grâce aux relations, `bien.diagnostics` ou `diagnostic.b
 
 ## 7. Ajouter une colonne avec une migration Alembic
 
-Une migration est un petit fichier Python dans `alembic/versions/` (`0001` à `0007` aujourd'hui) qui sait
+Une migration est un petit fichier Python dans `alembic/versions/` (`0001` à `0008` aujourd'hui) qui sait
 **monter** (`upgrade`) et **redescendre** (`downgrade`) le schéma. Chacune pointe vers la précédente
 (`down_revision`). Exemple : ajouter `telephone` (facultatif) à `diagnostiqueurs`.
 
@@ -245,9 +262,9 @@ Une migration est un petit fichier Python dans `alembic/versions/` (`0001` à `0
    `server_default=...` (voir `validite_illimitee` ou `mdp_a_changer`), sinon la base ne sait pas quoi mettre
    dans les lignes existantes.
 2. **Générer un brouillon** : `alembic revision --autogenerate -m "telephone diagnostiqueur"`.
-   Il compare les modèles à la base et écrit le fichier `alembic/versions/0008_....py`.
+   Il compare les modèles à la base et écrit le fichier `alembic/versions/0009_....py`.
 3. **Relire et corriger à la main** (toujours) : le brouillon est une aide, pas une vérité. Renomme le fichier
-   et la `revision` en `0008` pour garder la numérotation du projet, vérifie `down_revision = "0007"`.
+   et la `revision` en `0009` pour garder la numérotation du projet, vérifie `down_revision = "0008"`.
 4. **Écrire le `upgrade` et le `downgrade`** avec `batch_alter_table` (nécessaire pour SQLite, qui ne sait pas
    modifier une table sur place ; PostgreSQL s'en accommode). Modèle à copier : `0003_comptes.py`.
    ```python
@@ -262,9 +279,12 @@ Une migration est un petit fichier Python dans `alembic/versions/` (`0001` à `0
    ```
 5. **Tester** : `alembic upgrade head` puis `alembic downgrade -1` puis `upgrade head` sur une base SQLite
    jetable ; ajouter un test dans `tests/test_modele.py` (voir `test_migration_alembic_sqlite`).
-6. Si la colonne doit apparaître dans la vue des questions, modifier `diagbase/views.py` : incrémenter
-   `VIEW_VERSION`, et dans la migration supprimer la vue avant le changement puis la recréer après
-   (`drop_views` / `create_views`, exemple dans `0002_validite_illimitee.py`).
+6. **La vue et SQLite** : pour certains changements (clé étrangère, suppression de colonne), SQLite
+   reconstruit la table entière, ce qui échoue si la vue `v_diagnostics_complets` la lit (`diagnostics`,
+   `rapports`, `biens`…). Dans ce cas, supprimer la vue avant puis la recréer après (`drop_views` /
+   `create_views` + `create_readonly_role`, exemple dans `0008_liasses_positions.py`). Si la colonne doit
+   apparaître dans la vue, modifier aussi `diagbase/views.py` en incrémentant `VIEW_VERSION` (exemple dans
+   `0002_validite_illimitee.py`).
 
 Règles : on ne modifie **jamais** une migration déjà fusionnée (on en écrit une nouvelle) ; un changement de
 `models.py` est un contrat partagé, il passe par une issue au chef de projet ; une PR = modèle + migration +
