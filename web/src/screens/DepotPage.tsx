@@ -277,7 +277,7 @@ function LigneResultat({ envoi }: { envoi: Envoi }) {
 function RapportsDeLaLiasse({ resultat }: { resultat: ResultatDepot }) {
   return (
     <div className="liasse-rapports">
-      <p>Découpé en {resultat.nb_rapports} diagnostics :</p>
+      <p>Rapports créés :</p>
       <ul aria-label={`Rapports issus de ${resultat.fichier}`}>
         {resultat.rapports.map((r) => (
           <li key={r.id}>
