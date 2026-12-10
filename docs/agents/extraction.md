@@ -299,7 +299,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     s'arrête proprement (« Docling inutilisable : 403 … ») au lieu de compter le repli tesseract.
   - Référence tesseract (main, 2 CPU partagés) — scans du benchmark : 684/692 champs (98,8 %), 0 verdict
     faux, 1,2 s/page, 96 % des valeurs localisées. Scans dégradés : rotation 176/246 (71,5 %), **3 verdicts
-    faux** ; bruit 118/270 (43,7 %), 0 ; basse résolution 164/176 (93,2 %), **1 verdict inventé** → issue
+    faux** ; bruit 118/270 (43,7 %), 0 ; basse résolution 164/176 (93,2 %), **1 verdict inventé** → **issue #123**
     ouverte (objectif « zéro verdict faux » non tenu sur scans dégradés).
   - Pour mesurer Docling : autoriser `huggingface.co` (modèles ~ quelques centaines de Mo, une fois), puis
     `uv pip install -e ".[dev,layout]"` et la commande ci-dessus avec `--lectures tesseract,docling,meilleure`
