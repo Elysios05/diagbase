@@ -65,6 +65,7 @@ export function resume(id: number, over: Partial<RapportResume> = {}): RapportRe
 export function detail(id: number): RapportDetail {
   return {
     ...resume(id),
+    liasse: null,
     bien: {
       adresse: "12 rue des Tilleuls",
       code_postal: "99001",

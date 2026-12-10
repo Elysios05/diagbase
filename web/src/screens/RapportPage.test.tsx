@@ -32,6 +32,30 @@ describe("RapportPage", () => {
     expect(screen.getByText("Date de visite absente")).toBeInTheDocument();
     // A reader cannot review: no button.
     expect(screen.queryByRole("link", { name: "Relire ce rapport" })).not.toBeInTheDocument();
+    // A single file: nothing about a bundle.
+    expect(screen.queryByText(/Extrait de la liasse/)).not.toBeInTheDocument();
+  });
+
+  it("dit de quelle liasse vient le rapport et permet de l'ouvrir en entier", async () => {
+    mockFetch((url) => {
+      if (url.pathname === "/api/moi") return { body: ANONYME };
+      if (url.pathname === "/api/rapports/51/score") return { body: SCORE };
+      return {
+        body: {
+          ...detail(51),
+          liasse: { id: 4, fichier: "dossier_vente.pdf", nb_pages: 12, page_debut: 5, page_fin: 7 },
+        },
+      };
+    });
+
+    renderApp("/rapports/51");
+
+    expect(
+      await screen.findByText("Extrait de la liasse « dossier_vente.pdf », pages 5–7"),
+    ).toBeInTheDocument();
+    const lien = screen.getByRole("link", { name: "Ouvrir la liasse entière (12 pages)" });
+    expect(lien).toHaveAttribute("href", "/api/rapports/51/liasse");
+    expect(lien).toHaveAttribute("target", "_blank");
   });
 
   it("propose la revue à un relecteur", async () => {

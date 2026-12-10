@@ -62,9 +62,19 @@ def test_un_resultat_par_fichier(client: TestClient, session: Session) -> None:
             "« notes.txt » n'est ni un PDF ni un document Word (.docx) : "
             "formats acceptés : PDF, .docx"
         ),
+        "nb_rapports": 0,
+        "rapport_ids": [],
+        "rapports": [],
+        "liasse_id": None,
     }
     rapport = session.get(m.Rapport, res[0]["rapport_id"])
     assert rapport is not None and rapport.depose_par == "relecteur"
+    # A single file: one report, no bundle.
+    assert res[0]["nb_rapports"] == 1 and res[0]["rapport_ids"] == [res[0]["rapport_id"]]
+    assert res[0]["liasse_id"] is None
+    assert res[0]["rapports"] == [
+        {"id": res[0]["rapport_id"], "type": None, "page_debut": None, "page_fin": None}
+    ]
 
 
 def test_en_cours_refuse_puis_doublon_puis_remplace(client: TestClient, session: Session) -> None:
@@ -103,6 +113,10 @@ def test_fichier_trop_gros_refuse_sans_etre_lu(
         "action": "refuse",
         "rapport_id": None,
         "message": "« gros.pdf » dépasse 0 Mo",
+        "nb_rapports": 0,
+        "rapport_ids": [],
+        "rapports": [],
+        "liasse_id": None,
     }
     limites = client.get("/api/rapports/limites-depot", headers=rel).json()
     assert limites["taille_max_mo"] == 0
