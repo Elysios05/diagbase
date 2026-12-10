@@ -16,6 +16,29 @@ export const RELECTEUR = {
   mdp_a_changer: false,
 };
 
+/** Zones and confidence of three fields (#105): one doubtful framed on page 1, one sure on
+ * page 2, one to check that was not found in the document. A4 page = 595 x 842 points. */
+const A4 = { largeur_page: 595, hauteur_page: 842 };
+export const POSITIONS: RapportDetail["positions"] = {
+  "diagnostiqueur.raison_sociale": [{ page: 1, x0: 72, top: 100, x1: 220, bottom: 114, ...A4 }],
+  "resultat.classe_energie": [{ page: 2, x0: 300, top: 400, x1: 330, bottom: 420, ...A4 }],
+};
+export const CONFIANCES: RapportDetail["confiances"] = {
+  "resultat.classe_energie": { niveau: "sure", raisons: [], libelle: "Classe énergie", valeur: "D" },
+  "bien.ville": {
+    niveau: "a_verifier",
+    raisons: ["Lue par OCR."],
+    libelle: "Ville du bien",
+    valeur: "Valbrune",
+  },
+  "diagnostiqueur.raison_sociale": {
+    niveau: "douteuse",
+    raisons: ["En désaccord avec la référence."],
+    libelle: "Raison sociale du diagnostiqueur",
+    valeur: "Diag. Hirondelle",
+  },
+};
+
 export function resume(id: number, over: Partial<RapportResume> = {}): RapportResume {
   return {
     id,
@@ -78,6 +101,9 @@ export function detail(id: number): RapportDetail {
         detail: "score 52 sous le seuil",
       },
     ],
+    nb_pages: 2,
+    positions: POSITIONS,
+    confiances: CONFIANCES,
   };
 }
 
@@ -216,6 +242,9 @@ export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
     alertes: [],
     verrou_par: null,
     choix: {},
+    nb_pages: 2,
+    positions: POSITIONS,
+    confiances: CONFIANCES,
     ...over,
   };
 }
