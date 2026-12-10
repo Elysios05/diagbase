@@ -65,6 +65,18 @@ class Word:
     top: float
     x1: float | None = None  # right edge, when known (OCR boxes)
     conf: float = 100.0  # tesseract confidence (0-100); text layer words are certain
+    bottom: float | None = None  # lower edge, when known
+
+    def box(self) -> list[Any]:
+        """``[text, x0, top, x1, bottom]`` in PDF points, as stored in :attr:`PdfText.pages`."""
+        bottom = self.bottom if self.bottom is not None else self.top + 1
+        return [
+            self.text,
+            round(self.x0, 2),
+            round(self.top, 2),
+            round(self.right, 2),
+            round(bottom, 2),
+        ]
 
     @property
     def right(self) -> float:
@@ -150,6 +162,13 @@ def render_ocr_data(data: dict[str, list[Any]], scale: float) -> str:
     return _render(rows)
 
 
+def render_best_rows(
+    primary: dict[str, list[Any]], secondary: dict[str, list[Any]], scale: float
+) -> str:
+    """Text of :func:`best_rows`."""
+    return _render(best_rows(primary, secondary, scale))
+
+
 def _ocr_rows(data: dict[str, list[Any]], scale: float) -> tuple[list[list[Word]], float]:
     """Visual rows of a tesseract pass (in PDF points) and the scan skew."""
     groups: dict[tuple[int, int, int], list[Word]] = {}
@@ -160,17 +179,19 @@ def _ocr_rows(data: dict[str, list[Any]], scale: float) -> tuple[list[list[Word]
         key = (int(data["block_num"][i]), int(data["par_num"][i]), int(data["line_num"][i]))
         left = data["left"][i] * scale
         width = data["width"][i] * scale if "width" in data else None
-        word = Word(str(text), left, data["top"][i] * scale, left + width if width else None, conf)
+        top = data["top"][i] * scale
+        bottom = top + data["height"][i] * scale if "height" in data else None
+        word = Word(str(text), left, top, left + width if width else None, conf, bottom)
         groups.setdefault(key, []).append(word)
     lines = [sorted(g, key=lambda w: w.x0) for g in groups.values()]
     slope = _skew(lines)
     return _merge_rows(lines, slope), slope
 
 
-def render_best_rows(
+def best_rows(
     primary: dict[str, list[Any]], secondary: dict[str, list[Any]], scale: float
-) -> str:
-    """Text of ``primary`` where each visual row is replaced by the same row of ``secondary``
+) -> list[list[Word]]:
+    """Visual rows of ``primary`` where each visual row is replaced by the same row of ``secondary``
     when tesseract is more confident there (mean word confidence of the row).
 
     ``secondary`` is the reading of the same page with the table rules erased: on some rows
@@ -206,7 +227,7 @@ def render_best_rows(
             continue
         used.add(match)
         out.append(others[match] if score(others[match]) > score(row) else row)
-    return _render(sorted(out, key=row_y))
+    return sorted(out, key=row_y)
 
 
 def _skew(lines: list[list[Word]]) -> float:
@@ -308,18 +329,40 @@ def _looks_like_row(line: list[Word]) -> bool:
     return not first.lower().startswith("document") and len(line) >= 2
 
 
-def _text_layer(path: Path) -> list[str]:
+def _page_words(
+    width: float, height: float, lines: list[list[Word]], ocr: bool = False
+) -> dict[str, Any]:
+    """Words of a page with their boxes, in reading order (see :attr:`PdfText.pages`)."""
+    return {
+        "largeur": round(width, 2),
+        "hauteur": round(height, 2),
+        "ocr": ocr,
+        "mots": [w.box() for line in lines for w in line],
+    }
+
+
+def _text_layer(path: Path) -> tuple[list[str], list[dict[str, Any]]]:
+    """Text of each page and its words with their boxes."""
     import pdfplumber
 
     pages: list[str] = []
+    boxes: list[dict[str, Any]] = []
     with pdfplumber.open(path) as pdf:
         for page in pdf.pages:
             words = [
-                Word(w["text"], float(w["x0"]), float(w["top"]))
+                Word(
+                    w["text"],
+                    float(w["x0"]),
+                    float(w["top"]),
+                    float(w["x1"]),
+                    bottom=float(w["bottom"]),
+                )
                 for w in page.extract_words(keep_blank_chars=False, use_text_flow=False)
             ]
-            pages.append(render_lines(words))
-    return pages
+            lines = _group_lines(words, 3.0)
+            pages.append(_render(lines))
+            boxes.append(_page_words(float(page.width), float(page.height), lines))
+    return pages, boxes
 
 
 def ocr_available() -> bool:
@@ -360,12 +403,14 @@ def _ink_runs(ink: Image.Image) -> list[tuple[int, int, int]]:
     ]
 
 
-def _ocr_page(path: Path, index: int, lang: str) -> str:
+def _ocr_page(path: Path, index: int, lang: str) -> tuple[str, dict[str, Any]]:
+    """Text of a scanned page and the words it was built from (boxes in PDF points)."""
     import pypdfium2 as pdfium
     import pytesseract
 
     pdf = pdfium.PdfDocument(str(path))
     try:
+        width, height = pdf[index].get_size()
         image = pdf[index].render(scale=OCR_DPI / 72).to_pil()
     finally:
         pdf.close()
@@ -395,7 +440,7 @@ def _ocr_page(path: Path, index: int, lang: str) -> str:
         if data is not None:
             passes.append((len(Document(render_ocr_data(data, scale)).kv), data))
     if not passes:
-        return ""
+        return "", _page_words(width, height, [], ocr=True)
     passes.sort(key=lambda p: -p[0])  # stable: psm 4 wins a tie
     best = passes[0][1]
     for _, other in passes[1:]:
@@ -403,9 +448,8 @@ def _ocr_page(path: Path, index: int, lang: str) -> str:
     # Third reading, without the table rules (psm 4: measured as good as psm 4 + 6 here),
     # kept row by row where tesseract is more confident.
     third = read(erase_rules(image), 4)
-    if third is None:
-        return render_ocr_data(best, scale)
-    return render_best_rows(best, third, scale)
+    rows = _ocr_rows(best, scale)[0] if third is None else best_rows(best, third, scale)
+    return _render(rows), _page_words(width, height, rows, ocr=True)
 
 
 @dataclass
@@ -414,12 +458,18 @@ class PdfText:
     ocr_utilise: bool
     alertes: list[str]
     nb_pages: int
+    # Words of each PDF page with their boxes, for the localisation of the extracted values:
+    # ``{"largeur": .., "hauteur": .., "ocr": bool, "mots": [[text, x0, top, x1, bottom], ...]}``
+    # in PDF
+    # points, origin top left, reading order. ``None`` for a Word document.
+    pages: list[dict[str, Any]] | None = None
 
 
 def extract_text(path: Path, ocr_enabled: bool = True, lang: str = "fra") -> PdfText:
     alertes: list[str] = []
+    boxes: list[dict[str, Any]] = []
     try:
-        pages = _text_layer(path)
+        pages, boxes = _text_layer(path)
     except Exception as exc:  # unreadable PDF: try OCR on the rendered pages
         log.warning("text layer unreadable for %s: %s", path, exc)
         alertes.append(f"couche texte illisible : {exc}")
@@ -430,6 +480,8 @@ def extract_text(path: Path, ocr_enabled: bool = True, lang: str = "fra") -> Pdf
 
             doc = pdfium.PdfDocument(str(path))
             pages = [""] * len(doc)
+            sizes = [doc[i].get_size() for i in range(len(doc))]
+            boxes = [_page_words(w, h, []) for w, h in sizes]
             doc.close()
         except Exception as exc:
             return PdfText("", False, [*alertes, f"PDF illisible : {exc}"], 0)
@@ -444,11 +496,11 @@ def extract_text(path: Path, ocr_enabled: bool = True, lang: str = "fra") -> Pdf
             alertes.append(f"page {i + 1} sans texte et tesseract absent : OCR impossible")
             continue
         try:
-            pages[i] = _ocr_page(path, i, lang)
+            pages[i], boxes[i] = _ocr_page(path, i, lang)
             ocr_used = True
         except Exception as exc:
             alertes.append(f"OCR en échec page {i + 1} : {exc}")
     if ocr_used:
         alertes.append("texte obtenu par OCR : valeurs à vérifier")
     texte = "\n\n".join(f"[page {i + 1}]\n{t}" for i, t in enumerate(pages))
-    return PdfText(texte, ocr_used, alertes, len(pages))
+    return PdfText(texte, ocr_used, alertes, len(pages), boxes)

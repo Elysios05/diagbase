@@ -88,6 +88,7 @@ def _reset(rapport: m.Rapport) -> None:
     rapport.score_qualite = None
     rapport.sortie_brute = None
     rapport.json_extrait = None
+    rapport.positions = None
     rapport.evaluation = None
     rapport.neutralisations = []
     rapport.revu_par_humain = False

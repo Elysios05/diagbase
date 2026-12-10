@@ -144,3 +144,67 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     (2 / 10 $), `anthropic/claude-opus-5` (5 / 25 $). Les scans exigent tesseract installé (lecture locale).
   - Limite : le taux 0,92 €/$ est une approximation (`--eur-par-usd`) ; l'estimation est prudente mais pas
     exacte. Prochaine étape : Alexandre lance la mesure, on reporte les chiffres ici.
+
+### Découpage (#106)
+- 10 déc — **Découpage d'une liasse en diagnostics** (issue #106, branche `extraction/issue-106-decoupage`).
+  - `diagbase/extraction/decoupage.py` : `decouper(PdfText) -> list[Segment]` (`Segment(type, page_debut,
+    page_fin, raisons)`, pages à partir de 1, bornes comprises), `decouper_pages(list[str])`,
+    `pages_du_texte(PdfText)` (lit les marques `[page N]` ; un Word sans marque = 1 page) et
+    `extraire_pages(pdf_bytes, debut, fin) -> bytes` (pypdfium2). Pur : ni base ni réseau ; pages scannées =
+    texte OCR déjà produit par `extract_text`.
+  - Règles : page **titrée** (un seul intitulé de rapport dans ses 4 premières lignes, recollées car les
+    titres longs sont coupés sur les scans) ; page de garde (« Dossier de diagnostic technique », « DDT »)
+    ou sommaire (« Sommaire », « Table des matières », ou intitulés de plusieurs types) → aucun segment ;
+    page **typée** (intitulé plus bas, scan bruité) ; sinon page **indécise** (vide, annexe, simple mention) →
+    rejoint le segment précédent. Un type différent ouvre un segment, le même type le prolonge. Aucun type
+    trouvé → un seul segment de type inconnu sur tout le document (un PDF d'un seul diagnostic donne
+    toujours un seul segment).
+  - Choix techniques (à confirmer, posés sur #1) : pages indécises **avant** le premier diagnostic →
+    rattachées au premier segment (aucune page de diagnostic perdue) ; garde/sommaire **au milieu** →
+    rattachés au segment précédent (idem) ; en tête → ignorés.
+  - `detection.py` : ajout de `type_scores` et `title_types` (`detect_type` inchangé).
+  - Mesure en attendant #102 : `tests/extraction/liasse_factory.py` concatène 2 à 5 rapports de types
+    différents du générateur (20 % avec page de garde, 15 % avec sommaire, 15 % des rapports suivis d'une
+    annexe photos sans titre), scans compris (OCR tesseract réel). Graines 42 (60 liasses), 1, 2, 3
+    (100 chacune) : **1 263/1 263 segments exacts (type + pages), 100 %**, dont 418/418 dans des liasses
+    contenant des scans. Test : graine 7, 25 liasses PDF texte, ≥ 95 % exigé (100 % obtenu), et chaque
+    segment découpé par `extraire_pages` est relu du bon type.
+  - Limite : les rapports du générateur tiennent sur 1 page et portent tous leur intitulé en tête ; les vraies
+    liasses (rapports de plusieurs pages, annexes citant un autre diagnostic) seront plus dures. Un intitulé
+    complet cité dans une annexe (« repérage amiante ») ouvre un segment.
+  - Reste : refaire la mesure sur les liasses de #102 (`--liasses`) quand elle sera fusionnée ; l'intégration
+    au dépôt est une issue Pipeline.
+- 10 déc — **Localisation des valeurs dans la page** (issue #103, branche `extraction/issue-103-localisation`).
+  - `diagbase/extraction/localisation.py` : `localiser(pages, extraction) -> {chemin: [Zone]}` (format de #102 :
+    points PDF, origine en haut à gauche, page à partir de 1 ; chemins `bien.adresse`,
+    `resultat.points_controle[2].resultat`, `extrait_justificatif`). `values_to_locate` liste les valeurs non
+    nulles (hors `type_diagnostic`, `alertes`, `niveau_confiance`). `PdfText.pages` garde les mots et leurs
+    boîtes de chaque page (pdfplumber ; pour un scan, les mots tesseract d'où vient le texte) ; `None` pour un
+    Word. `run_extraction` remplit `ExtractionOutcome.positions` (jamais bloquant : erreur → `None`, loguée).
+    Les anciens caches de texte sans mots sont relus une fois.
+  - Comparaison tolérante (casse, accents, espaces, coupures de ligne, ponctuation, virgule/point, zéros
+    finaux, milliers, dates `19/09/2017`, `06.09.2022`, `1er octobre 2023` pour `2017-09-19`…). Sur un scan
+    seulement : « m? » = « m² », « CI. » = « Cl. », chiffres de code lus O/I/S (« ROI » = R01). Rien deviné :
+    « 65,3 » n'est jamais 65.2, « R0O3 » n'est pas R03.
+  - Contexte : libellés de l'heuristique (`LABELS`) pour les champs simples, code/matériau de la ligne pour
+    les listes. Plusieurs occurrences : la plus proche (même ligne d'abord, puis ligne en dessous ; jamais
+    au-dessus ni à gauche de son libellé), sinon toutes. Valeurs courtes (« D », « 2 ») et codées : seulement
+    près de leur contexte ; verdicts de ligne seulement sur la ligne de leur code.
+  - Valeurs codées (demande du chef, via #104) cherchées sous leur forme écrite : `CONFORME` « C »/« conforme »,
+    `ANOMALIE` « A », `NON_VERIFIABLE` « NV », `ABSENCE` « Non »/« Abs. »/« Non exposé », `PRESENCE`
+    « Exposé » (jamais précédé de « non »), `APPARTEMENT` « App. » ; phrases des rapports rédigés
+    (« il n'a pas été repéré », « Aucun revêtement ne présente… »). Mot unique sans libellé accepté seulement
+    pour le type de bien (« un appartement », « un local commercial ») : jamais pour un verdict (titre
+    « … présence de termites », légende « C = conforme »).
+  - Mesure (fournisseur mock, `/tmp/m103`, hors dépôt) : **PDF texte 100 % (8 131/8 131)** sur graines 42
+    (n=80) et 7 (n=300) ; **scans 98,3 % (2 937/2 988)** sur graines 42, 7, 1, 2, 3. Restent sans zone sur
+    scan : codes mal lus par tesseract (« R0O3 », « Go02 ») et donc le verdict de leur ligne (risques ERP
+    87 %, résultats de points 91 %). Contrôle visuel des zones sur un scan de gaz : correctes.
+  - Benchmark : part localisée par source et par champ (`diagbase/benchmark.py`, autorisé par #103).
+  - Tests : `tests/extraction/test_localisation.py` (pages faites à la main, PDF texte générés, scans générés
+    si tesseract fra) ; `tests/test_benchmark.py`.
+  - Branché (après fusion de #111, autorisé par #103) : `extract_one` écrit `rapport.positions` (None si
+    l'extraction échoue ou pour un Word) ; `depot._reset` les remet à None (re-dépôt, relance). Tests : PDF
+    texte → positions remplies ; Word → None ; reprise → positions remplacées.
+  - Reste : rien sur #103. Les valeurs sans zone (surtout codes mal lus sur scan) sont classées « douteuses »
+    par la confiance par champ (#104).
