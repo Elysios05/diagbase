@@ -11,6 +11,7 @@ import re
 import shutil
 import statistics
 import tempfile
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -392,6 +393,64 @@ def _text_layer(path: Path) -> tuple[list[str], list[dict[str, Any]]]:
     return pages, boxes
 
 
+SCAN_READINGS = ("tesseract", "docling", "meilleure")
+
+
+def scan_reading() -> str:
+    """How scanned pages are read: ``DIAGBASE_LECTURE_SCAN`` = ``tesseract`` (default, the three
+    tesseract readings of :func:`_ocr_page`), ``docling`` (layout and tables by Docling, extra
+    ``.[layout]``) or ``meilleure`` (both, the one giving more fields kept page by page). An
+    unknown value means ``tesseract``."""
+    raw = os.environ.get("DIAGBASE_LECTURE_SCAN", "").strip().lower()
+    if raw and raw not in SCAN_READINGS:
+        log.warning("DIAGBASE_LECTURE_SCAN=%r unknown: tesseract reading", raw)
+    return raw if raw in SCAN_READINGS else "tesseract"
+
+
+def reading_score(text: str) -> int:
+    """Fields a reading of a page gives: ``label : value`` pairs plus table rows. Used to keep
+    the better of two readings of the same page."""
+    from diagbase.extraction.heuristique import Document
+
+    rows = sum(1 for line in text.splitlines() if " | " in line)
+    return len(Document(text).kv) + rows
+
+
+# Readings actually kept for the scanned pages read by this process (``tesseract``,
+# ``docling``, ``repli`` = Docling asked but tesseract used): for the measurement (#108).
+readings_used: Counter[str] = Counter()
+
+
+def _read_scanned_page(
+    path: Path, index: int, lang: str, reading: str
+) -> tuple[str, dict[str, Any]]:
+    """One scanned page read as :func:`scan_reading` asks. Docling missing or failing: the
+    tesseract reading (logged, the text stays the usual one)."""
+    if reading == "tesseract":
+        readings_used["tesseract"] += 1
+        return _ocr_page(path, index, lang)
+    from diagbase.extraction import lecture_docling
+
+    if not lecture_docling.docling_available():
+        log.warning("DIAGBASE_LECTURE_SCAN=%s but Docling is not installed: tesseract", reading)
+        readings_used["repli"] += 1
+        return _ocr_page(path, index, lang)
+    try:
+        docling = lecture_docling.read_page(path, index, lang)
+    except Exception:
+        log.exception("Docling reading of page %s failed: tesseract", index + 1)
+        readings_used["repli"] += 1
+        return _ocr_page(path, index, lang)
+    if reading == "docling":
+        readings_used["docling"] += 1
+        return docling
+    tesseract = _ocr_page(path, index, lang)
+    # Tie: tesseract, the measured reading.
+    best = "docling" if reading_score(docling[0]) > reading_score(tesseract[0]) else "tesseract"
+    readings_used[best] += 1
+    return docling if best == "docling" else tesseract
+
+
 def ocr_available() -> bool:
     return shutil.which("tesseract") is not None
 
@@ -623,6 +682,7 @@ def extract_text(path: Path, ocr_enabled: bool = True, lang: str = "fra") -> Pdf
         except Exception as exc:
             return PdfText("", False, [*alertes, f"PDF illisible : {exc}"], 0)
     ocr_used = False
+    reading = scan_reading()
     for i, page_text in enumerate(pages):
         if len(page_text.strip()) >= MIN_CHARS_PER_PAGE:
             continue
@@ -633,7 +693,7 @@ def extract_text(path: Path, ocr_enabled: bool = True, lang: str = "fra") -> Pdf
             alertes.append(f"page {i + 1} sans texte et tesseract absent : OCR impossible")
             continue
         try:
-            pages[i], boxes[i] = _ocr_page(path, i, lang)
+            pages[i], boxes[i] = _read_scanned_page(path, i, lang, reading)
             ocr_used = True
         except Exception as exc:
             alertes.append(f"OCR en échec page {i + 1} : {exc}")

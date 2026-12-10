@@ -273,3 +273,36 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Limite : un intitulé plus bas que 30 % de la page (scan bruité, autre mise en page) n'est pas vu :
     la page rejoint le segment d'avant (rien perdu, mais deux diagnostics peuvent rester ensemble). Les
     rapports du générateur tiennent sur 1 page.
+
+### Lecture Docling des scans (#108)
+- 10 déc — **Docling en option** (issue #108, branche `extraction/issue-108-docling`). Décisions du chef
+  (dans #108) : extra `.[layout]`, jamais requis ; réglage `DIAGBASE_LECTURE_SCAN=tesseract|docling|meilleure`
+  (défaut `tesseract`) ; pas dans l'image Docker ; adoption à décider avec Alexandre si le gain est net.
+  - `diagbase/extraction/lecture_docling.py` : convertisseur Docling (OCR pleine page par tesseract en ligne
+    de commande, `fra`, 300 dpi ; tableaux TableFormer ; modèles chargés une fois par processus) ;
+    `items_to_page` transforme le document Docling au format du reste de l'extraction (un paragraphe = une
+    ligne, en-têtes et pieds de page compris ; tableau = `cellule | cellule`, fusion horizontale écrite une
+    fois, fusion verticale = cellule vide). Positions (#103) : **une boîte par paragraphe ou par cellule**
+    (Docling ne donne pas les mots) ; la zone d'une valeur est découpée au prorata des caractères → plus
+    grossière que tesseract, jamais vide. Appel Docling sous `with PDFIUM:`.
+  - `pdftext._read_scanned_page` : `docling` → Docling, repli tesseract (journalisé, sans alerte) si absent
+    ou en échec ; `meilleure` → les deux, page par page, celle qui donne le plus de champs (`reading_score` :
+    paires « libellé : valeur » + lignes de tableau), égalité → tesseract. Compteur `readings_used` (pages
+    réellement lues par chaque lecture, pour la mesure). Cache du texte : `…texte.ocr-fra-docling.json`
+    (nom inchangé pour tesseract).
+  - Mesure : `python -m diagbase.extraction.mesure_lecture --n 200 --seed 42 --max 20 --degrades`
+    (sortie `var/mesure_lecture/`). Scans dégradés générés à partir des 20 scans : rotation 2–3,5°, bruit
+    (flou + 12 000 taches), basse résolution (120 dpi), à tour de rôle.
+  - **Docling non mesuré** : installation OK (`uv pip install docling` : 29 s, **5,9 Go** dont torch CUDA
+    1,2 Go + nvidia 3,0 Go + triton 1 Go ; torch CPU seul non testable, download.pytorch.org refusé) mais
+    **téléchargement des modèles refusé** (huggingface.co bloqué par le réseau de la session). La mesure
+    s'arrête proprement (« Docling inutilisable : 403 … ») au lieu de compter le repli tesseract.
+  - Référence tesseract (main, 2 CPU partagés) — scans du benchmark : 684/692 champs (98,8 %), 0 verdict
+    faux, 1,2 s/page, 96 % des valeurs localisées. Scans dégradés : rotation 176/246 (71,5 %), **3 verdicts
+    faux** ; bruit 118/270 (43,7 %), 0 ; basse résolution 164/176 (93,2 %), **1 verdict inventé** → **issue #123**
+    ouverte (objectif « zéro verdict faux » non tenu sur scans dégradés).
+  - Pour mesurer Docling : autoriser `huggingface.co` (modèles ~ quelques centaines de Mo, une fois), puis
+    `uv pip install -e ".[dev,layout]"` et la commande ci-dessus avec `--lectures tesseract,docling,meilleure`
+    (~ moins de 20 min) ; test réel : `DIAGBASE_TEST_DOCLING=1 pytest -m docling`.
+  - Tests : `tests/extraction/test_lecture_docling.py` (faux document Docling, choix de la lecture, replis,
+    cache, localisation, outil de mesure ; vrais types `docling_core` marqués `docling`, sautés sans l'extra).
