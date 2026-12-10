@@ -2,9 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import {
   api,
+  liasseUrl,
   type BienIdentite,
   type DiagnosticVerse,
   type EvenementJournal,
+  type LiasseOrigine,
   type RapportDetail,
 } from "../api/client";
 import { ActionsRapport } from "../components/ActionsRapport";
@@ -17,6 +19,7 @@ import {
   frDate,
   frJour,
   frNombre,
+  pagesLabel,
   statutTone,
   typeLabel,
 } from "../labels";
@@ -47,6 +50,24 @@ export function RapportPage() {
   return <Detail rapport={query.data} />;
 }
 
+/** A report split from a bundle: where it comes from, and the whole bundle to open. */
+function OrigineLiasse({ rapportId, liasse }: { rapportId: number; liasse: LiasseOrigine }) {
+  const pages =
+    liasse.page_debut !== null && liasse.page_fin !== null
+      ? `, ${pagesLabel(liasse.page_debut, liasse.page_fin)}`
+      : "";
+  return (
+    <p className="facts">
+      <span>
+        Extrait de la liasse « {liasse.fichier} »{pages}
+      </span>
+      <a href={liasseUrl(rapportId)} target="_blank" rel="noopener">
+        Ouvrir la liasse entière ({liasse.nb_pages} pages)
+      </a>
+    </p>
+  );
+}
+
 function Detail({ rapport: r }: { rapport: RapportDetail }) {
   const moi = useMoi();
   const peutReviser = moi.data?.role === "relecteur" || moi.data?.role === "admin";
@@ -67,6 +88,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
         </span>
         <LienDocument rapportId={r.id} format={r.format} />
       </div>
+      {r.liasse && <OrigineLiasse rapportId={r.id} liasse={r.liasse} />}
       {r.message && (
         <p role="alert" className="alert">
           {r.message}

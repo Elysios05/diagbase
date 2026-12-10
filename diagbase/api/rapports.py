@@ -94,18 +94,36 @@ class ListeRapports(BaseModel):
     rapports: list[RapportResume]
 
 
+class RapportDepose(BaseModel):
+    """One report made from a deposited file, with where it comes from in a bundle."""
+
+    id: int
+    type: str | None  # diagnostic type, when already known (None right after a new deposit)
+    page_debut: int | None  # pages of the bundle (None for a single file)
+    page_fin: int | None
+
+
 class ResultatDepot(BaseModel):
     """Outcome of one deposited file.
 
     ``action``: ``cree`` (new report), ``remplace`` (a report under review, rejected or in
     error was reset with this file), ``doublon`` (same content already processed: ignored),
     ``refuse`` (not a PDF, too large, or still being processed; ``message`` says why).
+
+    A bundle (« liasse ») holding several diagnostics is split into one report per diagnostic:
+    ``liasse_id`` is set, ``rapport_ids`` / ``rapports`` list them in page order and
+    ``rapport_id`` is the first one. A single file gives one report and ``liasse_id`` null;
+    a refused file gives none.
     """
 
     fichier: str
     action: Literal["cree", "remplace", "doublon", "refuse"]
     rapport_id: int | None
     message: str
+    nb_rapports: int
+    rapport_ids: list[int]
+    rapports: list[RapportDepose]
+    liasse_id: int | None
 
 
 class ReponseDepot(BaseModel):
@@ -121,6 +139,19 @@ class LimitesDepot(BaseModel):
     accept: str
     taille_max_mo: int
     dossier_surveille: str
+
+
+def _refus(name: str, message: str) -> ResultatDepot:
+    return ResultatDepot(
+        fichier=name,
+        action="refuse",
+        rapport_id=None,
+        message=message,
+        nb_rapports=0,
+        rapport_ids=[],
+        rapports=[],
+        liasse_id=None,
+    )
 
 
 def _too_large(name: str) -> str:
@@ -139,11 +170,7 @@ async def deposer(
         name = f.filename or "rapport.pdf"
         # Refuse an oversized file before reading it into memory (deposit() checks again).
         if f.size is not None and f.size > MAX_SIZE:
-            resultats.append(
-                ResultatDepot(
-                    fichier=name, action="refuse", rapport_id=None, message=_too_large(name)
-                )
-            )
+            resultats.append(_refus(name, _too_large(name)))
             continue
         content = await f.read()
         try:
@@ -151,9 +178,7 @@ async def deposer(
             session.commit()
         except DepotRefuse as exc:
             session.rollback()
-            resultats.append(
-                ResultatDepot(fichier=name, action="refuse", rapport_id=None, message=str(exc))
-            )
+            resultats.append(_refus(name, str(exc)))
             continue
         # model_validate checks that the pipeline's action is one of the documented values.
         resultats.append(
@@ -163,6 +188,18 @@ async def deposer(
                     "action": res.action,
                     "rapport_id": res.rapport.id,
                     "message": res.message,
+                    "nb_rapports": res.nb_rapports,
+                    "rapport_ids": [r.id for r in res.rapports],
+                    "rapports": [
+                        RapportDepose(
+                            id=r.id,
+                            type=r.type_detecte,
+                            page_debut=r.pages_liasse_debut,
+                            page_fin=r.pages_liasse_fin,
+                        )
+                        for r in res.rapports
+                    ],
+                    "liasse_id": res.liasse.id if res.liasse is not None else None,
                 }
             )
         )
@@ -263,8 +300,20 @@ class DiagnosticVerse(BaseModel):
     bien: BienIdentite
 
 
+class LiasseOrigine(BaseModel):
+    """The bundle a report was split from; the whole file is at ``/{id}/liasse``."""
+
+    id: int
+    fichier: str
+    nb_pages: int
+    page_debut: int | None
+    page_fin: int | None
+
+
 class RapportDetail(RapportResume):
     """Everything the detail screen shows about one report."""
+
+    liasse: LiasseOrigine | None  # None for a report deposited as a single file
 
     bien: BienIdentite | None  # as extracted from the document (None before extraction)
     extrait_justificatif: str | None
@@ -349,8 +398,18 @@ def detail(
         select(m.Diagnostic).where(m.Diagnostic.rapport_id == r.id).order_by(m.Diagnostic.id)
     ).all()
     payload = r.json_extrait
+    liasse = r.liasse
     return RapportDetail(
         **rapport_summary(r),
+        liasse=None
+        if liasse is None
+        else LiasseOrigine(
+            id=liasse.id,
+            fichier=liasse.fichier_source,
+            nb_pages=liasse.nb_pages,
+            page_debut=r.pages_liasse_debut,
+            page_fin=r.pages_liasse_fin,
+        ),
         bien=_bien_extrait(payload),
         extrait_justificatif=(payload or {}).get("extrait_justificatif"),
         alertes=[str(a) for a in (payload or {}).get("alertes") or []],
@@ -535,6 +594,29 @@ def document(
         media_type=MEDIA_TYPES[fmt],
         filename=nom_telechargement(r),
         content_disposition_type="inline" if fmt == "pdf" else "attachment",
+    )
+
+
+@router.get(
+    "/{rapport_id}/liasse",
+    response_class=FileResponse,
+    responses={200: {"content": {"application/pdf": {}}}},
+)
+def document_liasse(
+    rapport_id: int, session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
+) -> FileResponse:
+    """The whole bundle the report was split from (PDF, opened in the browser)."""
+    r = _get(session, rapport_id)
+    if r.liasse is None:
+        raise HTTPException(404, f"Le rapport n° {rapport_id} n'est pas issu d'une liasse.")
+    path = Path(r.liasse.chemin_stockage)
+    if not path.exists():
+        raise HTTPException(404, "Fichier de la liasse introuvable sur le disque.")
+    return FileResponse(
+        path,
+        media_type="application/pdf",
+        filename=r.liasse.fichier_source,
+        content_disposition_type="inline",
     )
 
 

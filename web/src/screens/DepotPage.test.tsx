@@ -12,30 +12,62 @@ const LIMITES: LimitesDepot = {
   dossier_surveille: "var/inbox",
 };
 
+/** A single file: one report, no bundle. */
+function unSeul(id: number) {
+  return {
+    nb_rapports: 1,
+    rapport_ids: [id],
+    rapports: [{ id, type: null, page_debut: null, page_fin: null }],
+    liasse_id: null,
+  };
+}
+
+/** A refused file: no report. */
+const aucun = { nb_rapports: 0, rapport_ids: [], rapports: [], liasse_id: null };
+
 /** Synthetic answers of the server, by file name. */
 const REPONSES: Record<string, ResultatDepot> = {
   "nouveau.pdf": {
     fichier: "nouveau.pdf",
     action: "cree",
     rapport_id: 41,
+    ...unSeul(41),
     message: "« nouveau.pdf » déposé (rapport n° 41).",
   },
   "copie.pdf": {
     fichier: "copie.pdf",
     action: "doublon",
     rapport_id: 7,
+    ...unSeul(7),
     message: "« copie.pdf » est déjà traité (rapport n° 7) : ignoré.",
   },
   "v2.pdf": {
     fichier: "v2.pdf",
     action: "remplace",
     rapport_id: 9,
+    ...unSeul(9),
     message: "« v2.pdf » était en revue : remplacé et relancé.",
+  },
+  "liasse.pdf": {
+    fichier: "liasse.pdf",
+    action: "cree",
+    rapport_id: 50,
+    message:
+      "« liasse.pdf » découpé en 3 diagnostics (liasse n° 4, rapports n° 50, 51, 52) : 3 créé(s).",
+    nb_rapports: 3,
+    rapport_ids: [50, 51, 52],
+    rapports: [
+      { id: 50, type: null, page_debut: 1, page_fin: 4 },
+      { id: 51, type: "AMIANTE", page_debut: 5, page_fin: 5 },
+      { id: 52, type: null, page_debut: null, page_fin: null },
+    ],
+    liasse_id: 4,
   },
   "notes.txt": {
     fichier: "notes.txt",
     action: "refuse",
     rapport_id: null,
+    ...aucun,
     message: "« notes.txt » n'est pas un PDF",
   },
 };
@@ -129,6 +161,29 @@ describe("DepotPage", () => {
     expect(screen.queryByRole("list", { name: "Fichiers choisis" })).not.toBeInTheDocument();
   });
 
+  it("liste les rapports d'une liasse découpée, avec un lien vers chacun", async () => {
+    serveur();
+    renderApp("/depot");
+
+    await choisir(pdf("liasse.pdf"));
+    fireEvent.click(screen.getByRole("button", { name: "Déposer le fichier" }));
+
+    expect(await screen.findByText("Rapports créés :")).toBeInTheDocument();
+    const liste = screen.getByRole("list", { name: "Rapports issus de liasse.pdf" });
+    const rapports = within(liste).getAllByRole("listitem") as HTMLElement[];
+    expect(rapports.map((r) => r.textContent)).toEqual([
+      "Rapport n° 50pages 1–4",
+      "Rapport n° 51Amiantepage 5",
+      "Rapport n° 52",
+    ]);
+    expect(within(rapports[1] as HTMLElement).getByRole("link")).toHaveAttribute(
+      "href",
+      "/rapports/51",
+    );
+    // No single "Voir le rapport" link for a bundle: each report has its own.
+    expect(screen.queryByRole("link", { name: /Voir le rapport/ })).not.toBeInTheDocument();
+  });
+
   it("signale avant l'envoi un fichier trop gros, sans l'empêcher (le serveur décide)", async () => {
     const fetchMock = serveur();
     renderApp("/depot");
@@ -163,6 +218,7 @@ describe("DepotPage", () => {
           fichier: "gros.pdf",
           action: "refuse",
           rapport_id: null,
+          ...aucun,
           message: "« gros.pdf » dépasse 50 Mo",
         };
         return { body: { resultats: [resultat] } };

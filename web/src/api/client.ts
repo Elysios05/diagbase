@@ -12,6 +12,7 @@ export type Statut = Schemas["Statut"];
 export type RapportResume = Schemas["RapportResume"];
 export type ListeRapports = Schemas["ListeRapports"];
 export type RapportDetail = Schemas["RapportDetail"];
+export type LiasseOrigine = Schemas["LiasseOrigine"];
 export type BienIdentite = Schemas["BienIdentite"];
 export type DiagnosticVerse = Schemas["DiagnosticVerse"];
 export type EvenementJournal = Schemas["EvenementJournal"];
@@ -35,6 +36,7 @@ export type GroupeCause = Schemas["GroupeCause"];
 export type GroupeIllisible = Schemas["GroupeIllisible"];
 export type ResultatLot = Schemas["ResultatLot"];
 export type ResultatDepot = Schemas["ResultatDepot"];
+export type RapportDepose = Schemas["RapportDepose"];
 export type ReponseDepot = Schemas["ReponseDepot"];
 export type LimitesDepot = Schemas["LimitesDepot"];
 export type ReponseRequete = Schemas["ReponseRequete"];
@@ -127,6 +129,11 @@ export function aliasAConfirmer(error: unknown): boolean {
  * A PDF opens in the browser; a Word document (.docx) is downloaded. */
 export function documentUrl(rapportId: number): string {
   return `/api/rapports/${rapportId}/document`;
+}
+
+/** The whole bundle (« liasse ») a report was split from: a PDF opened by the browser. */
+export function liasseUrl(rapportId: number): string {
+  return `/api/rapports/${rapportId}/liasse`;
 }
 
 /** One page of a PDF as an image (#105). The width is the server's default (1000 px). */
