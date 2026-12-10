@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import logging
 import shutil
 import zipfile
 from dataclasses import dataclass, field
@@ -26,10 +27,16 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from diagbase import models as m
 from diagbase.config import Settings
-from diagbase.extraction.decoupage import Segment, decouper, extraire_pages
-from diagbase.extraction.pdftext import extract_text
+from diagbase.extraction.decoupage import (
+    Segment,
+    decouper_pages,
+    extraire_pages,
+    lire_pour_decoupage,
+)
 from diagbase.models import Statut
 from diagbase.pipeline.states import IN_PROGRESS, REPLACEABLE, TERMINAL, journal, transition
+
+log = logging.getLogger(__name__)
 
 PDF_MAGIC = b"%PDF-"
 OLE_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")  # Word 97-2003 (.doc) and other old Office files
@@ -200,13 +207,21 @@ def _page_count(path: Path) -> int:
 
 
 def _split(path: Path) -> tuple[list[Segment], int]:
-    """Segments of a stored PDF, read on its text layer only (no OCR at deposit time: a scanned
-    bundle stays one report). A one-page or unreadable PDF gives no segment: it is deposited as
-    a single report, as before."""
+    """Segments of a stored PDF, read on its text layer; a scanned page is read by OCR on its
+    top only (where report titles sit, #118), not fully: the extraction reads each report
+    afterwards. A one-page or unreadable PDF gives no segment: it is deposited as a single
+    report, as before."""
     if _page_count(path) < 2:
         return [], 0
-    document = extract_text(path, ocr_enabled=False)
-    return decouper(document), document.nb_pages
+    lecture = lire_pour_decoupage(path)
+    if lecture.pages_ocr:
+        log.info(
+            "split of %s: top of %d scanned page(s) read in %.2f s",
+            path.name,
+            lecture.pages_ocr,
+            lecture.duree_ocr,
+        )
+    return decouper_pages(lecture.pages), lecture.nb_pages
 
 
 def _segment_name(name: str, debut: int, fin: int) -> str:
@@ -335,7 +350,7 @@ def deposit(
 ) -> DepotResultat:
     """Register a PDF or .docx document. The caller commits the session.
 
-    A PDF holding several diagnostics (``decouper`` finds 2 segments or more) becomes a
+    A PDF holding several diagnostics (``decouper_pages`` finds 2 segments or more) becomes a
     ``Liasse`` and one report per diagnostic; any other file stays one report."""
     name = Path(filename).name or "rapport.pdf"
     reason = refusal_reason(name, content)

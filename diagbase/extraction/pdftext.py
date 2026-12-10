@@ -536,6 +536,53 @@ def _ocr_page(path: Path, index: int, lang: str) -> tuple[str, dict[str, Any]]:
     return _render(rows), _page_words(width, height, rows, ocr=True)
 
 
+def render_page_heads(
+    path: Path, indices: list[int], fraction: float = 0.3, dpi: int = OCR_DPI
+) -> list[Image.Image]:
+    """Grey images of the top ``fraction`` of the given pages (from 0), for :func:`ocr_head`.
+
+    Only this band is rendered. pdfium is not thread-safe: call this from one thread, then
+    read the images side by side."""
+    import pypdfium2 as pdfium
+
+    images: list[Image.Image] = []
+    pdf = pdfium.PdfDocument(str(path))
+    try:
+        for index in indices:
+            page = pdf[index]
+            height = page.get_size()[1]
+            # crop = (left, bottom, right, top) in PDF points, cut off the rendered page.
+            crop = (0, height * (1 - fraction), 0, 0)
+            images.append(page.render(scale=dpi / 72, crop=crop, grayscale=True).to_pil())
+            page.close()
+    finally:
+        pdf.close()
+    return images
+
+
+def ocr_head(image: Image.Image, lang: str = "fra", dpi: int = OCR_DPI) -> str:
+    """Text of the top of a scanned page (:func:`render_page_heads`), read once (psm 4), to
+    split a bundle at deposit time: a fraction of the cost of :func:`_ocr_page` (three
+    readings of the whole page). Empty text when tesseract times out."""
+    import pytesseract
+
+    with tempfile.TemporaryDirectory(prefix="diagbase_ocr_") as tmp:
+        band_file = str(Path(tmp) / "haut.tif")
+        image.save(band_file, format="TIFF", compression="raw")
+        try:
+            data: dict[str, list[Any]] = pytesseract.image_to_data(
+                band_file,
+                lang=lang,
+                config="--psm 4",
+                timeout=OCR_TIMEOUT_S,
+                output_type=pytesseract.Output.DICT,
+            )
+        except RuntimeError:  # pytesseract raises RuntimeError on timeout
+            log.warning("OCR of a page head timed out after %s s", OCR_TIMEOUT_S)
+            return ""
+    return render_ocr_data(data, 72 / dpi)
+
+
 @dataclass
 class PdfText:
     texte: str
