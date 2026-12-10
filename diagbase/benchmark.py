@@ -108,6 +108,7 @@ class Rapport:
     par_source: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
     # Share of the non-null values framed in the page (issue #103), by source (PDF only).
     localisation: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
+    localisation_par_champ: dict[str, Score] = field(default_factory=lambda: defaultdict(Score))
     sorties_valides: int = 0
     pipeline: dict[str, Any] = field(default_factory=dict)
     revue: dict[str, Any] = field(default_factory=dict)
@@ -132,6 +133,7 @@ def measure_extraction(
     par_type: dict[str, Score] = defaultdict(Score)
     par_source: dict[str, Score] = defaultdict(Score)
     localisation: dict[str, Score] = defaultdict(Score)
+    localisation_par_champ: dict[str, Score] = defaultdict(Score)
     valides = tokens_in = tokens_out = 0
     cout = 0.0
     entries = verite[:limit] if limit else verite
@@ -156,11 +158,13 @@ def measure_extraction(
             positions = o.positions or {}
             for path in values_to_locate(payload):
                 localisation[source].add(path in positions)
+                localisation_par_champ[re.sub(r"\[\d+\]", "", path)].add(path in positions)
     return {
         "par_champ": par_champ,
         "par_type": par_type,
         "par_source": par_source,
         "localisation": localisation,
+        "localisation_par_champ": localisation_par_champ,
         "valides": valides,
         "n": len(entries),
         "tokens_entree": tokens_in,
@@ -429,6 +433,7 @@ def run(
     )
     res.sorties_valides = ext["valides"]
     res.localisation = ext["localisation"]
+    res.localisation_par_champ = ext["localisation_par_champ"]
 
     res.pipeline = run_pipeline(work, work / "demo" / "reference", pdf_dir, settings, by_file)
     statuts = res.pipeline["statuts"]
@@ -540,6 +545,17 @@ def to_markdown(res: Rapport) -> str:
     ]
     for src, s in sorted(res.localisation.items()):
         lines.append(f"| {src} | {_pct(s)} | {s.total} |")
+    lines += [
+        "",
+        "Par champ (PDF texte et scannés ensemble), du moins au mieux localisé. Les valeurs "
+        "codées (`CONFORME`, `ABSENCE`…) sont cherchées sous leur forme écrite (« C », « Non », "
+        "« Non exposé », « il n'a pas été repéré »…), les dates sous leur format imprimé.",
+        "",
+        "| Champ | Valeurs localisées | Total |",
+        "|---|---|---|",
+    ]
+    for f, s in sorted(res.localisation_par_champ.items(), key=lambda kv: (kv[1].pct, kv[0])):
+        lines.append(f"| `{f}` | {_pct(s)} | {s.total} |")
     lines += ["", "### Par champ", "", "| Champ | Exact | Total |", "|---|---|---|"]
     for f, s in sorted(res.par_champ.items(), key=lambda kv: (kv[1].pct, kv[0])):
         lines.append(f"| `{f}` | {_pct(s)} | {s.total} |")

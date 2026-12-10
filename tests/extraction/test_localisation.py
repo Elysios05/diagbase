@@ -212,6 +212,28 @@ def test_vocabulaire_sans_libelle_mot_long_unique_seulement():
     assert localiser(short, {"bien": {"type_bien": "MAISON"}}) == {}
 
 
+def test_verdict_lu_dans_une_phrase_encadre_la_phrase():
+    pages = [
+        page(
+            "Conclusions de la mission",
+            "Conclusion : il n'a pas été repéré de matériaux contenant de l'amiante.",
+        )
+    ]
+    zones = localiser(pages, {"resultat": {"presence_amiante": "ABSENCE"}})
+    assert zones["resultat.presence_amiante"][0]["x0"] == 40.0 + 6 * len("Conclusion : ")
+    # The positive sentence is not found inside the negative one.
+    assert localiser(pages, {"resultat": {"presence_amiante": "PRESENCE"}}) == {}
+
+
+def test_verdict_jamais_place_par_un_mot_unique():
+    # « présence » once, in the title; « conforme » once, in the legend: not the verdicts.
+    titre = [page("ÉTAT RELATIF À LA PRÉSENCE DE TERMITES", "voir le constat ci-dessous")]
+    assert localiser(titre, {"resultat": {"presence_termites": "PRESENCE"}}) == {}
+    legende = [page("C = conforme · A = anomalie", "Go02 Robinets de commande C")]
+    extraction = {"resultat": {"points_controle": [{"code": "G02", "resultat": "CONFORME"}]}}
+    assert localiser(legende, extraction) == {}  # code misread: no row to attach the verdict
+
+
 def test_lignes_de_liste_rattachees_a_leur_code():
     pages = [
         page(
