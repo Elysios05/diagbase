@@ -41,6 +41,10 @@ def test_benchmark_bout_en_bout(tmp_path, monkeypatch):
     )
     assert "# Résultats du benchmark" in md and "Interventions économisées" in md
     assert "mode réel non exécuté" in md or "Modèle" in md
+    # Localisation of the values (issue #103): text PDFs only here (no scan in this set).
+    texte = res.localisation["texte"]
+    assert texte.total > 0 and texte.pct >= 95
+    assert "Valeurs localisées dans la page (PDF texte)" in md
 
 
 def test_benchmark_compte_les_word_separement(tmp_path, monkeypatch):
@@ -56,6 +60,7 @@ def test_benchmark_compte_les_word_separement(tmp_path, monkeypatch):
     )
     md = to_markdown(res)
     assert "Champs exacts (Word)" in md and "| Word | 5 |" in md
+    assert "Word" not in res.localisation  # no page to frame in a Word document
 
 
 def test_compare_apparie_les_risques_erp_par_code():
