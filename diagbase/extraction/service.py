@@ -11,7 +11,7 @@ from pathlib import Path
 from diagbase.config import Settings
 from diagbase.extraction.detection import detect_type
 from diagbase.extraction.localisation import Zone, localiser
-from diagbase.extraction.pdftext import PdfText, extract_text
+from diagbase.extraction.pdftext import PdfText, extract_text, scan_reading
 from diagbase.extraction.providers import get_provider
 from diagbase.extraction.schemas import StructureError, loads_tolerant
 from diagbase.extraction.wordtext import extract_docx_text, is_docx, is_legacy_doc
@@ -52,6 +52,8 @@ def read_document(path: Path, settings: Settings) -> PdfText:
 def cached_text(pdf_path: Path, settings: Settings) -> PdfText:
     """Text extraction (and OCR) is deterministic: retries re-use it, only the AI is re-run."""
     mode = f"ocr-{settings.ocr_lang}" if settings.ocr_enabled else "sans-ocr"
+    if settings.ocr_enabled and scan_reading() != "tesseract":
+        mode += f"-{scan_reading()}"  # another reading of the scans, another cache
     cache = pdf_path.with_name(f"{pdf_path.name}.texte.{mode}.json")
     if cache.exists() and cache.stat().st_mtime >= pdf_path.stat().st_mtime:
         try:
