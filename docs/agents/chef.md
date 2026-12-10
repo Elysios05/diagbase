@@ -175,3 +175,6 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   profil mesuré, écarté. Le temps de calcul est dans tesseract (≈ 83 % d'une page scannée de ≈ 12,8 s), pas dans
   le Python ; mémoire ≈ 220 Mo par processus, dominée par les bibliothèques. À la place : #109 (scans 2× plus
   vite, sans perte), à lancer après #106.
+- 10 déc : #110 (confiance par champ), #111 (modèle liasses/positions, migration 0008), #112 (découpage) fusionnés.
+  Décision du chef sur la question de #106 (issue #1) : option A — une page sans type en tête, ou une page de garde
+  au milieu, est rattachée au diagnostic voisin ; aucune page de diagnostic n'est jamais perdue.
