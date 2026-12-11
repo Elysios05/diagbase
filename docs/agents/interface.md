@@ -382,7 +382,8 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Questions). L'export reste possible : il renvoie la question (+ variantes) ou les filtres
   (`api.exporter(DemandeExport)`). Panneau Historique d'un visiteur : « Connectez-vous pour garder
   l'historique de vos questions et les rejouer. ». `tests/test_nlsql_api.py` (2 tests vérifiaient la ligne
-  « anonyme » du journal) : requêtes faites en connecté. 3) **Libellés d'états** : `pipeline/depot.py`
+  « anonyme » du journal) et `tests/test_nlsql_complements.py` (2 tests de rejeu/export) : requêtes faites en
+  connecté. 3) **Libellés d'états** : `pipeline/depot.py`
   `LIBELLES_STATUT` (mêmes libellés que `web/src/labels.ts`, test de concordance
   `tests/interface/test_libelles_statut.py`), messages de `depot.py` et `relance.py` (« seul un rapport en
   erreur peut être relancé (celui-ci est « Versé ») »), docstring de `depot.py` corrigée (REJECTED/ERROR
