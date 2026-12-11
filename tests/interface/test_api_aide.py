@@ -16,7 +16,8 @@ def test_guide_utilisateur_servi_en_texte_sans_connexion(client: TestClient) -> 
     assert r.headers["content-type"].startswith("text/plain")
     assert "charset=utf-8" in r.headers["content-type"]
     assert r.text.startswith("# Guide utilisateur")
-    assert "Interroger en français" in r.text
+    guide = Path(__file__).resolve().parents[2] / "docs" / "guide-utilisateur.md"
+    assert r.text == guide.read_text(encoding="utf-8")
 
 
 def test_guide_absent_404_en_francais(
