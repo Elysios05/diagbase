@@ -343,7 +343,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
 
 ### Verdicts manquants sans alerte (#126)
 - 11 déc — **Plus aucune ligne de risque ou de point de contrôle perdue sans alerte sur les scans**
-  (issue #126, branche `extraction/issue-126-verdicts-manquants`).
+  (issue #126, branche `extraction/issue-126-verdicts-manquants`, **PR #127**, en attente de relecture).
   - Mesure ajoutée : colonne « Verdicts manquants sans alerte » de `mesure_lecture`
     (`silent_misses` : verdict attendu absent de la sortie et qu'aucune alerte « verdict illisible »
     ne couvre ; un document de type non reconnu part déjà en revue, il n'est pas compté).
