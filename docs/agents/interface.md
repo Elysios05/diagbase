@@ -394,4 +394,4 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   derniers mis à jour sur M » quand la liste (300) est tronquée (total tiré des compteurs, sans changement
   d'API). Guide utilisateur mis à jour (provisoire, visiteur, historique, suivi, forcer). Captures
   `compte-provisoire-*`, `questions-visiteur-*`, `revue-forcer-*` (`web/scripts/captures_incoherences.py`).
-  Prochaine étape : retours sur la PR.
+  PR #157 ouverte. Prochaine étape : retours sur la PR.
