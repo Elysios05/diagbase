@@ -241,6 +241,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rapports/{rapport_id}/historique": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historique Valeurs
+         * @description History of the report's extracted values: who changed what, when and why.
+         */
+        get: operations["historique_valeurs_api_rapports__rapport_id__historique_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rapports/{rapport_id}/document": {
         parameters: {
             query?: never;
@@ -1310,6 +1330,29 @@ export interface components {
             actuel: string;
             /** Nouveau */
             nouveau: string;
+        };
+        /**
+         * ChangementValeur
+         * @description One change of one extracted value of a report (issue #131), oldest first.
+         */
+        ChangementValeur: {
+            /** Id */
+            id: number;
+            /** Cree Le */
+            cree_le: string;
+            /** Champ */
+            champ: string;
+            /** Champ Libelle */
+            champ_libelle: string;
+            /** Ancienne Valeur */
+            ancienne_valeur: unknown;
+            /** Nouvelle Valeur */
+            nouvelle_valeur: unknown;
+            source: components["schemas"]["SourceChangement"];
+            /** Utilisateur */
+            utilisateur: string | null;
+            /** Motif */
+            motif: string | null;
         };
         /**
          * Choix
@@ -2625,6 +2668,12 @@ export interface components {
             seuil_qualite: number;
         };
         /**
+         * SourceChangement
+         * @description What changed an extracted value (``historique_valeurs.source``).
+         * @enum {string}
+         */
+        SourceChangement: "revue" | "alias" | "fusion" | "relance" | "admin";
+        /**
          * SourceOut
          * @description Where the answer comes from: a guide section or a passage of a report.
          */
@@ -3287,6 +3336,44 @@ export interface operations {
             };
             /** @description Pas de score */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    historique_valeurs_api_rapports__rapport_id__historique_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rapport_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangementValeur"][];
+                };
+            };
+            /** @description Rapport introuvable */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

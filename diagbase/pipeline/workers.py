@@ -6,6 +6,7 @@ compare-and-set ``UPDATE … WHERE statut = …`` guarantees a report is process
 
 from __future__ import annotations
 
+import copy
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -21,12 +22,13 @@ from diagbase import passages
 from diagbase.config import Settings, get_settings
 from diagbase.extraction import service as extraction_service
 from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
-from diagbase.models import Statut, utcnow
+from diagbase.historique import noter_changement, noter_differences
+from diagbase.models import SourceChangement, Statut, utcnow
 from diagbase.pipeline.arriere import claim_discovered, debit_max, extraction_budget
 from diagbase.pipeline.reclassement import forced_type
 from diagbase.pipeline.states import transition
 from diagbase.pipeline.versement import commit_extraction
-from diagbase.quality.aliases import apply_aliases
+from diagbase.quality.aliases import apply_aliases, get_path, set_path
 from diagbase.quality.engine import ARBITRAGE_PREFIX, evaluate, record_history
 
 FORCE_MARKER = "__validation_forcee__"
@@ -177,7 +179,9 @@ def parse_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) ->
             )
             session.commit()
             return True
-        canonical, applied = apply_aliases(session, extraction.model_dump(mode="json"))
+        brut = extraction.model_dump(mode="json")
+        canonical, applied = apply_aliases(session, brut)
+        _noter_extraction(session, rapport, brut, canonical, applied)
         rapport.json_extrait = canonical
         rapport.type_detecte = canonical["type_diagnostic"]
         detail = "structure valide"
@@ -188,6 +192,51 @@ def parse_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) ->
         transition(session, rapport, Statut.PARSED, WORKER, detail)
         session.commit()
     return True
+
+
+def _noter_extraction(
+    session: Session,
+    rapport: m.Rapport,
+    brut: dict[str, Any],
+    canonical: dict[str, Any],
+    applied: list[dict[str, str]],
+) -> None:
+    """Value history (issue #131) of a successful parse.
+
+    On an automatic retry, every value that differs from the previous extraction is noted
+    (source ``relance``); then each alias that turned the value read by the AI into another
+    one (source ``alias``). An aliased value equal to the previous one changed nothing.
+    """
+    precedent = rapport.json_extrait  # None on a first extraction or after a manual restart
+    aliases = applied
+    if precedent is not None:
+        aliases = [
+            a for a in applied if get_path(precedent, a["champ"]) != get_path(canonical, a["champ"])
+        ]
+        compare = copy.deepcopy(brut)
+        for a in applied:
+            if a not in aliases:
+                set_path(compare, a["champ"], get_path(canonical, a["champ"]))
+        noter_differences(
+            session,
+            rapport.id,
+            precedent,
+            compare,
+            source=SourceChangement.RELANCE,
+            utilisateur=None,
+            motif="nouvelle extraction automatique",
+        )
+    for a in aliases:
+        noter_changement(
+            session,
+            rapport.id,
+            a["champ"],
+            get_path(brut, a["champ"]),
+            get_path(canonical, a["champ"]),
+            source=SourceChangement.ALIAS,
+            utilisateur=None,
+            motif="alias appliqué à l'extraction",
+        )
 
 
 # --- PARSED -> VALIDATED | DISCOVERED | REVIEW_REQUIRED ------------------------------

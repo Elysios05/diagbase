@@ -33,7 +33,8 @@ from diagbase.extraction.decoupage import (
     extraire_pages,
     lire_pour_decoupage,
 )
-from diagbase.models import Statut
+from diagbase.historique import noter_differences
+from diagbase.models import SourceChangement, Statut
 from diagbase.pipeline.states import IN_PROGRESS, REPLACEABLE, TERMINAL, journal, transition
 
 log = logging.getLogger(__name__)
@@ -128,6 +129,15 @@ def _redeposit(
     In progress: ``DepotRefuse`` (or ``"en_cours"`` with ``refuse_in_progress=False``)."""
     statut = Statut(known.statut)
     if statut in REPLACEABLE:
+        noter_differences(
+            session,
+            known.id,
+            known.json_extrait,
+            None,
+            source=SourceChangement.RELANCE,
+            utilisateur=depose_par,
+            motif=f"« {name} » redéposé",
+        )
         _reset(known)
         known.depose_par = depose_par
         if known.liasse_id is None:

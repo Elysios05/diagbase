@@ -13,7 +13,8 @@ import json
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
-from diagbase.models import Role, Statut
+from diagbase.historique import noter_differences
+from diagbase.models import Role, SourceChangement, Statut
 from diagbase.pipeline.depot import _reset
 from diagbase.pipeline.states import transition
 
@@ -39,6 +40,15 @@ def restart_from_error(
         raise RelanceRefusee("le motif de la relance est obligatoire")
     detail = json.dumps(
         {"motif": motif, "erreur_precedente": rapport.message_erreur}, ensure_ascii=False
+    )
+    noter_differences(
+        session,
+        rapport.id,
+        rapport.json_extrait,
+        None,
+        source=SourceChangement.RELANCE,
+        utilisateur=acteur,
+        motif=f"relance après erreur : {motif}",
     )
     _reset(rapport)  # counters back to zero; the journal keeps the previous error
     transition(session, rapport, Statut.DISCOVERED, acteur, detail, EVENT)
