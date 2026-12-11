@@ -340,3 +340,40 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Reste : le jeu **bruit** reste faible (38 à 63 % des champs, 0 verdict faux) : tesseract lit mal
     les taches denses (lignes coupées, « 12.2 » pour le radon) ; une ligne de risque sans verdict lisible
     et sans alerte peut manquer (pas un verdict faux, mais pas en revue non plus) → à proposer en issue.
+
+### Verdicts manquants sans alerte (#126)
+- 11 déc — **Plus aucune ligne de risque ou de point de contrôle perdue sans alerte sur les scans**
+  (issue #126, branche `extraction/issue-126-verdicts-manquants`, **PR #127**, en attente de relecture).
+  - Mesure ajoutée : colonne « Verdicts manquants sans alerte » de `mesure_lecture`
+    (`silent_misses` : verdict attendu absent de la sortie et qu'aucune alerte « verdict illisible »
+    ne couvre ; un document de type non reconnu part déjà en revue, il n'est pas compté).
+  - `heuristique.unread_rows` (scans seulement, `ocr=True` ; couche texte inchangée, vérifiée sur
+    3 graines × ~180 PDF texte) : code lu après n'importe quelle ponctuation ou une première cellule
+    de taches (« | RO2 | », « . RO6 », « cs u : D | RO3 ») ; ligne codée partout dans la page, même
+    au-dessus de la première ligne lue, avec un seul mot (« RO4 roux de ») ; suites entières de lignes
+    du tableau au-dessus et au-dessous des lignes lues (codées, ou finissant par un verdict y compris
+    court « Non », « Oui », « C », « A », « NV », ou commençant par un code abîmé « RO ») ; lignes
+    sous un en-tête mal lu (« Libellé », « Code » seul, légende « C = conforme ») ; tableau dont
+    aucune ligne n'est lue mais dont l'en-tête est vu. Ligne codée → point/risque gardé, verdict vide
+    + alerte ; ligne sans code → alerte `[illisible]`. Jamais de verdict deviné.
+  - `_merge_wrapped` ne colle plus une puce codée dont le tiret est mal lu (« . — G07 - … ») à la
+    puce d'avant (elle était perdue) ; puce OCR finissant par « : » (« conforme... : ») lue.
+  - Mesure avant → après (textes OCR figés des 6 graines 42, 1–5, scans du benchmark + 3 jeux
+    abîmés, `/tmp/m126`, hors dépôt) : **lignes manquantes sans alerte 28 → 0** ; verdicts faux
+    0 → 0 partout ; champs exacts des scans du benchmark identiques sauf graine 3 : 536 → 539
+    (lignes R03/R07 désormais gardées avec code et libellé) ; verdicts en revue des scans du
+    benchmark 4 → 5 au total. Bruit : champs exacts 38–63 % → 39–63 % (+1 à +9 champs par graine).
+  - **Découpage des liasses penchées** : `decoupage.lire_pour_decoupage` redresse le haut de page
+    (`pdftext.deskew`, même seuil 1,5° que #123) avant l'OCR. Liasses du générateur passées par
+    `degrade_scan(rotation)` (2–3,5°) : graines 1+2 (80 liasses) **37/80 → 80/80**, segments
+    168/267 → 267/267 ; graine 3 (40) 21/40 → 40/40, 103/152 → 152/152. Liasses scannées droites
+    (#118, graine 4, 60) : 60/60 avant et après. Coût : 0,22 → 0,31 s par page penchée, 0,24 s par
+    page droite. Aucun changement dans `pipeline/depot.py`.
+  - Tests : `tests/extraction/test_verdicts_manquants.py` (lignes tirées des scans mesurés, couche
+    texte inchangée, compteur `silent_misses`, redressement avant lecture, 3 liasses penchées
+    découpées exactement avec tesseract fra) ; `test_scans_abimes.py` adapté (R02 désormais gardé
+    vide + alerte).
+  - Reste (hors périmètre de #126, à proposer en issue) : verdicts **scalaires** manquants sans
+    alerte (25 sur les 6 graines : surtout `presence_plomb` des CREP rédigés, puis classes DPE,
+    `presence_termites`, radon) et **matériaux amiante** (2, bruit graine 5). Jeu bruit toujours
+    faible (piste sûre non trouvée).

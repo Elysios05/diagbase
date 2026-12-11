@@ -146,7 +146,11 @@ def test_negation_collee_a_la_ponctuation_lue():
     case = DATA["bruit_negation_collee"]
     out = h.extract(case["texte"], TypeDiagnostic(case["type"]), ocr=True)
     risques = {r["code"]: r["exposition"] for r in out["resultat"]["risques"]}
-    assert risques == {"R03": "ABSENCE", "R05": "ABSENCE"}  # « “NON EXPOSÉ », « NON -EXPOSÉ »
+    assert risques["R03"] == risques["R05"] == "ABSENCE"  # « “NON EXPOSÉ », « NON -EXPOSÉ »
+    # « "RO2. Mouvement de terrain » (its verdict was read on the line above): kept, empty,
+    # and sent to review (#126).
+    assert risques["R02"] is None and set(risques) == {"R02", "R03", "R05"}
+    assert "verdict illisible : resultat.risques[R02].exposition" in out["alertes"]
     ligne = "R04 | Séisme | NON EXPOSÉ"
     assert h._erp_line(ligne, [])["exposition"] == "ABSENCE"  # type: ignore[index]
     assert h._erp_line("R04 | Séisme | EXPOSÉ", [])["exposition"] == "PRESENCE"  # type: ignore[index]
