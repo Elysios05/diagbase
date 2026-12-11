@@ -140,49 +140,49 @@ diagbase/benchmark_domaine.py    -> BenchmarkSpec (Qualité)
 # diagbase/domaines/contrat.py
 @dataclass(frozen=True)
 class ListSpec:
-    key: str                 # pairing key of a row: "code", "materiau"
-    verdict: str | None      # verdict field of a row: "resultat", "exposition"; None if none
+    key: str  # pairing key of a row: "code", "materiau"
+    verdict: str | None  # verdict field of a row: "resultat", "exposition"; None if none
 
 
 @dataclass(frozen=True)
 class DocumentType:
-    code: str                          # unique across all domains: "DPE", "FACTURE", "CT_PERIODIQUE"
-    libelle: str                       # "Diagnostic de performance énergétique"
-    libelle_court: str                 # badges and filters: "DPE", "Amiante"
-    archetype: Archetype               # binaire | valeur | composite
-    schema: type[BaseModel]            # AI output model for this type
+    code: str  # unique across all domains: "DPE", "FACTURE", "CT_PERIODIQUE"
+    libelle: str  # "Diagnostic de performance énergétique"
+    libelle_court: str  # badges and filters: "DPE", "Amiante"
+    archetype: Archetype  # binaire | valeur | composite
+    schema: type[BaseModel]  # AI output model for this type
     champs_obligatoires: tuple[str, ...]
-    champ_date: str                    # date that anchors the document: "date_visite", "date_facture"
+    champ_date: str  # date that anchors the document: "date_visite", "date_facture"
     unite_canonique: str | None = None
     validite: ValidityRule | None = None
 
 
 @dataclass(frozen=True)
 class ViewSpec:
-    name: str                          # "v_diagnostics_complets", "v_factures"
-    columns: dict[str, str]            # column -> French description given to the AI
-    sql: Callable[[str, int], str]     # (dialect, version) -> CREATE VIEW ...; versions are frozen
+    name: str  # "v_diagnostics_complets", "v_factures"
+    columns: dict[str, str]  # column -> French description given to the AI
+    sql: Callable[[str, int], str]  # (dialect, version) -> CREATE VIEW ...; versions are frozen
     version: int
 
 
 @dataclass(frozen=True)
 class ReferenceSpec:
-    load: Callable[[Session, Path], dict[str, int]]   # CSV directory -> rows loaded per table
-    is_loaded: Callable[[Session], bool]              # fail closed when empty
+    load: Callable[[Session, Path], dict[str, int]]  # CSV directory -> rows loaded per table
+    is_loaded: Callable[[Session], bool]  # fail closed when empty
 
 
 @dataclass(frozen=True)
 class Domain:
-    code: str                          # "immobilier"
-    libelle: str                       # "Diagnostics immobiliers"
+    code: str  # "immobilier"
+    libelle: str  # "Diagnostics immobiliers"
     types: tuple[DocumentType, ...]
-    lists: dict[str, ListSpec]         # declared once, used by reader, localisation, quality, benchmark
-    verdicts: tuple[str, ...]          # scalar verdict paths under "resultat"
+    lists: dict[str, ListSpec]  # declared once, used by reader, localisation, quality, benchmark
+    verdicts: tuple[str, ...]  # scalar verdict paths under "resultat"
     extraction: ExtractionSpec
     quality: QualitySpec
     commit: CommitSpec
     view: ViewSpec
-    column_labels: dict[str, str]      # Interface: French headings of the view columns
+    column_labels: dict[str, str]  # Interface: French headings of the view columns
     questions: QuestionSpec
     reference: ReferenceSpec
     demo: DemoSpec
@@ -193,33 +193,33 @@ class Domain:
 # diagbase/extraction/domaine.py  (Extraction)
 @dataclass(frozen=True)
 class DetectionRule:
-    pattern: str        # regex on folded text (no accents, lower case)
+    pattern: str  # regex on folded text (no accents, lower case)
     type_code: str
-    weight: int         # >= 10: a report title
+    weight: int  # >= 10: a report title
 
 
 @dataclass(frozen=True)
 class ExtractionSpec:
-    intro: str                                   # first line of the system prompt
-    verdict_examples: str                        # examples quoted in absolute rules 2 and 6
-    instructions: dict[str, str]                 # type code -> per-type instruction
+    intro: str  # first line of the system prompt
+    verdict_examples: str  # examples quoted in absolute rules 2 and 6
+    instructions: dict[str, str]  # type code -> per-type instruction
     rules: tuple[DetectionRule, ...]
-    excluded: tuple[str, ...]                    # phrases removed before detection
-    read_mock: Callable[[str, str, bool], dict[str, Any]]   # (text, type code, ocr) -> payload
-    reading_labels: dict[str, list[str]]         # mock reader labels, reused by localisation
-    field_labels: dict[str, str]                 # output field -> key of reading_labels
-    written_forms: dict[str, list[str]]          # controlled value -> how documents write it
+    excluded: tuple[str, ...]  # phrases removed before detection
+    read_mock: Callable[[str, str, bool], dict[str, Any]]  # (text, type code, ocr) -> payload
+    reading_labels: dict[str, list[str]]  # mock reader labels, reused by localisation
+    field_labels: dict[str, str]  # output field -> key of reading_labels
+    written_forms: dict[str, list[str]]  # controlled value -> how documents write it
 ```
 
 ```python
 # diagbase/quality/domaine.py  (Contrôle)
 @dataclass(frozen=True)
 class QualitySpec:
-    alias_fields: tuple[str, ...]                # identity fields: disagreement = human arbitration
+    alias_fields: tuple[str, ...]  # identity fields: disagreement = human arbitration
     review_fields: tuple[str, ...]
     numeric_fields: dict[str, type]
-    field_labels: dict[str, str]                 # "bien.ville" -> "ville du bien"
-    units: dict[str, tuple[str, dict[str, float]]]   # kind -> (canonical unit, factors)
+    field_labels: dict[str, str]  # "bien.ville" -> "ville du bien"
+    units: dict[str, tuple[str, dict[str, float]]]  # kind -> (canonical unit, factors)
     standardisations: dict[str, Callable[[str], str]]
     alias_guards: dict[str, Callable[[str, str], str | None]]
     blockers: Callable[[BaseModel], list[str]]
@@ -242,13 +242,13 @@ class CommitSpec:
 # diagbase/nlsql/domaine.py  (Questions)
 @dataclass(frozen=True)
 class QuestionSpec:
-    subject: str                                 # "des diagnostics immobiliers" (AI prompt)
-    examples: tuple[str, ...]                    # suggestions; "{ville}" filled from real values
+    subject: str  # "des diagnostics immobiliers" (AI prompt)
+    examples: tuple[str, ...]  # suggestions; "{ville}" filled from real values
     dictionary_columns: tuple[str, ...]
     date_columns: tuple[str, ...]
     expert_columns: tuple[str, ...]
-    detectors: tuple[Callable[[Analysis, dict[str, Any]], None], ...]   # mock understanding
-    columns_for: Callable[[list[str]], list[str]]                     # columns shown per type
+    detectors: tuple[Callable[[Analysis, dict[str, Any]], None], ...]  # mock understanding
+    columns_for: Callable[[list[str]], list[str]]  # columns shown per type
 ```
 
 `DemoSpec` (Données) : `generate(out_dir, n, seed, **options)` écrit les documents, `verite.json` (valeurs
