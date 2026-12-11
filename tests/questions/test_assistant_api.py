@@ -13,7 +13,12 @@ from fastapi.testclient import TestClient
 from diagbase import models as m
 from diagbase.api import assistant
 from diagbase.assistant.guide import decouper_guide
-from diagbase.assistant.passages import PassageMemoire, PassagesEnMemoire
+from diagbase.assistant.passages import (
+    FiltresPassages,
+    PassageMemoire,
+    PassagesEnMemoire,
+    RecherchePassagesBase,
+)
 from diagbase.assistant.redaction import Redacteur, SourceNumerotee
 from diagbase.auth import CurrentUser, current_user, declared_role
 from diagbase.nlsql.service import Reponse
@@ -217,7 +222,10 @@ def test_writer_not_called_without_sources(engine):
 
 
 def test_default_dependencies(settings):
-    assert assistant.get_recherche_passages()(None, "combles", 3, None) == []  # type: ignore[arg-type]
+    lecteur = CurrentUser("lecteur", "Lecteur", m.Role.LECTEUR)
+    recherche = assistant.get_recherche_passages(lecteur)
+    assert isinstance(recherche, RecherchePassagesBase) and recherche.role == m.Role.LECTEUR
+    assert recherche(None, "combles", 3, FiltresPassages()) == []
     assert assistant.get_sections_guide()
     assert assistant.get_redacteur() is None
 
