@@ -1,0 +1,148 @@
+"""Assistant API (issue #133): one question, routed to the guide, the documents or SQL.
+
+Role: Lecteur (everything the assistant shows is readable by a reader). Links that open the
+review screen are only given to a Relecteur or an Administrateur. Route entrusted to the
+Questions team by the project lead.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from diagbase.api.requetes import RefusRequete, ReponseRequete, _engine, _payload
+from diagbase.assistant.guide import Section, charger_guide
+from diagbase.assistant.passages import RecherchePassages, recherche_indisponible
+from diagbase.assistant.redaction import Redacteur, redacteur_configure
+from diagbase.assistant.service import repondre
+from diagbase.auth import CurrentUser, lecteur
+from diagbase.config import get_settings
+from diagbase.db import get_session
+from diagbase.models import Role
+
+router = APIRouter(prefix="/api/assistant", tags=["assistant"])
+
+RouteNom = Literal["aide", "documents", "sql"]
+
+
+class QuestionAssistant(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    # Forces a route when the user says the assistant chose the wrong one.
+    route: RouteNom | None = None
+
+
+class SourceOut(BaseModel):
+    """Where the answer comes from: a guide section or a passage of a report."""
+
+    numero: int
+    type: Literal["guide", "passage"]
+    titre: str
+    extrait: str
+    # ``[debut, fin]`` offsets of the highlighted words in ``extrait``.
+    surlignes: list[tuple[int, int]]
+    lien: str
+    rapport_id: int | None
+    page: int | None
+    passage_id: int | None
+    # Boxes of the passage on the page, in PDF points (as ``Rapport.positions``).
+    zones: list[dict[str, object]] | None
+
+
+class PhraseOut(BaseModel):
+    texte: str
+    citations: list[int]
+
+
+class ReponseAssistantOut(BaseModel):
+    question: str
+    route: RouteNom
+    # Why this route was chosen, in French (shown to the user).
+    raison: str
+    mode: Literal["extraits", "redige", "sql"]
+    trouve: bool
+    message: str
+    sources: list[SourceOut]
+    phrases: list[PhraseOut]
+    phrases_retirees: int
+    # Route ``sql``: the answer of ``/api/requetes/question`` (accepted) or its refusal.
+    requete: ReponseRequete | None
+    refus: RefusRequete | None
+
+
+# Dependencies, replaced in the tests.
+def get_recherche_passages() -> RecherchePassages:
+    # Until the ``passages`` table exists (#130), nothing is found and the assistant says so.
+    return recherche_indisponible
+
+
+def get_sections_guide() -> list[Section]:
+    return charger_guide()
+
+
+def get_redacteur() -> Redacteur | None:
+    return redacteur_configure(get_settings())
+
+
+@router.post("", response_model=ReponseAssistantOut)
+def poser_question(
+    body: QuestionAssistant,
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(lecteur),
+    recherche: RecherchePassages = Depends(get_recherche_passages),
+    sections: list[Section] = Depends(get_sections_guide),
+    redacteur: Redacteur | None = Depends(get_redacteur),
+) -> ReponseAssistantOut:
+    rep = repondre(
+        session,
+        _engine(session),
+        body.question,
+        utilisateur=user.login,
+        peut_reviser=user.has(Role.RELECTEUR),
+        settings=get_settings(),
+        recherche=recherche,
+        sections=sections,
+        redacteur=redacteur,
+        route=body.route,
+    )
+    requete = refus = None
+    if rep.requete is not None:
+        if rep.requete.ok:
+            requete = _payload(rep.requete)
+        else:
+            refus = RefusRequete(
+                detail=rep.requete.motif or "",
+                motif=rep.requete.motif or "",
+                sql=rep.requete.sql,
+                reformulation=rep.requete.reformulation,
+                source=rep.requete.source,
+            )
+    return ReponseAssistantOut(
+        question=rep.question,
+        route=rep.route,
+        raison=rep.raison,
+        mode=rep.mode,
+        trouve=rep.trouve,
+        message=rep.message,
+        sources=[
+            SourceOut(
+                numero=s.numero,
+                type=s.type,
+                titre=s.titre,
+                extrait=s.extrait,
+                surlignes=s.surlignes,
+                lien=s.lien,
+                rapport_id=s.rapport_id,
+                page=s.page,
+                passage_id=s.passage_id,
+                zones=s.zones,
+            )
+            for s in rep.sources
+        ],
+        phrases=[PhraseOut(texte=p.texte, citations=p.citations) for p in rep.phrases],
+        phrases_retirees=rep.phrases_retirees,
+        requete=requete,
+        refus=refus,
+    )
