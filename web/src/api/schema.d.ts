@@ -89,6 +89,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/aide/guide-utilisateur": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Guide Utilisateur
+         * @description The user guide, as plain text (public: the guide describes every role).
+         */
+        get: operations["guide_utilisateur_api_aide_guide_utilisateur_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rapports": {
         parameters: {
             query?: never;
@@ -608,6 +628,23 @@ export interface paths {
         get: operations["suggestions_api_requetes_suggestions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Poser Question */
+        post: operations["poser_question_api_assistant_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2096,6 +2133,13 @@ export interface components {
             /** Points */
             points: number;
         };
+        /** PhraseOut */
+        PhraseOut: {
+            /** Texte */
+            texte: string;
+            /** Citations */
+            citations: number[];
+        };
         /** ProgressionPipeline */
         ProgressionPipeline: {
             /** Par Etat */
@@ -2120,6 +2164,13 @@ export interface components {
             pourcentage: number;
             /** Debit Max */
             debit_max: number | null;
+        };
+        /** QuestionAssistant */
+        QuestionAssistant: {
+            /** Question */
+            question: string;
+            /** Route */
+            route?: ("aide" | "documents" | "sql") | null;
         };
         /** QuestionIn */
         QuestionIn: {
@@ -2304,6 +2355,35 @@ export interface components {
              * @default
              */
             motif: string;
+        };
+        /** ReponseAssistantOut */
+        ReponseAssistantOut: {
+            /** Question */
+            question: string;
+            /**
+             * Route
+             * @enum {string}
+             */
+            route: "aide" | "documents" | "sql";
+            /** Raison */
+            raison: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "extraits" | "redige" | "sql";
+            /** Trouve */
+            trouve: boolean;
+            /** Message */
+            message: string;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+            /** Phrases */
+            phrases: components["schemas"]["PhraseOut"][];
+            /** Phrases Retirees */
+            phrases_retirees: number;
+            requete: components["schemas"]["ReponseRequete"] | null;
+            refus: components["schemas"]["RefusRequete"] | null;
         };
         /**
          * ReponseDepot
@@ -2543,6 +2623,40 @@ export interface components {
         SeuilEnregistre: {
             /** Seuil Qualite */
             seuil_qualite: number;
+        };
+        /**
+         * SourceOut
+         * @description Where the answer comes from: a guide section or a passage of a report.
+         */
+        SourceOut: {
+            /** Numero */
+            numero: number;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "guide" | "passage";
+            /** Titre */
+            titre: string;
+            /** Extrait */
+            extrait: string;
+            /** Surlignes */
+            surlignes: [
+                number,
+                number
+            ][];
+            /** Lien */
+            lien: string;
+            /** Rapport Id */
+            rapport_id: number | null;
+            /** Page */
+            page: number | null;
+            /** Passage Id */
+            passage_id: number | null;
+            /** Zones */
+            zones: {
+                [key: string]: unknown;
+            }[] | null;
         };
         /** StandardIn */
         StandardIn: {
@@ -2914,6 +3028,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guide_utilisateur_api_aide_guide_utilisateur_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
                 };
             };
         };
@@ -3911,6 +4045,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Suggestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    poser_question_api_assistant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionAssistant"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReponseAssistantOut"];
                 };
             };
             /** @description Validation Error */

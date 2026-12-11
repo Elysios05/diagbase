@@ -47,3 +47,42 @@ Questions types pour les tests d'acceptation.
   alias, questions. Pour la rapidité, **l'Interface met en cache** `build_value_dictionary(session)` (ex. 60 s)
   et le passe en `dictionnaire=` (alors `session` peut valoir `None`) ; sinon chaque appel relit la base.
   Mesure : < 1 ms sur 800 valeurs (test < 50 ms). Reste (Interface) : route + liste déroulante.
+- 11 déc (issue #133, PR « assistant ») : module `diagbase/assistant/` + route `POST /api/assistant`
+  (fichier `diagbase/api/assistant.py`, confié par le chef ; rôle Lecteur). Décisions d'Alexandre dans l'issue
+  (3 routes aide / documents / SQL, jamais de réponse sans source, sans clé = 3 meilleurs extraits surlignés,
+  avec clé = réponse courte dont chaque phrase cite sa source, phrase sans citation retirée).
+  **Routage sans IA**, règles dans l'ordre, la première qui s'applique gagne, la raison est renvoyée
+  (`raison`, affichée à l'utilisateur) : 1) un rapport est cité (« rapport n° 12 », « document 7 ») →
+  documents, recherche limitée à ce rapport ; 2) « que dit / qu'indique / est-il indiqué / selon les rapports /
+  dans les rapports / passage… » → documents ; 3) « comment / où + verbe / à quoi sert / je n'arrive pas /
+  puis-je » ou un mot de l'outil (déposer, exporter, mot de passe, mode expert, revue…, sauf si un nombre ou une
+  liste est demandé) → aide ; 4) « combien / nombre de / liste / quels… / moyenne / répartition » → SQL ;
+  5) le traducteur SQL reconnaît un critère (type, classe, ville…) → SQL ; 6) sinon → documents, et si rien
+  n'y est trouvé, sections du guide (le message dit d'abord « je ne trouve pas … dans les documents »). L'utilisateur
+  peut forcer la route (`route` dans la requête).
+  Décisions techniques (internes) : recherche par mots sur une **racine légère** (minuscules, sans accents,
+  terminaisons courantes retirées : « isolés » = « isolation ») avec mots rares plus lourds ; mots « où
+  chercher » (rapport, document, passage…) retirés des termes cherchés. Surlignage = positions `[début, fin]`
+  dans `extrait` (pas de HTML). Guide découpé sur les titres `##`/`###` seulement (titres dans les blocs de code
+  ignorés, ancres à la GitHub, doublons suffixés `-1`), relu quand le fichier change ; lien `/aide#<ancre>`.
+  Lien d'un passage : `/rapports/<id>?page=<p>&passage=<id>` ; `/revue/<id>?…` si l'utilisateur est relecteur
+  et le rapport « À revoir ». Avec clé (`ai_provider=litellm`), l'IA ne reçoit que les sources numérotées ;
+  panne, `AUCUNE_REPONSE` ou aucune phrase citée → on montre les extraits.
+  Passages : l'assistant code contre `RecherchePassages` (Protocol, `diagbase/assistant/passages.py`) ; tant
+  que #130 n'est pas fusionnée, la route utilise `recherche_indisponible` (rien trouvé → « je ne trouve pas »).
+  Tests : `tests/questions/` ; jeu de 30 questions (10 aide, 10 documents, 10 chiffrées, guide et passages
+  synthétiques dans `tests/questions/jeu_assistant.py`) : 30/30, aucune réponse sans source. Vérifié aussi à
+  la main sur le nouveau guide réel (69 sections) : 8/8 questions d'aide vers la bonne section.
+  Reste : brancher `rechercher_passages` de #130 dans `get_recherche_passages` (adaptateur au format
+  `PassageTrouve`) dès sa fusion ; écran (panneau d'aide + page dédiée, route `/aide` qui affiche le guide avec
+  les mêmes ancres, ouverture du rapport sur `page`/`passage`) = issue Interface séparée.
+- 11 déc (suite #133, après fusion de #130 / PR #153) : `get_recherche_passages` branche la vraie recherche
+  (`RecherchePassagesBase(role)` dans `diagbase/assistant/passages.py`, rôle de l'utilisateur transmis à
+  `rechercher_passages`, filtre `rapport_ids` quand un rapport est cité). L'extrait `<mark>` (HTML échappé) est
+  converti en texte brut + positions `surlignes`. Tous les mots étant exigés, si rien n'est trouvé on
+  **réessaie avec moins de mots** (toutes les combinaisons, de tous les mots jusqu'à la moitié, 6 mots au plus ;
+  le plus grand nombre de mots trouvés l'emporte). Messages et repli de la règle 6 sur le guide validés par le
+  chef. Tests d'intégration SQLite (`tests/questions/test_assistant_integration.py`) : 3 PDF de démo déposés et
+  extraits → passage cité avec rapport, page, zones et lien ; repli « moins de mots » ; rien trouvé. Les 10
+  questions « documents » du jeu de référence repassées sur la vraie recherche plein texte : 10/10.
+  Reste : écran (issue Interface).
