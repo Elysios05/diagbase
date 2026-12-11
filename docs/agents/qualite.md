@@ -70,3 +70,20 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   fusionné dans main** depuis le 6 déc (vérifié : même résultat avec `--liasses 0`) : scans 98,4 → 98,8 %,
   localisation ajoutée (texte 100 %, scans 95,8 %), coût 1,26 → 1,25 cent. Le README (au chef) cite encore
   98,4 %. Docker non construit ici (pas de démon) : c'est le workflow `docker` de la CI qui le vérifie.
+- 11 déc (issue #137 = P1-0, branche `qualite/issue-137-non-regression`) : empreintes de non-régression avant
+  le rangement en domaines. `tests/qualite/empreintes.py` calcule les données, `tests/qualite/empreintes.json`
+  (versionné) garde leurs SHA-256, `tests/qualite/test_non_regression.py` les compare (≈ 25 s, tourne par
+  défaut). Figé : `build_messages` (8 types × 1re tentative / reprise), schémas JSON (contenu et ordre des
+  clés), SQL de la vue (SQLite et PostgreSQL, versions 1 à 3, plein texte), colonnes et libellés (colonnes,
+  champs, verdicts, statuts, choix de revue), OpenAPI (par chemin, par schéma, texte exact), démo graine 42 de
+  40 documents (4 scans OCR, 6 Word) : sorties du lecteur mock, positions, évaluations du moteur qualité
+  (« aujourd'hui » figé au 11/12/2026), pipeline complet (statut, score, reprises, JSON, évaluation), confiance
+  par champ, lignes de la vue (sans `est_valide` / `expire_dans_jours`), dictionnaire, traduction mock de 45
+  questions × 2 dialectes (avec le verdict du garde SQL). Environnement neutralisé (aucune variable
+  `DIAGBASE_*`). Vérifié : deux exécutions identiques ; un espace ajouté au prompt fait échouer le test.
+  Régénérer = accepter un changement : `python -m tests.qualite.empreintes --regenerer` (`--sortie DIR` écrit
+  les données lisibles pour comparer avant/après). Benchmark : `scripts/compare_resultats.py avant.md après.md`
+  (ignore la ligne « Généré le … »). Limite : l'OCR dépend de la version de tesseract ; une machine avec un
+  autre tesseract peut voir changer les empreintes des 4 scans (régénérer sur `main` avant la phase 1).
+  Note : `mypy` lancé avec le Python système (mypy 2.3) signale `nlsql/dictionary.py:68` ; avec `.venv`
+  (installé comme le dit CLAUDE.md) tout passe.
