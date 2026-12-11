@@ -186,3 +186,77 @@ END $$;
     conn.execute(text(f"GRANT SELECT ON {VIEW_NAME} TO {READONLY_ROLE}"))
     conn.execute(text(f"ALTER ROLE {READONLY_ROLE} SET default_transaction_read_only = on"))
     conn.execute(text(f"ALTER ROLE {READONLY_ROLE} SET statement_timeout = {int(timeout_ms)}"))
+
+
+# --- Full-text search on ``passages`` (issue #130) ------------------------------------
+
+# PostgreSQL text search configuration: French stemming after removing accents, so that
+# « isolés » and « isolation » share the root « isol ».
+FULLTEXT_CONFIG = "diagbase_fr"
+# SQLite: external-content FTS5 table kept in sync with ``passages`` by triggers.
+FTS_TABLE = "passages_fts"
+
+_PG_FULLTEXT = [
+    "CREATE EXTENSION IF NOT EXISTS unaccent",
+    f"""
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_ts_config WHERE cfgname = '{FULLTEXT_CONFIG}') THEN
+    CREATE TEXT SEARCH CONFIGURATION {FULLTEXT_CONFIG} (COPY = french);
+    ALTER TEXT SEARCH CONFIGURATION {FULLTEXT_CONFIG}
+      ALTER MAPPING FOR hword, hword_part, word WITH unaccent, french_stem;
+  END IF;
+END $$;
+""",
+    # The two-argument to_tsvector is IMMUTABLE, which a generated column requires.
+    f"""
+ALTER TABLE passages ADD COLUMN recherche tsvector
+  GENERATED ALWAYS AS (to_tsvector('{FULLTEXT_CONFIG}'::regconfig, texte)) STORED
+""",
+    "CREATE INDEX ix_passages_recherche ON passages USING GIN (recherche)",
+]
+
+_SQLITE_FULLTEXT = [
+    f"""
+CREATE VIRTUAL TABLE {FTS_TABLE} USING fts5(
+  texte, content='passages', content_rowid='id', tokenize='unicode61 remove_diacritics 2'
+)
+""",
+    f"""
+CREATE TRIGGER passages_fts_ai AFTER INSERT ON passages BEGIN
+  INSERT INTO {FTS_TABLE}(rowid, texte) VALUES (new.id, new.texte);
+END
+""",
+    f"""
+CREATE TRIGGER passages_fts_ad AFTER DELETE ON passages BEGIN
+  INSERT INTO {FTS_TABLE}({FTS_TABLE}, rowid, texte) VALUES ('delete', old.id, old.texte);
+END
+""",
+    f"""
+CREATE TRIGGER passages_fts_au AFTER UPDATE ON passages BEGIN
+  INSERT INTO {FTS_TABLE}({FTS_TABLE}, rowid, texte) VALUES ('delete', old.id, old.texte);
+  INSERT INTO {FTS_TABLE}(rowid, texte) VALUES (new.id, new.texte);
+END
+""",
+]
+
+
+def create_fulltext(conn: Connection) -> None:
+    """Full-text index of ``passages`` (the table must exist). The read-only role gets no right
+    on it: natural-language SQL stays on the view."""
+    statements = {"postgresql": _PG_FULLTEXT, "sqlite": _SQLITE_FULLTEXT}.get(conn.dialect.name, [])
+    for statement in statements:
+        conn.execute(text(statement))
+
+
+def drop_fulltext(conn: Connection) -> None:
+    """Undo ``create_fulltext`` (before ``passages`` is dropped). The ``unaccent`` extension is
+    left installed: it may have been there before."""
+    if conn.dialect.name == "postgresql":
+        conn.execute(text("DROP INDEX IF EXISTS ix_passages_recherche"))
+        conn.execute(text("ALTER TABLE IF EXISTS passages DROP COLUMN IF EXISTS recherche"))
+        conn.execute(text(f"DROP TEXT SEARCH CONFIGURATION IF EXISTS {FULLTEXT_CONFIG}"))
+    elif conn.dialect.name == "sqlite":
+        for trigger in ("passages_fts_ai", "passages_fts_ad", "passages_fts_au"):
+            conn.execute(text(f"DROP TRIGGER IF EXISTS {trigger}"))
+        conn.execute(text(f"DROP TABLE IF EXISTS {FTS_TABLE}"))

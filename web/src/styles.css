@@ -1377,3 +1377,187 @@ progress {
 .visite-compte {
   margin-top: 1.5rem;
 }
+
+/* Contextual help (issue #129): "?" button in the header, side panel, highlighted element. */
+.topbar-droite {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.aide-bouton {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.aide-bouton[aria-expanded="true"] {
+  background: #fff;
+  color: var(--petrol-deep);
+}
+/* The panel is fixed on the right; the frame makes room for it so the screen stays visible. */
+.cadre.aide-ouverte {
+  padding-right: 24rem;
+}
+.aide-panneau {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: 24rem;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  box-shadow: -6px 0 20px rgba(20, 42, 47, 0.12);
+}
+.aide-panneau[hidden] {
+  display: none;
+}
+.aide-entete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.aide-entete h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--petrol-deep);
+}
+.aide-entete h2:focus {
+  outline: none;
+}
+.aide-entete h2:focus-visible {
+  outline: 2px solid var(--petrol);
+  outline-offset: 2px;
+}
+.aide-surtitre {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.aide-fermer {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.2rem 0.6rem;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+.aide-corps {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.75rem 1.1rem 1rem;
+}
+.aide-corps h3 {
+  font-size: 1rem;
+  margin: 1.1rem 0 0.4rem;
+}
+.aide-corps ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.aide-etapes {
+  margin: 0;
+  padding-left: 1.6rem;
+}
+.aide-etapes li {
+  margin-bottom: 0.35rem;
+}
+.aide-etape {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 0.3rem 0.45rem;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.aide-etape:hover,
+.aide-etape:focus-visible {
+  background: var(--paper);
+  border-color: var(--line);
+}
+.aide-absente {
+  display: block;
+  padding: 0 0.45rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+.aide-avertissement {
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.75rem;
+  background: var(--signal-bg);
+  border-left: 4px solid var(--signal);
+  border-radius: var(--radius);
+}
+.aide-faq {
+  border-bottom: 1px solid var(--line);
+  padding: 0.4rem 0;
+}
+.aide-faq summary {
+  cursor: pointer;
+}
+.aide-faq p {
+  margin: 0.4rem 0 0.2rem;
+}
+.aide-pied {
+  margin: 0;
+  padding: 0.75rem 1.1rem;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 0.9rem;
+}
+/* The element described by the hovered step: outline and a light pulse. */
+.aide-surbrillance {
+  outline: 3px solid var(--signal);
+  outline-offset: 3px;
+  animation: aide-pulsation 1.2s ease-in-out 3;
+}
+@keyframes aide-pulsation {
+  50% {
+    box-shadow: 0 0 0 8px rgb(168 90 6 / 0.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aide-surbrillance {
+    animation: none;
+  }
+}
+/* Phones and narrow windows: the panel takes the bottom half, the screen stays above. */
+@media (max-width: 900px) {
+  .cadre.aide-ouverte {
+    padding-right: 0;
+    padding-bottom: 55vh;
+  }
+  .aide-panneau {
+    top: auto;
+    left: 0;
+    width: auto;
+    height: 55vh;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 20px rgba(20, 42, 47, 0.15);
+  }
+  /* Scrolled to above the panel, not behind it. */
+  .cadre.aide-ouverte .aide-surbrillance {
+    scroll-margin-bottom: calc(55vh + 1rem);
+  }
+}

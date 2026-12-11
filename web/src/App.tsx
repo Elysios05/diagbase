@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
 import { AdminPage } from "./screens/AdminPage";
@@ -11,24 +12,31 @@ import { RevuePage } from "./screens/RevuePage";
 import { SuiviPage } from "./screens/SuiviPage";
 import { TableauPage } from "./screens/TableauPage";
 
-/** The list of screens. To add one: create it in screens/ and add a <Route> here. */
+/** The screens, by path. To add one: create it in screens/, add it here, and write its help in
+ *  aide/ (a test fails if a screen has no help). */
+export const ECRANS: { path: string; element: ReactNode }[] = [
+  { path: "connexion", element: <ConnexionPage /> },
+  { path: "suivi", element: <SuiviPage /> },
+  { path: "tableau-de-bord", element: <TableauPage /> },
+  // ":id" is a URL parameter, read in the screen with useParams().
+  { path: "rapports/:id", element: <RapportPage /> },
+  { path: "questions", element: <QuestionsPage /> },
+  { path: "depot", element: <DepotPage /> },
+  { path: "revue", element: <RevueFilePage /> },
+  { path: "revue/:id", element: <RevuePage /> },
+  { path: "admin", element: <AdminPage /> },
+  { path: "compte", element: <ComptePage /> },
+];
+
 export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         {/* Home page: the dashboard (decision of 6 Dec, issue #76). */}
         <Route index element={<Navigate to="/tableau-de-bord" replace />} />
-        <Route path="connexion" element={<ConnexionPage />} />
-        <Route path="suivi" element={<SuiviPage />} />
-        <Route path="tableau-de-bord" element={<TableauPage />} />
-        {/* ":id" is a URL parameter, read in the screen with useParams(). */}
-        <Route path="rapports/:id" element={<RapportPage />} />
-        <Route path="questions" element={<QuestionsPage />} />
-        <Route path="depot" element={<DepotPage />} />
-        <Route path="revue" element={<RevueFilePage />} />
-        <Route path="revue/:id" element={<RevuePage />} />
-        <Route path="admin" element={<AdminPage />} />
-        <Route path="compte" element={<ComptePage />} />
+        {ECRANS.map((e) => (
+          <Route key={e.path} path={e.path} element={e.element} />
+        ))}
         <Route path="*" element={<p>Page introuvable.</p>} />
       </Route>
     </Routes>

@@ -78,7 +78,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
         <Link to="/suivi">Suivi</Link> / rapport n° {r.id}
       </p>
       <h1>{r.fichier}</h1>
-      <div className="facts">
+      <div className="facts" data-aide="rapport-resume">
         <span className={`badge tone-${statutTone(r.statut)}`}>{STATUT_LABELS[r.statut]}</span>
         <span>{typeLabel(r.type)}</span>
         <span>Score {r.score ?? "—"}/100</span>
@@ -96,7 +96,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       )}
       {peutReviser && r.statut === "REVIEW_REQUIRED" && (
         <p>
-          <Link className="btn btn-primary" to={`/revue/${r.id}`}>
+          <Link className="btn btn-primary" to={`/revue/${r.id}`} data-aide="rapport-relire">
             Relire ce rapport
           </Link>
         </p>
@@ -104,7 +104,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       <ActionsRapport rapport={r} />
 
       <div className="grid-2">
-        <section className="panel">
+        <section className="panel" data-aide="rapport-bien">
           <h2>Le bien, d'après le document</h2>
           {r.bien ? <Bien bien={r.bien} /> : <p className="hint">Pas encore extrait.</p>}
           {r.extrait_justificatif && (
@@ -118,7 +118,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
           )}
         </section>
 
-        <section className="panel">
+        <section className="panel" data-aide="rapport-diagnostics">
           <h2>Diagnostics versés</h2>
           {r.diagnostics.length === 0 ? (
             <p className="hint">Rien n'est encore versé pour ce rapport.</p>
@@ -129,7 +129,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       </div>
 
       {r.nb_pages !== null && (
-        <section className="panel">
+        <section className="panel" data-aide="rapport-document">
           <h2>Document</h2>
           <DocumentConfiance
             rapportId={r.id}
@@ -146,13 +146,13 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
         </section>
       )}
 
-      <section className="panel">
+      <section className="panel" data-aide="rapport-score">
         <h2>Score qualité expliqué</h2>
         {/* maj_le changes when the report is re-scored: the explanation is then re-read. */}
         <ScoreExplique rapportId={r.id} version={r.maj_le} />
       </section>
 
-      <section className="panel">
+      <section className="panel" data-aide="rapport-journal">
         <h2>Journal</h2>
         <Journal evenements={r.journal} />
       </section>
