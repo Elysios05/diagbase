@@ -266,6 +266,7 @@
   "chemin /api/admin/utilisateurs/{login}/mot-de-passe": "f41e09699ae86b8efb98d107235136c6b1e85f83532a9cfdde082ef7e18c46fa",
   "chemin /api/admin/utilisateurs/{login}/role": "64dac40b479d6491c14b674f2a6e40b1c909e81ded5c53a6fa9886a75f015e09",
   "chemin /api/aide/guide-utilisateur": "c7ac58a971d6cfd2d6ea8ecae3389454d527bdff1c9b6f69c440088ec376a751",
+  "chemin /api/aide/images/{chemin}": "e0bf614c9d15544dcd384f348d8f7941587cdd708b047da512849e6aaa1670ea",
   "chemin /api/assistant": "a928a5e7e2f95ebc928dca260a8b934d6531cff1fa97567e3a5d1abc2e8b1340",
   "chemin /api/connexion": "dc4801cd55800ea256c0a51af3089228bd0fb7f026af85f76904447090139016",
   "chemin /api/deconnexion": "4a2cf5ab2a22141babda7f1c87d1f7a00ba0573e92fc54ce974a5791f6232950",
@@ -281,6 +282,7 @@
   "chemin /api/rapports/{rapport_id}/historique": "3bfa731afc5468ef9e978dc7cff13eb594a4bb3eb0b591d388ace730b6f4317c",
   "chemin /api/rapports/{rapport_id}/liasse": "fea26f4178e991735bf94c3300b8a34523a1f8f34b31796430ab8f1234ffe0df",
   "chemin /api/rapports/{rapport_id}/pages/{numero}": "8f8c8c91e0844227b8e3ecaadf5406bdcc9ad490b938b14dd31ba16af8294625",
+  "chemin /api/rapports/{rapport_id}/passages/{passage_id}": "d31b7bde23e0744c39e335cae2782f6b830c155f95f965b0662efa1875fd879f",
   "chemin /api/rapports/{rapport_id}/reclasser": "ca000d33b1e742306d344cb95a9b0e89aae9aa02add5cc405dc35e968a54946c",
   "chemin /api/rapports/{rapport_id}/relance-erreur": "ee94b6fc2afc551afab68f4f92b1798bd42cf7ee4f5260320639c62300e9c46c",
   "chemin /api/rapports/{rapport_id}/score": "33e51c92bf45442928f4c9434ba8c873408307f9af68d3c360704283770f8d6a",
@@ -381,6 +383,7 @@
   "schéma Moi": "3ac2cf52426a58de8f6fd8dd59f494aa2d21ba2bd1fbb9864fd949d05c1c9088",
   "schéma Parametres": "046180973af60bd56d15eab99cb71b8879ee1bc61fbc0148d61d23b93fc9fc20",
   "schéma ParametresIn": "d0cbf874e5fdf14df56b1e8045466ba43971d98c0911ac4f174b10d632e3f6d8",
+  "schéma PassageRapport": "86c2613b16566a192f2dc06c71dfd3e45c54d203cdd17e4f90ccd47405072994",
   "schéma PenaliteExpliquee": "693ab15043d5668c5a809420adec21778588be49581cf574d093952c663020bc",
   "schéma PhraseOut": "d7a3f1b4034c4d3cdf7f9031b0cf0b628f7b3ea0aae9f9aa177570e4b232b165",
   "schéma ProgressionPipeline": "1c60bce350eeb92483aa1b45b2169d4969f0be242ccba657d2c6943cc2ca18c5",
@@ -411,7 +414,7 @@
   "schéma ScoreJour": "506ae4f88ed369447df7d79047ff084b1510ec51d86dc2d823017e6f0e476747",
   "schéma SeuilEnregistre": "a61fbbc1044d26d5de31b07bada67b33313f334e6caf05051668323a9afac4b5",
   "schéma SourceChangement": "5a6e8d55fadda6a06c0eed91d877aaccd62ed22f689290c9236c9b460934f0e1",
-  "schéma SourceOut": "2c04a188a768df3be8090a5eee186dc02bedbe5bf526f0dd6050a0a70adc8122",
+  "schéma SourceOut": "04ec87efc2af069b053fe07c4547344fc7fba8547c0f0f6f3d5a1752d19de692",
   "schéma StandardIn": "51454e3e9ff775e535db109202609a751d17dcd8de839e5c66fbb566b43fdd2e",
   "schéma StatsAlias": "76647e2fb0e8fd8e44b6f04882ae9fbd76bd770c153421af45bc5d4a4877494b",
   "schéma Statut": "f3fef6d401584394406e9b8e028c09c3af9ae5573d2b17a6c00ac833361b61b5",
@@ -430,7 +433,7 @@
   "schéma VarianteProposee": "97c1c3586fce1095ee61765547ca39a7a4b9ee0d3dac999e02cf49a2964ab1c8",
   "schéma Verrou": "b3693dff8da35cb2c8330a03a790f64de8f767f5e044fbf50c005421fd3e4719",
   "schéma Zone": "8fec51432271a5a3fa6da1551b3b2c379d61c8825e6d743258556a0a36e71ea6",
-  "texte exact": "a7881853f4ae5aeb088ed0e500e5e8eb03f4651d2da4051360b329cef7aeab51"
+  "texte exact": "3ca4006cadd5565243e64819a26c855664b3794c70b7e4968b08624796687aa7"
  },
  "questions": {
   "postgres: ": "1b0d65949765ef66423db51b3883b366e3df7351aca9e96a684928d70e0b2391",
