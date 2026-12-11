@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
 
-from diagbase import fusions
+from diagbase import fusions, historique
 from diagbase import models as m
 from diagbase.config import Settings
 from diagbase.models import Statut, utcnow
@@ -457,7 +457,20 @@ def standardise(
     ]
     result: dict[str, Any] = {"champ": champ, "lignes_concernees": len(rows), "applique": False}
     if appliquer:
+        entite = "bien" if model is m.Bien else "diagnostiqueur"
         for r in rows:
+            # One history line per report pointing to this row (issue #154).
+            historique.noter_changement_entite(
+                session,
+                entite,
+                r.id,
+                attr,
+                getattr(r, attr),
+                canonique,
+                source=m.SourceChangement.ADMIN,
+                utilisateur=acteur,
+                motif=f"standardisation : « {variante} » → « {canonique} »",
+            )
             setattr(r, attr, canonique)
         if creer_alias and alias_field and key != normalize_key(canonique):
             from diagbase.quality.aliases import upsert_alias

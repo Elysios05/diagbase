@@ -83,6 +83,12 @@ export type Autotest = Schemas["Autotest"];
 export type JournalExploitation = Schemas["JournalExploitation"];
 export type EntreeJournal = Schemas["EntreeJournal"];
 export type TypeDiagnosticOption = Schemas["TypeDiagnosticOption"];
+export type ReponseAssistant = Schemas["ReponseAssistantOut"];
+export type SourceAssistant = Schemas["SourceOut"];
+export type RouteAssistant = ReponseAssistant["route"];
+export type PassageRapport = Schemas["PassageRapport"];
+export type ChangementValeur = Schemas["ChangementValeur"];
+export type SourceChangement = ChangementValeur["source"];
 
 /** An API error, with the French message written by the server (`detail`).
  *  `corps` keeps the whole JSON answer: a refused query also sends its SQL. */
@@ -418,5 +424,20 @@ export const api = {
     return request<{ rapport_id: number | null }>(
       `/api/revue/suivant${params}`,
     );
+  },
+
+  /** The assistant (#133): `route` forces the guide, the documents or SQL. */
+  assistant: (question: string, route?: RouteAssistant) =>
+    postJson<ReponseAssistant>("/api/assistant", { question, route: route ?? null }),
+  /** A passage cited by the assistant: its page and zones, to frame it on the report. */
+  passage: (rapportId: number, passageId: number) =>
+    request<PassageRapport>(`/api/rapports/${rapportId}/passages/${passageId}`),
+  historiqueValeurs: (rapportId: number) =>
+    request<ChangementValeur[]>(`/api/rapports/${rapportId}/historique`),
+  /** The user guide, as Markdown text. */
+  guide: async () => {
+    const response = await fetch("/api/aide/guide-utilisateur");
+    if (!response.ok) throw await erreurDe(response);
+    return response.text();
   },
 };

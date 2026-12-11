@@ -27,3 +27,32 @@ def test_guide_absent_404_en_francais(
     r = client.get("/api/aide/guide-utilisateur")
     assert r.status_code == 404
     assert r.json()["detail"] == "Guide utilisateur introuvable."
+
+
+def test_images_du_guide_servies_sans_connexion(client: TestClient) -> None:
+    r = client.get("/api/aide/images/react/accueil-bureau.png")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "image/png"
+
+
+@pytest.mark.parametrize(
+    "chemin",
+    [
+        "react/absente.png",
+        "../guide-utilisateur.md",  # not an image, outside captures/
+        "..%2F..%2Fpyproject.toml",
+        "react",  # a folder
+    ],
+)
+def test_images_du_guide_rien_d_autre(client: TestClient, chemin: str) -> None:
+    r = client.get(f"/api/aide/images/{chemin}")
+    assert r.status_code == 404
+
+
+def test_image_hors_captures_refusee(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "captures").mkdir()
+    (tmp_path / "secret.png").write_bytes(b"x")
+    monkeypatch.setattr(aide, "CAPTURES", tmp_path / "captures")
+    assert client.get("/api/aide/images/%2E%2E/secret.png").status_code == 404
