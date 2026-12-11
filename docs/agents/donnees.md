@@ -148,6 +148,7 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     hors transaction, puis `indexer_rapport` remplace les passages (relance = recalcul ; illisible = aucun).
     Commande `diagbase passages [--reconstruire] [--chercher TEXTE]` (3 lignes dans `cli.py`).
   - SQLite n'a pas de racines françaises : préfixe approché (« isolés » → `isol*`) + quelques mots vides.
-  - Mesures (démo 200 rapports, 219 documents) : voir la PR.
+  - Mesures (démo 200 rapports = 219 documents, 2 264 passages, 10 questions × 20) : SQLite médiane 1,6 ms,
+    p95 5,9 ms ; PostgreSQL 16 médiane 4,2 ms, p95 8,6 ms. `--reconstruire` : 1,2 s (cache de texte chaud).
   - Reste : l'assistant (#133) et l'écran (Interface) ; `docs/choix-techniques.md` pourrait citer le compromis
     SQLite/PostgreSQL (chef).
