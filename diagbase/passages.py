@@ -49,7 +49,7 @@ _LT = "\ue002"
 _GT = "\ue003"
 
 _ROW_GAP = 15.0  # points: a wider gap between two words of a line = table columns
-_LINE_TOLERANCE = 3.0  # points: words whose tops differ less are on the same line
+_LINE_DRIFT = 0.7  # a word whose centre is further from the line (x its height) starts a new one
 _PAGE_MARK = re.compile(r"^\[page (\d+)\]\s*$")
 
 
@@ -77,24 +77,27 @@ class _Line:
 
 
 def _lines_of_page(mots: Sequence[Sequence[Any]]) -> list[_Line]:
-    """Group the words ``[text, x0, top, x1, bottom]`` of a page into lines, top to bottom."""
-    words = sorted(
-        (
-            (str(w[0]), float(w[1]), float(w[2]), float(w[3]), float(w[4]))
-            for w in mots
-            if str(w[0]).strip()
-        ),
-        key=lambda w: (w[2], w[1]),
-    )
+    """Group the words ``[text, x0, top, x1, bottom]`` of a page into lines.
+
+    The words come in reading order (text layer or OCR). A new line starts when a word goes back
+    to the left, or sits clearly above or below the line (a scanned line may drift by a few
+    points: tops are not compared to a fixed tolerance but to the height of the words).
+    """
     groups: list[list[tuple[str, float, float, float, float]]] = []
-    for word in words:
-        if groups and abs(word[2] - groups[-1][0][2]) <= _LINE_TOLERANCE:
-            groups[-1].append(word)
-        else:
-            groups.append([word])
+    for w in mots:
+        word = (str(w[0]), float(w[1]), float(w[2]), float(w[3]), float(w[4]))
+        if not word[0].strip():
+            continue
+        if groups:
+            first, last = groups[-1][0], groups[-1][-1]
+            height = max(first[4] - first[2], word[4] - word[2], 1.0)
+            centre_gap = abs((word[2] + word[4]) / 2 - (first[2] + first[4]) / 2)
+            if word[1] >= last[1] and centre_gap <= _LINE_DRIFT * height:
+                groups[-1].append(word)
+                continue
+        groups.append([word])
     lines = []
     for group in groups:
-        group.sort(key=lambda w: w[1])
         gaps = [b[1] - a[3] for a, b in itertools.pairwise(group)]
         lines.append(
             _Line(
