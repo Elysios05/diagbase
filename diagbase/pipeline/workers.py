@@ -17,6 +17,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from diagbase import models as m
+from diagbase import passages
 from diagbase.config import Settings, get_settings
 from diagbase.extraction import service as extraction_service
 from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
@@ -115,6 +116,9 @@ def extract_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) 
         log.exception("extraction failed for report %s", rapport_id)
         outcome = None
         error = f"échec de l'extraction : {exc}"
+    # Words and text of the document for full-text search (issue #130); the extraction's cache
+    # makes it a cheap re-read. Never fails the extraction.
+    lecture = passages.lire_document(path, settings)
 
     with sf() as session:
         rapport = _locked(session, rapport_id, Statut.EXTRACTING)
@@ -137,6 +141,7 @@ def extract_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) 
             rapport.positions = None
             rapport.message_erreur = error
         rapport.extraction_debut = None
+        passages.indexer_rapport(session, rapport_id, lecture)  # replaces the previous ones
         transition(session, rapport, Statut.EXTRACTED, WORKER, error)
         session.commit()
     return True
