@@ -198,3 +198,10 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
 - 11 déc : #127 (#126) fusionnée après vérifications locales (CI GitHub toujours bloquée par la facturation).
   Scans : 0 ligne de tableau manquante sans alerte (28 avant), 0 verdict faux ; liasses scannées penchées toutes
   découpées exactement (redressement du haut de page). Suite ouverte : #128 (verdicts simples manquants sans alerte).
+- 11 déc : Alexandre veut un projet plus généraliste sur GitHub : moteur d'extraction de documents normés,
+  immobilier en domaine phare + 3 vitrines (factures fournisseurs, contrôles techniques auto, baux). Conception dans
+  `docs/domaines.md` (contrat, registre, option B : tables par domaine, plan en 3 phases). Décisions : nom DiagBase
+  gardé, sélecteur global de domaine, démo 200 immo + 30 par vitrine. Aussi demandé : aide contextuelle « ? »
+  (#129), assistant (#133), recherche plein texte (#130), historique des valeurs (#131), contraintes et index
+  (#132), recherche par le sens en option (#134). Guide utilisateur réécrit pour React ; incohérences → #135 ;
+  nettoyage final → #136. La phase 1 des domaines démarre après #129, #130, #133, #135.

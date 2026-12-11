@@ -1,0 +1,484 @@
+# Architecture en domaines — conception
+
+> Statut : conception validée (11 déc 2026). Décisions d'Alexandre en section 5.
+> Décision d'Alexandre du 11 déc : DiagBase devient un **moteur d'extraction fiable de documents normés** (rien
+> d'inventé, chaque valeur a sa zone dans la page, confiance par champ, revue qui apprend par alias, questions en
+> français traduites en SQL en lecture seule). L'immobilier reste le domaine phare, complet. Trois domaines
+> vitrines plus légers s'y ajoutent, démontrables **sans clé d'API** (mode mock) : **factures fournisseurs**,
+> **contrôles techniques automobiles**, **baux de location**. Toutes les données restent synthétiques. Aucun
+> domaine industriel ou chimique.
+
+## 0. Principes
+
+- **Ce qui fait la valeur du projet ne dépend pas du domaine** : machine à états, reprises, OCR, découpage des
+  liasses, localisation des valeurs, score pondéré, revue qui apprend, garde-fou SQL. Un domaine n'apporte que des
+  **données** (types, champs, libellés, motifs) et quelques **fonctions courtes** (règles de cohérence, versement,
+  lecteur mock).
+- **Le plus simple possible** : un domaine est un dossier de modules Python ordinaires, décrit par des dataclasses
+  figées ; le registre est un dictionnaire écrit à la main. Pas de plugin chargé dynamiquement, pas de point
+  d'entrée, pas de métaclasse, pas de décorateur d'enregistrement.
+- **Un fichier, une équipe** : dans chaque dossier de domaine, chaque fichier appartient à l'équipe qui possède la
+  partie correspondante du cœur.
+- **Phase 1 sans aucun changement de comportement**, vérifié mécaniquement (empreintes, benchmark, e2e).
+
+## 1. Inventaire du couplage à l'immobilier
+
+Mesure par recherche (`TypeDiagnostic`, `bien`, `diagnostiqueur`, codes de types, `points_controle`…) puis lecture.
+« Immo » = lignes propres à l'immobilier, ordres de grandeur.
+
+### 1.1 Contrats et extraction
+
+| Module (lignes) | Générique | Immo |
+|---|---|---|
+| `referentiel.py` (205) | archétypes, règle de validité, ajout de mois, structure d'une définition de type (~75) | 8 types, champs communs obligatoires, 8 définitions, seuils DPE et plomb (~130) ; importé par 22 fichiers dont 9 de tests |
+| `extraction/schemas.py` (278) | vocabulaire, `AUTRE: …`, base stricte, nombres et dates à la française, `Mesure`, JSON tolérant, routage (~120) | vocabulaires, blocs `Bien` et `Diagnostiqueur`, 8 résultats et schémas (~160) ; clé de type `type_diagnostic` |
+| `extraction/prompts.py` (85) | règles absolues 1, 3, 4, 5, 7 et assemblage (~40) | phrase d'introduction, exemples des règles 2 et 6, 8 consignes (~45) |
+| `extraction/detection.py` (72) | scores, titres (poids ≥ 10), seuil (~35) | 16 motifs, 3 exclusions (~25) |
+| `extraction/heuristique.py` (1 360, lecteur mock) | accents, nettoyage OCR, mesures, dates, vue « libellé : valeur », lignes codées, verdicts illisibles (~330) | `LABELS` (33 champs), vocabulaires écrits, gabarit narratif, lecteurs par type (~1 030) ; lecteurs de lignes codées réutilisables pour les défaillances d'un contrôle technique |
+| `extraction/localisation.py` (519) | placement, tolérances, contexte (~420) | clés de listes, champ → libellé, formes écrites, phrases (~80) |
+| `extraction/verdicts.py` (203) | audit des verdicts faux | listes de verdicts (~20) |
+| `decoupage.py`, `service.py`, `providers.py` | tout | typage par l'énumération, textes d'alerte (~15) |
+| `pdftext`, `wordtext`, `mesure_*`, `lecture_docling` | tout | — |
+
+### 1.2 Contrôle, revue, normalisation
+
+| Module (lignes) | Générique | Immo |
+|---|---|---|
+| `quality/engine.py` (661) | poids, critères, désaccords, alias, champs obligatoires, pénalités, score, historique (~300) | blocages, cohérences DPE/plomb/amiante/composite/Carrez/ERP, mesures, tables de référence, comparaisons, plages de plausibilité (~360) |
+| `quality/aliases.py` (119) | index et application | 7 champs d'alias (~10) |
+| `quality/libelles.py` (97) | mécanisme, libellés communs | libellés des champs (~60) |
+| `quality/verdicts.py` (99) | verdicts illisibles → erreur bloquante | clés de listes (1 ligne) |
+| `quality/confiance.py`, `derive.py`, `explication.py` | tout | — |
+| `review/service.py` (838) | verrou, décisions, propagation, rejeu, tri, validation forcée (~800) | champs revus, numériques, cas particuliers (~35) |
+| `review/garde_alias.py` (50) | — | règle des parcelles cadastrales |
+| `normalisation.py` (119) | accents, clé, similarité, adresse | standardisation ville et cadastre, lot, identité d'un bien (~25) |
+| `unites.py` (65) | conversion | 4 grandeurs (~15) |
+
+### 1.3 Données, pipeline, questions, interface
+
+| Module (lignes) | Générique | Immo |
+|---|---|---|
+| `models.py` (444) | `Statut`, `Role`, `Liasse`, `Rapport`, `Alias`, `Journal`, `ScoreHistorique`, `DecisionRevue`, `Utilisateur`, `RequeteJournal`, `RetourRequete`, `AliasDictionnaire`, `Parametre`, `Fusion` | `TypeDiagnosticRow`, `Bien`, `Diagnostiqueur`, `Diagnostic`, `PointControle`, `Mesure`, `RefBien`, `RefDiagnostiqueur` (~190) |
+| `views.py` (188) | rôle en lecture seule (une seule vue) | vue, 36 colonnes, SQL v1–v3 ; **importé par les migrations 0001, 0002, 0004, 0008 : figé** |
+| `pipeline/versement.py` (286) | — | tout (~270) |
+| `pipeline/reclassement.py` | tout | validation par l'énumération |
+| `bootstrap.py` (126) | — | types, CSV de référence (~60) |
+| `nlsql/translator.py` (672) | aiguillage, analyse, villes, validité, forme, assemblage, appel réel (~420) | motifs, types de bien, classes, colonnes par type, intro (~250) |
+| `nlsql/guard.py` et autres | tout | une seule table autorisée (la vue) |
+| `nlsql/dictionary.py`, `expert.py`, `suggestions.py`, `variantes.py` | mécanismes | colonnes, exemples, variantes (~75) |
+| `api/colonnes.py` (71) | repli | 36 libellés |
+| `api/rapports.py` (688) | dépôt, liste, détail, actions | identité du bien, liste des types (~90) |
+| `api/diagnostiqueurs.py`, `fusions.py`, `doublons_diagnostiqueurs.py` | — | tout (administration immobilière) |
+| `api/exploitation.py`, `ops.py` | utilisateurs, réglages, sauvegarde, tableau de bord, auto-test | doublons de biens, standardisation, comptes par type (~320) |
+| `web/src` (15 039 lignes TS) | écrans | libellés de types, bloc « Le bien », doublons et fusions (~300) |
+
+### 1.4 Démo et benchmark
+
+| Module (lignes) | Générique | Immo |
+|---|---|---|
+| `demo/generator.py` (1 134) | orchestration, Word, doublons, statistiques (~230) | référentiel fictif, cabinets, villes, résultats, erreurs volontaires, vérité (~900) |
+| `demo/layouts.py` (804) | aides PDF (~140) | 4 mises en page (~660) |
+| `demo/liasses.py`, `scan.py`, `docx_render.py` | assemblage, scan, Word | plan des liasses (~50) |
+| `demo_seed.py` (159) | — | tout |
+| `benchmark.py` (885) | mesure, revue simulée, Markdown, liasses, scans abîmés (~780) | clés de listes, grandeurs, contrôles de la vue (~100) |
+
+### 1.5 Bilan
+
+- **Environ 5 900 lignes sur 21 100 (28 %) sont propres à l'immobilier** ; ~750 restent des fonctions
+  d'administration immobilières (fusions, doublons) qui ne bougent pas.
+- **Duplication à supprimer** : la table « liste → clé d'appariement (→ verdict) » existe en 5 exemplaires
+  (`heuristique`, `localisation`, `extraction/verdicts`, `quality/verdicts`, `benchmark`) ; le contrat la déclare
+  une fois.
+- **Contraintes** : les migrations importent `diagbase.views` (figé) ; des tests importent des fonctions internes
+  du lecteur mock ; le prompt sert à estimer les jetons du mock (un octet changé fait bouger le coût du benchmark).
+
+## 2. Le contrat d'un domaine
+
+### 2.1 Arborescence et propriétaires
+
+```
+diagbase/domaines/
+    __init__.py         # Chef        registry: DOMAINES, get_domain(), domain_of_type(), all_types()
+    contrat.py          # Chef        Domain, DocumentType, ListSpec, ViewSpec, ReferenceSpec
+    immobilier/
+        __init__.py     # Chef        DOMAIN = Domain(...): assembly only, no logic
+        types.py        # Données     document types, lists, scalar verdicts, validity rules
+        schemas.py      # Extraction  Pydantic output models per type
+        extraction.py   # Extraction  prompt wording, detection rules, mock reader, reading labels
+        controle.py     # Contrôle    blockers, consistency, plausibility, reference, alias/review fields, labels, units
+        versement.py    # Pipeline    writes one extraction into the domain tables
+        vue.py          # Données     SQL view (versioned) + column descriptions for the AI
+        colonnes.py     # Interface   French headings of the view columns
+        questions.py    # Questions   mock translator rules, examples, dictionary and expert columns
+        reference.py    # Données     loads the reference CSV files
+        demo/           # Données     synthetic generator, layouts, ground truth
+        benchmark.py    # Qualité     checks of the committed rows
+    factures/           # same files + modeles.py (Données: the domain's ORM tables)
+    controle_technique/
+    baux/
+```
+
+Ce qu'un domaine attend de chaque équipe est décrit **dans le dossier de cette équipe** :
+
+```
+diagbase/extraction/domaine.py   -> ExtractionSpec
+diagbase/quality/domaine.py      -> QualitySpec, plus Check / Critere / CheckContext (leaf module)
+diagbase/pipeline/domaine.py     -> CommitSpec
+diagbase/nlsql/domaine.py        -> QuestionSpec
+diagbase/demo/domaine.py         -> DemoSpec
+diagbase/benchmark_domaine.py    -> BenchmarkSpec (Qualité)
+```
+
+**Règle d'import (testée)** : un module de domaine n'importe que des modules qui n'importent rien du projet
+(`*/domaine.py`, briques de schéma, `normalisation`, `unites`, `models`, `db`), jamais un service. Les classes
+`Check`, `Critere`, `Desaccord` sortent d'`engine.py` vers `quality/domaine.py` ; les briques de schéma (`Strict`,
+`vocabulary`, `Nombre`, `DateFr`, `Mesure`) vont dans `extraction/champs.py`.
+
+### 2.2 Ce que fournit un domaine
+
+```python
+# diagbase/domaines/contrat.py
+@dataclass(frozen=True)
+class ListSpec:
+    key: str                 # pairing key of a row: "code", "materiau"
+    verdict: str | None      # verdict field of a row: "resultat", "exposition"; None if none
+
+
+@dataclass(frozen=True)
+class DocumentType:
+    code: str                          # unique across all domains: "DPE", "FACTURE", "CT_PERIODIQUE"
+    libelle: str                       # "Diagnostic de performance énergétique"
+    libelle_court: str                 # badges and filters: "DPE", "Amiante"
+    archetype: Archetype               # binaire | valeur | composite
+    schema: type[BaseModel]            # AI output model for this type
+    champs_obligatoires: tuple[str, ...]
+    champ_date: str                    # date that anchors the document: "date_visite", "date_facture"
+    unite_canonique: str | None = None
+    validite: ValidityRule | None = None
+
+
+@dataclass(frozen=True)
+class ViewSpec:
+    name: str                          # "v_diagnostics_complets", "v_factures"
+    columns: dict[str, str]            # column -> French description given to the AI
+    sql: Callable[[str, int], str]     # (dialect, version) -> CREATE VIEW ...; versions are frozen
+    version: int
+
+
+@dataclass(frozen=True)
+class ReferenceSpec:
+    load: Callable[[Session, Path], dict[str, int]]   # CSV directory -> rows loaded per table
+    is_loaded: Callable[[Session], bool]              # fail closed when empty
+
+
+@dataclass(frozen=True)
+class Domain:
+    code: str                          # "immobilier"
+    libelle: str                       # "Diagnostics immobiliers"
+    types: tuple[DocumentType, ...]
+    lists: dict[str, ListSpec]         # declared once, used by reader, localisation, quality, benchmark
+    verdicts: tuple[str, ...]          # scalar verdict paths under "resultat"
+    extraction: ExtractionSpec
+    quality: QualitySpec
+    commit: CommitSpec
+    view: ViewSpec
+    column_labels: dict[str, str]      # Interface: French headings of the view columns
+    questions: QuestionSpec
+    reference: ReferenceSpec
+    demo: DemoSpec
+    benchmark: BenchmarkSpec
+```
+
+```python
+# diagbase/extraction/domaine.py  (Extraction)
+@dataclass(frozen=True)
+class DetectionRule:
+    pattern: str        # regex on folded text (no accents, lower case)
+    type_code: str
+    weight: int         # >= 10: a report title
+
+
+@dataclass(frozen=True)
+class ExtractionSpec:
+    intro: str                                   # first line of the system prompt
+    verdict_examples: str                        # examples quoted in absolute rules 2 and 6
+    instructions: dict[str, str]                 # type code -> per-type instruction
+    rules: tuple[DetectionRule, ...]
+    excluded: tuple[str, ...]                    # phrases removed before detection
+    read_mock: Callable[[str, str, bool], dict[str, Any]]   # (text, type code, ocr) -> payload
+    reading_labels: dict[str, list[str]]         # mock reader labels, reused by localisation
+    field_labels: dict[str, str]                 # output field -> key of reading_labels
+    written_forms: dict[str, list[str]]          # controlled value -> how documents write it
+```
+
+```python
+# diagbase/quality/domaine.py  (Contrôle)
+@dataclass(frozen=True)
+class QualitySpec:
+    alias_fields: tuple[str, ...]                # identity fields: disagreement = human arbitration
+    review_fields: tuple[str, ...]
+    numeric_fields: dict[str, type]
+    field_labels: dict[str, str]                 # "bien.ville" -> "ville du bien"
+    units: dict[str, tuple[str, dict[str, float]]]   # kind -> (canonical unit, factors)
+    standardisations: dict[str, Callable[[str], str]]
+    alias_guards: dict[str, Callable[[str, str], str | None]]
+    blockers: Callable[[BaseModel], list[str]]
+    measures: Callable[[BaseModel], list[tuple[str, Mesure | None, str]]]
+    consistency: Callable[[BaseModel, Critere, list[str]], None]
+    reference: Callable[[CheckContext, Critere, BaseModel], None]
+    plausibility: Callable[[BaseModel, date], list[tuple[str, str, float | None, float, float]]]
+```
+
+```python
+# diagbase/pipeline/domaine.py  (Pipeline)
+@dataclass(frozen=True)
+class CommitSpec:
+    # Writes one validated extraction into the domain tables, applying the identity key
+    # (re-filing updates, never duplicates) and computing validity. The caller commits.
+    commit: Callable[[Session, Rapport, BaseModel], None]
+```
+
+```python
+# diagbase/nlsql/domaine.py  (Questions)
+@dataclass(frozen=True)
+class QuestionSpec:
+    subject: str                                 # "des diagnostics immobiliers" (AI prompt)
+    examples: tuple[str, ...]                    # suggestions; "{ville}" filled from real values
+    dictionary_columns: tuple[str, ...]
+    date_columns: tuple[str, ...]
+    expert_columns: tuple[str, ...]
+    detectors: tuple[Callable[[Analysis, dict[str, Any]], None], ...]   # mock understanding
+    columns_for: Callable[[list[str]], list[str]]                     # columns shown per type
+```
+
+`DemoSpec` (Données) : `generate(out_dir, n, seed, **options)` écrit les documents, `verite.json` (valeurs
+**écrites** et **canoniques**) et les CSV de référence avec leurs fautes volontaires. `BenchmarkSpec` (Qualité) :
+`field_kinds` et `check_committed(session, by_file)`.
+
+Décisions de forme (chef) :
+- la clé JSON **`type_diagnostic`** reste pour tous les domaines (stockée dans `json_extrait` et les sorties
+  brutes ; la renommer imposerait une migration de données) ; elle est documentée comme « code du type de
+  document » ;
+- la table `types_diagnostic` garde son nom ;
+- la base de schéma de l'immobilier reste telle quelle ; les vitrines partagent une petite base
+  `CommonExtraction` (synthèse, confiance, extrait justificatif, alertes) ; un test vérifie que tout schéma expose
+  ces 4 champs et la clé de type.
+
+### 2.3 Le registre et son usage par le cœur
+
+```python
+# diagbase/domaines/__init__.py
+from diagbase.domaines import immobilier
+
+DOMAINES: dict[str, Domain] = {d.code: d for d in (immobilier.DOMAIN,)}
+
+
+def get_domain(code: str) -> Domain:
+    return DOMAINES[code]
+
+
+def all_types() -> dict[str, DocumentType]:
+    return {t.code: t for d in DOMAINES.values() for t in d.types}
+
+
+def domain_of_type(type_code: str) -> Domain:
+    return next(d for d in DOMAINES.values() if any(t.code == type_code for t in d.types))
+```
+
+| Cœur | Usage du registre |
+|---|---|
+| détection, découpage | motifs de tous les domaines (ou du seul domaine choisi au dépôt) |
+| prompts, fournisseurs | `intro`, exemples, consigne du type, schéma JSON du type |
+| `parse_extraction` | `all_types()[code].schema` |
+| lecteur mock | `domain.extraction.read_mock` |
+| localisation, audit des verdicts | `domain.lists`, `domain.verdicts`, `reading_labels`, `written_forms` |
+| moteur qualité | parties génériques, puis fonctions du domaine, **dans l'ordre actuel des vérifications** |
+| alias, revue, standardisation, unités | champs, gardes et unités du domaine (un test refuse un conflit d'unités) |
+| versement | `domain_of_type(code).commit.commit(...)` |
+| questions | vue du domaine, garde-fou paramétré par cette vue, règles mock, exemples |
+| API, auto-test, bootstrap, CLI `demo`, benchmark | parcours de `DOMAINES` |
+
+Tests du contrat (`tests/chef/`) : codes de type uniques ; chaque type a un schéma, une consigne et un motif de
+titre ; tout chemin cité a un libellé ; toute colonne de vue a une description et un libellé ; champs d'alias sans
+chevauchement entre domaines ; règle d'import respectée.
+
+### 2.4 Modèle de données
+
+**Tables du cœur, déjà génériques** : `rapports`, `liasses`, `journal`, `alias`, `decisions_revue`,
+`brouillons_revue`, `scores_historique`, `requetes`, `retours_requetes`, `dictionnaire_alias`, `parametres`,
+`utilisateurs` (et les tables à venir `passages`, `historique_valeurs`). **Tables de l'immobilier inchangées** :
+`biens`, `diagnostiqueurs`, `diagnostics`, `points_controle`, `mesures`, `ref_biens`, `ref_diagnostiqueurs`,
+`types_diagnostic`.
+
+| | A. Tables génériques partagées | B. Tables par domaine (retenue) |
+|---|---|---|
+| Forme | `documents`, `emetteurs`, `ref_emetteurs` avec attributs JSON ; `diagnostiqueurs` y migre | par vitrine : entité émettrice, référence, document, lignes, une vue |
+| Phase 1 | migrer `diagnostiqueurs` change les clés étrangères | rien à toucher |
+| SQL et questions | JSON peu lisible pour l'IA, non portable SQLite/PostgreSQL | colonnes typées, vues simples |
+| SQLAlchemy | modèle abstrait, attributs dynamiques | modèles ordinaires, `Mapped[...]` |
+| Travail parallèle | table partagée = conflits | une migration et des fichiers par domaine |
+| Comparaison à la référence | une fonction | une aide commune `check_issuer(ctx, crit, ex, ref_row, fields)` |
+
+**Décision du chef : B.**
+
+Migrations (réversibles, `batch_alter_table` comme dans 0008). Les numéros sont **attribués au moment de lancer
+chaque issue** (des migrations 0009+ peuvent arriver d'ici là avec #130, #131, #132) et enchaînés pour éviter deux
+têtes Alembic :
+- **socle (phase 2)** : `rapports.domaine` (`String(32)`, nullable, indexée ; remplie au dépôt si le domaine est
+  choisi, sinon à l'extraction ; lignes existantes → `immobilier`) et `types_diagnostic.domaine` (non nulle,
+  défaut `immobilier`) ; sous SQLite, supprimer puis recréer la vue et le rôle (modèle 0008) ;
+- **une migration par vitrine** : tables, vue (version 1), droit de lecture ;
+- **phase 3** : `requetes.domaine` (nullable).
+
+Règles : une migration fusionnée ne change jamais ; le SQL d'une vue est versionné dans le `vue.py` du domaine ;
+une migration qui reconstruit `rapports` sous SQLite recrée **toutes** les vues existantes à sa révision ;
+`create_readonly_role(conn, password, timeout, views)` donne la lecture sur chaque vue ; le garde-fou n'autorise
+qu'**une** vue par question ; `diagbase/views.py` reste en place (versions 1 à 3 de la vue immobilier).
+
+## 3. Plan en phases
+
+### 3.1 Phase 1 « rangement » : l'immobilier derrière le contrat, aucun changement
+
+**Terminé quand** : empreintes de P1-0 inchangées ; tous les tests passent sans qu'aucune assertion ne change ;
+`python scripts/benchmark.py --n 200 --seed 42 --liasses 10 --scans-abimes 20` donne un `docs/resultats.md`
+identique (hors ligne « Généré le … ») ; e2e, `ruff`, `mypy`, couverture verts.
+
+**Méthode** : code déplacé tel quel ; jusqu'à P1-10 l'ancien module ré-exporte les noms déplacés ; briques
+génériques dans des modules sans import du projet.
+
+| Issue | Équipe | Contenu | Dépend de | Taille |
+|---|---|---|---|---|
+| **P1-0** | Qualité | `tests/qualite/test_non_regression.py` : empreintes SHA-256 des messages pour les 8 types, des schémas JSON, des sorties mock et des évaluations (graine 42, 40 documents dont scans et Word), du SQL de la vue (2 dialectes), des colonnes et libellés, du schéma OpenAPI, de la traduction mock d'environ 40 questions ; script de comparaison du benchmark | — | S |
+| **P1-1** | Chef | `domaines/contrat.py` et `__init__.py` ; `immobilier/__init__.py` ; squelettes des fichiers d'équipe qui ré-exportent le code existant ; tests du contrat ; propriétaires dans `CLAUDE.md` ; contrats partagés étendus | — (après P1-0) | M |
+| **P1-2** | Données | `immobilier/types.py` ; `referentiel.py` réduit au générique ; `immobilier/reference.py` ; `bootstrap.py` par le registre (mandat du chef) | P1-1 | M |
+| **P1-3a** | Extraction | `extraction/champs.py` ; `immobilier/schemas.py` ; `parse_extraction` et `json_schema_for` par le registre ; `prompts.py` à **octets identiques** ; motifs vers `immobilier/extraction.py` ; codes en `str` | P1-2 | M |
+| **P1-6a** | Données | `immobilier/vue.py` au-dessus de `views.py` figé ; `create_readonly_role` reçoit la liste des vues | P1-2 | S |
+| **P1-3b** | Extraction | lecteur mock coupé : `extraction/lecture_mock.py` (générique) et lecteurs immobilier ; `localisation` et `extraction/verdicts` lisent le domaine ; `heuristique.py` ré-exporte | P1-3a | L |
+| **P1-4a** | Contrôle | `quality/domaine.py` ; `engine.py` générique qui appelle le domaine **dans le même ordre** ; contrôles vers `immobilier/controle.py` | P1-3a | L |
+| **P1-5** | Pipeline | `pipeline/domaine.py` ; `immobilier/versement.py` ; aiguillage par le registre ; reclassement | P1-3a | M |
+| **P1-6b** | Données | démo vers `immobilier/demo/` ; `diagbase/demo/` garde le générique et `DemoSpec` ; `cli`, `demo_seed`, `scripts/generer_demo.py` par le registre | P1-6a | L |
+| **P1-7** | Questions | `nlsql/domaine.py` ; traducteur coupé en moteur et règles immobilier ; dictionnaire, colonnes, suggestions, variantes par le domaine ; `check_sql(..., view=...)` | P1-6a | M |
+| **P1-4b** | Contrôle | revue, `garde_alias` → `alias_guards`, standardisations et unités du domaine | P1-4a | M |
+| **P1-8** | Interface | `immobilier/colonnes.py` ; colonnes, types, schéma des questions et auto-test par le registre ; **OpenAPI et `web/` inchangés** | P1-6a, P1-7 | S |
+| **P1-9** | Qualité | `benchmark_domaine.py`, `immobilier/benchmark.py` ; benchmark et e2e identiques | P1-3b, P1-5, P1-6b | S |
+| **P1-10** | Chef | retrait des ré-exports ; imports des tests (assertions intactes) ; docs ; vérification complète | toutes | M |
+
+**Vagues** : 1) P1-0 ‖ P1-1 ; 2) P1-2 ; 3) P1-3a ‖ P1-6a ; 4) P1-3b ‖ P1-4a ‖ P1-5 ‖ P1-6b ‖ P1-7 ;
+5) P1-4b ‖ P1-8 ‖ P1-9 ; 6) P1-10. La phase 1 démarre quand les chantiers en cours au 11 déc (#129, #130, #133,
+#135) sont fusionnés, pour éviter les conflits.
+
+### 3.2 Phase 2 : les trois domaines vitrines
+
+**Socle** : P2-0a Données (migration socle, rôle multi-vues, `CommonExtraction`, lecteur de lignes codées remonté
+dans le générique) ; P2-0b Pipeline (domaine facultatif au dépôt, dossier `inbox/<domaine>/`, détection limitée,
+`rapports.domaine` rempli) ; P2-0c Qualité (`benchmark --domaine`, corpus de non-confusion) ; Chef
+(`diagbase demo --domaine`).
+
+**Une issue par domaine** (Données : `types`, `modeles`, migration, `vue`, `reference`, `demo/` avec 2 mises en
+page, Word et scans ; Extraction : `schemas`, `extraction` ; Contrôle : `controle` ; Pipeline : `versement` ;
+Questions : `questions` ; Interface : `colonnes` ; Qualité : `benchmark`), tests dans `tests/domaines/<code>/`.
+
+#### P2-1 Factures fournisseurs (`factures`)
+
+- **Types** : `FACTURE` (total TTC, lignes), `AVOIR` (montants négatifs, facture d'origine).
+- **Champs** :
+  ```
+  fournisseur: raison_sociale, identifiant, tva_intracom, adresse, code_postal, ville
+  client: raison_sociale, adresse
+  numero, date_facture, date_echeance, devise, facture_origine
+  lignes[]: designation, quantite, prix_unitaire (Mesure), taux_tva, montant_ht (Mesure)
+  total_ht, total_tva, total_ttc (Mesure: "€", "EUR", "k€")
+  ```
+- **Contrôle** : somme des lignes = HT, HT + TVA = TTC (**vérifiés, jamais recalculés**) ; taux de TVA connu ;
+  échéance ≥ date ; même numéro chez le même fournisseur avec un autre montant → bloquant.
+- **Référence** : `ref_fournisseurs`, concordance de la raison sociale avec **alias** (« Papeterie Ventelune »,
+  « VENTELUNE PAPETERIE SARL », « Pap. Ventelune ») : cœur de la démonstration. Clé d'identité (fournisseur,
+  numéro).
+- **Tables** : `fournisseurs`, `ref_fournisseurs`, `factures`, `lignes_facture` ; vue `v_factures`.
+- **Taille** : ~1 000 lignes de code, ~600 de tests.
+
+#### P2-2 Contrôles techniques automobiles (`controle_technique`)
+
+- **Types** : `CT_PERIODIQUE`, `CT_CONTRE_VISITE` (archétype composite).
+- **Champs** :
+  ```
+  vehicule: immatriculation, vin, marque, modele, categorie, energie,
+            date_premiere_immatriculation, kilometrage (Mesure: "km", "mi")
+  centre: raison_sociale, numero_agrement, controleur, numero_agrement_controleur, adresse, ville
+  date_controle, date_limite_contre_visite, controle_initial (contre-visite)
+  resultat: FAVORABLE | DEFAVORABLE_MAJEURE | DEFAVORABLE_CRITIQUE   (written verdict)
+  defaillances[]: code, libelle, gravite (MINEURE | MAJEURE | CRITIQUE), localisation
+  ```
+- **Validité** selon le résultat, calculée au versement par la règle écrite, jamais devinée.
+- **Contrôle** : verdict écrit ↔ défaillance la plus grave (incohérence → revue) ; **kilométrage ≥ celui du
+  dernier contrôle versé du même véhicule** (sinon bloquant) ; première immatriculation ≤ date ; agrément valide ;
+  verdict ou défaillance illisible sur un scan → revue.
+- **Référence** : `ref_centres_controle`, avec alias.
+- **Tables** : `vehicules`, `centres_controle`, `ref_centres_controle`, `controles_techniques`, `defaillances` ;
+  vue `v_controles_techniques`.
+- Nomenclature des défaillances simplifiée et écrite par nous ; marques fictives ; immatriculations contenant I, O
+  ou U (lettres exclues du système réel).
+- **Taille** : ~1 300 lignes de code, ~700 de tests.
+
+#### P2-3 Baux de location (`baux`)
+
+- **Types** : `BAIL_VIDE`, `BAIL_MEUBLE`.
+- **Champs** :
+  ```
+  bailleur: nom, identifiant, adresse
+  locataires[]: nom
+  logement: adresse, code_postal, ville, type, surface (Mesure), nb_pieces, lot
+  date_signature, date_effet, duree (Mesure: "3 ans", "36 mois")
+  loyer_hc (Mesure: "€/mois", "€/an"), charges (Mesure), modalite_charges (PROVISION | FORFAIT)
+  depot_garantie (Mesure), indice_reference
+  ```
+- **Valeur** : loyer hors charges ramené au mois ; fin de bail = date d'effet + durée, calculée au versement.
+- **Contrôle** : dépôt de garantie ≤ 1 mois (vide) ou 2 mois (meublé) ; durée minimale ; forfait de charges en bail
+  vide signalé ; date d'effet cohérente ; loyer au m² plausible. Un écart est signalé, jamais corrigé.
+- **Référence** : `ref_bailleurs`, alias des noms de SCI ; adresse appariée par `normalize_address` et
+  `similarity`.
+- **Tables** : `bailleurs`, `ref_bailleurs`, `baux`, `locataires_bail` ; vue `v_baux` (`date_fin`,
+  `expire_dans_jours`, `loyer_m2`).
+- **Piège** : un bail cite le DPE et l'ERP annexés ; le titre du bail a le poids le plus fort ; test de
+  non-confusion.
+- **Taille** : ~1 100 lignes de code, ~600 de tests.
+
+### 3.3 Phase 3 : interface, questions, benchmark, vitrine GitHub
+
+- **P3-1a Interface (API)** : `GET /api/domaines` ; paramètre `domaine` sur les rapports, la revue, le tableau de
+  bord et les questions ; détail générique d'après le schéma et les libellés ; comptes par domaine.
+- **P3-1b Interface (web)** : choix du domaine (question 2) ; libellés de types tirés de l'API ; dépôt
+  « détection automatique » ou domaine choisi ; doublons et fusions pour l'immobilier seul ; captures.
+- **P3-2 Questions** : ~15 exemples par vitrine, règles mock, `requetes.domaine`, retours et alias par domaine ;
+  l'assistant (#133) cherche dans les passages de tous les domaines.
+- **P3-3 Qualité** : une section par vitrine dans `resultats.md` (l'immobilier en tête, inchangé) ; un e2e
+  factures (dépôt, revue avec alias de fournisseur, corrections en chaîne, question) ; captures par domaine.
+- **P3-4 Chef** : README (accroche, tableau des 4 domaines, captures, « ajouter un domaine en 10 fichiers ») ;
+  `SPEC.md` §1–2 ; `architecture.md` ; guide « ajouter un domaine » à la fin de ce document.
+
+## 4. Risques
+
+| Risque | Parade |
+|---|---|
+| Régression invisible en phase 1 (ordre des vérifications, un octet de prompt, ordre des champs Pydantic) | P1-0 d'abord ; déplacement sans réécriture ; schéma immobilier inchangé |
+| Migrations cassées par un déplacement | `views.py` et son SQL restent ; rien d'importé par une migration n'est retiré |
+| Reconstruction de `rapports` sous SQLite avec plusieurs vues | chaque migration recrée toutes les vues ; test montée/descente/montée sur les deux moteurs |
+| Confusion de détection entre domaines | poids des titres, exclusions, corpus de non-confusion, domaine forçable au dépôt |
+| Collision des chemins d'alias | racines propres à chaque domaine, test du registre |
+| Import circulaire | règle d'import testée |
+| Identifiant fictif qui coïncide avec un réel | formats invalides par construction, pied « document fictif » |
+| Dérive vers un domaine interdit ou des noms réels | relecture du chef à chaque PR |
+| Taille des lecteurs mock | 2–3 types par vitrine, lecteur de lignes codées réutilisé |
+| Benchmark plus long | vitrines mesurées à part, `--n` réduit |
+| Conflits entre équipes | un fichier, une équipe ; squelettes par le chef ; numéros de migration attribués au lancement |
+
+## 5. Décisions d'Alexandre (11 déc)
+
+1. **Nom** : on garde « DiagBase », avec l'accroche « moteur d'extraction fiable de documents normés ».
+2. **Choix du domaine** : sélecteur global dans l'en-tête (Tous, Immobilier, Factures…), mémorisé, qui filtre
+   tous les écrans ; le dépôt détecte le domaine tout seul par défaut.
+3. **Démo `docker compose up`** : 200 diagnostics immobiliers et 30 documents par vitrine.
+
+Tranché par le chef : option B pour le modèle ; clé `type_diagnostic` et table `types_diagnostic` conservées ;
+identifiants fictifs invalides par construction ; pas d'écrans doublons/fusions pour les vitrines ; domaine
+facultatif au dépôt ; l'immobilier reste la première section du benchmark.
