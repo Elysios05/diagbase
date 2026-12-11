@@ -6,9 +6,12 @@ A PDF holding several diagnostics (a bundle, « liasse ») is split at deposit t
 The format is checked on the content, never on the file name (see ``detect_format``).
 
 Rules for a file already known (same SHA-256, or same file name while under review):
-- under review (REVIEW_REQUIRED) -> replaced and reset (counters, extraction, decisions);
+- to review, rejected or in error (REVIEW_REQUIRED, REJECTED, ERROR) -> replaced and reset
+  (counters, extraction, decisions), then processed again;
 - in progress -> refused;
-- finished (COMMITTED, ARCHIVED, REJECTED) -> de-duplicated by fingerprint.
+- finished (COMMITTED, ARCHIVED) -> de-duplicated by fingerprint.
+
+Messages name a state by its French label (``LIBELLES_STATUT``), never by its code.
 """
 
 from __future__ import annotations
@@ -42,6 +45,20 @@ log = logging.getLogger(__name__)
 PDF_MAGIC = b"%PDF-"
 OLE_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")  # Word 97-2003 (.doc) and other old Office files
 MAX_SIZE = 50 * 1024 * 1024
+# French label of each state, as on screen (web/src/labels.ts; a test keeps both in step).
+LIBELLES_STATUT: dict[Statut, str] = {
+    Statut.DISCOVERED: "Déposé",
+    Statut.EXTRACTING: "Extraction en cours",
+    Statut.EXTRACTED: "Extrait",
+    Statut.PARSED: "Structuré",
+    Statut.VALIDATED: "Validé",
+    Statut.COMMITTED: "Versé",
+    Statut.ARCHIVED: "Archivé",
+    Statut.REVIEW_REQUIRED: "À revoir",
+    Statut.REJECTED: "Rejeté",
+    Statut.ERROR: "Erreur",
+}
+
 WATCHED_SUFFIXES = {".pdf", ".docx", ".doc"}  # .doc is picked up only to be refused with a reason
 ACCEPTED_FORMATS = {"pdf": "PDF", "docx": "Word (.docx)"}
 
@@ -150,7 +167,7 @@ def _redeposit(
         if refuse_in_progress:
             raise DepotRefuse(
                 f"« {name} » est déjà en cours de traitement "
-                f"(rapport n° {known.id}, état {statut})."
+                f"(rapport n° {known.id}, état « {LIBELLES_STATUT[statut]} »)."
             )
         return "en_cours"
     assert statut in TERMINAL
@@ -280,7 +297,8 @@ def _redeposit_liasse(
         if Statut(rapport.statut) in IN_PROGRESS:
             raise DepotRefuse(
                 f"« {name} » est déjà en cours de traitement "
-                f"(liasse n° {liasse.id}, rapport n° {rapport.id}, état {rapport.statut})."
+                f"(liasse n° {liasse.id}, rapport n° {rapport.id}, "
+                f"état « {LIBELLES_STATUT[Statut(rapport.statut)]} »)."
             )
     outcomes = [(r, _redeposit(session, r, name, depose_par)) for r in rapports]
     session.flush()

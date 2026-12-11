@@ -88,6 +88,9 @@ describe("Actions secondaires de la revue", () => {
     await attendreVerrou();
 
     fireEvent.click(screen.getByText("Forcer la validation"));
+    expect(
+      screen.getByText(/Forcer accepte aussi les verdicts illisibles laissés vides/),
+    ).toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: /Motif \(obligatoire/ }), {
       target: { value: "nom vérifié sur le certificat" },
     });
@@ -257,6 +260,10 @@ describe("Verdicts illisibles dans le triage", () => {
       name: "Résultat illisible sur le scan, à lire sur le document",
     });
     const bloc = titre.parentElement as HTMLElement;
+    // A verdict in a list has no "Corriger" box: the real ways out are named (issue #135).
+    expect(bloc).toHaveTextContent(
+      "relancez l'extraction, forcez la validation ou rejetez le rapport",
+    );
     const ligne = within(bloc).getByRole("row", { name: /Classe GES/ });
     expect(within(ligne).getByRole("link", { name: "n° 12" })).toHaveAttribute("href", "/revue/12");
     expect(within(ligne).getByRole("link", { name: "n° 15" })).toHaveAttribute("href", "/revue/15");

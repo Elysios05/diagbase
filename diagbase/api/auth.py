@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from diagbase.auth import COOKIE_NAME, CurrentUser, lecteur, publique
+from diagbase.auth import COOKIE_NAME, CurrentUser, lecteur_mdp_provisoire, publique
 from diagbase.config import get_settings
 from diagbase.db import get_session
 from diagbase.models import Role, Utilisateur
@@ -66,7 +66,7 @@ def deconnexion(response: Response, _u: CurrentUser = Depends(publique)) -> dict
 
 
 @router.get("/moi")
-def moi(user: CurrentUser = Depends(lecteur)) -> Moi:
+def moi(user: CurrentUser = Depends(lecteur_mdp_provisoire)) -> Moi:
     return Moi(
         login=user.login,
         nom=user.nom,
@@ -85,7 +85,7 @@ class ChangementMdp(BaseModel):
 def changer_mot_de_passe(
     body: ChangementMdp,
     session: Session = Depends(get_session),
-    user: CurrentUser = Depends(lecteur),
+    user: CurrentUser = Depends(lecteur_mdp_provisoire),
 ) -> dict[str, str]:
     from diagbase.comptes import CompteError, change_password
 

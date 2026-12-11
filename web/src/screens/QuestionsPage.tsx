@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import {
   api,
   refusDe,
+  type DemandeExport,
   type EntreeHistorique,
   type Filtre,
   type ReponseRequete,
@@ -12,6 +14,7 @@ import { ChampQuestion } from "../components/ChampQuestion";
 import { FiltresExpert } from "../components/FiltresExpert";
 import { RefusAffiche, ResultatRequete } from "../components/ResultatRequete";
 import { frDate } from "../labels";
+import { useMoi } from "../useMoi";
 
 // Same examples as the HTMX page.
 const EXEMPLES = [
@@ -36,6 +39,16 @@ function executer(d: Demande): Promise<ReponseRequete> {
     case "rejeu":
       return api.rejouer(d.requeteId);
   }
+}
+
+/** The export of a query the server did not keep (a visitor's): the same question or filters
+ *  are run again. A replay always has its number, so it needs nothing here. */
+function exportDe(d: Demande | undefined): DemandeExport | undefined {
+  if (d?.genre === "question") {
+    return { question: d.question, variantes_retenues: d.variantes ?? null };
+  }
+  if (d?.genre === "expert") return { filtres: d.filtres };
+  return undefined;
 }
 
 /** Questions screen: ask in French (or with filters), see what was understood and the rows. */
@@ -99,6 +112,7 @@ export function QuestionsPage() {
                   })
                 }
                 onReformuler={setQuestion}
+                exportSansNumero={exportDe(requete.variables)}
               />
             )}
             {refus && <RefusAffiche refus={refus} />}
@@ -123,7 +137,25 @@ type HistoriqueProps = { occupe: boolean; onRejouer: (requeteId: number) => void
 
 /** The user's last queries; an accepted one can be replayed with the very same SQL. */
 function HistoriqueRequetes({ occupe, onRejouer }: HistoriqueProps) {
-  const historique = useQuery({ queryKey: ["requetes", "historique"], queryFn: api.historique });
+  const moi = useMoi();
+  const connecte = moi.data?.authentifie === true;
+  // A visitor has no history (issue #135): nothing to ask the server.
+  const historique = useQuery({
+    queryKey: ["requetes", "historique"],
+    queryFn: api.historique,
+    enabled: connecte,
+  });
+  if (moi.data && !connecte) {
+    return (
+      <aside className="panel historique" aria-label="Historique" data-aide="questions-historique">
+        <h2>Historique</h2>
+        <p className="muted">
+          <Link to="/connexion">Connectez-vous</Link> pour garder l'historique de vos questions et
+          les rejouer.
+        </p>
+      </aside>
+    );
+  }
   return (
     <aside className="panel historique" aria-label="Historique" data-aide="questions-historique">
       <h2>Historique</h2>
