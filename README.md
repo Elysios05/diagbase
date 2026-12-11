@@ -26,14 +26,16 @@ Pas-à-pas et erreurs fréquentes : [docs/qa/docker.md](docs/qa/docker.md). Sans
 
 - **Dépôt** par l'interface web, l'API ou un dossier surveillé ; PDF texte, PDF scannés et Word (.docx).
   Un dossier de diagnostic technique (un seul PDF qui regroupe plusieurs diagnostics d'un bien) est découpé
-  au dépôt : un rapport par diagnostic, rattaché à son dossier et à ses pages.
+  au dépôt, qu'il soit en texte ou scanné : un rapport par diagnostic, rattaché à son dossier et à ses pages.
   Doublons détectés par empreinte ; fichiers de plus de 50 Mo refusés avec un message clair.
 - **Pipeline à états** avec deux compteurs de reprise distincts (structure / données), workers en base
   (`SELECT … FOR UPDATE SKIP LOCKED`) idempotents, watchdog, alerte si un worker se tait, journal de chaque
   transition et bouton « Relancer » pour les rapports en erreur.
 - **Extraction IA routée par type** : schéma Pydantic propre à chaque type de diagnostic, règles absolues
   (`null` si absent, aucun verdict déduit, nombres recopiés avec leur unité d'origine, extrait justificatif
-  exact). OCR tesseract en repli pour les scans ; un verdict illisible n'est jamais deviné, il part en revue.
+  exact). OCR tesseract en repli pour les scans, page penchée redressée avant lecture ; un verdict illisible
+  n'est jamais deviné : il est laissé vide et le rapport part en revue avec l'alerte « verdict illisible ».
+  Lecture Docling en option (extra `.[layout]`, non activée par défaut).
   Fournisseur configurable via litellm, ou mode mock sans clé.
 - **Moteur qualité** : score pondéré expliqué critère par critère, concordance avec une base de référence,
   erreurs bloquantes, alerte de dérive quand le score moyen d'un type ou d'un diagnostiqueur baisse.
@@ -58,12 +60,13 @@ Pas-à-pas et erreurs fréquentes : [docs/qa/docker.md](docs/qa/docker.md). Sans
 ## Résultats mesurés
 
 Sur 200 rapports de démonstration — 150 PDF texte, 20 PDF scannés, 30 Word — et 10 dossiers multi-diagnostics, avec l'IA en mode mock
-([détail](docs/resultats.md), `python scripts/benchmark.py --n 200 --seed 42 --liasses 10`) :
+([détail](docs/resultats.md), `python scripts/benchmark.py --n 200 --seed 42 --liasses 10 --scans-abimes 20`) :
 
 | Mesure | Valeur |
 |---|---|
 | Champs extraits exacts : PDF texte / scannés / Word | 100 % / 98,8 % / 100 % |
 | Valeurs retrouvées dans la page : PDF texte / scannés | 100 % / 95,8 % |
+| Verdicts faux, y compris sur 20 scans abîmés (penchés, bruités, basse résolution) | 0 |
 | Sorties conformes au schéma | 200 / 200 |
 | Versés sans intervention humaine | 78 % (155 / 200) |
 | Interventions humaines économisées par les alias | 33 |
@@ -73,6 +76,8 @@ Sur 200 rapports de démonstration — 150 PDF texte, 20 PDF scannés, 30 Word �
 **Limites, à lire avant de juger ces chiffres :**
 
 - Les documents sont générés par le dépôt : leur mise en page est plus régulière que celle de vrais rapports.
+- Sur des scans très bruités, la lecture reste faible (≈ 46 % de champs exacts) : aucun verdict faux, mais
+  beaucoup de rapports partent en revue.
 - En mode mock, l'« IA » est un lecteur déterministe ; la mesure avec un vrai modèle
   (`python -m diagbase.extraction.mesure_reelle`, plafond de dépense configurable) reste à publier.
 - Le coût est une estimation à partir du prompt réellement construit et d'un prix par million de jetons.
@@ -98,7 +103,7 @@ Pydantic v2 · litellm · pdfplumber, pypdfium2, tesseract, python-docx · sqlgl
 React 19 + TypeScript + Vite (servi sous `/app/`) · pytest, Vitest, Playwright · ruff, mypy, oxlint ·
 Docker Compose · GitHub Actions (tests, interface, parcours navigateur, démarrage Docker complet).
 
-Plus de 1 050 tests Python et 110 tests d'interface ; couverture du cœur ≈ 98 %.
+Plus de 1 120 tests Python et 110 tests d'interface ; couverture du cœur ≈ 98 %.
 
 Toutes les données sont **100 % synthétiques**, produites par `scripts/generer_demo.py` : villes, rues,
 cabinets, personnes et numéros de certification sont inventés.
