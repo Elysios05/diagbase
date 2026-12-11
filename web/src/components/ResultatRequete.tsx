@@ -25,7 +25,7 @@ type Props = {
 export function ResultatRequete({ reponse, onVariantes, onReformuler }: Props) {
   const r = reponse;
   return (
-    <section className="panel reponse" aria-label="Réponse">
+    <section className="panel reponse" aria-label="Réponse" data-aide="questions-reponse">
       <p className="compris">{r.reformulation}</p>
       {r.variantes.length > 0 && (
         // key: a new answer starts with the server's default choice again.
@@ -58,9 +58,11 @@ export function ResultatRequete({ reponse, onVariantes, onReformuler }: Props) {
         </p>
       )}
       {r.nb_lignes > 0 && <TableResultat reponse={r} />}
-      <div className="actions-ligne">
-        {r.requete_id !== null && <Export requeteId={r.requete_id} />}
-      </div>
+      {r.requete_id !== null && (
+        <div className="actions-ligne" data-aide="questions-export">
+          <Export requeteId={r.requete_id} />
+        </div>
+      )}
       <details>
         <summary>SQL exécuté</summary>
         <pre>{r.sql}</pre>

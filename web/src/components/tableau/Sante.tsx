@@ -23,7 +23,7 @@ export function Sante({ battementS, alertes, delaiMinutes }: Props) {
   });
 
   return (
-    <section className="panel" aria-labelledby="titre-sante">
+    <section className="panel" aria-labelledby="titre-sante" data-aide="tableau-sante">
       <h2 id="titre-sante">Santé du système</h2>
       <ErreurServeur erreur={sante.error} />
       {alertes.length > 0 && (

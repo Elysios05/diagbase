@@ -33,7 +33,7 @@ export function CausesFrequentes() {
     return null;
 
   return (
-    <section className="panel">
+    <section className="panel" data-aide="revue-causes">
       <h2>Causes les plus fréquentes</h2>
       <p className="hint">
         Une même cause bloque souvent plusieurs rapports. Décidez une fois : la

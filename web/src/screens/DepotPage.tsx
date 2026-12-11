@@ -82,7 +82,7 @@ function Depot({ limites }: { limites: LimitesDepot }) {
     <>
       {envois.length > 0 && <Resultats envois={envois} />}
       <div className="grid-2">
-        <section className="panel">
+        <section className="panel" data-aide="depot-envoi">
           <h2>Envoyer des documents</h2>
           <ZoneDepot limites={limites} desactive={enCours} onFichiers={ajouter} />
           {choisis.length > 0 && (
@@ -117,7 +117,7 @@ function Depot({ limites }: { limites: LimitesDepot }) {
                   l'envoi, sinon le serveur le refusera.
                 </p>
               )}
-              <div className="actions-ligne">
+              <div className="actions-ligne" data-aide="depot-deposer">
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -133,7 +133,7 @@ function Depot({ limites }: { limites: LimitesDepot }) {
             </>
           )}
         </section>
-        <section className="panel">
+        <section className="panel" data-aide="depot-dossier">
           <h2>Dossier surveillé</h2>
           <p>
             Pour un lot important, copiez les documents dans le dossier surveillé ; ils sont déposés au
@@ -208,7 +208,7 @@ function Resultats({ envois }: { envois: Envoi[] }) {
   const faits = envois.filter((e) => e.resultat || e.erreur).length;
   const termine = faits === envois.length;
   return (
-    <section className="panel" aria-label="Résultat du dépôt">
+    <section className="panel" aria-label="Résultat du dépôt" data-aide="depot-resultat">
       <h2>Résultat du dépôt</h2>
       <p>
         <progress value={faits} max={envois.length} aria-label="Progression de l'envoi" />{" "}

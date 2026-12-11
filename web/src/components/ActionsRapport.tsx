@@ -34,7 +34,7 @@ export function ActionsRapport({ rapport: r }: { rapport: RapportDetail }) {
   }
   if (!peutRelancer && !peutReclasser) return null;
   return (
-    <section className="panel">
+    <section className="panel" data-aide="rapport-actions">
       <h2>Actions sur le rapport</h2>
       {peutRelancer && <RelanceErreur rapportId={r.id} onFait={setFait} />}
       {peutReclasser && (

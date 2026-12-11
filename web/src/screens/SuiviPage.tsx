@@ -54,7 +54,7 @@ type FiltresProps = {
 function FiltresStatut({ compteurs, actif, onChoisir }: FiltresProps) {
   const total = Object.values(compteurs).reduce((sum, n) => sum + n, 0);
   return (
-    <fieldset className="filtres">
+    <fieldset className="filtres" data-aide="suivi-filtres">
       <legend className="sr-only">Filtrer par état</legend>
       <button type="button" aria-pressed={actif === null} onClick={() => onChoisir(null)}>
         Tous <span className="count">{total}</span>
@@ -80,7 +80,7 @@ function TableRapports({ rapports }: { rapports: RapportResume[] }) {
       <p className="hint" aria-live="polite">
         {rapports.length} rapport(s) affiché(s) · actualisé automatiquement
       </p>
-      <div className="table-scroll">
+      <div className="table-scroll" data-aide="suivi-table">
         <table className="data">
           <thead>
             <tr>

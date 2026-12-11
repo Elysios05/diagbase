@@ -81,6 +81,7 @@ export function Standardisation() {
     <section
       className="panel"
       id="standardisation"
+      data-aide="admin-standardisation"
       aria-labelledby="titre-standardisation"
     >
       <h2 id="titre-standardisation">Standardiser une valeur</h2>

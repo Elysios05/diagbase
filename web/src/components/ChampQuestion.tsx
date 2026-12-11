@@ -57,6 +57,7 @@ export function ChampQuestion({ valeur, onChange }: Props) {
       e.preventDefault();
       choisir(suggestions[actif]);
     } else if (e.key === "Escape") {
+      e.preventDefault(); // closes the list only, not the help panel (#129)
       setOuvert(false);
       setActif(-1);
     }
