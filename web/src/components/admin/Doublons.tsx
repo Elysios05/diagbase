@@ -25,7 +25,7 @@ export function Doublons() {
   const [fait, setFait] = useState<ResultatFusion | null>(null);
 
   return (
-    <section className="panel" id="doublons" aria-labelledby="titre-doublons">
+    <section className="panel" id="doublons" data-aide="admin-doublons" aria-labelledby="titre-doublons">
       <h2 id="titre-doublons">Biens en double probable</h2>
       {fait && (
         <output className="flash-ok">

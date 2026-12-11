@@ -23,7 +23,7 @@ export function AliasAppris() {
 
   const liste = alias.data?.alias ?? [];
   return (
-    <section className="panel" id="alias" aria-labelledby="titre-alias">
+    <section className="panel" id="alias" data-aide="admin-alias" aria-labelledby="titre-alias">
       <h2 id="titre-alias">
         Alias appris <small>{liste.length}</small>
       </h2>

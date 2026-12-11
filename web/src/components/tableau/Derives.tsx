@@ -7,7 +7,7 @@ type Props = { alertes: AlerteDerive[]; seuilPoints: number };
  *  score dropped by at least the threshold. The explanation is the server's sentence. */
 export function Derives({ alertes, seuilPoints }: Props) {
   return (
-    <section className="panel" aria-labelledby="titre-derives">
+    <section className="panel" aria-labelledby="titre-derives" data-aide="tableau-derives">
       <h2 id="titre-derives">Dérive des scores</h2>
       {alertes.length === 0 ? (
         <p>Aucune dérive détectée.</p>

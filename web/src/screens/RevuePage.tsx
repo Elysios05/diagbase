@@ -77,6 +77,7 @@ export function RevuePage() {
         <section
           className={r.format === "docx" ? "pdfpane pdfpane-texte" : "pdfpane pdfpane-page"}
           aria-label="Document source"
+          data-aide="revue-document"
         >
           {r.nb_pages === null ? (
             <ApercuDocument rapportId={r.rapport_id} format={r.format} fichier={r.fichier} />
@@ -93,7 +94,7 @@ export function RevuePage() {
         </section>
         {/* Word: no page to show, the screen stays as it was (#105). */}
         {r.nb_pages !== null && Object.keys(r.confiances).length > 0 && (
-          <section className="confiances" aria-label="Confiance par champ">
+          <section className="confiances" aria-label="Confiance par champ" data-aide="revue-confiance">
             <ListeConfiance
               confiances={r.confiances}
               positions={r.positions}
@@ -102,7 +103,7 @@ export function RevuePage() {
             />
           </section>
         )}
-        <section className="decisions">
+        <section className="decisions" data-aide="revue-decisions">
           {r.nb_pages === null && (
             <p>
               <LienDocument rapportId={r.rapport_id} format={r.format} />
@@ -274,7 +275,7 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
               </div>
             </div>
           )}
-          <div className="savebar">
+          <div className="savebar" data-aide="revue-enregistrer">
             <button
               className="btn btn-primary"
               type="submit"
