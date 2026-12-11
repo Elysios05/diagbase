@@ -53,8 +53,8 @@ export function Comptes() {
       <CreerCompte roles={roles} onFait={fait} />
       <Reinitialiser comptes={liste} onFait={fait} />
       <p className="hint">
-        Un compte inconnu est lecteur. Le dernier administrateur actif ne peut
-        être ni rétrogradé ni désactivé. Un mot de passe créé ou réinitialisé
+        Une personne connectée sans rôle attribué a les droits de lecture. Le
+        dernier administrateur actif ne peut être ni rétrogradé ni désactivé. Un mot de passe créé ou réinitialisé
         ici est à changer à la première connexion.
       </p>
     </section>

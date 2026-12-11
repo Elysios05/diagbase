@@ -35,6 +35,11 @@ export function ComptePage() {
         <dt>Rôle</dt>
         <dd>{moi.data.role}</dd>
       </dl>
+      {moi.data.mdp_a_changer && (
+        <p className="bandeau-signal">
+          Votre mot de passe est provisoire : choisissez-en un nouveau pour accéder à DiagBase.
+        </p>
+      )}
       <ChangerMotDePasse />
       <VisiteGuidee login={moi.data.login} />
     </section>
@@ -55,7 +60,7 @@ function ChangerMotDePasse() {
       setActuel("");
       setNouveau("");
       setConfirmation("");
-      // Re-read "who am I": the provisional-password reminder disappears.
+      // Re-read "who am I": a provisional password is lifted, the other screens open again.
       await queryClient.invalidateQueries({ queryKey: MOI_KEY });
     },
   });

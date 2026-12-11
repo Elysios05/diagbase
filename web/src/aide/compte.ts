@@ -23,7 +23,7 @@ export const aideCompte: AideEcran = {
   ],
   fonctions: [
     "Le serveur vérifie le mot de passe actuel et les règles du nouveau ; son refus s'affiche tel quel.",
-    "Un mot de passe créé ou réinitialisé par un administrateur est provisoire : un bandeau le rappelle sur chaque écran.",
+    "Un mot de passe créé ou réinitialisé par un administrateur est provisoire : tant qu'il n'est pas changé, DiagBase n'ouvre que cet écran.",
   ],
   faq: [
     {

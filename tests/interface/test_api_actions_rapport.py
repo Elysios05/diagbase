@@ -59,7 +59,10 @@ def test_relance_exige_un_motif_et_l_etat_erreur(
         f"/api/rapports/{en_revue['g1']}/relance-erreur", json={"motif": "x"}, headers=adm
     )
     assert pas_en_erreur.status_code == 400
-    assert pas_en_erreur.json()["detail"].startswith("seul un rapport « ERROR »")
+    # French labels, never the state codes (issue #135).
+    assert pas_en_erreur.json()["detail"] == (
+        "seul un rapport en erreur peut être relancé (celui-ci est « À revoir »)"
+    )
 
     mettre_en_erreur(session, en_revue["g1"])
     vide = client.post(

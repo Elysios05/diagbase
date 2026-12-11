@@ -1,4 +1,10 @@
-"""Natural-language and expert queries API (SPEC §7). Role: Lecteur."""
+"""Natural-language and expert queries API (SPEC §7). Role: Lecteur.
+
+An anonymous visitor (not logged in) has no history (issue #135): every visitor shares the login
+"anonyme", so their queries are not kept, the history is empty and nothing can be replayed or
+exported by its number. They still ask, filter and export (the export runs the query again from
+the question or the filters).
+"""
 
 from __future__ import annotations
 
@@ -16,7 +22,7 @@ from diagbase.api.colonnes import libelle_colonne
 from diagbase.auth import CurrentUser, lecteur
 from diagbase.config import get_settings
 from diagbase.db import get_engine, get_session
-from diagbase.models import Role
+from diagbase.models import RequeteJournal, Role
 from diagbase.nlsql.dictionary import build_value_dictionary
 from diagbase.nlsql.executor import Resultat
 from diagbase.nlsql.expert import OPERATEURS, Filtre, Tri, column_type
@@ -235,6 +241,25 @@ def _refus(rep: Reponse) -> JSONResponse:
     )
 
 
+SANS_HISTORIQUE = (
+    "Connectez-vous pour retrouver et rejouer vos requêtes : un visiteur n'a pas d'historique."
+)
+
+
+def _sans_historique(session: Session, user: CurrentUser, rep: Reponse) -> Reponse:
+    """Forget the query just logged for an anonymous visitor (shared login, so no history).
+
+    The query service always logs; removing the row here keeps that rule inside the API.
+    """
+    if not user.authentifie and rep.requete_id is not None:
+        row = session.get(RequeteJournal, rep.requete_id)
+        if row is not None:
+            session.delete(row)
+            session.commit()
+        rep.requete_id = None
+    return rep
+
+
 def _payload(rep: Reponse) -> ReponseRequete:
     assert rep.resultat is not None
     data = rep.as_dict()
@@ -259,6 +284,7 @@ def poser_question(
         get_settings(),
         variantes_retenues=_retenues(body.variantes_retenues),
     )
+    rep = _sans_historique(session, user, rep)
     return _payload(rep) if rep.ok else _refus(rep)
 
 
@@ -280,6 +306,7 @@ def requete_expert(
         tri=body.tri,
         limite=body.limite,
     )
+    rep = _sans_historique(session, user, rep)
     return _payload(rep) if rep.ok else _refus(rep)
 
 
@@ -302,6 +329,8 @@ def exporter(
 ) -> Response:
     settings = get_settings()
     if body.requete_id is not None:
+        if not user.authentifie:
+            raise HTTPException(403, SANS_HISTORIQUE)
         try:
             rep = rejouer(
                 session,
@@ -343,6 +372,7 @@ def exporter(
                 "motif": "Indiquez une question ou des filtres à exporter.",
             },
         )
+    rep = _sans_historique(session, user, rep)
     if not rep.ok:
         return _refus(rep)
     assert rep.resultat is not None
@@ -378,6 +408,8 @@ def lister_historique(
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(lecteur),
 ) -> Historique:
+    if not user.authentifie:
+        return Historique(requetes=[])
     return Historique.model_validate(
         {"requetes": historique(session, user.login, user.has(Role.ADMIN), limite)}
     )
@@ -389,6 +421,8 @@ def rejouer_requete(
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(lecteur),
 ) -> ReponseRequete | JSONResponse:
+    if not user.authentifie:
+        raise HTTPException(403, SANS_HISTORIQUE)
     try:
         rep = rejouer(
             session, _engine(session), requete_id, user.login, user.has(Role.ADMIN), get_settings()

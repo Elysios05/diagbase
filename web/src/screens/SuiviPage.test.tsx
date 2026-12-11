@@ -67,6 +67,20 @@ describe("SuiviPage", () => {
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes("statut=REVIEW_REQUIRED"))).toBe(true);
   });
 
+  it("dit quand la liste ne montre que les derniers rapports", async () => {
+    mockFetch((url) =>
+      url.pathname === "/api/moi"
+        ? { body: ANONYME }
+        : { body: { compteurs: { COMMITTED: 340, REVIEW_REQUIRED: 12 }, rapports: TOUS } },
+    );
+
+    renderApp("/suivi");
+
+    expect(
+      await screen.findByText("Les 2 derniers mis à jour sur 352 · actualisé automatiquement"),
+    ).toBeInTheDocument();
+  });
+
   it("affiche l'erreur du serveur", async () => {
     mockFetch((url) =>
       url.pathname === "/api/moi"

@@ -86,6 +86,7 @@ def test_en_cours_refuse_puis_doublon_puis_remplace(client: TestClient, session:
     (encore,) = envoyer(client, rel, ("b.pdf", pdf_bytes("b")))
     assert encore["action"] == "refuse"
     assert "en cours de traitement" in str(encore["message"])
+    assert "état « Déposé »" in str(encore["message"])  # the label, not the code (issue #135)
 
     # Already filed: ignored, linked to the known report.
     rapport = session.get(m.Rapport, rid)

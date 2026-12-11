@@ -33,11 +33,20 @@ export function SuiviPage() {
       {query.data && (
         <>
           <FiltresStatut compteurs={query.data.compteurs} actif={statut} onChoisir={choisir} />
-          <TableRapports rapports={query.data.rapports} />
+          <TableRapports
+            rapports={query.data.rapports}
+            total={totalFiltre(query.data.compteurs, statut)}
+          />
         </>
       )}
     </>
   );
+}
+
+/** How many reports match the filter (the list itself holds only the most recent ones). */
+function totalFiltre(compteurs: ListeRapports["compteurs"], statut: Statut | null): number {
+  if (statut) return compteurs[statut] ?? 0;
+  return Object.values(compteurs).reduce((sum, n) => sum + n, 0);
 }
 
 function parseStatut(value: string | null): Statut | null {
@@ -74,11 +83,16 @@ function FiltresStatut({ compteurs, actif, onChoisir }: FiltresProps) {
   );
 }
 
-function TableRapports({ rapports }: { rapports: RapportResume[] }) {
+function TableRapports({ rapports, total }: { rapports: RapportResume[]; total: number }) {
+  // The server sends the most recently updated reports only: say so when some are left out.
+  const resume =
+    rapports.length < total
+      ? `Les ${rapports.length} derniers mis à jour sur ${total}`
+      : `${rapports.length} rapport(s) affiché(s)`;
   return (
     <>
       <p className="hint" aria-live="polite">
-        {rapports.length} rapport(s) affiché(s) · actualisé automatiquement
+        {resume} · actualisé automatiquement
       </p>
       <div className="table-scroll" data-aide="suivi-table">
         <table className="data">

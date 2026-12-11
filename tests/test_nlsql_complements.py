@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from diagbase import models as m
 from diagbase.nlsql.export import safe_text
-from tests.test_nlsql_api import api  # noqa: F401  (fixture)
+from tests.test_nlsql_api import _connecte, api  # noqa: F401  (fixture)
 
 
 def _variant(session):
@@ -45,7 +45,9 @@ def test_variantes_proposees_jamais_appliquees_en_silence(api, session):  # noqa
 
 
 def test_rejeu_sans_ia_et_historique(api, session, monkeypatch):  # noqa: F811
-    r = api.post("/api/requetes/question", json={"question": "DPE à Valbrune"}).json()
+    # Logged in: a visitor has no history (issue #135).
+    h = _connecte()
+    r = api.post("/api/requetes/question", json={"question": "DPE à Valbrune"}, headers=h).json()
     rid = r["requete_id"]
     from diagbase.nlsql import service
 
@@ -53,25 +55,26 @@ def test_rejeu_sans_ia_et_historique(api, session, monkeypatch):  # noqa: F811
         raise AssertionError("le rejeu ne doit pas appeler la traduction")
 
     monkeypatch.setattr(service, "translate", no_ai)
-    again = api.post(f"/api/requetes/{rid}/rejouer").json()
+    again = api.post(f"/api/requetes/{rid}/rejouer", headers=h).json()
     assert again["sql"] == r["sql"] and again["nb_lignes"] == r["nb_lignes"]
     assert again["source"] == "rejeu"
-    hist = api.get("/api/requetes/historique").json()["requetes"]
+    hist = api.get("/api/requetes/historique", headers=h).json()["requetes"]
     assert hist[0]["question"].startswith("[rejeu n°")
-    assert api.post("/api/requetes/9999/rejouer").status_code == 404
+    assert api.post("/api/requetes/9999/rejouer", headers=h).status_code == 404
 
 
 def test_export_avec_provenance(api):  # noqa: F811
-    r = api.post("/api/requetes/export?format=xlsx", json={"question": "DPE à Valbrune"})
+    h = _connecte()  # the export by number needs a history (issue #135)
+    r = api.post("/api/requetes/export?format=xlsx", json={"question": "DPE à Valbrune"}, headers=h)
     wb = load_workbook(io.BytesIO(r.content))
     assert wb.sheetnames == ["Résultats", "Provenance"]
     prov = {row[0].value: row[1].value for row in wb["Provenance"].iter_rows()}
     assert prov["question"] == "DPE à Valbrune" and "SELECT" in prov["sql"]
-    c = api.post("/api/requetes/export?format=csv", json={"question": "DPE à Valbrune"})
+    c = api.post("/api/requetes/export?format=csv", json={"question": "DPE à Valbrune"}, headers=h)
     text = c.content.decode("utf-8-sig")
     assert text.startswith("# question : DPE à Valbrune")
-    rid = api.get("/api/requetes/historique").json()["requetes"][0]["id"]
-    assert api.post("/api/requetes/export", json={"requete_id": rid}).status_code == 200
+    rid = api.get("/api/requetes/historique", headers=h).json()["requetes"][0]["id"]
+    assert api.post("/api/requetes/export", json={"requete_id": rid}, headers=h).status_code == 200
 
 
 def test_valeurs_proches_si_resultat_vide(api):  # noqa: F811

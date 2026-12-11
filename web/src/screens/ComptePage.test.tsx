@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ANONYME, mockFetch, renderApp } from "../test-utils";
 
@@ -96,7 +96,7 @@ describe("ComptePage", () => {
     expect(screen.queryByLabelText("Mot de passe actuel")).not.toBeInTheDocument();
   });
 
-  it("rappelle un mot de passe provisoire ailleurs que sur « Mon compte »", async () => {
+  it("mène à « Mon compte » tant que le mot de passe est provisoire", async () => {
     let provisoire = true;
     mockFetch((url) => {
       if (url.pathname === "/api/moi/mot-de-passe") {
@@ -108,12 +108,12 @@ describe("ComptePage", () => {
     });
 
     renderApp("/suivi");
-    const bandeau = await screen.findByText(/Votre mot de passe est provisoire/);
-    fireEvent.click(within(bandeau).getByRole("link", { name: "Choisissez-en un nouveau" }));
-
     await screen.findByRole("heading", { name: "Mon compte" });
-    expect(screen.queryByText(/Votre mot de passe est provisoire/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Votre mot de passe est provisoire/)).toBeInTheDocument();
     remplir("Provisoire-1", "Nouveau-2026x", "Nouveau-2026x");
     expect(await screen.findByText("Mot de passe changé.")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText(/Votre mot de passe est provisoire/)).not.toBeInTheDocument(),
+    );
   });
 });

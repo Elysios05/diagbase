@@ -151,8 +151,11 @@ function VerdictsIllisibles({ groupes }: { groupes: GroupeIllisible[] }) {
     <div className="illisibles">
       <h3>Résultat illisible sur le scan, à lire sur le document</h3>
       <p className="hint">
-        Pas de décision groupée pour cette cause : ouvrez chaque rapport, lisez
-        le résultat sur le document et saisissez-le avec « Corriger ».
+        Pas de décision groupée pour cette cause : ouvrez chaque rapport et lisez
+        le résultat sur le document. Un verdict simple (classe énergie, présence
+        d'amiante…) se saisit avec « Corriger ». Un verdict dans une liste (point
+        de contrôle, matériau…) n'a pas de case « Corriger » : relancez
+        l'extraction, forcez la validation ou rejetez le rapport.
       </p>
       <div className="table-scroll">
         <table className="data">

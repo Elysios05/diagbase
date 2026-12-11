@@ -111,7 +111,8 @@ export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
             </div>
             <p className="hint">
               Les erreurs techniques (date absente, unité inconnue…) bloquent
-              toujours le versement.
+              toujours le versement. Forcer accepte aussi les verdicts illisibles
+              laissés vides : ils sont versés vides, et le journal le précise.
             </p>
           </form>
         </details>

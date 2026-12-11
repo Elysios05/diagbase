@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { BoutonAide, PanneauAide, useRaccourciAide } from "../aide/Aide";
 import { api } from "../api/client";
 import { MOI_KEY, useMoi } from "../useMoi";
@@ -44,9 +44,8 @@ export function Layout() {
             <BoutonAide ref={boutonAide} ouvert={aideOuverte} onClick={basculerAide} />
           </div>
         </header>
-        <BandeauMotDePasse />
         <main className="page">
-          <Outlet />
+          <EcranOuMotDePasse />
         </main>
       </div>
       <PanneauAide ouvert={aideOuverte} onFermer={fermerAide} />
@@ -60,6 +59,7 @@ function LiensRelecteur() {
   const moi = useMoi();
   const role = moi.data?.role;
   if (role !== "relecteur" && role !== "admin") return null;
+  if (moi.data?.mdp_a_changer) return null; // refused by the server until the password is changed
   return (
     <>
       <NavLink to="/depot">Dépôt</NavLink>
@@ -107,16 +107,14 @@ function Compte() {
   );
 }
 
-/** Reminder shown on every screen (except "Mon compte" itself) while the password set by an
- *  administrator is still provisional (`mdp_a_changer`, sent by the server). */
-function BandeauMotDePasse() {
+/** The current screen, or "Mon compte" while the password set by an administrator is still
+ *  provisional (`mdp_a_changer`, sent by the server). The server refuses every other route
+ *  anyway (issue #135): this redirect only spares the user a screen full of refusals. */
+function EcranOuMotDePasse() {
   const moi = useMoi();
   const { pathname } = useLocation();
-  if (!moi.data?.mdp_a_changer || pathname === "/compte") return null;
-  return (
-    <p className="bandeau-signal">
-      Votre mot de passe est provisoire.{" "}
-      <Link to="/compte">Choisissez-en un nouveau</Link> avant de continuer.
-    </p>
-  );
+  if (moi.data?.mdp_a_changer && pathname !== "/compte") {
+    return <Navigate to="/compte" replace />;
+  }
+  return <Outlet />;
 }
