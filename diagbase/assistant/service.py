@@ -42,6 +42,8 @@ PAS_DANS_GUIDE = "Je ne trouve pas de réponse à cette question dans le guide u
 EXTRAITS_DOCUMENTS = "Voici les passages des documents les plus proches de votre question."
 EXTRAITS_GUIDE = "Voici les sections du guide utilisateur les plus proches de votre question."
 QUESTION_VIDE = "Posez une question."
+REPLI_GUIDE = "Voici les sections du guide utilisateur les plus proches."
+RAISON_REPLI = "rien trouvé dans les documents : recherche dans le guide utilisateur"
 
 # Words that say *where* to look rather than *what*: not searched.
 META = racines(
@@ -205,6 +207,11 @@ def repondre(
         vide, trouve = PAS_DANS_DOCUMENTS, EXTRAITS_DOCUMENTS
         if routage.rapport_id is not None and not sources:
             vide = f"Je ne trouve pas cette information dans le rapport n° {routage.rapport_id}."
+        if not sources and routage.repli:
+            guide = _sources_guide(sections, termes)
+            if guide:
+                sources, trouve = guide, f"{PAS_DANS_DOCUMENTS} {REPLI_GUIDE}"
+                routage = Routage("aide", RAISON_REPLI)
     rep = ReponseAssistant(
         question,
         routage.route,

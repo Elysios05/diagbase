@@ -220,3 +220,13 @@ def test_default_dependencies(settings):
     assert assistant.get_recherche_passages()(None, "combles", 3, None) == []  # type: ignore[arg-type]
     assert assistant.get_sections_guide()
     assert assistant.get_redacteur() is None
+
+
+def test_fallback_question_tries_the_guide_when_documents_have_nothing(api):
+    body = _ask(api, "douze caractères au moins ?")
+    assert body["route"] == "aide" and body["trouve"]
+    assert body["raison"] == "rien trouvé dans les documents : recherche dans le guide utilisateur"
+    assert body["message"].startswith("Je ne trouve pas cette information dans les documents.")
+    assert body["sources"][0]["lien"] == "/aide#changer-de-mot-de-passe"
+    # A question explicitly about the documents never falls back to the guide.
+    assert not _ask(api, "Que disent les documents sur le mot de passe ?")["trouve"]
