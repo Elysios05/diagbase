@@ -66,6 +66,9 @@ def main() -> None:
         "--jours", type=int, default=None, help="défaut : DIAGBASE_JOURNAL_RETENTION_DAYS"
     )
     pj.add_argument("--simulation", action="store_true", help="compte sans supprimer")
+    ps = sub.add_parser("passages", help="recherche plein texte : passages des documents")
+    ps.add_argument("--reconstruire", action="store_true", help="recalcule tous les passages")
+    ps.add_argument("--chercher", default=None, help="essaie une recherche (10 résultats)")
     args = parser.parse_args()
     if args.cmd == "worker":
         worker(args.once)
@@ -79,6 +82,10 @@ def main() -> None:
         from diagbase import sauvegarde
 
         raise SystemExit(sauvegarde.run_cli(args))
+    elif args.cmd == "passages":
+        from diagbase import passages
+
+        raise SystemExit(passages.run_cli(args))
 
 
 if __name__ == "__main__":  # pragma: no cover

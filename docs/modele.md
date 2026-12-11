@@ -85,6 +85,7 @@ erDiagram
     rapports ||--o{ scores_historique : "note"
     rapports ||--o{ decisions_revue : "décisions"
     rapports ||--o{ brouillons_revue : "brouillon"
+    rapports ||--o{ passages : "découpé en"
     alias ||--o{ decisions_revue : "née de"
     requetes ||--o{ retours_requetes : "retour"
     requetes ||--o{ dictionnaire_alias : "proposé par"
@@ -111,6 +112,7 @@ ligne de A » (ex. un bien a plusieurs diagnostics).
 | `rapports` (`Rapport`) | Un PDF déposé et tout son parcours : empreinte (anti-doublon), `statut`, texte extrait, JSON de l'IA, score, tentatives, coût en jetons, verrou du worker. `positions` : où chaque champ a été lu dans le PDF (pour le surlignage en revue, voir plus bas). S'il vient d'une liasse : `liasse_id` et ses pages dans la liasse (`pages_liasse_debut`, `pages_liasse_fin`, numérotées à partir de 1, bornes comprises). |
 | `liasses` (`Liasse`) | Un PDF qui contient **plusieurs diagnostics** d'un même bien (dossier de diagnostic technique). Stocké une fois (empreinte unique, `nb_pages`), puis découpé en un `Rapport` par diagnostic. Un rapport déposé seul a `liasse_id` vide. |
 | `journal` (`Journal`) | Chaque changement d'état d'un rapport (qui, quand, de quel état à quel état). Sert d'historique. |
+| `passages` (`Passage`) | Le texte d'un rapport découpé en **passages** (un paragraphe ou une ligne de tableau, 500 caractères au plus) pour la **recherche plein texte** : `page`, `rang` (ordre sur la page, à partir de 1), `texte`, `zones` (rectangles des lignes, même forme qu'une zone de `positions` ; vide pour un Word). Recalculés à chaque extraction ; supprimés avec le rapport (`ON DELETE CASCADE`). Voir « Recherche plein texte » plus bas. |
 | `scores_historique` (`ScoreHistorique`) | Chaque calcul de score qualité d'un rapport (alimente le tableau de bord et la détection de dérive). |
 
 **La revue humaine qui apprend**
@@ -153,6 +155,35 @@ le même que dans le benchmark ; la valeur, la liste des rectangles où il a ét
 
 Coordonnées en points PDF, origine **en haut à gauche** (comme pdfplumber), page numérotée à partir de 1.
 `largeur_page` / `hauteur_page` permettent à l'interface de convertir en pourcentages, quel que soit le zoom.
+
+**Recherche plein texte (`passages`, issue #130).** L'index n'est pas une colonne du modèle Python : il est
+créé en SQL par `create_fulltext` (`diagbase/views.py`), appelé par la migration `0009` et, pour les tests,
+juste après `create_all`.
+
+- **PostgreSQL** : colonne générée `recherche tsvector` (configuration `diagbase_fr` = `french` + `unaccent`,
+  donc « isolés » et « isolation » ont la même racine « isol ») et index GIN `ix_passages_recherche`.
+  L'extension `unaccent` est requise (installée par la migration ; elle est « de confiance » depuis
+  PostgreSQL 13, le propriétaire de la base peut la créer).
+- **SQLite** (tests, développement) : table virtuelle FTS5 `passages_fts` (accents ignorés), tenue à jour par
+  trois déclencheurs. Pas de racines françaises : la recherche prend un préfixe de chaque mot (« isolés » →
+  `isol*`) et ignore quelques mots vides (« le », « des »…).
+
+On ne lit **jamais** ces index directement : une seule fonction, `rechercher_passages` (`diagbase/passages.py`),
+donne le même résultat des deux côtés (passages, pertinence, extrait surligné en `<mark>`). Le rôle SQL en
+lecture seule n'a aucun droit sur `passages` : les questions en SQL restent sur la vue.
+
+```python
+from diagbase.passages import FiltresPassages, rechercher_passages
+
+trouves = rechercher_passages(
+    session, "combles isolés", limite=5, filtres=FiltresPassages(types_diagnostic=["DPE"]),
+    role=utilisateur.role,
+)
+for t in trouves:
+    print(t.fichier_source, t.page, t.extrait)   # « <mark>Isolation</mark> des <mark>combles</mark>… »
+```
+
+Base existante (avant `0009`) : `diagbase passages --reconstruire` relit les documents déjà extraits.
 
 À part : la **vue** `v_diagnostics_complets` (`diagbase/views.py`) aplatit diagnostics + bien + diagnostiqueur +
 type + rapport. C'est la seule chose que les questions en français ont le droit de lire. Ce n'est pas une
@@ -250,7 +281,7 @@ Bonus, sans requête : grâce aux relations, `bien.diagnostics` ou `diagnostic.b
 
 ## 7. Ajouter une colonne avec une migration Alembic
 
-Une migration est un petit fichier Python dans `alembic/versions/` (`0001` à `0008` aujourd'hui) qui sait
+Une migration est un petit fichier Python dans `alembic/versions/` (`0001` à `0009` aujourd'hui) qui sait
 **monter** (`upgrade`) et **redescendre** (`downgrade`) le schéma. Chacune pointe vers la précédente
 (`down_revision`). Exemple : ajouter `telephone` (facultatif) à `diagnostiqueurs`.
 
@@ -262,9 +293,9 @@ Une migration est un petit fichier Python dans `alembic/versions/` (`0001` à `0
    `server_default=...` (voir `validite_illimitee` ou `mdp_a_changer`), sinon la base ne sait pas quoi mettre
    dans les lignes existantes.
 2. **Générer un brouillon** : `alembic revision --autogenerate -m "telephone diagnostiqueur"`.
-   Il compare les modèles à la base et écrit le fichier `alembic/versions/0009_....py`.
+   Il compare les modèles à la base et écrit le fichier `alembic/versions/0010_....py`.
 3. **Relire et corriger à la main** (toujours) : le brouillon est une aide, pas une vérité. Renomme le fichier
-   et la `revision` en `0009` pour garder la numérotation du projet, vérifie `down_revision = "0008"`.
+   et la `revision` en `0010` pour garder la numérotation du projet, vérifie `down_revision = "0009"`.
 4. **Écrire le `upgrade` et le `downgrade`** avec `batch_alter_table` (nécessaire pour SQLite, qui ne sait pas
    modifier une table sur place ; PostgreSQL s'en accommode). Modèle à copier : `0003_comptes.py`.
    ```python
@@ -298,4 +329,5 @@ test ensemble.
 | Qui écrit dans les diagnostics ? | `diagbase/pipeline/versement.py` |
 | Comment le schéma a-t-il évolué ? | `alembic/versions/` (lire dans l'ordre) |
 | Quelles colonnes les questions peuvent-elles lire ? | `diagbase/views.py` (`VIEW_COLUMNS`) |
+| Comment marche la recherche dans le texte des documents ? | `diagbase/passages.py` (§4, « Recherche plein texte ») |
 | Vue d'ensemble de l'application | `docs/architecture.md` |
