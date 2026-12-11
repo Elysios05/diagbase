@@ -28,7 +28,7 @@ export const aideQuestions: AideEcran = {
     },
     {
       texte:
-        "« Historique » garde vos dernières questions ; « Rejouer le même SQL » relance exactement la même requête.",
+        "« Historique » garde vos dernières questions ; « Rejouer le même SQL » relance exactement la même requête. Sans compte, il n'y a pas d'historique.",
       cible: "questions-historique",
     },
   ],

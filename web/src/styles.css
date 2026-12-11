@@ -1322,6 +1322,12 @@ progress {
 .bandeau-signal a {
   color: inherit;
 }
+/* On "Mon compte" the reminder sits inside the page (issue #135). */
+.narrow .bandeau-signal {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+}
 
 /* Guided tour (issue #27): a light backdrop and a small dialog. */
 .visite-fond {
