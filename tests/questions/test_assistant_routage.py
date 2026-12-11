@@ -7,7 +7,7 @@ import pytest
 from diagbase.assistant.passages import (
     FiltresPassages,
     PassagesEnMemoire,
-    recherche_indisponible,
+    marques_vers_positions,
 )
 from diagbase.assistant.routage import router, sans_reference
 from diagbase.assistant.service import termes_recherche
@@ -65,4 +65,12 @@ def test_in_memory_search():
     only = recherche(None, "isolation", 3, FiltresPassages(rapport_id=99))
     assert only == []
     assert recherche(None, "de la", 3, FiltresPassages()) == []
-    assert recherche_indisponible(None, "combles", 3, FiltresPassages()) == []
+
+
+def test_marks_become_offsets():
+    texte, spans = marques_vers_positions(
+        "Les <mark>combles</mark> &amp; <mark>l&#x27;isolation</mark> …"
+    )
+    assert texte == "Les combles & l'isolation …"
+    assert [texte[d:f] for d, f in spans] == ["combles", "l'isolation"]
+    assert marques_vers_positions("") == ("", [])

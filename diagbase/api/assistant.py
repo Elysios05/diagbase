@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from diagbase.api.requetes import RefusRequete, ReponseRequete, _engine, _payload
 from diagbase.assistant.guide import Section, charger_guide
-from diagbase.assistant.passages import RecherchePassages, recherche_indisponible
+from diagbase.assistant.passages import RecherchePassages, RecherchePassagesBase
 from diagbase.assistant.redaction import Redacteur, redacteur_configure
 from diagbase.assistant.service import repondre
 from diagbase.auth import CurrentUser, lecteur
@@ -73,9 +73,9 @@ class ReponseAssistantOut(BaseModel):
 
 
 # Dependencies, replaced in the tests.
-def get_recherche_passages() -> RecherchePassages:
-    # Until the ``passages`` table exists (#130), nothing is found and the assistant says so.
-    return recherche_indisponible
+def get_recherche_passages(user: CurrentUser = Depends(lecteur)) -> RecherchePassages:
+    # The role is checked again by the search itself (server side).
+    return RecherchePassagesBase(user.role)
 
 
 def get_sections_guide() -> list[Section]:

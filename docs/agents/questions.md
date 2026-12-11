@@ -76,3 +76,13 @@ Questions types pour les tests d'acceptation.
   Reste : brancher `rechercher_passages` de #130 dans `get_recherche_passages` (adaptateur au format
   `PassageTrouve`) dès sa fusion ; écran (panneau d'aide + page dédiée, route `/aide` qui affiche le guide avec
   les mêmes ancres, ouverture du rapport sur `page`/`passage`) = issue Interface séparée.
+- 11 déc (suite #133, après fusion de #130 / PR #153) : `get_recherche_passages` branche la vraie recherche
+  (`RecherchePassagesBase(role)` dans `diagbase/assistant/passages.py`, rôle de l'utilisateur transmis à
+  `rechercher_passages`, filtre `rapport_ids` quand un rapport est cité). L'extrait `<mark>` (HTML échappé) est
+  converti en texte brut + positions `surlignes`. Tous les mots étant exigés, si rien n'est trouvé on
+  **réessaie avec moins de mots** (toutes les combinaisons, de tous les mots jusqu'à la moitié, 6 mots au plus ;
+  le plus grand nombre de mots trouvés l'emporte). Messages et repli de la règle 6 sur le guide validés par le
+  chef. Tests d'intégration SQLite (`tests/questions/test_assistant_integration.py`) : 3 PDF de démo déposés et
+  extraits → passage cité avec rapport, page, zones et lien ; repli « moins de mots » ; rien trouvé. Les 10
+  questions « documents » du jeu de référence repassées sur la vraie recherche plein texte : 10/10.
+  Reste : écran (issue Interface).

@@ -1,18 +1,23 @@
 """Search in the text of the documents, behind a small interface.
 
-The real search (table ``passages``, full-text index) is delivered by the Données team (#130).
-The assistant only depends on :class:`RecherchePassages`; :class:`PassagesEnMemoire` is an
-in-memory implementation used by the tests and until the table exists.
+The real search (table ``passages``, full-text index, #130) is adapted by
+:class:`RecherchePassagesBase`. The assistant only depends on :class:`RecherchePassages`;
+:class:`PassagesEnMemoire` is an in-memory implementation used by the unit tests.
 """
 
 from __future__ import annotations
 
+import html
+import re
 from dataclasses import dataclass, field
+from itertools import combinations
 from typing import Any, Protocol
 
 from sqlalchemy.orm import Session
 
+from diagbase import passages as base
 from diagbase.assistant.texte import extrait, idf, racines
+from diagbase.models import Role
 
 
 @dataclass(frozen=True)
@@ -82,8 +87,74 @@ class PassagesEnMemoire:
         return found[:limite]
 
 
-def recherche_indisponible(
-    session: Session | None, texte: str, limite: int, filtres: FiltresPassages
-) -> list[PassageTrouve]:
-    """Used until the ``passages`` table exists: nothing is found, nothing is invented."""
-    return []
+# --- Real search (table ``passages``, #130) ------------------------------------------------
+
+MARK_RE = re.compile(r"<mark>(.*?)</mark>", re.S)
+# The full-text search requires every word: with fewer results, retry with fewer words, but
+# keep at least half of them (a passage sharing a single word of five is not an answer).
+MAX_TERMES = 6
+
+
+def marques_vers_positions(extrait_html: str) -> tuple[str, list[tuple[int, int]]]:
+    """``a <mark>b</mark> &amp; c`` → (``a b & c``, [(2, 3)]): plain text and offsets."""
+    texte: list[str] = []
+    spans: list[tuple[int, int]] = []
+    pos = 0
+    longueur = 0
+    for m in MARK_RE.finditer(extrait_html):
+        avant = html.unescape(extrait_html[pos : m.start()])
+        mot = html.unescape(m.group(1))
+        texte += [avant, mot]
+        longueur += len(avant)
+        spans.append((longueur, longueur + len(mot)))
+        longueur += len(mot)
+        pos = m.end()
+    texte.append(html.unescape(extrait_html[pos:]))
+    return "".join(texte), spans
+
+
+class RecherchePassagesBase:
+    """Adapter to :func:`diagbase.passages.rechercher_passages` for one role."""
+
+    def __init__(self, role: Role) -> None:
+        self.role = role
+
+    def _chercher(
+        self, session: Session, texte: str, limite: int, filtres: FiltresPassages
+    ) -> list[base.PassageTrouve]:
+        rapport_ids = None if filtres.rapport_id is None else [filtres.rapport_id]
+        return base.rechercher_passages(
+            session, texte, limite, base.FiltresPassages(rapport_ids=rapport_ids), role=self.role
+        )
+
+    def __call__(
+        self, session: Session | None, texte: str, limite: int, filtres: FiltresPassages
+    ) -> list[PassageTrouve]:
+        if session is None:
+            return []
+        termes = list(dict.fromkeys(texte.split()))[:MAX_TERMES]
+        found: dict[int, base.PassageTrouve] = {}
+        for k in range(len(termes), (len(termes) + 1) // 2 - 1, -1):
+            for combinaison in combinations(termes, k):
+                for p in self._chercher(session, " ".join(combinaison), limite, filtres):
+                    if p.passage_id not in found or p.pertinence > found[p.passage_id].pertinence:
+                        found[p.passage_id] = p
+            if found:  # the most words matched wins; fewer words only when nothing was found
+                break
+        best = sorted(found.values(), key=lambda p: (-p.pertinence, p.passage_id))[:limite]
+        out = []
+        for p in best:
+            court, spans = marques_vers_positions(p.extrait)
+            out.append(
+                PassageTrouve(
+                    p.passage_id,
+                    p.rapport_id,
+                    p.page,
+                    p.texte,
+                    p.pertinence,
+                    court,
+                    spans,
+                    [dict(z) for z in p.zones] if p.zones else None,
+                )
+            )
+        return out
