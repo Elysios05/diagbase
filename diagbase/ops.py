@@ -7,7 +7,7 @@ import json
 import shutil
 from collections import defaultdict
 from datetime import date, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import func, inspect, select, text
 from sqlalchemy.orm import Session
@@ -457,13 +457,13 @@ def standardise(
     ]
     result: dict[str, Any] = {"champ": champ, "lignes_concernees": len(rows), "applique": False}
     if appliquer:
-        entite = "bien" if model is m.Bien else "diagnostiqueur"
+        entite: Literal["bien", "diagnostiqueur"] = "bien" if model is m.Bien else "diagnostiqueur"
         for r in rows:
             # One history line per report pointing to this row (issue #154).
             historique.noter_changement_entite(
                 session,
                 entite,
-                r.id,
+                r.id,  # type: ignore[attr-defined]  # a Bien or a Diagnostiqueur row
                 attr,
                 getattr(r, attr),
                 canonique,

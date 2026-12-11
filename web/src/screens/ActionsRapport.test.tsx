@@ -26,6 +26,7 @@ function serveur(moi: unknown, rapport: RapportDetail, actions: Record<string, R
     const method = init?.method ?? "GET";
     if (url.pathname === "/api/moi") return { body: moi };
     if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
+    if (url.pathname.endsWith("/historique")) return { body: [] };
     if (url.pathname === "/api/rapports/types-diagnostic") return { body: TYPES };
     const action = url.pathname.split("/").pop() ?? "";
     if (method === "POST" && action in actions) return actions[action] as Reponse;
@@ -219,6 +220,7 @@ function serveurRevue(reponses: Reponse[], actions: Record<string, Reponse> = {}
     const method = init?.method ?? "GET";
     if (url.pathname === "/api/moi") return { body: RELECTEUR };
     if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
+    if (url.pathname.endsWith("/historique")) return { body: [] };
     if (url.pathname === "/api/rapports/types-diagnostic") return { body: TYPES };
     if (url.pathname === "/api/revue/1/verrou" && method === "POST") {
       return { body: { verrou_par: "relecteur" } };

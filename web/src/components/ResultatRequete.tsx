@@ -16,8 +16,9 @@ const CLASSES = ["classe", "classe_ges"];
 
 type Props = {
   reponse: ReponseRequete;
-  /** Ask the same question again with the chosen spellings ([] = exactly what was written). */
-  onVariantes: (variantes: VarianteIn[]) => void;
+  /** Ask the same question again with the chosen spellings ([] = exactly what was written).
+   *  Absent (the assistant): the other spellings are only mentioned. */
+  onVariantes?: (variantes: VarianteIn[]) => void;
   /** Put another wording in the question box (close values of an empty result). */
   onReformuler: (question: string) => void;
   /** What to export when the server kept no query number (a visitor has no history). */
@@ -37,10 +38,16 @@ export function ResultatRequete({
   return (
     <section className="panel reponse" aria-label="Réponse" data-aide="questions-reponse">
       <p className="compris">{r.reformulation}</p>
-      {r.variantes.length > 0 && (
-        // key: a new answer starts with the server's default choice again.
-        <Variantes key={r.requete_id} reponse={r} onVariantes={onVariantes} />
-      )}
+      {r.variantes.length > 0 &&
+        (onVariantes ? (
+          // key: a new answer starts with the server's default choice again.
+          <Variantes key={r.requete_id} reponse={r} onVariantes={onVariantes} />
+        ) : (
+          <p className="hint">
+            D'autres écritures de vos valeurs existent dans la base : ouvrez la question dans
+            Questions pour choisir celles à inclure.
+          </p>
+        ))}
       {r.variantes_appliquees.length > 0 && (
         <p className="hint">
           Écritures incluses :{" "}

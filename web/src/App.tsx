@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { Layout } from "./components/Layout";
 import { AdminPage } from "./screens/AdminPage";
+import { AidePage } from "./screens/AidePage";
+import { AssistantPage } from "./screens/AssistantPage";
 import { ComptePage } from "./screens/ComptePage";
 import { ConnexionPage } from "./screens/ConnexionPage";
 import { DepotPage } from "./screens/DepotPage";
@@ -21,6 +23,8 @@ export const ECRANS: { path: string; element: ReactNode }[] = [
   // ":id" is a URL parameter, read in the screen with useParams().
   { path: "rapports/:id", element: <RapportPage /> },
   { path: "questions", element: <QuestionsPage /> },
+  { path: "assistant", element: <AssistantPage /> },
+  { path: "aide", element: <AidePage /> },
   { path: "depot", element: <DepotPage /> },
   { path: "revue", element: <RevueFilePage /> },
   { path: "revue/:id", element: <RevuePage /> },

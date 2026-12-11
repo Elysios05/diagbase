@@ -36,6 +36,7 @@ export function Layout() {
           <nav aria-label="Navigation principale" data-aide="navigation">
             <NavLink to="/tableau-de-bord">Tableau de bord</NavLink>
             <NavLink to="/questions">Interroger</NavLink>
+            <NavLink to="/assistant">Assistant</NavLink>
             <NavLink to="/suivi">Suivi</NavLink>
             <LiensRelecteur />
           </nav>

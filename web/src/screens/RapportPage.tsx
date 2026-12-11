@@ -11,7 +11,9 @@ import {
 } from "../api/client";
 import { ActionsRapport } from "../components/ActionsRapport";
 import { LienDocument, TexteExtrait } from "../components/Document";
+import { HistoriqueValeurs } from "../components/HistoriqueValeurs";
 import { DocumentConfiance } from "../components/PageZones";
+import { BandeauPassage, usePassageCite } from "../components/PassageCite";
 import { ScoreExplique } from "../components/ScoreExplique";
 import {
   STATUT_LABELS,
@@ -71,6 +73,7 @@ function OrigineLiasse({ rapportId, liasse }: { rapportId: number; liasse: Liass
 function Detail({ rapport: r }: { rapport: RapportDetail }) {
   const moi = useMoi();
   const peutReviser = moi.data?.role === "relecteur" || moi.data?.role === "admin";
+  const cite = usePassageCite(r.id); // opened from the assistant on a passage (#156)
 
   return (
     <>
@@ -131,17 +134,21 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       {r.nb_pages !== null && (
         <section className="panel" data-aide="rapport-document">
           <h2>Document</h2>
+          <BandeauPassage cite={cite} />
           <DocumentConfiance
             rapportId={r.id}
             nbPages={r.nb_pages}
             positions={r.positions}
             confiances={r.confiances}
+            pageDemandee={cite.page}
+            passage={cite.passage?.zones}
           />
         </section>
       )}
 
       {r.format === "docx" && (
         <section className="panel" aria-label="Texte du document Word">
+          <BandeauPassage cite={cite} />
           <TexteExtrait rapportId={r.id} />
         </section>
       )}
@@ -155,6 +162,12 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       <section className="panel" data-aide="rapport-journal">
         <h2>Journal</h2>
         <Journal evenements={r.journal} />
+      </section>
+
+      <section className="panel" data-aide="rapport-historique">
+        <h2>Historique des valeurs</h2>
+        {/* maj_le changes with the report: the history is then read again. */}
+        <HistoriqueValeurs rapportId={r.id} version={r.maj_le} />
       </section>
 
       {r.json_extrait && (

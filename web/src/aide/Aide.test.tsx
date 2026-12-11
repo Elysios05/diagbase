@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ECRANS } from "../App";
 import { ANONYME, mockFetch, renderApp } from "../test-utils";
-import { AIDES, aidePour, LIEN_GUIDE } from "./index";
+import { AIDES, aidePour } from "./index";
 
 /** "Who am I" answers as an anonymous visitor; the follow-up list is empty. */
 function serveur() {
@@ -53,10 +53,9 @@ describe("aide contextuelle", () => {
     expect(within(p).getByRole("heading", { name: "Ce que fait cet écran" })).toBeInTheDocument();
     expect(within(p).getByRole("heading", { name: "Questions fréquentes" })).toBeInTheDocument();
     expect(within(p).getByText("Que veulent dire les états ?")).toBeInTheDocument();
-    expect(within(p).getByRole("link", { name: "Consulter le guide utilisateur" })).toHaveAttribute(
-      "href",
-      LIEN_GUIDE,
-    );
+    // The guide link is replaced by the assistant (#156).
+    expect(within(p).getByText("Cette aide ne répond pas à votre question ?")).toBeInTheDocument();
+    expect(within(p).getByLabelText("Demandez à l'assistant")).toBeInTheDocument();
   });
 
   it("survoler ou atteindre une étape met en évidence l'élément décrit", async () => {
