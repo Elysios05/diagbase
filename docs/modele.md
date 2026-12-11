@@ -176,11 +176,16 @@ lecture seule n'a aucun droit sur `passages` : les questions en SQL restent sur 
 from diagbase.passages import FiltresPassages, rechercher_passages
 
 trouves = rechercher_passages(
-    session, "combles isolés", limite=5, filtres=FiltresPassages(types_diagnostic=["DPE"]),
+    session,
+    "combles isolés",
+    limite=5,
+    filtres=FiltresPassages(types_diagnostic=["DPE"]),
     role=utilisateur.role,
 )
 for t in trouves:
-    print(t.fichier_source, t.page, t.extrait)   # « <mark>Isolation</mark> des <mark>combles</mark>… »
+    print(
+        t.fichier_source, t.page, t.extrait
+    )  # « <mark>Isolation</mark> des <mark>combles</mark>… »
 ```
 
 Base existante (avant `0009`) : `diagbase passages --reconstruire` relit les documents déjà extraits.

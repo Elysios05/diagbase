@@ -96,9 +96,14 @@ def test_paragraphes_et_lignes_de_tableau_depuis_les_mots():
     assert zone["largeur_page"] == 595.0 and zone["hauteur_page"] == 842.0
 
 
-def test_mots_dans_le_desordre_remis_en_lignes():
-    page = _page(_mot("combles", 100, 50.5), _mot("Isolation", 40, 50), _mot("Bas", 40, 90))
-    assert [p.texte for p in decouper([page], "")] == ["Isolation combles", "Bas"]
+def test_ordre_de_lecture_et_ligne_scannee_de_travers():
+    # a scanned title whose words drift by several points stays one line
+    titre = [_mot("ÉTAT", 50, 90.5), _mot("RELATIF", 80, 93.6), _mot("TERMITES", 130, 95.5)]
+    # going back to the left = a new line, even at the same height
+    page = _page(*titre, _mot("Retour", 40, 96), _mot("Bas", 40, 140))
+    assert [p.texte for p in decouper([page], "")] == ["ÉTAT RELATIF TERMITES Retour", "Bas"]
+    lignes = decouper([page], "")[0].zones
+    assert lignes is not None and len(lignes) == 2
 
 
 def test_texte_sans_positions_word():
