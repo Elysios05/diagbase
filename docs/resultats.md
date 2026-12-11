@@ -1,6 +1,6 @@
 # Résultats du benchmark
 
-Généré le 10/12/2026 à 23:45 par `python scripts/benchmark.py --n 200 --seed 42 --liasses 10 --scans-abimes 20` en 115 s. Données 100 % synthétiques (générateur du dépôt), fournisseur IA **mock** (déterministe, sans réseau) sauf section « mode réel ».
+Généré le 11/12/2026 à 05:22 par `python scripts/benchmark.py --n 200 --seed 42 --liasses 10 --scans-abimes 20` en 171 s. Données 100 % synthétiques (générateur du dépôt), fournisseur IA **mock** (déterministe, sans réseau) sauf section « mode réel ».
 
 ## En bref
 
@@ -149,7 +149,7 @@ Par champ (PDF texte et scannés ensemble), du moins au mieux localisé. Les val
 
 ## 2. Pipeline et validation automatique
 
-Après un premier passage sans aucune intervention : COMMITTED = 155, REVIEW_REQUIRED = 45 (en 33.6 s ; reprises : 0 de structure, 135 de données).
+Après un premier passage sans aucune intervention : COMMITTED = 155, REVIEW_REQUIRED = 45 (en 51.9 s ; reprises : 0 de structure, 135 de données).
 
 **Taux de validation automatique : 77.5 %.** Les rapports en revue le sont surtout pour des désaccords d'identité avec la base de référence (variantes d'écriture systématiques d'un cabinet ou d'une ville, faute dans la référence) : la règle « fiabilité d'abord » les fait arbitrer par un humain.
 
@@ -238,7 +238,7 @@ Copies abîmées des 20 premiers scans de ce jeu, plus dégradées que ceux du g
 | Jeu | Documents | Champs exacts | Verdicts faux | Verdicts en revue |
 |---|---|---|---|---|
 | rotation | 7 | 241/246 (98.0 %) | 0 | 0 |
-| bruit | 7 | 118/270 (43.7 %) | 0 | 2 |
+| bruit | 7 | 125/270 (46.3 %) | 0 | 13 |
 | basse résolution | 6 | 163/176 (92.6 %) | 0 | 2 |
 
 ## Limites
