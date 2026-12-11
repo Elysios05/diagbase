@@ -26,6 +26,9 @@ export function useZoneChoisie(
   rapportId: number,
   positions: Positions | undefined,
   confiances: Confiances | undefined,
+  /** Page asked in the address by a passage link (#156): shown first, and no field is chosen
+   *  by default (the passage is what the user came for). */
+  pageDemandee: number | null = null,
 ) {
   const [etat, setEtat] = useState({
     rapportId,
@@ -38,9 +41,10 @@ export function useZoneChoisie(
   if (etat.rapportId !== rapportId) {
     setEtat({ rapportId, champ: null, page: null, clic: false });
   }
-  const champ = etat.champ ?? champsTries(confiances ?? {})[0]?.[0] ?? null;
+  const parDefaut = pageDemandee === null ? (champsTries(confiances ?? {})[0]?.[0] ?? null) : null;
+  const champ = etat.champ ?? parDefaut;
   const pageDuChamp = champ ? positions?.[champ]?.[0]?.page : undefined;
-  const page = etat.page ?? pageDuChamp ?? 1;
+  const page = etat.page ?? pageDuChamp ?? pageDemandee ?? 1;
   return {
     champ,
     page,
@@ -158,12 +162,23 @@ type PageProps = {
   choisi: Choisi | null;
   /** Scroll the frame into view: only after a click, not when the screen opens. */
   defiler: boolean;
+  /** Zones of a passage cited by the assistant (#156), framed in their own style. */
+  passage?: Zone[];
 };
 
 /** One page of the PDF as an image, with the chosen field's zones framed over it. */
-export function PageDocument({ rapportId, nbPages, page, onPage, choisi, defiler }: PageProps) {
+export function PageDocument({
+  rapportId,
+  nbPages,
+  page,
+  onPage,
+  choisi,
+  defiler,
+  passage = [],
+}: PageProps) {
   const [erreur, setErreur] = useState<number | null>(null);
   const zones = (choisi?.zones ?? []).filter((z) => z.page === page);
+  const zonesPassage = passage.filter((z) => z.page === page);
   const ton = choisi?.niveau ? NIVEAUX[choisi.niveau].ton : "petrol";
 
   // Bring the framed zone into view when it appears after a click (on a phone, the page is
@@ -199,6 +214,13 @@ export function PageDocument({ rapportId, nbPages, page, onPage, choisi, defiler
         <LienDocument rapportId={rapportId} format="pdf" />
       </div>
       {choisi && <p className="hint page-choisi">{ouEstIl(choisi, zones.length > 0)}</p>}
+      {passage.length > 0 && (
+        <p className="hint page-choisi">
+          {zonesPassage.length > 0
+            ? "Passage cité : encadré en pointillés sur cette page."
+            : `Passage cité : page ${passage[0]?.page}.`}
+        </p>
+      )}
       {erreur === page ? (
         <p role="alert" className="alert">
           Impossible d'afficher la page {page}. Ouvrez le PDF pour la lire.
@@ -210,18 +232,23 @@ export function PageDocument({ rapportId, nbPages, page, onPage, choisi, defiler
             alt={`Page ${page} du document`}
             onError={() => setErreur(page)}
           />
+          {zonesPassage.map((z, i) => (
+            <div
+              key={`passage-${z.x0}-${z.top}-${i}`}
+              // The user came for this passage: bring it into view when the page opens.
+              ref={i === 0 ? montrer : undefined}
+              className="zone zone-passage"
+              data-testid="zone-passage"
+              style={styleZone(z)}
+            />
+          ))}
           {zones.map((z, i) => (
             <div
               key={`${choisi?.libelle}-${z.x0}-${z.top}-${i}`}
               ref={i === 0 && defiler ? montrer : undefined}
               className={`zone bord-${ton}`}
               data-testid="zone"
-              style={{
-                left: `${(z.x0 / z.largeur_page) * 100}%`,
-                top: `${(z.top / z.hauteur_page) * 100}%`,
-                width: `${((z.x1 - z.x0) / z.largeur_page) * 100}%`,
-                height: `${((z.bottom - z.top) / z.hauteur_page) * 100}%`,
-              }}
+              style={styleZone(z)}
             />
           ))}
         </div>
@@ -230,17 +257,37 @@ export function PageDocument({ rapportId, nbPages, page, onPage, choisi, defiler
   );
 }
 
+/** Position of a zone over the page image, in percentages (follows the image's size). */
+function styleZone(z: Zone) {
+  return {
+    left: `${(z.x0 / z.largeur_page) * 100}%`,
+    top: `${(z.top / z.hauteur_page) * 100}%`,
+    width: `${((z.x1 - z.x0) / z.largeur_page) * 100}%`,
+    height: `${((z.bottom - z.top) / z.hauteur_page) * 100}%`,
+  };
+}
+
 type DocumentProps = {
   rapportId: number;
   nbPages: number;
   positions: Positions;
   confiances: Confiances;
+  /** A passage cited by the assistant: its page first, its zones framed. */
+  pageDemandee?: number | null;
+  passage?: Zone[];
 };
 
 /** Detail page: the list and the page side by side (the page goes under the list on a
  * phone). The review screen places the same two pieces in its own layout. */
-export function DocumentConfiance({ rapportId, nbPages, positions, confiances }: DocumentProps) {
-  const zone = useZoneChoisie(rapportId, positions, confiances);
+export function DocumentConfiance({
+  rapportId,
+  nbPages,
+  positions,
+  confiances,
+  pageDemandee = null,
+  passage,
+}: DocumentProps) {
+  const zone = useZoneChoisie(rapportId, positions, confiances, pageDemandee);
   return (
     <div className="zones-detail">
       {Object.keys(confiances).length > 0 && (
@@ -260,6 +307,7 @@ export function DocumentConfiance({ rapportId, nbPages, positions, confiances }:
         onPage={zone.setPage}
         choisi={champChoisi(zone.champ, positions, confiances)}
         defiler={zone.clic}
+        passage={passage}
       />
     </div>
   );

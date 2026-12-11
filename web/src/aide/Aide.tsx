@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useLocation } from "react-router";
-import { aidePour, LIEN_GUIDE } from "./index";
+import { Assistant } from "../assistant/Assistant";
+import { aidePour } from "./index";
 import type { EtapeAide } from "./types";
 
 export const PANNEAU_ID = "aide-panneau";
@@ -130,12 +131,10 @@ export function PanneauAide({ ouvert, onFermer }: { ouvert: boolean; onFermer: (
           <p>Aucune aide pour cet écran.</p>
         )}
       </div>
-      <p className="aide-pied">
-        Cette aide ne répond pas à votre question ?{" "}
-        <a href={LIEN_GUIDE} target="_blank" rel="noreferrer">
-          Consulter le guide utilisateur
-        </a>
-      </p>
+      <div className="aide-pied">
+        <p>Cette aide ne répond pas à votre question ?</p>
+        <Assistant compact />
+      </div>
     </aside>
   );
 }

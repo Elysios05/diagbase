@@ -10,6 +10,7 @@ describe("RapportPage", () => {
     mockFetch((url) => {
       if (url.pathname === "/api/moi") return { body: ANONYME };
       if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
+      if (url.pathname.endsWith("/historique")) return { body: [] };
       return { body: detail(1) };
     });
 
@@ -40,6 +41,7 @@ describe("RapportPage", () => {
     mockFetch((url) => {
       if (url.pathname === "/api/moi") return { body: ANONYME };
       if (url.pathname === "/api/rapports/51/score") return { body: SCORE };
+      if (url.pathname.endsWith("/historique")) return { body: [] };
       return {
         body: {
           ...detail(51),
@@ -62,6 +64,7 @@ describe("RapportPage", () => {
     mockFetch((url) => {
       if (url.pathname === "/api/moi") return { body: RELECTEUR };
       if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
+      if (url.pathname.endsWith("/historique")) return { body: [] };
       return { body: detail(1) };
     });
 
@@ -79,6 +82,7 @@ describe("RapportPage", () => {
       if (url.pathname === "/api/rapports/1/score") {
         return { status: 409, body: { detail: "Le rapport n° 1 n'a pas encore de score qualité." } };
       }
+      if (url.pathname.endsWith("/historique")) return { body: [] };
       return { body: detail(1) };
     });
 

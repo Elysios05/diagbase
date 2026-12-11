@@ -12,6 +12,7 @@ import {
 import { ActionsRevue, type Issue } from "../components/ActionsRevue";
 import { ApercuDocument, LienDocument } from "../components/Document";
 import { ListeConfiance, PageDocument, champChoisi, useZoneChoisie } from "../components/PageZones";
+import { BandeauPassage, usePassageCite } from "../components/PassageCite";
 import { ScoreExplique } from "../components/ScoreExplique";
 import { DECISIONS, champLabel, typeLabel, valeurTexte } from "../labels";
 
@@ -36,7 +37,9 @@ export function RevuePage() {
   }, [id, prendreVerrou, oublierVerrou]);
 
   // The field chosen in the confidence list and the page shown (#105).
-  const zone = useZoneChoisie(id, ecran.data?.positions, ecran.data?.confiances);
+  // Opened from the assistant on a passage (#156): its page first, its zones framed.
+  const cite = usePassageCite(id);
+  const zone = useZoneChoisie(id, ecran.data?.positions, ecran.data?.confiances, cite.page);
 
   if (ecran.isPending) return <p className="hint">Chargement…</p>;
   if (ecran.isError) {
@@ -79,6 +82,7 @@ export function RevuePage() {
           aria-label="Document source"
           data-aide="revue-document"
         >
+          <BandeauPassage cite={cite} />
           {r.nb_pages === null ? (
             <ApercuDocument rapportId={r.rapport_id} format={r.format} fichier={r.fichier} />
           ) : (
@@ -89,6 +93,7 @@ export function RevuePage() {
               onPage={zone.setPage}
               choisi={choisi}
               defiler={zone.clic}
+              passage={cite.passage?.zones}
             />
           )}
         </section>

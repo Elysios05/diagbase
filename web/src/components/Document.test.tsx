@@ -14,6 +14,7 @@ function serveur(format: "pdf" | "docx", texte = TEXTE) {
     const method = init?.method ?? "GET";
     if (url.pathname === "/api/moi") return { body: RELECTEUR };
     if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
+    if (url.pathname.endsWith("/historique")) return { body: [] };
     if (url.pathname === "/api/rapports/1/texte") return { body: { texte, ocr: false } };
     if (url.pathname === "/api/revue/1/verrou" && method === "POST") {
       return { body: { verrou_par: "relecteur" } };

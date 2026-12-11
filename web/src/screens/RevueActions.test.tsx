@@ -24,6 +24,7 @@ function serveur(actions: Record<string, Reponse> = {}, verrou?: Reponse) {
     const method = init?.method ?? "GET";
     if (url.pathname === "/api/moi") return { body: RELECTEUR };
     if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
+    if (url.pathname.endsWith("/historique")) return { body: [] };
     if (url.pathname === "/api/revue/1/verrou" && method === "POST") {
       return verrou ?? { body: { verrou_par: "relecteur" } };
     }
