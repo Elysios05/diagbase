@@ -47,11 +47,11 @@ demander d'abord.
 | Équipe | Fichiers | Spec | Brief |
 |---|---|---|---|
 | Chef de projet | `diagbase/main.py`, `config.py`, `bootstrap.py`, `cli.py`, `pyproject.toml`, `tests/conftest.py`, `tests/factories.py`, `CLAUDE.md`, `README.md`, `docs/` (hors `docs/qa/`, `resultats.md`) | tout | `docs/agents/chef.md` |
-| Données | `diagbase/models.py`, `db.py`, `fusions.py`, `sauvegarde.py`, `doublons_diagnostiqueurs.py`, `views.py`, `referentiel.py`, `demo_seed.py`, `diagbase/demo/`, `alembic/`, `data/`, `scripts/generer_demo.py` | §2, démo | `docs/agents/donnees.md` |
+| Données | `diagbase/models.py`, `db.py`, `passages.py`, `historique.py`, `fusions.py`, `sauvegarde.py`, `doublons_diagnostiqueurs.py`, `views.py`, `referentiel.py`, `demo_seed.py`, `diagbase/demo/`, `alembic/`, `data/`, `scripts/generer_demo.py` | §2, démo | `docs/agents/donnees.md` |
 | Extraction | `diagbase/extraction/` | §3 | `docs/agents/extraction.md` |
 | Pipeline | `diagbase/pipeline/` | §4 | `docs/agents/pipeline.md` |
 | Contrôle | `diagbase/quality/`, `diagbase/review/`, `normalisation.py`, `unites.py` | §5, §6 | `docs/agents/controle.md` |
-| Questions | `diagbase/nlsql/` | §7 | `docs/agents/questions.md` |
+| Questions | `diagbase/nlsql/`, `diagbase/assistant/` | §7 | `docs/agents/questions.md` |
 | Interface | `diagbase/api/`, `web/` (React), `auth.py`, `security.py`, `comptes.py`, `ops.py` | §8, §9 | `docs/agents/interface.md` |
 | Qualité & CI | `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`, `benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/captures.py`, `docs/qa/`, `docs/resultats.md` | tout | `docs/agents/qualite.md` |
 
