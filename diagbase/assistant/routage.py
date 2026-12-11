@@ -12,7 +12,8 @@ answer (it is shown to the user):
 4. it asks for a count or a list (« combien », « nombre de », « liste », « quels… »,
    « moyenne »…) → **sql** ;
 5. the SQL translator recognises a criterion (type, class, town, deadline…) → **sql** ;
-6. otherwise → **documents** (search in the text; nothing found = said so).
+6. otherwise → **documents** (search in the text); if nothing is found there, the guide
+   sections are tried, and the answer says that the documents had nothing.
 """
 
 from __future__ import annotations
@@ -65,6 +66,8 @@ class Routage:
     raison: str
     # Report named in the question (« rapport n° 12 »), to restrict the search.
     rapport_id: int | None = None
+    # Rule 6 (no rule applied): if the documents give nothing, the guide is tried.
+    repli: bool = False
 
 
 def router(question: str) -> Routage:
@@ -82,7 +85,9 @@ def router(question: str) -> Routage:
         return Routage("sql", "la question demande un nombre ou une liste")
     if translate_mock(question, {}, "sqlite").comprise:
         return Routage("sql", "la question contient des critères de recherche (type, classe…)")
-    return Routage("documents", "aucune règle particulière : recherche dans le texte des documents")
+    return Routage(
+        "documents", "aucune règle particulière : recherche dans le texte des documents", repli=True
+    )
 
 
 def sans_reference(question: str) -> str:

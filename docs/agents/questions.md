@@ -57,7 +57,8 @@ Questions types pour les tests d'acceptation.
   dans les rapports / passage… » → documents ; 3) « comment / où + verbe / à quoi sert / je n'arrive pas /
   puis-je » ou un mot de l'outil (déposer, exporter, mot de passe, mode expert, revue…, sauf si un nombre ou une
   liste est demandé) → aide ; 4) « combien / nombre de / liste / quels… / moyenne / répartition » → SQL ;
-  5) le traducteur SQL reconnaît un critère (type, classe, ville…) → SQL ; 6) sinon → documents. L'utilisateur
+  5) le traducteur SQL reconnaît un critère (type, classe, ville…) → SQL ; 6) sinon → documents, et si rien
+  n'y est trouvé, sections du guide (le message dit d'abord « je ne trouve pas … dans les documents »). L'utilisateur
   peut forcer la route (`route` dans la requête).
   Décisions techniques (internes) : recherche par mots sur une **racine légère** (minuscules, sans accents,
   terminaisons courantes retirées : « isolés » = « isolation ») avec mots rares plus lourds ; mots « où
@@ -70,7 +71,8 @@ Questions types pour les tests d'acceptation.
   Passages : l'assistant code contre `RecherchePassages` (Protocol, `diagbase/assistant/passages.py`) ; tant
   que #130 n'est pas fusionnée, la route utilise `recherche_indisponible` (rien trouvé → « je ne trouve pas »).
   Tests : `tests/questions/` ; jeu de 30 questions (10 aide, 10 documents, 10 chiffrées, guide et passages
-  synthétiques dans `tests/questions/jeu_assistant.py`) : 30/30, aucune réponse sans source.
+  synthétiques dans `tests/questions/jeu_assistant.py`) : 30/30, aucune réponse sans source. Vérifié aussi à
+  la main sur le nouveau guide réel (69 sections) : 8/8 questions d'aide vers la bonne section.
   Reste : brancher `rechercher_passages` de #130 dans `get_recherche_passages` (adaptateur au format
   `PassageTrouve`) dès sa fusion ; écran (panneau d'aide + page dédiée, route `/aide` qui affiche le guide avec
   les mêmes ancres, ouverture du rapport sur `page`/`passage`) = issue Interface séparée.
