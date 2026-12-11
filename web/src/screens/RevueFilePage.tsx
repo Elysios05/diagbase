@@ -43,6 +43,7 @@ export function RevueFilePage() {
           <button
             type="button"
             className="btn btn-primary"
+            data-aide="revue-commencer"
             disabled={commencer.isPending}
             onClick={() => commencer.mutate()}
           >
@@ -72,7 +73,7 @@ export function RevueFilePage() {
 function TableFile({ rapports }: { rapports: EntreeRevue[] }) {
   const moi = useMoi();
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" data-aide="revue-file">
       <table className="data">
         <thead>
           <tr>

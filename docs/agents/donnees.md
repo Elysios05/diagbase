@@ -125,3 +125,30 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     les rapports ordinaires ne changent pas. Octets reproductibles (date et /ID de PDFium fixés).
   - Reste : `demo_seed` / `diagbase demo` n'ingèrent pas encore les liasses (attend le découpage #106 et le
     pipeline #107).
+
+- 11 déc — issue #130 (`donnees/issue-130-passages-plein-texte`) : passages et recherche plein texte.
+  - Décision d'Alexandre (via le chef, sur l'issue) : table `passages` + index plein texte, base du futur
+    assistant (#133, équipe Questions).
+  - Migration `0009_passages` (réversible, testée SQLite et PostgreSQL 16) : `passages` (`Passage` : `rapport_id`
+    FK `ON DELETE CASCADE`, `page`, `rang` sur la page, `texte` ≤ 500 car., `zones` JSON même forme que
+    `Rapport.positions`, `None` pour un Word). Index créé par `views.create_fulltext` (aussi après `create_all`
+    via un événement du modèle) : PostgreSQL = configuration `diagbase_fr` (french + unaccent), colonne générée
+    `recherche tsvector` + GIN ; SQLite = FTS5 `passages_fts` + 3 déclencheurs. Le rôle lecture seule n'a aucun
+    droit dessus (testé).
+  - Module `diagbase/passages.py` (à ajouter aux fichiers Données dans `CLAUDE.md`). API stable pour Questions :
+    `rechercher_passages(session, texte, limite=10, filtres: FiltresPassages | None = None, *, role: Role)
+    -> list[PassageTrouve]` ; `FiltresPassages(rapport_ids, types_diagnostic, bien_id)` ; `PassageTrouve` :
+    `passage_id, rapport_id, fichier_source, type_diagnostic, page, rang, texte, zones, pertinence, extrait`
+    (extrait HTML échappé, mots trouvés en `<mark>`). Tous les mots requis ; limite bornée 1–100 ; question vide
+    → `[]` ; rôle inconnu → `PermissionError` (tout rôle connu voit tout : un lecteur ouvre déjà chaque document).
+  - Découpage : lignes formées dans l'ordre de lecture (un mot qui revient à gauche ou s'écarte de 0,7 hauteur
+    ouvre une ligne : tient les scans de travers), paragraphe coupé par un saut vertical, ligne avec un écart
+    > 15 pt = ligne de tableau seule. Page sans mots (Word, OCR sans boîtes) : texte `[page n]`.
+  - Remplissage : `workers.extract_one` (autorisé par le chef) relit le document via le cache de l'extraction
+    hors transaction, puis `indexer_rapport` remplace les passages (relance = recalcul ; illisible = aucun).
+    Commande `diagbase passages [--reconstruire] [--chercher TEXTE]` (3 lignes dans `cli.py`).
+  - SQLite n'a pas de racines françaises : préfixe approché (« isolés » → `isol*`) + quelques mots vides.
+  - Mesures (démo 200 rapports = 219 documents, 2 264 passages, 10 questions × 20) : SQLite médiane 1,6 ms,
+    p95 5,9 ms ; PostgreSQL 16 médiane 4,2 ms, p95 8,6 ms. `--reconstruire` : 1,2 s (cache de texte chaud).
+  - Reste : l'assistant (#133) et l'écran (Interface) ; `docs/choix-techniques.md` pourrait citer le compromis
+    SQLite/PostgreSQL (chef).

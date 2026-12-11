@@ -29,6 +29,7 @@ export function DoublonsDiagnostiqueurs() {
     <section
       className="panel"
       id="diagnostiqueurs"
+      data-aide="admin-diagnostiqueurs"
       aria-labelledby="titre-diagnostiqueurs"
     >
       <h2 id="titre-diagnostiqueurs">Diagnostiqueurs en double probable</h2>

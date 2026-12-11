@@ -15,6 +15,7 @@ export function HistoriqueFusions() {
     <section
       className="panel historique-fusions"
       id="fusions"
+      data-aide="admin-fusions"
       aria-labelledby="titre-fusions"
     >
       <h2 id="titre-fusions">Historique des fusions</h2>

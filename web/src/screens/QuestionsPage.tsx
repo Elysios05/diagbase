@@ -60,7 +60,7 @@ export function QuestionsPage() {
       <h1>Interroger la base</h1>
       <div className="questions">
         <div className="questions-principal">
-          <form className="panel stack" onSubmit={poser}>
+          <form className="panel stack" onSubmit={poser} data-aide="questions-champ">
             <label htmlFor="question">Votre question</label>
             <ChampQuestion valeur={question} onChange={setQuestion} />
             <div className="actions-ligne">
@@ -79,7 +79,7 @@ export function QuestionsPage() {
             </p>
           </form>
 
-          <details className="panel">
+          <details className="panel" data-aide="questions-expert">
             <summary>Mode expert : filtres sans IA</summary>
             <FiltresExpert
               occupe={requete.isPending}
@@ -125,7 +125,7 @@ type HistoriqueProps = { occupe: boolean; onRejouer: (requeteId: number) => void
 function HistoriqueRequetes({ occupe, onRejouer }: HistoriqueProps) {
   const historique = useQuery({ queryKey: ["requetes", "historique"], queryFn: api.historique });
   return (
-    <aside className="panel historique" aria-label="Historique">
+    <aside className="panel historique" aria-label="Historique" data-aide="questions-historique">
       <h2>Historique</h2>
       {historique.isError && (
         <p role="alert" className="alert">

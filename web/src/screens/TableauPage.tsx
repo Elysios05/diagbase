@@ -53,7 +53,7 @@ export function TableauPage() {
 /** The four headline numbers, worded like the HTMX dashboard. */
 function Indicateurs({ d }: { d: TableauDeBord }) {
   return (
-    <div className="kpis">
+    <div className="kpis" data-aide="tableau-indicateurs">
       <div className="kpi">
         <span className="kpi-label">Rapports reçus</span>
         <strong className="kpi-value">{frNombre(d.nb_rapports)}</strong>
@@ -97,7 +97,7 @@ function Indicateurs({ d }: { d: TableauDeBord }) {
 function Volumes({ volumes }: { volumes: Record<string, number> }) {
   const presents = STATUTS.filter((s: Statut) => (volumes[s] ?? 0) > 0);
   return (
-    <section className="panel" aria-labelledby="titre-volumes">
+    <section className="panel" aria-labelledby="titre-volumes" data-aide="tableau-volumes">
       <h2 id="titre-volumes">Volumes par état</h2>
       {presents.length === 0 ? (
         <p>Aucun rapport pour l'instant.</p>
