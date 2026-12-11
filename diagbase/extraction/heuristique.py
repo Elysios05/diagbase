@@ -255,6 +255,11 @@ def _is_bullet(line: str) -> bool:
     return bool(BULLET_START.match(line) and re.search(r"\S\s+[-–—]\s+\S", line[2:]))
 
 
+# Next bullet whose dash OCR read as other punctuation (« . — G07 - Étanchéité … »): never
+# the continuation of the bullet above (#126: it was glued to it and lost).
+CODED_BULLET = re.compile(r"^[\W_]*[A-Z]\s?[0-9oOIlS]{2,3}\s*[-–—]\s")
+
+
 def _merge_wrapped(lines: list[str]) -> list[str]:
     """Narrative bullets wrap over several lines: glue the continuation back."""
     out: list[str] = []
@@ -263,6 +268,7 @@ def _merge_wrapped(lines: list[str]) -> list[str]:
             out
             and _is_bullet(out[-1])
             and not BULLET_START.match(line)
+            and not CODED_BULLET.match(line)
             and not line.startswith(("[page", "Document fictif"))
             and not out[-1].rstrip(" |").endswith(".")
         ) or (
@@ -486,7 +492,7 @@ def extract(texte: str, code: TypeDiagnostic, ocr: bool = False) -> dict[str, An
         payload["resultat"], extrait = _plomb(doc)
     elif code in (TypeDiagnostic.ELECTRICITE, TypeDiagnostic.GAZ):
         payload["resultat"], extrait = _points(
-            doc, "E" if code is TypeDiagnostic.ELECTRICITE else "G", alertes
+            doc, "E" if code is TypeDiagnostic.ELECTRICITE else "G", alertes, ocr
         )
     elif code is TypeDiagnostic.TERMITES:
         payload["resultat"], extrait = _termites(doc)
@@ -688,7 +694,7 @@ OCR_BULLET = (
     r"^[-–—=_\s]*(?P<code>{code})\s*[-–—]\s*(?P<lib>.+?)\s*:\s*"
     r"(?P<res>conforme|anomalie constat[ée]e|non v[ée]rifiable)"
     r"(?:\s*\(\s*localisation\s*:\s*(?P<loc>[^)]+?)\s*\))?\s*[.,]?"
-    r"(?:\s*Observation\s*:?\s*(?P<obs>.+?))?[\s.|]*$"
+    r"(?:\s*Observation\s*:?\s*(?P<obs>.+?))?[\s.|:]*$"  # « conforme... : » (#126)
 )
 # Location / observation printed on the line under the point (dotted-leader forms).
 CONTINUATION = re.compile(
@@ -731,7 +737,7 @@ def _continuation(line: str) -> tuple[str | None, str | None] | None:
 
 
 def _points(
-    doc: Document, prefix: str, alertes: list[str] | None = None
+    doc: Document, prefix: str, alertes: list[str] | None = None, ocr: bool = False
 ) -> tuple[dict[str, Any], str | None]:
     """Control points (electricity, gas). A row that is seen but cannot be read (code or result
     unreadable) is never guessed: it raises an unreadable-verdict alert (Alexandre, 6 Dec)."""
@@ -756,7 +762,8 @@ def _points(
             used.add(i)
             if _continuation(nxt) is not None:
                 used.add(i + 1)
-    for point, alerte in unread_points(lines, used, roles, prefix, {p["code"] for p in points}):
+    known = {p["code"] for p in points}
+    for point, alerte in unread_points(lines, used, roles, prefix, known, ocr):
         if point is not None:
             points.append(point)
         alertes.append(alerte)
@@ -860,12 +867,29 @@ def _unread_alert(liste: str, cle: str, verdict: str, lu: str | None) -> str:
     return f"{UNREADABLE_VERDICT}resultat.{liste}[{cle}].{verdict}{suffix}"
 
 
+# Start of a table whose header OCR did not recognise as one (« Libellé », « Code ‘ Risque »,
+# the legend « C = conforme … »): the rows below it, up to the first row read, belong to the
+# table (#126).
+LOOSE_TABLE_START = re.compile(
+    r"^[\W_]*(?:code\W+(?:libelle|risque)|libelle|risque\W+expo|c\s*=\s*conforme)\b"
+    r"|^[\W_]*code[\W_]*$"
+)
+
+
+def _is_coded_row(rest: str, verdict_word: re.Pattern[str] | None) -> bool:
+    """After a readable code, at least one word of a label or a verdict word (« R04 roux de »)."""
+    if re.search(r"[^\W\d_]{3,}", rest):
+        return True
+    return verdict_word is not None and verdict_word.search(rest) is not None
+
+
 def unread_rows(
     lines: list[str],
     used: set[int],
     prefix: str,
     known: set[str],
     verdict_word: re.Pattern[str] | None = None,
+    ocr: bool = False,
 ) -> list[tuple[str | None, str, str]]:
     """Rows of a table that were seen but not read, as (code or None, rest of the row, line).
 
@@ -874,12 +898,25 @@ def unread_rows(
       before the first / after the last one when it ends with a verdict word
       (« Tuyauteries fixes d'alimentation CONFORME »).
     ``used``: lines read as a header, a row or a row's continuation; ``prefix``: letter of
-    the codes (empty for a table without codes)."""
+    the codes (empty for a table without codes).
+
+    With ``ocr`` (scans, #126: a row announced by the document must never be lost without an
+    alert): a code may follow any punctuation (« | RO2 | », « . RO6 »), sit above the first
+    row read and carry a single word; rows without a code ending with a verdict word are
+    looked for in the whole run of such lines above and below the rows read; rows between a
+    table start missed by the header rules (:data:`LOOSE_TABLE_START`) and the first row read
+    are rows of the table."""
+    if not used and ocr:
+        # Nothing read: the table starts at its header, if OCR read one.
+        head = next((i for i, ln in enumerate(lines) if LOOSE_TABLE_START.match(fold(ln))), None)
+        used = set() if head is None else {head}
     if not used:
         return []
     first, last = min(used), max(used)
+    # On a scan, a code may follow punctuation or a first cell of specks (« cs u : D | RO3 »).
+    lead = r"(?:[^|]*\|)?[\W_]*" if ocr else r"[-–—=_\s]*"
     code_start = re.compile(
-        rf"^[-–—=_\s]*(?P<code>[{prefix}]\s?[0-9oOIlS]{{2,3}})(?![\w'])"
+        rf"^{lead}(?P<code>[{prefix}]\s?[0-9oOIlS]{{2,3}})(?![\w'])"
         r"[\s|.:;\-–—]*(?P<rest>.*)$"
         if prefix
         else r"(?!)"  # rows without a code (asbestos materials)
@@ -889,21 +926,64 @@ def unread_rows(
     top = first - 1
     if top >= 1 and _continuation(lines[top]) is not None:
         top -= 1
+
+    # On a scan, a code too damaged to be read (« — RO - Inondation : bien non 16m »).
+    damaged_code = re.compile(rf"^[\W_]*[{prefix}]\s?[0-9oOIlS]{{1,3}}(?![\w'])")
+
+    def edge_row(i: int) -> bool:
+        line = lines[i]
+        announced = verdict_word is not None and verdict_word.search(line) is not None
+        if ocr and prefix and damaged_code.match(line):
+            announced = True
+        return i not in used and _is_row_like(line) and _continuation(line) is None and announced
+
+    def coded_row(i: int) -> bool:
+        m = code_start.match(lines[i])
+        return (
+            m is not None
+            and normalize_code(m.group("code"), prefix) is not None
+            and _is_coded_row(m.group("rest"), verdict_word)
+        )
+
+    edges = {top, first - 1, last + 1}
+    start = first
+    if ocr:
+        # Whole runs of table rows (read, coded or ending with a verdict word) above and
+        # below the rows read: rows of the run ending with a verdict word are unread rows.
+        def in_run(i: int) -> bool:
+            return i in used or coded_row(i) or edge_row(i)
+
+        i = top
+        while i >= 0 and in_run(i):
+            edges.add(i)
+            i -= 1
+        i = last + 1
+        while i < len(lines) and in_run(i):
+            edges.add(i)
+            i += 1
+        start = next(
+            (i for i in range(first - 1, -1, -1) if LOOSE_TABLE_START.match(fold(lines[i]))),
+            first,
+        )
     found: list[tuple[str | None, str, str]] = []
     for i, line in enumerate(lines):
-        if i in used or i < top or not _is_row_like(line):
-            continue
-        if _continuation(line) is not None:
+        if i in used or _continuation(line) is not None:
             continue
         m = code_start.match(line)
         code = normalize_code(m.group("code"), prefix) if m else None
         if m and code:
-            if i >= first and code not in known:
+            if ocr:
+                coded = _is_coded_row(m.group("rest"), verdict_word)
+            else:
+                coded = _is_row_like(line) and i >= first
+            if coded and code not in known:
                 known.add(code)
                 found.append((code, m.group("rest"), line))
+            if coded or not ocr:
+                continue
+        if not _is_row_like(line):
             continue
-        edge = verdict_word is not None and verdict_word.search(line) is not None
-        if first < i < last or (edge and i in (top, first - 1, last + 1)):
+        if first < i < last or start < i < first or (i in edges and edge_row(i)):
             found.append((None, line, line))
     return found
 
@@ -914,11 +994,13 @@ def unread_points(
     roles: list[str] | None,
     prefix: str,
     known: set[str],
+    ocr: bool = False,
 ) -> list[tuple[dict[str, Any] | None, str]]:
     """Control points seen but not read: a point with an empty result when its code is
     readable (plus the alert), the alert alone otherwise. Nothing is guessed."""
     found: list[tuple[dict[str, Any] | None, str]] = []
-    for code, rest, line in unread_rows(lines, used, prefix, known, POINT_VERDICT_WORD):
+    word = OCR_POINT_VERDICT_WORD if ocr else POINT_VERDICT_WORD
+    for code, rest, line in unread_rows(lines, used, prefix, known, word, ocr):
         if code is None:
             found.append((None, _unread_alert("points_controle", UNREADABLE_KEY, "resultat", line)))
             continue
@@ -935,6 +1017,10 @@ def unread_points(
 
 
 POINT_VERDICT_WORD = re.compile(r"\b(?:CONFORME|ANOMALIE|NON V[ÉE]RIFIABLE)[\s.|]*$")
+# On a scan, the short result of a grid row (« … d'alimentation C », « … | NV ») too.
+OCR_POINT_VERDICT_WORD = re.compile(
+    r"(?:\b(?:CONFORME|ANOMALIE|NON V[ÉE]RIFIABLE)|[\s|](?:C|A|NV))[\s.|]*$"
+)
 
 
 def _split_unread_row(
@@ -1042,6 +1128,8 @@ def _erp_row(row: tuple[str, list[str]]) -> dict[str, Any] | None:
 
 ERP_HEADER = re.compile(r"^code\W+risque\b")
 ERP_VERDICT_WORD = re.compile(r"\b(?:non\s+)?\w?xpos\w*[\s.|]*$", re.IGNORECASE)
+# On a scan, the short form of a grid row (« Cavités souterraines Non | ») too (#126).
+OCR_ERP_VERDICT_WORD = re.compile(r"\b(?:(?:non\s+)?\w?xpos\w*|oui|non)[\s.|]*$", re.IGNORECASE)
 
 
 def _erp_line(line: str, alertes: list[str]) -> dict[str, Any] | None:
@@ -1145,7 +1233,8 @@ def _erp(
     known = {r["code"] for r in risques if r["code"]}
     if ocr:
         risques += _rereads(doc.lines, used, known)
-    for code, rest, line in unread_rows(doc.lines, used, "R", known, ERP_VERDICT_WORD):
+    word = OCR_ERP_VERDICT_WORD if ocr else ERP_VERDICT_WORD
+    for code, rest, line in unread_rows(doc.lines, used, "R", known, word, ocr):
         if code is None:
             alertes.append(_unread_alert("risques", UNREADABLE_KEY, "exposition", line))
             continue

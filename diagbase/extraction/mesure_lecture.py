@@ -33,6 +33,7 @@ from reportlab.pdfgen.canvas import Canvas
 from diagbase.pdfium_verrou import PDFIUM
 
 DEGRADATIONS = ("rotation", "bruit", "basse résolution")
+UNKNOWN_TYPE = "type de diagnostic non reconnu"  # alert of a document without a type
 RENDER_DPI = 300
 LOW_DPI = 120
 
@@ -118,6 +119,9 @@ class ReadingResult:
     verdicts_faux: list[str] = field(default_factory=list)
     # Verdicts left empty with a « verdict illisible » alert: the report goes to review (#123).
     verdicts_en_revue: int = 0
+    # Expected verdicts missing from the output with no « verdict illisible » alert that
+    # covers them: the report would not go to review for that verdict (#126).
+    verdicts_muets: list[str] = field(default_factory=list)
     valeurs: int = 0  # values of the outputs that should be located
     valeurs_localisees: int = 0
     lectures_retenues: dict[str, int] = field(default_factory=dict)  # pages by reading kept
@@ -188,10 +192,12 @@ def measure(
             except StructureError:
                 payload = {}
             payload = payload if isinstance(payload, dict) else {}
+            before_vides = len(tally.vides)
             audit_verdicts(e["fichier"], e["attendu"], payload, tally)
-            res.verdicts_en_revue += sum(
-                1 for a in payload.get("alertes") or [] if str(a).startswith(UNREADABLE_VERDICT)
-            )
+            alertes = [str(a) for a in payload.get("alertes") or []]
+            res.verdicts_en_revue += sum(1 for a in alertes if a.startswith(UNREADABLE_VERDICT))
+            if UNKNOWN_TYPE not in alertes:  # no type: the whole report goes to review
+                res.verdicts_muets += silent_misses(tally.vides[before_vides:], alertes)
             for _path, good in compare(e["attendu"], payload):
                 res.champs += 1
                 res.champs_exacts += good
@@ -203,6 +209,28 @@ def measure(
     return res
 
 
+def silent_misses(vides: list[str], alertes: list[str]) -> list[str]:
+    """The empty verdicts of ``vides`` (« fichier resultat.liste[clé]… » of
+    :class:`~diagbase.extraction.verdicts.VerdictTally`) that no « verdict illisible » alert
+    covers: an alert on the same field, on the same list item, or on an unreadable row of the
+    same list (« resultat.risques[illisible] »)."""
+    from diagbase.extraction.heuristique import UNREADABLE_KEY, UNREADABLE_VERDICT
+
+    unread = [a[len(UNREADABLE_VERDICT) :] for a in alertes if a.startswith(UNREADABLE_VERDICT)]
+    silent: list[str] = []
+    for vide in vides:
+        path = vide.split(" ", 1)[1].removesuffix(" (non lu)")
+        liste, _, rest = path.partition("[")
+        item = f"{liste}[{rest.split(']', 1)[0]}]" if rest else path
+        covered = any(
+            a.startswith(item) or (rest and a.startswith(f"{liste}[{UNREADABLE_KEY}]"))
+            for a in unread
+        )
+        if not covered:
+            silent.append(vide)
+    return silent
+
+
 def to_markdown(results: dict[str, list[ReadingResult]]) -> str:
     """One table per document set."""
     lines: list[str] = []
@@ -211,25 +239,30 @@ def to_markdown(results: dict[str, list[ReadingResult]]) -> str:
             f"### {name}",
             "",
             "| Lecture | Documents (pages) | Champs exacts | Verdicts faux | Verdicts en revue "
-            "| s / page | Valeurs localisées | Pages lues par | 1er chargement |",
-            "|---|---|---|---|---|---|---|---|---|",
+            "| Verdicts manquants sans alerte | s / page | Valeurs localisées | Pages lues par "
+            "| 1er chargement |",
+            "|---|---|---|---|---|---|---|---|---|---|",
         ]
         for r in rows:
             if r.erreur:
-                lines.append(f"| {r.lecture} | non mesurée : {r.erreur} | | | | | | | |")
+                lines.append(f"| {r.lecture} | non mesurée : {r.erreur} | | | | | | | | |")
                 continue
             first = f"{r.premier_chargement:.1f} s" if r.premier_chargement is not None else "—"
             used = ", ".join(f"{k} {v}" for k, v in sorted(r.lectures_retenues.items())) or "—"
             lines.append(
                 f"| {r.lecture} | {r.documents} ({r.pages}) "
                 f"| {r.champs_exacts}/{r.champs} ({r.pct_champs:.1f} %) "
-                f"| {len(r.verdicts_faux)} | {r.verdicts_en_revue} | {r.s_par_page:.1f} "
+                f"| {len(r.verdicts_faux)} | {r.verdicts_en_revue} "
+                f"| {len(r.verdicts_muets)} | {r.s_par_page:.1f} "
                 f"| {r.valeurs_localisees}/{r.valeurs} ({r.pct_localisees:.0f} %) | {used} "
                 f"| {first} |"
             )
         faux = [(r.lecture, f) for r in rows for f in r.verdicts_faux]
         if faux:
             lines += ["", *(f"- {lecture} — {f}" for lecture, f in faux)]
+        muets = [(r.lecture, m) for r in rows for m in r.verdicts_muets]
+        if muets:
+            lines += ["", *(f"- {lecture} — sans alerte : {m}" for lecture, m in muets)]
         lines.append("")
     return "\n".join(lines)
 
