@@ -366,3 +366,31 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Textes relus avec la visite et le guide (les raccourcis 1–4 / Ctrl+Entrée du guide n'existent pas en React :
   non mentionnés). Remarque pour le chef : `docs/guide-utilisateur.md` décrit encore ces raccourcis HTMX.
   PR #151 ouverte. Prochaine étape : retours sur la PR ; brancher l'assistant (#133) quand il arrive.
+- 11 déc — issue #135 (`interface/issue-135-incoherences-guide`) : **incohérences relevées dans le guide**
+  (décisions du chef dans #135, appliquées). 1) **Mot de passe provisoire imposé côté serveur** :
+  `require_role(..., allow_provisional=False)` refuse (403, `auth.MDP_PROVISOIRE`) toute route non publique
+  tant que `mdp_a_changer` ; seules `GET /api/moi` et `POST /api/moi/mot-de-passe` utilisent
+  `lecteur_mdp_provisoire` (déconnexion publique). Test par route qui parcourt l'app
+  (`tests/interface/test_api_mdp_provisoire.py` : toute nouvelle route est couverte d'office ; la liste des
+  routes ouvertes est figée). Interface : `Layout` redirige vers `/compte` (plus de bandeau), liens relecteur
+  masqués ; « Mon compte » affiche « Votre mot de passe est provisoire : choisissez-en un nouveau pour accéder
+  à DiagBase. ». Comptes de démo non provisoires : e2e inchangé et vert. `tests/test_comptes.py` attendait
+  l'ancien comportement (200 sur `/api/revue` avec un mot de passe provisoire) : adapté. 2) **Visiteur sans
+  historique** (`diagbase/api/requetes.py`) : historique vide, rejeu et export par numéro refusés (403,
+  `SANS_HISTORIQUE`), et la requête journalisée par `nlsql` est supprimée aussitôt (`_sans_historique`,
+  `requete_id` null) — un paramètre `journaliser=False` dans `nlsql/service.py` serait plus propre (équipe
+  Questions). L'export reste possible : il renvoie la question (+ variantes) ou les filtres
+  (`api.exporter(DemandeExport)`). Panneau Historique d'un visiteur : « Connectez-vous pour garder
+  l'historique de vos questions et les rejouer. ». `tests/test_nlsql_api.py` (2 tests vérifiaient la ligne
+  « anonyme » du journal) : requêtes faites en connecté. 3) **Libellés d'états** : `pipeline/depot.py`
+  `LIBELLES_STATUT` (mêmes libellés que `web/src/labels.ts`, test de concordance
+  `tests/interface/test_libelles_statut.py`), messages de `depot.py` et `relance.py` (« seul un rapport en
+  erreur peut être relancé (celui-ci est « Versé ») »), docstring de `depot.py` corrigée (REJECTED/ERROR
+  remplacés et relancés) ; `tests/pipeline/test_relance.py` adapté. 4) `CausesFrequentes` : verdict simple →
+  « Corriger » ; verdict de liste → relancer, forcer ou rejeter (aide de la file aussi). 5) Forcer : « Forcer
+  accepte aussi les verdicts illisibles laissés vides : ils sont versés vides, et le journal le précise. ».
+  6) Comptes : « Une personne connectée sans rôle attribué a les droits de lecture. ». 7) Suivi : « Les N
+  derniers mis à jour sur M » quand la liste (300) est tronquée (total tiré des compteurs, sans changement
+  d'API). Guide utilisateur mis à jour (provisoire, visiteur, historique, suivi, forcer). Captures
+  `compte-provisoire-*`, `questions-visiteur-*`, `revue-forcer-*` (`web/scripts/captures_incoherences.py`).
+  Prochaine étape : retours sur la PR.
