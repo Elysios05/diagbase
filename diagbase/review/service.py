@@ -33,7 +33,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from diagbase import models as m
 from diagbase.config import Settings
 from diagbase.extraction.schemas import StructureError, parse_extraction
-from diagbase.models import Statut, utcnow
+from diagbase.historique import noter_changement, noter_differences
+from diagbase.models import SourceChangement, Statut, utcnow
 from diagbase.normalisation import normalize_key, strip_accents
 from diagbase.pipeline.states import journal, transition
 from diagbase.pipeline.workers import FORCE_MARKER, score_rapport
@@ -334,7 +335,19 @@ def apply_decisions(
                 retenue = d.valeur_ia if d.valeur_ia is not None else get_path(payload, d.champ)
             if choix in (Choix.REFERENCE, Choix.REFERENCE_ALIAS, Choix.MANUEL):
                 try:
-                    set_path(payload, d.champ, _coerce(d.champ, retenue))
+                    ancienne = copy.deepcopy(get_path(payload, d.champ))
+                    nouvelle = _coerce(d.champ, retenue)
+                    set_path(payload, d.champ, nouvelle)
+                    noter_changement(
+                        session,
+                        rapport.id,
+                        d.champ,
+                        ancienne,
+                        nouvelle,
+                        source=SourceChangement.REVUE,
+                        utilisateur=user,
+                        motif=f"décision de revue : {choix.value}",
+                    )
                 except RevueError:
                     raise
                 except (TypeError, ValueError) as exc:
@@ -532,11 +545,22 @@ def _reapply(
             touched = {c for c, k in keys if normalize_key(get_path(payload, c)) == k}
             if not before and not touched:
                 return 0, 0
-        canonical, _applied = apply_aliases(session, payload)
+        canonical, applied = apply_aliases(session, payload)
         rapport.json_extrait = canonical
+        origine = f"rapport n° {origine_id}" if origine_id else "rejeu des alias"
+        for a in applied:
+            noter_changement(
+                session,
+                rapport.id,
+                a["champ"],
+                get_path(payload, a["champ"]),
+                get_path(canonical, a["champ"]),
+                source=SourceChangement.ALIAS,
+                utilisateur=user,
+                motif=f"alias appliqué ({origine})",
+            )
         valide = score_rapport(session, rapport, settings)
         after = {d["champ"] for d in (rapport.evaluation or {}).get("desaccords", [])}
-        origine = f"rapport n° {origine_id}" if origine_id else "rejeu des alias"
         fixed = int(bool(before_all - after))
         if fixed:
             journal(session, rapport.id, "propagation", user, f"corrigé par alias ({origine})")
@@ -809,6 +833,15 @@ def relancer(session: Session, rapport_id: int, user: str) -> m.Rapport:
         ):
             raise RevueVerrouillee(f"rapport en cours de revue par {rapport.verrou_par}")
         rapport.retry_structure = rapport.retry_donnees = 0
+        noter_differences(
+            session,
+            rapport.id,
+            rapport.json_extrait,
+            None,
+            source=SourceChangement.RELANCE,
+            utilisateur=user,
+            motif="extraction relancée depuis la revue",
+        )
         rapport.json_extrait = rapport.evaluation = None
         rapport.neutralisations = []
         rapport.revu_par_humain = False

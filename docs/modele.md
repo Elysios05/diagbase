@@ -86,6 +86,8 @@ erDiagram
     rapports ||--o{ decisions_revue : "décisions"
     rapports ||--o{ brouillons_revue : "brouillon"
     rapports ||--o{ passages : "découpé en"
+    rapports ||--o{ historique_valeurs : "valeurs corrigées"
+    utilisateurs |o--o{ historique_valeurs : "auteur"
     alias ||--o{ decisions_revue : "née de"
     requetes ||--o{ retours_requetes : "retour"
     requetes ||--o{ dictionnaire_alias : "proposé par"
@@ -122,6 +124,7 @@ ligne de A » (ex. un bien a plusieurs diagnostics).
 | `decisions_revue` (`DecisionRevue`) | Ce que le relecteur a décidé pour un champ (valeur de l'IA, de la référence, retenue). |
 | `brouillons_revue` (`BrouillonRevue`) | Décisions pas encore envoyées, un brouillon par relecteur et par rapport. |
 | `alias` (`Alias`) | Ce que le système a appris : « telle variante d'écriture = telle valeur canonique ». |
+| `historique_valeurs` (`HistoriqueValeur`) | **Chaque changement d'une valeur extraite** d'un rapport : `champ` (même chemin que les clés de `positions`, ex. `bien.adresse`), `ancienne_valeur` et `nouvelle_valeur` (JSON), `source` (`revue`, `alias`, `fusion`, `relance`, `admin`), `utilisateur_id` (vide pour un traitement automatique), `motif`, `cree_le`. On **ajoute** seulement : jamais modifiée ni supprimée, sauf avec son rapport (`ON DELETE CASCADE`). Voir « Historique des valeurs » plus bas. |
 
 **Les questions en français**
 
@@ -189,6 +192,43 @@ for t in trouves:
 ```
 
 Base existante (avant `0009`) : `diagbase passages --reconstruire` relit les documents déjà extraits.
+
+**Historique des valeurs (`historique_valeurs`, issue #131).** Une seule porte d'entrée, `diagbase/historique.py` :
+tout code qui change une valeur extraite appelle `noter_changement(...)` (ou `noter_differences(...)` pour
+comparer deux extractions entières) **dans la même transaction** que le changement. Une valeur inchangée ne
+laisse aucune ligne. Qui écrit quoi :
+
+| Source | Quand | Utilisateur |
+|---|---|---|
+| `revue` | décision « référence » ou saisie manuelle d'un relecteur (`review/service.py`) | le relecteur |
+| `alias` | un alias remplace la valeur lue par l'IA : à l'analyse (`pipeline/workers.py`) ou par propagation à d'autres rapports en revue | vide à l'analyse ; le relecteur pour une propagation |
+| `relance` | les valeurs sont effacées avant une nouvelle extraction (relance depuis la revue, relance après erreur, fichier redéposé) ; ou un nouvel essai automatique donne d'autres valeurs | la personne ; vide pour l'essai automatique |
+| `admin` | reclassement dans un autre type (valeurs effacées) ; standardisation d'une valeur (`noter_changement_entite`, appel à brancher dans `ops.py`) | la personne |
+| `fusion` | fusion de biens ou de diagnostiqueurs, et son annulation (`fusions.py`) : chaque rapport dont le diagnostic change de bien ou de diagnostiqueur, ou dont la cible est complétée | la personne |
+
+Pour une fusion, le chemin est `<entité>.<colonne>` (ex. `diagnostiqueur.numero_certification`) : la valeur
+lue dans le PDF ne change pas, mais celle à laquelle le rapport est rattaché, oui.
+
+```python
+from diagbase.historique import lister_historique, noter_changement
+from diagbase.models import SourceChangement
+
+noter_changement(
+    session,
+    rapport.id,
+    "bien.lot",
+    "12",
+    "12 B",
+    source=SourceChangement.REVUE,
+    utilisateur="relecteur",
+    motif="décision de revue : manuel",
+)
+for h in lister_historique(session, rapport.id):  # du plus ancien au plus récent
+    print(h.cree_le, h.champ, h.ancienne_valeur, "→", h.nouvelle_valeur, h.source)
+```
+
+L'API la sert en lecture : `GET /api/rapports/{id}/historique` (rôle lecteur). Le rôle SQL en lecture seule n'y
+a aucun droit.
 
 À part : la **vue** `v_diagnostics_complets` (`diagbase/views.py`) aplatit diagnostics + bien + diagnostiqueur +
 type + rapport. C'est la seule chose que les questions en français ont le droit de lire. Ce n'est pas une
