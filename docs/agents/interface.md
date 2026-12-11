@@ -395,3 +395,37 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   d'API). Guide utilisateur mis à jour (provisoire, visiteur, historique, suivi, forcer). Captures
   `compte-provisoire-*`, `questions-visiteur-*`, `revue-forcer-*` (`web/scripts/captures_incoherences.py`).
   PR #157 ouverte. Prochaine étape : retours sur la PR.
+- 11 déc — issues #156 et #154 (`interface/issue-156-ecran-assistant`) : **écran de l'assistant, page
+  d'aide, historique des valeurs** (décisions du chef dans #156, appliquées). Assistant
+  (`web/src/assistant/Assistant.tsx`) : page **`/assistant`** (menu principal, tous les rôles) et même composant
+  **en bas du panneau « ? »** (remplace `LIEN_GUIDE`, supprimé ; pied du panneau limité à 55 % et défilant).
+  Réponse : « J'ai cherché dans … (raison) », boutons Documents / Aide / Chiffres (route forcée, la même
+  question est reposée et ajoutée à la conversation) ; sources = fichier · type · page, extrait surligné
+  (positions en caractères Python → `Array.from`, jamais de HTML), lien vers la fiche / la revue / `/aide#…` ;
+  réponse rédigée = phrases suivies de `[n]` cliquables (focus sur la source) ; Chiffres = `ResultatRequete`
+  (`onVariantes` devenu facultatif : sinon une phrase renvoie à Questions) + « Ouvrir dans Questions »
+  (`/questions?q=…&requete=…` : rejoue le même SQL, ou pose la question pour un visiteur). Conversation en
+  mémoire du composant, « Effacer la conversation ». Entrée envoie, Maj+Entrée = nouvelle ligne.
+  API : `SourceOut.fichier` / `type_diagnostic` (une requête pour toutes les sources) ; nouvelle route
+  `GET /api/rapports/{id}/passages/{passage_id}` (lecteur, 404 « Ce passage n'existe plus… » si le passage
+  appartient à un autre rapport ou a disparu à une nouvelle extraction) ; `GET /api/aide/images/{chemin}`
+  (public, captures `docs/captures/` uniquement, chemin vérifié) pour les images du guide.
+  Passage cité : `?page=&passage=` lu par `usePassageCite` (fiche et revue) : page demandée affichée, **aucun
+  champ choisi par défaut**, zones du passage encadrées en pointillés (`zone-passage`, sans voile), texte
+  cité au-dessus du document (Word compris), erreur du serveur + page demandée si le passage a disparu.
+  Page **`/aide`** : `web/src/aide/markdown.tsx` (rendu maison : titres, paragraphes, listes avec lignes de
+  suite, tableaux, code, citations, gras, italique, liens, images, `<kbd>`), sommaire des `##`, défilement
+  vers l'ancre. Ancres identiques au serveur : cas partagés `web/src/aide/ancres-cas.json` vérifiés par
+  pytest (`tests/interface/test_ancres_guide.py`) et Vitest. Historique : section « Historique des valeurs »
+  de la fiche (`HistoriqueValeurs.tsx`, sources Revue / Alias / Fusion / Relance / Administrateur, auteur
+  « automatique » si absent, vide → « Aucune valeur modifiée depuis l'extraction. »). #154 :
+  `ops.standardise` appelle `historique.noter_changement_entite` (source admin, motif « standardisation :
+  « X » → « Y » »). Guide utilisateur : sections Assistant et Historique des valeurs, « À venir » retiré.
+  Empreintes qualité (#137) régénérées : seulement l'OpenAPI (2 routes, `PassageRapport`, `SourceOut`).
+  Tests : `tests/interface/test_api_assistant_sources.py`, `test_standardisation_historique.py`,
+  `test_api_aide.py` (images), `test_ancres_guide.py` ; Vitest `Assistant.test.tsx`, `markdown.test.tsx`,
+  `AidePage.test.tsx`, `PassageHistorique.test.tsx` ; e2e `tests/e2e/test_parcours_assistant.py` (autorisé
+  par le chef). Captures `assistant-*`, `aide-guide-*`, `rapport-historique-*`
+  (`web/scripts/captures_assistant.py`). Choix provisoires (signalés dans la PR) : raison entre parenthèses,
+  lien « Lire le guide utilisateur » sur la page Assistant, conversation aussi dans le panneau.
+  Prochaine étape : retours sur la PR.
