@@ -378,6 +378,50 @@ class BrouillonRevue(Base):
     maj_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
+class SourceChangement(enum.StrEnum):
+    """What changed an extracted value (``historique_valeurs.source``)."""
+
+    REVUE = "revue"  # a reviewer's decision
+    ALIAS = "alias"  # an alias of the dictionary applied automatically
+    FUSION = "fusion"  # a merge of properties or diagnosticians (or its undo)
+    RELANCE = "relance"  # a new extraction (manual restart, re-deposit, automatic retry)
+    ADMIN = "admin"  # another administrative action (e.g. reclassification)
+
+
+class HistoriqueValeur(Base):
+    """One change of one extracted value of a report: who, when, why, from what to what.
+
+    Append-only: the application only ever adds rows (see :mod:`diagbase.historique`); the
+    ORM refuses to update or delete one. Rows go away only with their report
+    (``ON DELETE CASCADE``).
+    """
+
+    __tablename__ = "historique_valeurs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rapport_id: Mapped[int] = mapped_column(
+        ForeignKey("rapports.id", ondelete="CASCADE"), index=True
+    )
+    # Path of the field, the same as the keys of ``Rapport.positions``
+    # (e.g. "bien.adresse", "resultat.points_controle[2].resultat").
+    champ: Mapped[str] = mapped_column(String(200))
+    ancienne_valeur: Mapped[Any] = mapped_column(JsonType, nullable=True)
+    nouvelle_valeur: Mapped[Any] = mapped_column(JsonType, nullable=True)
+    source: Mapped[str] = mapped_column(String(16))  # a SourceChangement value
+    # None for an automatic change (worker, background alias replay).
+    utilisateur_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"))
+    motif: Mapped[str | None] = mapped_column(Text)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    utilisateur: Mapped[Utilisateur | None] = relationship()
+
+
+@event.listens_for(HistoriqueValeur, "before_update")
+@event.listens_for(HistoriqueValeur, "before_delete")
+def _historique_en_ajout_seulement(_mapper: Any, _conn: Any, target: HistoriqueValeur) -> None:
+    raise ValueError(f"l'historique des valeurs ne se modifie pas (ligne n° {target.id})")
+
+
 class RefBien(Base):
     """Reference registry of properties (demo CSV)."""
 

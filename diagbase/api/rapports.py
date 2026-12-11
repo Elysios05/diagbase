@@ -33,10 +33,12 @@ from diagbase.api.pages import (
 from diagbase.auth import CurrentUser, admin, lecteur, relecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session
+from diagbase.historique import lister_historique
 from diagbase.pipeline.depot import ACCEPTED_FORMATS, MAX_SIZE, DepotRefuse, deposit
 from diagbase.pipeline.reclassement import ReclassementRefuse, reclassify
 from diagbase.pipeline.relance import RelanceRefusee, restart_from_error
 from diagbase.quality import explication as ex
+from diagbase.quality.libelles import libelle_champ
 from diagbase.referentiel import TYPES
 
 router = APIRouter(prefix="/api/rapports", tags=["rapports"])
@@ -577,6 +579,42 @@ def score(
             f"enregistrée ne correspond plus au score ({exc}). Relancez l'extraction.",
         ) from exc
     return ScoreExplique.model_validate(explication.to_dict())
+
+
+class ChangementValeur(BaseModel):
+    """One change of one extracted value of a report (issue #131), oldest first."""
+
+    id: int
+    cree_le: str
+    champ: str  # path, the same as the keys of the positions (e.g. "bien.adresse")
+    champ_libelle: str  # same field, in plain French
+    ancienne_valeur: Any
+    nouvelle_valeur: Any
+    source: m.SourceChangement
+    utilisateur: str | None  # login; None for an automatic change
+    motif: str | None
+
+
+@router.get("/{rapport_id}/historique", responses={404: {"description": "Rapport introuvable"}})
+def historique_valeurs(
+    rapport_id: int, session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
+) -> list[ChangementValeur]:
+    """History of the report's extracted values: who changed what, when and why."""
+    r = _get(session, rapport_id)
+    return [
+        ChangementValeur(
+            id=h.id,
+            cree_le=h.cree_le.isoformat(timespec="seconds"),
+            champ=h.champ,
+            champ_libelle=libelle_champ(h.champ),
+            ancienne_valeur=h.ancienne_valeur,
+            nouvelle_valeur=h.nouvelle_valeur,
+            source=m.SourceChangement(h.source),
+            utilisateur=h.utilisateur.login if h.utilisateur else None,
+            motif=h.motif,
+        )
+        for h in lister_historique(session, r.id)
+    ]
 
 
 @router.get("/{rapport_id}/document")
