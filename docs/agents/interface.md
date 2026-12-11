@@ -365,4 +365,4 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   (`web/scripts/captures_aide.py`, démo fraîche `--n 80`). e2e inchangé et vert.
   Textes relus avec la visite et le guide (les raccourcis 1–4 / Ctrl+Entrée du guide n'existent pas en React :
   non mentionnés). Remarque pour le chef : `docs/guide-utilisateur.md` décrit encore ces raccourcis HTMX.
-  Prochaine étape : retours sur la PR ; brancher l'assistant (#133) quand il arrive.
+  PR #151 ouverte. Prochaine étape : retours sur la PR ; brancher l'assistant (#133) quand il arrive.
