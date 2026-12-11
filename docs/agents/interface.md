@@ -339,3 +339,30 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Décisions du chef (10 déc) : la liste est titrée « Rapports créés : » (évite de répéter le message du
   serveur) ; le type n'est pas affiché dès le dépôt (il apparaît à l'extraction, quelques secondes après) : pas
   d'issue. Prochaine étape : retours sur la PR.
+- 11 déc — issue #129 (`interface/issue-129-aide-contextuelle`) : **aide contextuelle sur chaque écran**
+  (décisions d'Alexandre dans #129, appliquées telles quelles). Bouton « ? » dans l'en-tête (toujours visible,
+  téléphone compris ; `aria-expanded`, `aria-controls="aide-panneau"`), raccourci `?` hors champ de saisie.
+  Panneau latéral non modal (`web/src/aide/Aide.tsx`) toujours présent dans la page (`hidden` quand fermé, donc
+  rouvert au même endroit) : à droite (24rem, le cadre lui fait de la place) ; ≤ 900 px, en bas (55 vh, l'écran
+  reste visible au-dessus). Focus sur le titre à l'ouverture, rendu au bouton à la fermeture ; Échap ferme (sauf
+  si un composant a déjà utilisé la touche : `ChampQuestion` fait maintenant `preventDefault` sur Échap).
+  Contenu : un fichier par écran dans `web/src/aide/` (`types.ts`, index par chemin de route `AIDES`,
+  `aidePour(pathname)` avec `matchPath`) : titre, intro, étapes numérotées, « Ce que fait cet écran »,
+  avertissement (rapport, dépôt, file de revue, revue, administration), FAQ dépliable (3 à 6). Mise en évidence :
+  chaque étape est un bouton ; survol, focus ou toucher ajoute la classe `aide-surbrillance` (contour + pulsation,
+  coupée par `prefers-reduced-motion`) sur l'élément `[data-aide="…"]` de l'écran, amené à l'écran
+  (`scroll-margin-bottom` sur téléphone pour ne pas finir sous le panneau). Étape dont l'élément n'est pas affiché :
+  phrase `siAbsente` ou « Cet élément n'est pas affiché pour le moment. » ; recalculée à chaque changement de la
+  page (`useSyncExternalStore` + `MutationObserver` : la règle oxlint `set-state-in-effect` interdit le setState
+  dans un effet). `App.tsx` exporte `ECRANS` (liste des routes) : un test échoue si un écran routé n'a pas d'aide ;
+  route inconnue → « Aucune aide pour cet écran. ». Bas du panneau : « Cette aide ne répond pas à votre
+  question ? » → « Consulter le guide utilisateur » (`LIEN_GUIDE`, à remplacer par l'assistant avec #133) ;
+  nouvelle route publique `GET /api/aide/guide-utilisateur` (`diagbase/api/aide.py`, `docs/guide-utilisateur.md`
+  en texte brut UTF-8, 404 en français s'il manque ; sous `/api` pour passer par le proxy de Vite en dev).
+  Attributs `data-aide` ajoutés aux écrans (aucun changement visible ; l'export de `ResultatRequete` n'est plus
+  rendu du tout sans `requete_id`). Visite guidée inchangée. Tests : `web/src/aide/Aide.test.tsx`,
+  `tests/interface/test_api_aide.py`. Captures `aide-tableau|revue|questions-*`
+  (`web/scripts/captures_aide.py`, démo fraîche `--n 80`). e2e inchangé et vert.
+  Textes relus avec la visite et le guide (les raccourcis 1–4 / Ctrl+Entrée du guide n'existent pas en React :
+  non mentionnés). Remarque pour le chef : `docs/guide-utilisateur.md` décrit encore ces raccourcis HTMX.
+  Prochaine étape : retours sur la PR ; brancher l'assistant (#133) quand il arrive.

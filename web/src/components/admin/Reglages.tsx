@@ -34,7 +34,7 @@ export function Reglages() {
 
   const p = parametres.data;
   return (
-    <section className="panel" id="reglages" aria-labelledby="titre-reglages">
+    <section className="panel" id="reglages" data-aide="admin-reglages" aria-labelledby="titre-reglages">
       <h2 id="titre-reglages">Réglages</h2>
       {message && <output className="flash-ok">{message}</output>}
       <ErreurServeur erreur={parametres.error ?? enregistrer.error} />
@@ -196,6 +196,7 @@ export function Maintenance() {
     <section
       className="panel"
       id="maintenance"
+      data-aide="admin-maintenance"
       aria-labelledby="titre-maintenance"
     >
       <h2 id="titre-maintenance">Maintenance</h2>

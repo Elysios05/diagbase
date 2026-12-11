@@ -17,7 +17,7 @@ export function Progression() {
   const p = progression.data;
 
   return (
-    <section className="panel" aria-labelledby="titre-progression">
+    <section className="panel" aria-labelledby="titre-progression" data-aide="tableau-progression">
       <h2 id="titre-progression">Progression de la pipeline</h2>
       <ErreurServeur erreur={progression.error} />
       {p && (
