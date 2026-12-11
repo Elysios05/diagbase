@@ -41,6 +41,7 @@ from diagbase.extraction.detection import (
 from diagbase.extraction.pdftext import (
     MIN_CHARS_PER_PAGE,
     PdfText,
+    deskew,
     extract_text,
     ocr_available,
     ocr_head,
@@ -190,8 +191,9 @@ def lire_pour_decoupage(path: Path, ocr: bool = True, lang: str = "fra") -> Lect
     """Text of each page of a PDF, enough to split it, without the full OCR of the extraction.
 
     Pages with a text layer are read as by ``extract_text``. A page without one (scanned) is
-    read by OCR on its top only (:data:`HEAD_FRACTION`, where report titles sit), the pages
-    side by side when several CPUs are available. Without tesseract, or with ``ocr=False``,
+    read by OCR on its top only (:data:`HEAD_FRACTION`, where report titles sit), straightened
+    first when it is askew (:func:`~diagbase.extraction.pdftext.deskew`), the pages side by side
+    when several CPUs are available. Without tesseract, or with ``ocr=False``,
     scanned pages stay empty: the PDF then goes through as one report, as before."""
     document = extract_text(path, ocr_enabled=False)
     pages = pages_du_texte(document) if document.nb_pages else []
@@ -209,7 +211,10 @@ def lire_pour_decoupage(path: Path, ocr: bool = True, lang: str = "fra") -> Lect
 
     def read(image: Image.Image) -> str:
         try:
-            return ocr_head(image, lang)
+            # A page scanned askew (more than DESKEW_MIN_DEG) is straightened first, as for
+            # the full reading (#123): its title then reads as one line (#126).
+            straight, _angle = deskew(image)
+            return ocr_head(straight, lang)
         except Exception as exc:  # one unreadable page must not block the deposit
             log.warning("OCR of a page head failed for %s: %s", path, exc)
             return ""
