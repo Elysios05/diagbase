@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from diagbase import models as m
 from diagbase.models import Role, Statut
-from diagbase.pipeline.depot import _reset
+from diagbase.pipeline.depot import LIBELLES_STATUT, _reset
 from diagbase.pipeline.states import transition
 
 EVENT = "relance_manuelle"
@@ -32,7 +32,8 @@ def restart_from_error(
         raise RelanceRefusee("seul un administrateur peut relancer un rapport en erreur")
     if Statut(rapport.statut) != Statut.ERROR:
         raise RelanceRefusee(
-            f"seul un rapport « ERROR » peut être relancé (celui-ci est « {rapport.statut} »)"
+            "seul un rapport en erreur peut être relancé "
+            f"(celui-ci est « {LIBELLES_STATUT[Statut(rapport.statut)]} »)"
         )
     motif = (motif or "").strip()
     if not motif:

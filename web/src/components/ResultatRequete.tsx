@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import {
   api,
+  type DemandeExport,
   type FormatExport,
   type RefusRequete,
   type ReponseRequete,
@@ -19,11 +20,20 @@ type Props = {
   onVariantes: (variantes: VarianteIn[]) => void;
   /** Put another wording in the question box (close values of an empty result). */
   onReformuler: (question: string) => void;
+  /** What to export when the server kept no query number (a visitor has no history). */
+  exportSansNumero?: DemandeExport;
 };
 
 /** The answer to a query: what was understood, completeness, rows, export, SQL. */
-export function ResultatRequete({ reponse, onVariantes, onReformuler }: Props) {
+export function ResultatRequete({
+  reponse,
+  onVariantes,
+  onReformuler,
+  exportSansNumero,
+}: Props) {
   const r = reponse;
+  const demandeExport =
+    r.requete_id !== null ? { requete_id: r.requete_id } : exportSansNumero;
   return (
     <section className="panel reponse" aria-label="Réponse" data-aide="questions-reponse">
       <p className="compris">{r.reformulation}</p>
@@ -58,9 +68,9 @@ export function ResultatRequete({ reponse, onVariantes, onReformuler }: Props) {
         </p>
       )}
       {r.nb_lignes > 0 && <TableResultat reponse={r} />}
-      {r.requete_id !== null && (
+      {demandeExport && (
         <div className="actions-ligne" data-aide="questions-export">
-          <Export requeteId={r.requete_id} />
+          <Export demande={demandeExport} />
         </div>
       )}
       <details>
@@ -270,9 +280,9 @@ function Cellule({ colonne, valeur }: CelluleProps) {
 }
 
 /** Export buttons: the server runs the stored SQL again and sends a file with its origin. */
-function Export({ requeteId }: { requeteId: number }) {
+function Export({ demande }: { demande: DemandeExport }) {
   const exporter = useMutation({
-    mutationFn: (format: FormatExport) => api.exporter(requeteId, format),
+    mutationFn: (format: FormatExport) => api.exporter(demande, format),
     onSuccess: ({ fichier, nom }) => telecharger(fichier, nom),
   });
   return (

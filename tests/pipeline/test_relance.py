@@ -64,5 +64,5 @@ def test_non_admin_refused(session, settings, role):
 
 def test_only_error_reports(session, settings):
     rapport = deposit(session, "n.pdf", pdf_bytes("n"), "alice", settings).rapport
-    with pytest.raises(RelanceRefusee, match="ERROR"):
+    with pytest.raises(RelanceRefusee, match=r"seul un rapport en erreur .*« Déposé »"):
         restart_from_error(session, rapport, "ada", "admin", "motif")

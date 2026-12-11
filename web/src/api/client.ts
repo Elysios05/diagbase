@@ -50,6 +50,8 @@ export type DetailColonne = Schemas["DetailColonne"];
 export type SchemaRequetes = Schemas["SchemaRequetes"];
 export type ColonneVue = Schemas["ColonneVue"];
 export type Filtre = Schemas["Filtre"];
+/** What to export: a query number (its stored SQL), or the question / filters to run again. */
+export type DemandeExport = Schemas["ExportIn"];
 export type Operateur = Filtre["operateur"];
 export type FormatExport = "csv" | "xlsx";
 export type Doublons = Schemas["Doublons"];
@@ -287,12 +289,13 @@ export const api = {
       `/api/requetes/suggestions?q=${encodeURIComponent(debut)}`,
     ),
   schemaRequetes: () => request<SchemaRequetes>("/api/requetes/schema"),
-  /** Downloads the rows of a query (its stored SQL is run again) as a CSV or XLSX file. */
-  exporter: async (requeteId: number, format: FormatExport) => {
+  /** Downloads the rows of a query as a CSV or XLSX file: the stored SQL of a query number is
+   *  run again, or the question / filters for a visitor (who has no history, issue #135). */
+  exporter: async (demande: DemandeExport, format: FormatExport) => {
     const response = await fetch(`/api/requetes/export?format=${format}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ requete_id: requeteId }),
+      body: JSON.stringify(demande),
     });
     if (!response.ok) throw await erreurDe(response);
     const disposition = response.headers.get("Content-Disposition") ?? "";

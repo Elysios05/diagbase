@@ -78,7 +78,8 @@ def test_api_comptes(client):
     )
     nora = _h(client, "nora", BON)
     assert client.get("/api/moi", headers=nora).json()["mdp_a_changer"] is True
-    assert client.get("/api/revue", headers=nora).status_code == 200
+    # Provisional password: refused until changed (issue #135).
+    assert client.get("/api/revue", headers=nora).status_code == 403
     assert (
         client.post(
             "/api/moi/mot-de-passe", headers=nora, json={"actuel": "x", "nouveau": "Autre-2026x"}
@@ -91,6 +92,7 @@ def test_api_comptes(client):
         ).status_code
         == 200
     )
+    assert client.get("/api/revue", headers=nora).status_code == 200
     client.cookies.clear()
     assert (
         client.post(

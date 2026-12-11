@@ -90,9 +90,14 @@ const SCHEMA: SchemaRequetes = {
 
 type Handler = Parameters<typeof mockFetch>[0];
 
-function serveur(extra: Handler = () => ({ status: 404, body: { detail: "inconnu" } })) {
+const LECTRICE = { ...ANONYME, login: "lea", nom: "Léa Lecture", authentifie: true };
+
+function serveur(
+  extra: Handler = () => ({ status: 404, body: { detail: "inconnu" } }),
+  moi: typeof ANONYME = LECTRICE,
+) {
   return mockFetch((url, init) => {
-    if (url.pathname === "/api/moi") return { body: ANONYME };
+    if (url.pathname === "/api/moi") return { body: moi };
     if (url.pathname === "/api/requetes/historique") return { body: HISTORIQUE };
     if (url.pathname === "/api/requetes/schema") return { body: SCHEMA };
     return extra(url, init);
@@ -326,6 +331,68 @@ describe("QuestionsPage", () => {
     const appel = fetchMock.mock.calls.find(([input]) => String(input).includes("/export"));
     expect(String(appel?.[0])).toBe("/api/requetes/export?format=csv");
     expect(JSON.parse(String(appel?.[1]?.body))).toEqual({ requete_id: 5 });
+  });
+
+  it("visiteur : pas d'historique, export depuis la question elle-même", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn<(obj: Blob | MediaSource) => string>(() => "blob:fictif"), revokeObjectURL: vi.fn<(url: string) => void>() }));
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const fetchMock = serveur(
+      (url) =>
+        url.pathname === "/api/requetes/question"
+          ? { body: reponse({ requete_id: null }) }
+          : { body: {} },
+      ANONYME,
+    );
+    renderApp("/questions");
+
+    const historique = await screen.findByRole("complementary", { name: "Historique" });
+    expect(
+      await within(historique).findByText(/pour garder l'historique de vos questions/),
+    ).toBeInTheDocument();
+    expect(within(historique).getByRole("link", { name: "Connectez-vous" })).toHaveAttribute(
+      "href",
+      "/connexion",
+    );
+    expect(
+      fetchMock.mock.calls.some(([input]) => String(input).includes("/api/requetes/historique")),
+    ).toBe(false);
+
+    await poser("diagnostics à Valbrune");
+    fireEvent.click(await screen.findByRole("button", { name: "Exporter en CSV" }));
+    await waitFor(() => expect(clic).toHaveBeenCalled());
+    expect(envoi(fetchMock, "/api/requetes/export")).toEqual({
+      question: "diagnostics à Valbrune",
+      variantes_retenues: null,
+    });
+  });
+
+  it("visiteur, mode expert : l'export renvoie les filtres", async () => {
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn<(obj: Blob | MediaSource) => string>(() => "blob:fictif"), revokeObjectURL: vi.fn<(url: string) => void>() }));
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const fetchMock = serveur(
+      (url) =>
+        url.pathname === "/api/requetes/expert"
+          ? { body: reponse({ requete_id: null, source: "expert" }) }
+          : { body: {} },
+      ANONYME,
+    );
+    renderApp("/questions");
+    fireEvent.click(screen.getByText("Mode expert : filtres sans IA"));
+    fireEvent.change(await screen.findByRole("combobox", { name: "Colonne 1" }), {
+      target: { value: "classe" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Opérateur 1" }), {
+      target: { value: "parmi" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Valeur 1" }), {
+      target: { value: "F ; G" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Exporter en CSV" }));
+    await waitFor(() => expect(clic).toHaveBeenCalled());
+    expect(envoi(fetchMock, "/api/requetes/export")).toEqual({
+      filtres: [{ colonne: "classe", operateur: "parmi", valeur: ["F", "G"] }],
+    });
   });
 
   it("détaille la complétude par colonne, repliée sous le résumé", async () => {

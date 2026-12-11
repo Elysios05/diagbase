@@ -19,7 +19,8 @@ votre écran correspond à une action que votre rôle ne permet pas.
 | Administrateur | en plus : relancer un rapport en erreur, administration (doublons, fusions, standardisation, alias, comptes, réglages, archivage, sauvegarde), auto-test et journal sur le tableau de bord |
 
 Sans compte, vous êtes **lecteur** : vous pouvez consulter et interroger la base sans vous
-connecter.
+connecter. Un visiteur non connecté n'a pas d'historique de questions (voir
+[Historique](#historique)).
 
 Le menu en haut de l'écran suit votre rôle :
 
@@ -45,9 +46,10 @@ Pour vous déconnecter : **Se déconnecter**, à côté de votre nom.
 ### Mot de passe provisoire
 
 Un compte créé par un administrateur, ou dont il a réinitialisé le mot de passe, reçoit un
-mot de passe **provisoire**. Tant qu'il n'est pas changé, un bandeau s'affiche sur chaque écran :
-« Votre mot de passe est provisoire. Choisissez-en un nouveau avant de continuer. » Le lien mène
-à **Mon compte** (voir [Mon compte](#mon-compte)).
+mot de passe **provisoire**. Tant qu'il n'est pas changé, DiagBase ouvre **Mon compte** à la
+place de tout autre écran, avec le message « Votre mot de passe est provisoire : choisissez-en un
+nouveau pour accéder à DiagBase. » (voir [Mon compte](#mon-compte)). Le serveur refuse lui aussi
+toute autre action jusque-là ; seule la déconnexion reste possible.
 
 ## Visite guidée
 
@@ -194,6 +196,9 @@ structure / données) et date de mise à jour. Si un relecteur a le rapport ouve
 
 - Les boutons en haut filtrent par état, avec le nombre de rapports de chaque état. **Tous**
   enlève le filtre. Le filtre est dans l'adresse de la page : vous pouvez la mettre en favori.
+- La liste montre les 300 rapports mis à jour le plus récemment. S'il y en a davantage, la ligne
+  au-dessus du tableau l'indique (« Les 300 derniers mis à jour sur 1 250 ») ; filtrez par état
+  pour retrouver les autres.
 - La liste se met à jour toute seule (toutes les 5 secondes).
 - Un clic sur le nom du fichier ouvre la [fiche du rapport](#fiche-dun-rapport).
 
@@ -412,7 +417,8 @@ Sous les décisions, **Autres actions** :
 
 - **Forcer la validation** : verse le rapport malgré son score. Motif obligatoire (5 caractères
   au moins), journalisé. Les erreurs techniques (date absente, unité inconnue…) bloquent toujours
-  le versement ;
+  le versement. Forcer accepte aussi les verdicts illisibles laissés vides : ils sont versés vides,
+  et le journal le précise ;
 - **Rejeter le rapport** : rien n'est versé ; motif obligatoire. Le fichier pourra être redéposé ;
 - **Reclasser (mauvais type de diagnostic)** : voir [Reclasser un rapport](#reclasser-un-rapport) ;
 - **Relancer l'extraction** : abandonne l'extraction actuelle et la refait ;
@@ -478,6 +484,10 @@ compris, SQL, écritures incluses, date, auteur, nombre de lignes et de lignes i
 À droite (ou en dessous sur téléphone), **Historique** liste vos dernières questions, avec leur
 nombre de lignes ou « refusée ». **Rejouer le même SQL** relance exactement la même requête, sans
 passer par l'IA : utile pour retrouver un résultat ou le comparer dans le temps.
+
+Sans compte, il n'y a pas d'historique : les questions d'un visiteur ne sont pas conservées, et
+rien ne peut être rejoué. **Connectez-vous** pour garder vos questions. L'export reste possible :
+il exécute de nouveau la question ou les filtres affichés.
 
 ### Mode expert : filtres sans IA
 
@@ -574,7 +584,8 @@ Cliquez sur **votre nom** en haut à droite.
 - Votre identifiant, votre nom et votre rôle ;
 - **Changer de mot de passe** : mot de passe actuel, nouveau, confirmation, puis **Changer le
   mot de passe**. Règles : **10 caractères au moins**, en mêlant lettres et chiffres ou symboles,
-  et différent de l'actuel. Une fois changé, le bandeau « mot de passe provisoire » disparaît ;
+  et différent de l'actuel. Une fois un mot de passe provisoire changé, les autres écrans
+  s'ouvrent de nouveau ;
 - **Visite guidée** : **Lancer la visite**, et la case pour qu'elle s'ouvre à la prochaine
   connexion sur ce navigateur.
 

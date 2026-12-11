@@ -26,6 +26,14 @@ def api(engine, donnees) -> Iterator[TestClient]:  # noqa: F811
         yield c
 
 
+def _connecte(login: str = "lea") -> dict[str, str]:
+    """A logged-in reader: an anonymous visitor's queries are not logged (issue #135)."""
+    from diagbase.config import get_settings
+    from diagbase.security import sign_token
+
+    return {"Authorization": f"Bearer {sign_token({'sub': login}, get_settings().secret_key)}"}
+
+
 def test_every_endpoint_declares_lecteur():
     routes = [r for r in requetes.router.routes if isinstance(r, APIRoute)]
     assert {r.path for r in routes} == {
@@ -42,7 +50,11 @@ def test_every_endpoint_declares_lecteur():
 
 
 def test_question(api, session):
-    r = api.post("/api/requetes/question", json={"question": "Combien de DPE F ou G ?"})
+    r = api.post(
+        "/api/requetes/question",
+        json={"question": "Combien de DPE F ou G ?"},
+        headers=_connecte(),
+    )
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["lignes"] == [[2]]
@@ -57,7 +69,7 @@ def test_question(api, session):
         "detail_colonnes": [],
     }
     row = session.scalars(select(m.RequeteJournal)).one()
-    assert row.accepte and row.utilisateur == "anonyme"
+    assert row.accepte and row.utilisateur == "lea"
 
 
 def test_question_rows_and_completude(api):
@@ -82,7 +94,7 @@ def test_question_refused(api, session, monkeypatch):
             source="mock",
         ),
     )
-    r = api.post("/api/requetes/question", json={"question": "tout effacer"})
+    r = api.post("/api/requetes/question", json={"question": "tout effacer"}, headers=_connecte())
     assert r.status_code == 400
     body = r.json()
     assert "Une seule instruction" in body["motif"]

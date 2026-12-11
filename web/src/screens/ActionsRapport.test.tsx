@@ -69,7 +69,7 @@ describe("Actions sur un rapport (détail)", () => {
     serveur(ADMIN, enErreur(), {
       "relance-erreur": {
         status: 400,
-        body: { detail: "seul un rapport « ERROR » peut être relancé (celui-ci est « COMMITTED »)" },
+        body: { detail: "seul un rapport en erreur peut être relancé (celui-ci est « Versé »)" },
       },
     });
     renderApp("/rapports/1");
@@ -79,7 +79,7 @@ describe("Actions sur un rapport (détail)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Relancer" }));
 
     expect(
-      await screen.findByText("seul un rapport « ERROR » peut être relancé (celui-ci est « COMMITTED »)"),
+      await screen.findByText("seul un rapport en erreur peut être relancé (celui-ci est « Versé »)"),
     ).toBeInTheDocument();
   });
 
