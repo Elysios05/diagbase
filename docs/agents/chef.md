@@ -195,3 +195,6 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
 - 10 déc (nuit) : #125 (#123) fusionnée après vérifications locales complètes (CI GitHub bloquée : quota/paiement
   du compte, signalé à Alexandre). Zéro verdict faux sur 6 graines de scans abîmés (8 avant), pages penchées
   redressées avant OCR. Suite ouverte : #126 (verdicts manquants sans alerte, redressement au découpage).
+- 11 déc : #127 (#126) fusionnée après vérifications locales (CI GitHub toujours bloquée par la facturation).
+  Scans : 0 ligne de tableau manquante sans alerte (28 avant), 0 verdict faux ; liasses scannées penchées toutes
+  découpées exactement (redressement du haut de page). Suite ouverte : #128 (verdicts simples manquants sans alerte).
