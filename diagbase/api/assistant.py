@@ -11,6 +11,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase.api.requetes import RefusRequete, ReponseRequete, _engine, _payload
@@ -21,7 +22,7 @@ from diagbase.assistant.service import repondre
 from diagbase.auth import CurrentUser, lecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session
-from diagbase.models import Role
+from diagbase.models import Rapport, Role
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
@@ -49,6 +50,9 @@ class SourceOut(BaseModel):
     passage_id: int | None
     # Boxes of the passage on the page, in PDF points (as ``Rapport.positions``).
     zones: list[dict[str, object]] | None
+    # Passage only: the report's file name and detected diagnostic type (shown by the screen).
+    fichier: str | None = None
+    type_diagnostic: str | None = None
 
 
 class PhraseOut(BaseModel):
@@ -119,6 +123,7 @@ def poser_question(
                 reformulation=rep.requete.reformulation,
                 source=rep.requete.source,
             )
+    rapports = _fichiers_et_types(session, {s.rapport_id for s in rep.sources if s.rapport_id})
     return ReponseAssistantOut(
         question=rep.question,
         route=rep.route,
@@ -138,6 +143,8 @@ def poser_question(
                 page=s.page,
                 passage_id=s.passage_id,
                 zones=s.zones,
+                fichier=rapports.get(s.rapport_id or 0, (None, None))[0],
+                type_diagnostic=rapports.get(s.rapport_id or 0, (None, None))[1],
             )
             for s in rep.sources
         ],
@@ -146,3 +153,13 @@ def poser_question(
         requete=requete,
         refus=refus,
     )
+
+
+def _fichiers_et_types(session: Session, ids: set[int]) -> dict[int, tuple[str, str | None]]:
+    """File name and detected type of the cited reports, in one query."""
+    if not ids:
+        return {}
+    rows = session.execute(
+        select(Rapport.id, Rapport.fichier_source, Rapport.type_detecte).where(Rapport.id.in_(ids))
+    )
+    return {rid: (fichier, type_) for rid, fichier, type_ in rows}

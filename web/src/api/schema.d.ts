@@ -109,6 +109,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/aide/images/{chemin}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Image Guide
+         * @description A screenshot of the guide; only image files under ``docs/captures/``.
+         */
+        get: operations["image_guide_api_aide_images__chemin__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rapports": {
         parameters: {
             query?: never;
@@ -253,6 +273,26 @@ export interface paths {
          * @description History of the report's extracted values: who changed what, when and why.
          */
         get: operations["historique_valeurs_api_rapports__rapport_id__historique_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rapports/{rapport_id}/passages/{passage_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Passage
+         * @description One passage of the report (a reader may open every document, so every passage).
+         */
+        get: operations["passage_api_rapports__rapport_id__passages__passage_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2169,6 +2209,23 @@ export interface components {
             /** Seuil Qualite */
             seuil_qualite: number;
         };
+        /**
+         * PassageRapport
+         * @description A passage of a report's text, cited by the assistant (issue #156): the screen opens the
+         *     report on its page and frames its zones.
+         */
+        PassageRapport: {
+            /** Id */
+            id: number;
+            /** Rapport Id */
+            rapport_id: number;
+            /** Page */
+            page: number;
+            /** Texte */
+            texte: string;
+            /** Zones */
+            zones: components["schemas"]["Zone"][];
+        };
         /** PenaliteExpliquee */
         PenaliteExpliquee: {
             /** Motif */
@@ -2706,6 +2763,10 @@ export interface components {
             zones: {
                 [key: string]: unknown;
             }[] | null;
+            /** Fichier */
+            fichier?: string | null;
+            /** Type Diagnostic */
+            type_diagnostic?: string | null;
         };
         /** StandardIn */
         StandardIn: {
@@ -3101,6 +3162,35 @@ export interface operations {
             };
         };
     };
+    image_guide_api_aide_images__chemin__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chemin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     lister_api_rapports_get: {
         parameters: {
             query?: {
@@ -3373,6 +3463,45 @@ export interface operations {
                 };
             };
             /** @description Rapport introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    passage_api_rapports__rapport_id__passages__passage_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rapport_id: number;
+                passage_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassageRapport"];
+                };
+            };
+            /** @description Rapport ou passage introuvable */
             404: {
                 headers: {
                     [name: string]: unknown;

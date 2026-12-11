@@ -1,0 +1,16 @@
+{
+  "_": "Shared by tests/interface/test_ancres_guide.py (Python, the assistant's links) and guide.test.tsx (the /aide screen): both must give these anchors.",
+  "guide": "# Titre du document\n\n## Rôles et droits\n\n### Mot de passe provisoire\n\n```\n## Pas un titre (bloc de code)\n```\n\n## Auto-test et journal (administrateurs)\n\n### Mon fichier est marqué « Déjà connu »\n\n## Exporter\n\n### Exporter\n\n## Le **mode expert** et `SQL`\n\n## Voir [l'historique](#historique) : à quoi sert-il ?\n\n#### Niveau 4 sans ancre\n\n## Taille maximale : 50 Mo\n\n## L'écran de revue\n",
+  "ancres": [
+    "rôles-et-droits",
+    "mot-de-passe-provisoire",
+    "auto-test-et-journal-administrateurs",
+    "mon-fichier-est-marqué--déjà-connu-",
+    "exporter",
+    "exporter-1",
+    "le-mode-expert-et-sql",
+    "voir-lhistorique--à-quoi-sert-il-",
+    "taille-maximale--50-mo",
+    "lécran-de-revue"
+  ]
+}

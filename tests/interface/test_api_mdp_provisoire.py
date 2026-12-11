@@ -60,6 +60,7 @@ def test_seules_les_routes_prevues_restent_ouvertes() -> None:
         ("POST", "/api/connexion"),
         ("POST", "/api/deconnexion"),
         ("GET", "/api/aide/guide-utilisateur"),
+        ("GET", "/api/aide/images/{chemin:path}"),
     }
     assert ouvertes == AUTORISEES | publiques
     assert len(BLOQUEES) > 40
