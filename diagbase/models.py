@@ -22,6 +22,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    event,
     false,
     func,
 )
@@ -29,6 +30,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from diagbase.db import Base
+from diagbase.views import create_fulltext, drop_fulltext
 
 JsonType = JSON().with_variant(JSONB(), "postgresql")
 
@@ -160,6 +162,45 @@ class Rapport(Base):
 
     diagnostics: Mapped[list[Diagnostic]] = relationship(back_populates="rapport")
     liasse: Mapped[Liasse | None] = relationship(back_populates="rapports")
+    # passive_deletes: the database removes the passages itself (ON DELETE CASCADE).
+    passages: Mapped[list[Passage]] = relationship(
+        back_populates="rapport",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="(Passage.page, Passage.rang)",
+    )
+
+
+class Passage(Base):
+    """A short piece of a report's text (a paragraph or a table row), for full-text search.
+
+    Rebuilt from the words read in the document each time the report is extracted
+    (``diagbase.passages``). The full-text index is not a mapped column: a generated
+    ``tsvector`` column + GIN index on PostgreSQL, an FTS5 table on SQLite
+    (``diagbase.views.create_fulltext``).
+    """
+
+    __tablename__ = "passages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rapport_id: Mapped[int] = mapped_column(
+        ForeignKey("rapports.id", ondelete="CASCADE"), index=True
+    )
+    page: Mapped[int] = mapped_column(Integer)  # 1-based page of the report
+    rang: Mapped[int] = mapped_column(Integer)  # order on the page, from 1
+    texte: Mapped[str] = mapped_column(Text)
+    # Boxes of the passage's lines, same shape as a zone of ``Rapport.positions``:
+    # [{"page", "x0", "top", "x1", "bottom", "largeur_page", "hauteur_page"}, ...].
+    # None when the document has no positions (Word).
+    zones: Mapped[list[dict[str, float]] | None] = mapped_column(JsonType)
+
+    rapport: Mapped[Rapport] = relationship(back_populates="passages")
+
+
+# ``create_all`` (tests, ``create_schema``) also builds the full-text index; migrations call the
+# same functions themselves.
+event.listen(Passage.__table__, "after_create", lambda _t, conn, **_kw: create_fulltext(conn))
+event.listen(Passage.__table__, "before_drop", lambda _t, conn, **_kw: drop_fulltext(conn))
 
 
 class Diagnostic(Base):
