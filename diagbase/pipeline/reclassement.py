@@ -15,7 +15,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
-from diagbase.models import Statut
+from diagbase.historique import noter_differences
+from diagbase.models import SourceChangement, Statut
 from diagbase.pipeline.depot import _reset
 from diagbase.pipeline.states import transition
 from diagbase.referentiel import TypeDiagnostic
@@ -45,6 +46,15 @@ def reclassify(
     ancien = rapport.type_detecte
     detail = json.dumps(
         {"ancien_type": ancien, "nouveau_type": code, "motif": motif}, ensure_ascii=False
+    )
+    noter_differences(
+        session,
+        rapport.id,
+        rapport.json_extrait,
+        None,
+        source=SourceChangement.ADMIN,
+        utilisateur=acteur,
+        motif=f"reclassé en {code}" + (f" : {motif}" if motif else ""),
     )
     _reset(rapport)  # previous output belongs to the wrong type; the journal keeps the trace
     rapport.type_detecte = None

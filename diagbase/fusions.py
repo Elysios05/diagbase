@@ -31,6 +31,7 @@ from typing import Any, Literal
 from sqlalchemy import Date, DateTime, Table, delete, insert, select, update
 from sqlalchemy.orm import Session
 
+from diagbase import historique
 from diagbase import models as m
 from diagbase.db import Base
 
@@ -120,6 +121,14 @@ def enregistrer_fusion(
     )
     session.add(fusion)
     session.flush()
+    _noter_valeurs(
+        session,
+        entite,
+        avant,
+        fusion.apres,
+        acteur,
+        f"fusion n° {fusion.id} : {entite} n° {source_id} fusionné dans n° {cible_id}",
+    )
     return fusion
 
 
@@ -159,6 +168,14 @@ def annuler_fusion(session: Session, fusion_id: int, acteur: str) -> m.Fusion:
     for name in (table_entite, "diagnostics", *_ENFANTS):
         _restaurer(session, _table(name), fusion.avant[name], actuel[name])
 
+    _noter_valeurs(
+        session,
+        entite,
+        actuel,
+        fusion.avant,
+        acteur,
+        f"annulation de la fusion n° {fusion.id}",
+    )
     fusion.annulee_le = m.utcnow()
     fusion.annulee_par = acteur
     session.add(
@@ -176,6 +193,39 @@ def annuler_fusion(session: Session, fusion_id: int, acteur: str) -> m.Fusion:
     # The ORM objects loaded before still hold the merged values: reload them on next access.
     session.expire_all()
     return fusion
+
+
+# Columns of an entity that are not values read in a report (technical keys).
+_COLONNES_TECHNIQUES = {"id", "adresse_normalisee", "cle_identite"}
+
+
+def _noter_valeurs(
+    session: Session, entite: Entite, depart: Etat, arrivee: Etat, acteur: str, motif: str
+) -> None:
+    """Value history (issue #131): a report whose diagnostic now points to an entity with
+    other values (another property or diagnostician, or a completed field) sees those values
+    change. One row per report and field, path ``<entite>.<colonne>`` (e.g. ``bien.lot``).
+    Diagnostics that exist on one side only (a duplicate removed or restored) are skipped."""
+    table_entite, fk = _ENTITE_TABLE[entite], _ENTITE_FK[entite]
+    entites_depart = {row["id"]: row for row in depart[table_entite]}
+    entites_arrivee = {row["id"]: row for row in arrivee[table_entite]}
+    diagnostics_depart = {row["id"]: row for row in depart["diagnostics"]}
+    for diag in arrivee["diagnostics"]:
+        if diag["id"] not in diagnostics_depart:
+            continue
+        ancienne = entites_depart.get(diagnostics_depart[diag["id"]][fk], {})
+        nouvelle = entites_arrivee.get(diag[fk], {})
+        for colonne in sorted((ancienne.keys() | nouvelle.keys()) - _COLONNES_TECHNIQUES):
+            historique.noter_changement(
+                session,
+                diag["rapport_id"],
+                f"{entite}.{colonne}",
+                ancienne.get(colonne),
+                nouvelle.get(colonne),
+                source=m.SourceChangement.FUSION,
+                utilisateur=acteur,
+                motif=motif,
+            )
 
 
 def _fusions_suivantes(session: Session, fusion: m.Fusion) -> list[int]:

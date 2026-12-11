@@ -152,3 +152,29 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     p95 5,9 ms ; PostgreSQL 16 médiane 4,2 ms, p95 8,6 ms. `--reconstruire` : 1,2 s (cache de texte chaud).
   - Reste : l'assistant (#133) et l'écran (Interface) ; `docs/choix-techniques.md` pourrait citer le compromis
     SQLite/PostgreSQL (chef).
+
+- 11 déc — issue #131 (`donnees/issue-131-historique-valeurs`) : historique des valeurs corrigées.
+  - Décision d'Alexandre (via le chef, sur l'issue) : garder l'historique de chaque valeur corrigée.
+  - Migration `0010_historique_valeurs` (réversible, testée SQLite et PostgreSQL 16) : table `historique_valeurs`
+    (`HistoriqueValeur` : `rapport_id` FK `ON DELETE CASCADE`, `champ` = chemin texte comme les clés de
+    `positions`, `ancienne_valeur` / `nouvelle_valeur` JSON, `source`, `utilisateur_id` FK nullable, `motif`,
+    `cree_le`). Enum `SourceChangement` (`revue`, `alias`, `fusion`, `relance`, `admin`). Ajout seulement :
+    l'ORM refuse modification et suppression (événements `before_update` / `before_delete`). Table du cœur
+    (générique). Rôle lecture seule : aucun droit (testé sur PostgreSQL).
+  - Module `diagbase/historique.py` (à ajouter aux fichiers Données dans `CLAUDE.md`) : `noter_changement`
+    (une valeur ; rien si inchangée ; login → `utilisateur_id`, vide si automatique ou inconnu),
+    `noter_differences` (deux extractions entières, feuille par feuille ; `apres=None` = effacement),
+    `noter_changement_entite` (valeur d'un bien / diagnostiqueur → tous ses rapports), `chemins`,
+    `lister_historique`.
+  - Branché (autorisation écrite du chef sur #131) : revue (`apply_decisions`, `relancer`, propagation
+    d'alias `_reapply`), pipeline (`parse_one` : alias à l'analyse + nouvel essai automatique ; relance
+    après erreur ; reclassement → `admin` ; redépôt → `relance`), `fusions.py` (`enregistrer_fusion` et
+    `annuler_fusion`, donc fusions de biens **et** de diagnostiqueurs, chemin `<entité>.<colonne>`).
+  - Choix technique : une relance efface les valeurs (lignes « valeur → vide ») ; la nouvelle extraction qui
+    suit n'est pas un changement (première lecture). Un nouvel essai automatique compare à l'essai précédent ;
+    un alias qui redonne la valeur précédente ne laisse aucune ligne (pas d'aller-retour).
+  - API : `GET /api/rapports/{id}/historique` (lecteur) → `ChangementValeur` (`champ`, `champ_libelle`,
+    valeurs, `source`, `utilisateur` = login, `motif`, `cree_le`). Types web non régénérés (l'écran est une
+    issue Interface).
+  - Reste : `ops.standardise` (fichier Interface) modifie aussi des valeurs ; l'appel à
+    `noter_changement_entite` y reste à brancher (issue ouverte).
