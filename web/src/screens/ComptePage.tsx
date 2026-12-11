@@ -27,7 +27,7 @@ export function ComptePage() {
   return (
     <section className="narrow">
       <h1>Mon compte</h1>
-      <dl className="kv">
+      <dl className="kv" data-aide="compte-identite">
         <dt>Identifiant</dt>
         <dd>{moi.data.login}</dd>
         <dt>Nom</dt>
@@ -75,7 +75,7 @@ function ChangerMotDePasse() {
     <>
       <h2>Changer de mot de passe</h2>
       {changement.isSuccess && <output className="flash-ok">Mot de passe changé.</output>}
-      <form className="stack" onSubmit={onSubmit}>
+      <form className="stack" onSubmit={onSubmit} data-aide="compte-mot-de-passe">
         <label>
           Mot de passe actuel
           <input
@@ -132,7 +132,7 @@ function VisiteGuidee({ login }: { login: string }) {
   const [auto, setAuto] = useState(() => !dejaVue(login));
 
   return (
-    <section className="stack visite-compte">
+    <section className="stack visite-compte" data-aide="compte-visite">
       <h2>Visite guidée</h2>
       <p className="hint">Une courte présentation des écrans que votre rôle permet d'utiliser.</p>
       <label className="check">

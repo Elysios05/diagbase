@@ -87,7 +87,7 @@ export function ActionsRevue({ ecran: r, verrouille, onFait }: Props) {
   }
 
   return (
-    <div className="sideactions">
+    <div className="sideactions" data-aide="revue-actions">
       <h2>Autres actions</h2>
       {r.raison !== "structure" && (
         <details>

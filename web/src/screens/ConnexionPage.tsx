@@ -31,7 +31,7 @@ export function ConnexionPage() {
         Sans compte, vous pouvez consulter et interroger la base. Déposer et relire des rapports
         demande un compte relecteur.
       </p>
-      <form className="stack" onSubmit={onSubmit}>
+      <form className="stack" onSubmit={onSubmit} data-aide="connexion-formulaire">
         <label>
           Identifiant
           <input

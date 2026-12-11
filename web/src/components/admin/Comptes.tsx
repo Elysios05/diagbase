@@ -23,7 +23,7 @@ export function Comptes() {
   const roles = comptes.data?.roles ?? [];
   const liste = comptes.data?.utilisateurs ?? [];
   return (
-    <section className="panel" id="comptes" aria-labelledby="titre-comptes">
+    <section className="panel" id="comptes" data-aide="admin-comptes" aria-labelledby="titre-comptes">
       <h2 id="titre-comptes">Comptes et droits</h2>
       {message && <output className="flash-ok">{message}</output>}
       <ErreurServeur erreur={comptes.error} />
