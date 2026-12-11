@@ -177,4 +177,4 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     valeurs, `source`, `utilisateur` = login, `motif`, `cree_le`). Types web non régénérés (l'écran est une
     issue Interface).
   - Reste : `ops.standardise` (fichier Interface) modifie aussi des valeurs ; l'appel à
-    `noter_changement_entite` y reste à brancher (issue ouverte).
+    `noter_changement_entite` y reste à brancher (#154). PR #155 ouverte.
