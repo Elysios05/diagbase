@@ -53,7 +53,7 @@ demander d'abord.
 | Contrôle | `diagbase/quality/`, `diagbase/review/`, `normalisation.py`, `unites.py` | §5, §6 | `docs/agents/controle.md` |
 | Questions | `diagbase/nlsql/`, `diagbase/assistant/` | §7 | `docs/agents/questions.md` |
 | Interface | `diagbase/api/`, `web/` (React), `auth.py`, `security.py`, `comptes.py`, `ops.py` | §8, §9 | `docs/agents/interface.md` |
-| Qualité & CI | `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`, `benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/captures.py`, `docs/qa/`, `docs/resultats.md` | tout | `docs/agents/qualite.md` |
+| Qualité & CI | `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`, `benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/compare_resultats.py`, `scripts/captures.py`, `tests/qualite/`, `docs/qa/`, `docs/resultats.md` | tout | `docs/agents/qualite.md` |
 
 (Les chemins sans dossier sont dans `diagbase/`.)
 
@@ -63,6 +63,12 @@ propriétaire du fichier :
 - `diagbase/referentiel.py` : types de diagnostic, archétypes, règles de validité ;
 - `diagbase/models.py` : tables, `Statut`, `Role` ;
 - `diagbase/pipeline/states.py` : transitions autorisées.
+
+**Empreintes de non-régression** (`tests/qualite/empreintes.json`, #137) : elles figent les messages envoyés à l'IA,
+les schémas, la vue, l'OpenAPI, les sorties mock, les évaluations et la traduction des questions. Une PR qui change
+volontairement l'un d'eux régénère les empreintes (`python -m tests.qualite.empreintes --regenerer`) **et dit
+pourquoi** dans la PR ; pendant la phase 1 du rangement en domaines (`docs/domaines.md`), aucune régénération
+n'est permise.
 Dépendances : `pipeline` orchestre ; `extraction`, `quality`, `review` et `nlsql` ne dépendent que des modèles et
 du référentiel (pas de dépendance circulaire).
 
