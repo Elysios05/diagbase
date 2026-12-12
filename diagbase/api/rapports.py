@@ -617,6 +617,46 @@ def historique_valeurs(
     ]
 
 
+class PassageRapport(BaseModel):
+    """A passage of a report's text, cited by the assistant (issue #156): the screen opens the
+    report on its page and frames its zones."""
+
+    id: int
+    rapport_id: int
+    page: int
+    texte: str
+    zones: list[Zone]  # empty for a Word document (no positions)
+
+
+@router.get(
+    "/{rapport_id}/passages/{passage_id}",
+    responses={404: {"description": "Rapport ou passage introuvable"}},
+)
+def passage(
+    rapport_id: int,
+    passage_id: int,
+    session: Session = Depends(get_session),
+    _u: CurrentUser = Depends(lecteur),
+) -> PassageRapport:
+    """One passage of the report (a reader may open every document, so every passage)."""
+    r = _get(session, rapport_id)
+    p = session.get(m.Passage, passage_id)
+    if p is None or p.rapport_id != r.id:
+        # Passages are rebuilt at each extraction: an old link may point to a removed one.
+        raise HTTPException(
+            404,
+            f"Ce passage n'existe plus dans le rapport n° {rapport_id} "
+            "(le document a peut-être été extrait de nouveau).",
+        )
+    return PassageRapport(
+        id=p.id,
+        rapport_id=p.rapport_id,
+        page=p.page,
+        texte=p.texte,
+        zones=[Zone.model_validate(z) for z in p.zones or []],
+    )
+
+
 @router.get("/{rapport_id}/document")
 def document(
     rapport_id: int, session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)

@@ -24,7 +24,7 @@ connecter. Un visiteur non connecté n'a pas d'historique de questions (voir
 
 Le menu en haut de l'écran suit votre rôle :
 
-- tout le monde : **Tableau de bord**, **Interroger**, **Suivi** ;
+- tout le monde : **Tableau de bord**, **Interroger**, **Assistant**, **Suivi** ;
 - relecteur et administrateur : **Dépôt**, **Revue** et le compteur « N à relire » ;
 - administrateur : **Administration**.
 
@@ -249,7 +249,17 @@ La fiche contient ensuite :
 - **Document** : la page du document et la confiance par champ (voir ci-dessous) ;
 - **Score qualité expliqué** : les erreurs bloquantes, puis le calcul critère par critère ;
 - **Journal** : tous les changements d'état et actions, avec leur auteur et leur date ;
+- **Historique des valeurs** : voir ci-dessous ;
 - **Données extraites (JSON)**, repliées, pour les curieux.
+
+### Historique des valeurs
+
+Chaque valeur modifiée depuis l'extraction a sa ligne : date, champ, ancienne → nouvelle
+valeur, origine (**Revue**, **Alias**, **Fusion**, **Relance**, **Administrateur**), auteur
+(« automatique » pour un changement fait par DiagBase) et motif. Sans modification, la section
+indique « Aucune valeur modifiée depuis l'extraction. ».
+
+![Historique des valeurs](captures/react/rapport-historique-bureau.png)
 
 ### Page du document et zones encadrées
 
@@ -591,6 +601,34 @@ Cliquez sur **votre nom** en haut à droite.
 
 Votre rôle ne se change pas ici : demandez à un administrateur.
 
+## Assistant
+
+Menu **Assistant**, ouvert à tous, même sans compte. Le même assistant se trouve en bas du
+panneau d'aide (bouton **?**), sur chaque écran.
+
+![Assistant](captures/react/assistant-documents-bureau.png)
+
+Tapez une question puis **Demander** (<kbd>Entrée</kbd> ; <kbd>Maj</kbd>+<kbd>Entrée</kbd> passe
+à la ligne). L'assistant ne répond **qu'à partir d'une source**, toujours affichée ; s'il ne
+trouve rien, il le dit. Il cherche à l'un de ces trois endroits, et dit lequel et pourquoi :
+
+- **Documents** : le texte des rapports. Une question qui cite un rapport (« rapport n° 12 »)
+  ne cherche que dans celui-ci. Chaque source indique le fichier, le type de diagnostic et la
+  page, avec les mots trouvés surlignés ; son lien ouvre la fiche (ou la revue, pour un relecteur
+  et un rapport à revoir) **sur la page du passage, encadré en pointillés** ;
+- **Aide** : les sections de ce guide, avec un lien vers la section ;
+- **Chiffres** : la question est traduite en requête comme sur **Interroger** (tableau, SQL
+  affiché) ; **Ouvrir dans Questions** la reprend avec toutes les options.
+
+Si l'endroit choisi ne convient pas, cliquez sur **Documents**, **Aide** ou **Chiffres** sous la
+réponse : la même question y est posée. Quand une réponse est rédigée, chaque phrase est suivie
+des numéros de ses sources (cliquez pour les voir) ; une phrase sans source est retirée.
+
+La conversation reste affichée tant que vous restez sur la page ; rien n'est enregistré.
+
+Ce guide est aussi consultable dans l'application : page **Guide utilisateur** (lien depuis
+l'assistant).
+
 ## Questions fréquentes
 
 ### Je ne vois pas les menus Dépôt, Revue ou Administration
@@ -670,8 +708,3 @@ changer dans **Mon compte**.
 Elle ne s'ouvre d'elle-même qu'une fois par compte et par navigateur. Réglez ce comportement dans
 **Mon compte** → **Visite guidée**. Si le navigateur bloque l'enregistrement de données locales,
 elle ne s'ouvre jamais d'elle-même : lancez-la depuis **Mon compte**.
-
-## À venir
-
-Une aide contextuelle (bouton « ? ») et un assistant qui répond à partir de ce guide sont
-prévus ; ce guide sera complété quand ils seront disponibles.

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router";
 import {
   api,
   refusDe,
@@ -54,13 +54,28 @@ function exportDe(d: Demande | undefined): DemandeExport | undefined {
 /** Questions screen: ask in French (or with filters), see what was understood and the rows. */
 export function QuestionsPage() {
   const queryClient = useQueryClient();
-  const [question, setQuestion] = useState("");
   // Every kind of query goes through one mutation: the screen shows its last answer.
   const requete = useMutation({
     mutationFn: executer,
     // Accepted or refused, every query is journaled: the history changes.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["requetes", "historique"] }),
   });
+
+  // Opened from the assistant ("Ouvrir dans Questions"): `?q=` fills the question, and
+  // `?requete=` replays the very same SQL (no new translation); without it, the question is
+  // asked. Done once: the ref survives the second run of effects in development.
+  const [params] = useSearchParams();
+  const [question, setQuestion] = useState(() => params.get("q") ?? "");
+  const ouverte = useRef(false);
+  const { mutate } = requete;
+  useEffect(() => {
+    if (ouverte.current) return;
+    ouverte.current = true;
+    const requeteId = Number(params.get("requete"));
+    const q = params.get("q")?.trim();
+    if (Number.isInteger(requeteId) && requeteId > 0) mutate({ genre: "rejeu", requeteId });
+    else if (q) mutate({ genre: "question", question: q });
+  }, [params, mutate]);
 
   function poser(event: FormEvent) {
     event.preventDefault();

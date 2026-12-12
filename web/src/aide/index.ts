@@ -2,6 +2,7 @@
 // <Route> elements in App.tsx. A test fails if a routed screen has no entry here.
 import { matchPath } from "react-router";
 import { aideAdmin } from "./admin";
+import { aideAssistant, aideGuide } from "./assistant";
 import { aideCompte } from "./compte";
 import { aideConnexion } from "./connexion";
 import { aideDepot } from "./depot";
@@ -19,6 +20,8 @@ export const AIDES: Record<string, AideEcran> = {
   suivi: aideSuivi,
   "rapports/:id": aideRapport,
   questions: aideQuestions,
+  assistant: aideAssistant,
+  aide: aideGuide,
   depot: aideDepot,
   revue: aideRevueFile,
   "revue/:id": aideRevue,
@@ -33,6 +36,3 @@ export function aidePour(pathname: string): AideEcran | null {
   }
   return null;
 }
-
-/** Until the assistant arrives (#133), the panel ends with a link to the user guide. */
-export const LIEN_GUIDE = "/api/aide/guide-utilisateur";

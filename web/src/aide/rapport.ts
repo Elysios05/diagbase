@@ -43,9 +43,15 @@ export const aideRapport: AideEcran = {
       texte: "« Journal » retrace chaque changement d'état, avec sa date et son auteur.",
       cible: "rapport-journal",
     },
+    {
+      texte:
+        "« Historique des valeurs » montre chaque valeur modifiée depuis l'extraction : ancienne et nouvelle valeur, origine (revue, alias, fusion, relance, administrateur), auteur et motif.",
+      cible: "rapport-historique",
+    },
   ],
   fonctions: [
     "La page se met à jour toute seule tant que le rapport avance dans le traitement.",
+    "Ouverte depuis l'assistant, la fiche affiche la page du passage cité et l'encadre en pointillés.",
     "Le serveur vérifie votre rôle pour chaque action, même si un bouton est affiché.",
   ],
   avertissement:

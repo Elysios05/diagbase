@@ -18,13 +18,20 @@ export function renderApp(url: string) {
   );
 }
 
-type Route = (url: URL, init?: RequestInit) => { status?: number; body: unknown };
+/** `texte`: a plain-text answer (the user guide) instead of JSON. */
+type Route = (
+  url: URL,
+  init?: RequestInit,
+) => { status?: number; body?: unknown; texte?: string };
 
 /** Replaces fetch() by `handler`; returns the mock to inspect the calls. */
 export function mockFetch(handler: Route) {
   const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
     const url = new URL(String(input), "http://localhost");
-    const { status = 200, body } = handler(url, init);
+    const { status = 200, body, texte } = handler(url, init);
+    if (texte !== undefined) {
+      return new Response(texte, { status, headers: { "Content-Type": "text/plain" } });
+    }
     return new Response(JSON.stringify(body), {
       status,
       headers: { "Content-Type": "application/json" },
