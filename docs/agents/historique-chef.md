@@ -17,8 +17,7 @@ La référence reste `docs/agents/chef.md` (procédures, état, décisions).
   ton utilisation dans les commits » → règle 7 de `CLAUDE.md`, historique réécrit.
 - Le chef découvre la branche de construction du 5–16 nov (537 tests). Lot 1 arrêté. Choix d'Alexandre :
   **repartir de ce code**, rangé par équipes, interface refaite en React.
-- « Tu as aussi dans `reference-stage` ce que j'avais fait pendant le stage : cela te donne un horizon, mais on
-  va améliorer le système. » → section « Horizon » de `chef.md` (générique, rien n'est repris).
+- Alexandre fixe un horizon à long terme → section « Horizon » de `chef.md`.
 - Lot 1 de la reprise lancé puis fusionné (#4, #6, #7, #9). Réponses d'Alexandre aux équipes : style **pétrole**,
   écrans **détail → revue → dépôt → questions → administration**, file de revue **impact puis ancienneté**,
   couverture globale **80 %**.

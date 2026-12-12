@@ -132,11 +132,8 @@ python scripts/benchmark.py --n 200
 Écrit `docs/resultats.md` (ajoutez `--reel` pour mesurer un vrai modèle si une clé est
 présente).
 
-```bash
-python scripts/captures.py
-```
-
-Régénère les captures du README dans `docs/captures/` (base de démo temporaire, IA mock).
+Les captures d'écran de `docs/captures/react/` sont produites par les scripts `web/scripts/captures*.py`
+(serveur lancé, Chrome ou Chromium installé) ; voir `web/README.md`.
 
 ## Données de démonstration
 

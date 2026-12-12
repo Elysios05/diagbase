@@ -45,8 +45,7 @@ une branche par tâche, PR relues par le chef).
 - 5 déc : **aucune mention de Claude** dans l'historique git, les PR, les issues et les commentaires ; auteur
   des commits « Alexandre PERET » (adresse noreply GitHub). Historique réécrit en conséquence.
 - 5 déc : on **repart du code existant** (branche du 5–16 nov, 537 tests) devenu `main`, et on l'améliore.
-- 5 déc : la branche `reference-stage` (son travail de stage) donne un **horizon** ; on améliore le système.
-  Lecture seule par le chef, rien n'en est repris (règle de `CLAUDE.md`).
+- 5 déc : Alexandre fixe un **horizon** (section ci-dessous) ; on améliore le système.
 - 5 déc (questions du lot 1) : style de l'interface **« pétrole »** (palette de l'HTMX) ; ordre des écrans
   React : **détail d'un rapport → revue → dépôt → questions → administration** ; file de revue triée par
   **impact puis ancienneté** (`review/priorite.py`, à brancher sur « rapport suivant ») ; seuil de couverture
@@ -88,7 +87,7 @@ une branche par tâche, PR relues par le chef).
   une entreprise réelle, tests obligatoires, IA mockée, code en anglais, doc en français.
 
 ## Horizon (ce que le système doit savoir faire à terme, en termes génériques)
-Tiré de la lecture de `reference-stage`, reformulé sans rien en reprendre :
+Objectifs génériques fixés avec Alexandre :
 - **Entrées** : PDF texte, PDF scannés **et documents Word** ; traitement d'un gros **arriéré** déposé d'un coup.
 - **Rendre visible l'invisible** : complétude des résultats de requête, **dérive** de la qualité d'extraction
   avec alerte, score de qualité **expliqué** à l'écran, santé des workers avec alerte.
@@ -140,7 +139,7 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
 ## Journal
 - 5 déc : structure du calendrier transposée ; issue #1 « Questions pour Alexandre » créée ; React + SQLAlchemy
   choisis ; règle « aucune mention de Claude » ; découverte du code du 5–16 nov, lot 1 « à partir de zéro »
-  arrêté ; reprise à partir de ce code ; horizon tiré de `reference-stage`.
+  arrêté ; reprise à partir de ce code ; horizon fixé.
 - 5 déc (soir) : lot 1 fusionné (#4, #6, #7, #9) ; réponses d'Alexandre : pétrole, détail → revue, impact puis
   ancienneté, couverture globale 80 %.
 - 5 déc (soir) : lot 2 fusionné (#10, #11, #12), issues #5 et #8 fermées ; `*.tsbuildinfo` ignoré.

@@ -3,7 +3,7 @@
 **Mission** : vérifier que tout marche vraiment, de bout en bout, sans avoir écrit le code testé ; tenir la CI,
 Docker et le benchmark.
 **Fichiers** : `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`,
-`benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/captures.py`, `docs/qa/`,
+`benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `docs/qa/`,
 `docs/resultats.md`. **Tests** : `tests/test_benchmark.py`, `tests/e2e/`.
 
 ## Où en est le code (reprise du 5 déc)
