@@ -380,7 +380,7 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
 
 ### Verdicts d'un seul champ (#128)
 - 17 déc — **Plus aucun verdict perdu sans alerte sur les scans mesurés** (issue #128, branche
-  `extraction/issue-128-verdicts-simples`, PR en attente de relecture). Même règle que #126 : champ
+  `extraction/issue-128-verdicts-simples`, **PR #163**, en attente de relecture). Même règle que #126 : champ
   annoncé (libellé lu) mais valeur illisible → valeur vide + alerte « verdict illisible » ; lecture
   seulement quand la ligne ne laisse aucun doute. Tout est réservé aux scans (`ocr=True`).
   - `heuristique.unread_scalars` : pour chaque verdict simple vide (classes DPE, présence amiante /
