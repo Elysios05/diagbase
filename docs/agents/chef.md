@@ -208,3 +208,10 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   agentique assumé ; licence MIT ; tout en français). Licence, CONTRIBUTING, SECURITY, modèles d'issues et de PR ;
   README, ETAT et architecture réécrits ; anciennes captures HTMX et `scripts/captures.py` retirés ; historique de
   `main` réécrit pour retirer une mention d'entreprise ; branches de travail supprimées.
+- 17 déc : P1-1 (#138) livrée : `diagbase/domaines/` (contrat, registre écrit à la main, domaine `immobilier`
+  assemblé depuis le code existant, un fichier par équipe), contrats d'équipe `*/domaine.py`, tests du contrat et
+  de la règle d'import (`tests/chef/test_domaines.py`), propriétaires dans `CLAUDE.md`. Empreintes identiques.
+  Restent en attente de déplacement (fonctions qui lèvent `NotImplementedError` en citant l'issue) : contrôles du
+  moteur (P1-4a), chargement de la référence (P1-2), contrôle des lignes versées du benchmark (P1-9). Écarts au
+  §2.2 : garde d'alias à 3 arguments (motif de confirmation), `Check`/`Critere`/`CheckContext`/`Analysis` en
+  `Protocol` jusqu'à P1-4a et P1-7. Prochaine étape : lancer P1-2 (Données).
