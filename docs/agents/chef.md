@@ -204,3 +204,7 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   (#129), assistant (#133), recherche plein texte (#130), historique des valeurs (#131), contraintes et index
   (#132), recherche par le sens en option (#134). Guide utilisateur réécrit pour React ; incohérences → #135 ;
   nettoyage final → #136. La phase 1 des domaines démarre après #129, #130, #133, #135.
+- 12–16 déc : préparation de la mise en public (décisions d'Alexandre : garder ce dépôt et ses PR, code par IA
+  agentique assumé ; licence MIT ; tout en français). Licence, CONTRIBUTING, SECURITY, modèles d'issues et de PR ;
+  README, ETAT et architecture réécrits ; anciennes captures HTMX et `scripts/captures.py` retirés ; historique de
+  `main` réécrit pour retirer une mention d'entreprise ; branches de travail supprimées.
