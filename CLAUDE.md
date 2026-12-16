@@ -43,23 +43,32 @@ demander d'abord.
 
 | Équipe | Fichiers | Spec | Brief |
 |---|---|---|---|
-| Chef de projet | `diagbase/main.py`, `config.py`, `bootstrap.py`, `cli.py`, `pyproject.toml`, `tests/conftest.py`, `tests/factories.py`, `CLAUDE.md`, `README.md`, `docs/` (hors `docs/qa/`, `resultats.md`) | tout | `docs/agents/chef.md` |
-| Données | `diagbase/models.py`, `db.py`, `passages.py`, `historique.py`, `fusions.py`, `sauvegarde.py`, `doublons_diagnostiqueurs.py`, `views.py`, `referentiel.py`, `demo_seed.py`, `diagbase/demo/`, `alembic/`, `data/`, `scripts/generer_demo.py` | §2, démo | `docs/agents/donnees.md` |
-| Extraction | `diagbase/extraction/` | §3 | `docs/agents/extraction.md` |
-| Pipeline | `diagbase/pipeline/` | §4 | `docs/agents/pipeline.md` |
-| Contrôle | `diagbase/quality/`, `diagbase/review/`, `normalisation.py`, `unites.py` | §5, §6 | `docs/agents/controle.md` |
-| Questions | `diagbase/nlsql/`, `diagbase/assistant/` | §7 | `docs/agents/questions.md` |
-| Interface | `diagbase/api/`, `web/` (React), `auth.py`, `security.py`, `comptes.py`, `ops.py` | §8, §9 | `docs/agents/interface.md` |
-| Qualité & CI | `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`, `benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/compare_resultats.py`, `tests/qualite/`, `docs/qa/`, `docs/resultats.md` | tout | `docs/agents/qualite.md` |
+| Chef de projet | `diagbase/main.py`, `config.py`, `bootstrap.py`, `cli.py`, `domaines/__init__.py`, `domaines/contrat.py`, `domaines/<code>/__init__.py`, `pyproject.toml`, `tests/conftest.py`, `tests/factories.py`, `CLAUDE.md`, `README.md`, `docs/` (hors `docs/qa/`, `resultats.md`) | tout | `docs/agents/chef.md` |
+| Données | `diagbase/models.py`, `db.py`, `passages.py`, `historique.py`, `fusions.py`, `sauvegarde.py`, `doublons_diagnostiqueurs.py`, `views.py`, `referentiel.py`, `demo_seed.py`, `diagbase/demo/`, `domaines/<code>/types.py`, `domaines/<code>/vue.py`, `domaines/<code>/reference.py`, `domaines/<code>/modeles.py`, `domaines/<code>/demo/`, `alembic/`, `data/`, `scripts/generer_demo.py` | §2, démo | `docs/agents/donnees.md` |
+| Extraction | `diagbase/extraction/`, `domaines/<code>/schemas.py`, `domaines/<code>/extraction.py` | §3 | `docs/agents/extraction.md` |
+| Pipeline | `diagbase/pipeline/`, `domaines/<code>/versement.py` | §4 | `docs/agents/pipeline.md` |
+| Contrôle | `diagbase/quality/`, `diagbase/review/`, `normalisation.py`, `unites.py`, `domaines/<code>/controle.py` | §5, §6 | `docs/agents/controle.md` |
+| Questions | `diagbase/nlsql/`, `diagbase/assistant/`, `domaines/<code>/questions.py` | §7 | `docs/agents/questions.md` |
+| Interface | `diagbase/api/`, `web/` (React), `auth.py`, `security.py`, `comptes.py`, `ops.py`, `domaines/<code>/colonnes.py` | §8, §9 | `docs/agents/interface.md` |
+| Qualité & CI | `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`, `benchmark.py`, `benchmark_domaine.py`, `domaines/<code>/benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/compare_resultats.py`, `tests/qualite/`, `docs/qa/`, `docs/resultats.md` | tout | `docs/agents/qualite.md` |
 
-(Les chemins sans dossier sont dans `diagbase/`.)
+(Les chemins sans dossier sont dans `diagbase/`. `domaines/<code>/` est le dossier d'un domaine dans
+`diagbase/domaines/` — `immobilier`, puis les vitrines — où chaque fichier appartient à une équipe : voir
+`docs/domaines.md` §2.1.)
 
 **Contrats partagés** — on code contre eux ; les changer passe par une issue au chef, même pour l'équipe
 propriétaire du fichier :
 - `diagbase/extraction/schemas.py` : sortie de l'IA (Pydantic) ;
 - `diagbase/referentiel.py` : types de diagnostic, archétypes, règles de validité ;
 - `diagbase/models.py` : tables, `Statut`, `Role` ;
-- `diagbase/pipeline/states.py` : transitions autorisées.
+- `diagbase/pipeline/states.py` : transitions autorisées ;
+- `diagbase/domaines/contrat.py` : contrat d'un domaine (`Domain`, `DocumentType`, `ListSpec`, `ViewSpec`,
+  `ReferenceSpec`) et registre `diagbase/domaines/__init__.py` (`DOMAINES`, `get_domain`, `domain_of_type`,
+  `all_types`) ;
+- ce que chaque équipe attend d'un domaine, dans son dossier : `extraction/domaine.py` (`ExtractionSpec`),
+  `quality/domaine.py` (`QualitySpec`), `pipeline/domaine.py` (`CommitSpec`), `nlsql/domaine.py`
+  (`QuestionSpec`), `demo/domaine.py` (`DemoSpec`), `benchmark_domaine.py` (`BenchmarkSpec`). Un module de
+  `diagbase/domaines/` n'importe jamais un service (test `tests/chef/test_domaines.py`).
 
 **Empreintes de non-régression** (`tests/qualite/empreintes.json`, #137) : elles figent les messages envoyés à l'IA,
 les schémas, la vue, l'OpenAPI, les sorties mock, les évaluations et la traduction des questions. Une PR qui change
