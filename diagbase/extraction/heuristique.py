@@ -420,6 +420,42 @@ def clear_contradictions(resultat: dict[str, Any]) -> list[str]:
     return alertes
 
 
+#: Scalar verdicts announced by the document (OCR-tolerant pattern on the folded text, line
+#: breaks joined): when one is seen but its value was not read, the verdict goes to review.
+SCALAR_ANNOUNCED = {
+    "classe_energie": re.compile(r"(?:classe|etiq\w*|\b[ce][l1i]\.?)\W*(?:energ|en\b)"),
+    "classe_ges": re.compile(r"(?:classe|\b[ce][l1i]\.?)\W*ges\b|etiq\w*\W*climat"),
+    "presence_amiante": re.compile(r"conclu|resultat du reperage"),
+    "presence_plomb": re.compile(r"\bseuil\b|au\W?dela"),
+    "presence_termites": re.compile(r"conclu|resultat du constat"),
+    "zone_sismicite": re.compile(r"\bsism"),
+    "potentiel_radon": re.compile(r"\br[ae]don\b"),
+}
+
+
+def unread_scalars(doc: Document, resultat: dict[str, Any], alertes: list[str]) -> list[str]:
+    """Scans only (#128): one « verdict illisible » alert per scalar verdict of ``resultat``
+    left empty although the document announces it (its label is seen, « Étiquette énergie . @ »,
+    « Sism: 1 Redon: 1 »). Nothing is guessed: the value stays empty, a reviewer reads it."""
+    flat = fold(doc.flat)
+    found: list[str] = []
+    for name, announced in SCALAR_ANNOUNCED.items():
+        if name not in resultat or resultat[name] is not None:
+            continue
+        if any(a.startswith(f"{UNREADABLE_VERDICT}resultat.{name}") for a in alertes):
+            continue
+        # The line that announces it, else (label cut by a line break) the folded text.
+        line = next((ln for ln in doc.lines if announced.search(fold(ln))), None)
+        m = announced.search(flat) if line is None else None
+        if line is None and m is None:
+            continue
+        lu = (line if line is not None else flat[m.start() : m.start() + 60] if m else "").strip(
+            " .:;|[]"
+        )
+        found.append(f"{UNREADABLE_VERDICT}resultat.{name} (lu « {lu} »)")
+    return found
+
+
 def extract(texte: str, code: TypeDiagnostic, ocr: bool = False) -> dict[str, Any]:
     """Heuristic extraction; with ``ocr``, unreadable verdicts are left empty with an alert."""
     doc = Document(texte)
@@ -487,15 +523,15 @@ def extract(texte: str, code: TypeDiagnostic, ocr: bool = False) -> dict[str, An
     if code is TypeDiagnostic.DPE:
         payload["resultat"], extrait = _dpe(doc)
     elif code is TypeDiagnostic.AMIANTE:
-        payload["resultat"], extrait = _amiante(doc, alertes)
+        payload["resultat"], extrait = _amiante(doc, alertes, ocr)
     elif code is TypeDiagnostic.PLOMB:
-        payload["resultat"], extrait = _plomb(doc)
+        payload["resultat"], extrait = _plomb(doc, ocr)
     elif code in (TypeDiagnostic.ELECTRICITE, TypeDiagnostic.GAZ):
         payload["resultat"], extrait = _points(
             doc, "E" if code is TypeDiagnostic.ELECTRICITE else "G", alertes, ocr
         )
     elif code is TypeDiagnostic.TERMITES:
-        payload["resultat"], extrait = _termites(doc)
+        payload["resultat"], extrait = _termites(doc, ocr)
     elif code is TypeDiagnostic.ERP:
         payload["resultat"], extrait = _erp(doc, alertes, ocr)
     elif code is TypeDiagnostic.CARREZ:
@@ -504,6 +540,7 @@ def extract(texte: str, code: TypeDiagnostic, ocr: bool = False) -> dict[str, An
     if ocr and isinstance(payload.get("resultat"), dict):
         alertes += clear_unreadable_verdicts(payload["resultat"])
         alertes += clear_contradictions(payload["resultat"])
+        alertes += unread_scalars(doc, payload["resultat"], alertes)
     for path, value in (
         ("bien.adresse", adresse),
         ("date_visite", payload["date_visite"]),
@@ -606,7 +643,17 @@ def _amiante_line(line: str) -> dict[str, Any] | None:
     return None
 
 
-def _amiante(doc: Document, alertes: list[str] | None = None) -> tuple[dict[str, Any], str | None]:
+# Material bullet of a scan whose dash or separator OCR lost (« ee Mastic de vitrage - Toiture:
+# absence d amiante. »): its verdict word is seen, the row cannot be read (#128).
+OCR_MATERIAL_BULLET = re.compile(
+    r"^(?![\W_]*(?:resultat du reperage|concl))"  # the report's conclusion is not a material
+    r".*\b(?:presence|absence)\s+d\W*\s*amiante\W*$"
+)
+
+
+def _amiante(
+    doc: Document, alertes: list[str] | None = None, ocr: bool = False
+) -> tuple[dict[str, Any], str | None]:
     alertes = [] if alertes is None else alertes
     concl = doc.get("conclusion_amiante")
     presence: str | None = None
@@ -643,6 +690,7 @@ def _amiante(doc: Document, alertes: list[str] | None = None) -> tuple[dict[str,
             materiaux.append(row)
             used.add(i)
     known = {str(m["materiau"]) for m in materiaux}
+    reported: set[str] = set()  # lines already given an alert
     for _, _, line in unread_rows(doc.lines, used, "", set(), AMIANTE_VERDICT_WORD):
         parts = [c.strip() for c in line.split("|") if not PUNCT_ONLY.match(c)]
         materiau = strip_leader_noise(parts[0]) if len(parts) >= 2 else None
@@ -652,13 +700,38 @@ def _amiante(doc: Document, alertes: list[str] | None = None) -> tuple[dict[str,
             alertes.append(_unread_alert("materiaux", materiau, "resultat", parts[-1]))
         else:
             alertes.append(_unread_alert("materiaux", UNREADABLE_KEY, "resultat", line))
+        reported.add(line)
+    if ocr:
+        for i, line in enumerate(doc.lines):
+            if i not in used and line not in reported and OCR_MATERIAL_BULLET.search(fold(line)):
+                alertes.append(_unread_alert("materiaux", UNREADABLE_KEY, "resultat", line))
     return {"presence_amiante": presence, "materiaux": materiaux}, extrait
 
 
-def _plomb(doc: Document) -> tuple[dict[str, Any], str | None]:
+# Scan of the lead threshold row with a damaged label (« Plomb au-delà du seuil de 1 mg/em? »,
+# « Dépassement du seuil (1 ma/cm?) NON »): the answer is the last word of the row (#128).
+OCR_SEUIL_ROW = re.compile(r"^[\W_]*(?:plomb au\W?dela du seuil|depassement du seuil)\b")
+OUI_NON = re.compile(r"\b(oui|non)\b")
+
+
+def _ocr_seuil(doc: Document) -> str | None:
+    """« oui » / « non » ending the lead threshold row of a scan, when it is the only one."""
+    for line in doc.lines:
+        f = fold(line)
+        if OCR_SEUIL_ROW.match(f):
+            answers = OUI_NON.findall(f)
+            last = re.findall(r"[^\W_]+", f)
+            if len(answers) == 1 and last and last[-1] == answers[0]:
+                return answers[0]
+    return None
+
+
+def _plomb(doc: Document, ocr: bool = False) -> tuple[dict[str, Any], str | None]:
     cmax = doc.get("cmax")
     nb = doc.get("nb_ud")
     seuil = doc.get("seuil_plomb")
+    if ocr and {"oui": "PRESENCE", "non": "ABSENCE"}.get(fold(seuil or "")) is None:
+        seuil = _ocr_seuil(doc) or seuil
     extrait = doc.source_line.get("cmax")
     if cmax is None:
         m = doc.search(r"concentration maximale relevée est de (.+?)\.(?: |$)")
@@ -1058,8 +1131,10 @@ def _with_continuation(point: dict[str, Any], nxt: str) -> dict[str, Any]:
     return point
 
 
-def _termites(doc: Document) -> tuple[dict[str, Any], str | None]:
+def _termites(doc: Document, ocr: bool = False) -> tuple[dict[str, Any], str | None]:
     concl = doc.get("conclusion_termites") or doc.get("conclusion_amiante")
+    if concl and ocr:  # speck before the answer on a scan: « _ABSENCE DE TERMITES » (#128)
+        concl = re.sub(r"^[\W_]+", "", concl)
     presence: str | None = None
     extrait = doc.source_line.get("conclusion_termites") or doc.source_line.get(
         "conclusion_amiante"

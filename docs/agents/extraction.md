@@ -377,3 +377,33 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     alerte (25 sur les 6 graines : surtout `presence_plomb` des CREP rédigés, puis classes DPE,
     `presence_termites`, radon) et **matériaux amiante** (2, bruit graine 5). Jeu bruit toujours
     faible (piste sûre non trouvée).
+
+### Verdicts d'un seul champ (#128)
+- 17 déc — **Plus aucun verdict perdu sans alerte sur les scans mesurés** (issue #128, branche
+  `extraction/issue-128-verdicts-simples`, PR en attente de relecture). Même règle que #126 : champ
+  annoncé (libellé lu) mais valeur illisible → valeur vide + alerte « verdict illisible » ; lecture
+  seulement quand la ligne ne laisse aucun doute. Tout est réservé aux scans (`ocr=True`).
+  - `heuristique.unread_scalars` : pour chaque verdict simple vide (classes DPE, présence amiante /
+    plomb / termites, zone sismique, radon), cherche son libellé dans le texte replié, même abîmé
+    (« El. én », « CL GES », « Étiquètte climat », « Redon », « classe : énergie » coupé par un saut de
+    ligne) → alerte `verdict illisible : resultat.<champ> (lu « ligne »)`, jamais doublée.
+  - Lectures sûres : seuil plomb à libellé abîmé (« … mg/em? | Non », « (1 ma/cm?) NON ») lu quand
+    « oui » / « non » est le **seul** et **dernier** mot de la ligne (« Qui » ou deux réponses → alerte) ;
+    conclusion termites précédée de taches (« _ABSENCE DE TERMITES »).
+  - Puces de matériaux amiante dont le tiret ou le séparateur est perdu (« ee Mastic de vitrage -
+    Toiture: absence d amiante. ») → alerte `materiaux[illisible]` (la conclusion n'est jamais prise
+    pour un matériau).
+  - La colonne « Verdicts manquants sans alerte » de `mesure_lecture` comptait déjà les champs
+    simples (`audit_verdicts` les met dans `vides`) : rien à étendre.
+  - Mesure avant → après (textes OCR figés des 6 graines 42, 1–5 — scans du benchmark + 3 jeux
+    abîmés —, mêmes fonctions que `mesure_lecture`, `/tmp/m128`, hors dépôt) : **verdicts manquants
+    sans alerte 25 → 0** (23 champs simples + 2 matériaux) ; verdicts faux 0 → 0 partout ; champs
+    exacts des scans du benchmark : 42, 1, 4, 5 inchangés, graine 2 570 → 571, graine 3 539 → 541
+    (seuil plomb lu) ; jeux abîmés : rotation (1) 200 → 201, basse résolution (2) 134 → 135, bruit
+    (2) 124 → 125, bruit (3) 137 → 139, aucun en baisse. PDF texte (3 graines, 540 documents) :
+    sorties identiques octet pour octet. Empreintes (`tests.qualite.empreintes`) : **identiques**,
+    aucune régénération.
+  - Tests : `tests/extraction/test_verdicts_scalaires.py` (lignes tirées des scans mesurés) ;
+    `test_verdicts_manquants.py` adapté (« Sism: 1 Redon: 1 » donne désormais 2 alertes de plus).
+  - Reste : jeu bruit toujours faible en champs exacts (39–63 %) ; une alerte n'apparaît que si le
+    libellé est au moins reconnaissable (texte entièrement illisible → le score de qualité seul).
