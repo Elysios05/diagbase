@@ -68,9 +68,11 @@ def test_codes_apres_ponctuation_et_mot_seul():
     )
     out = h.extract(texte, ERP, ocr=True)
     assert _items(out) == {"R01": "ABSENCE", "R02": None, "R04": None, "R05": None, "R06": None}
-    alertes = _unread(out)
+    alertes = [a for a in _unread(out) if ".risques[" in a]
     assert len(alertes) == 5
     assert any("risques[illisible]" in a and "Rétraïit" in a for a in alertes)
+    # « Sism: 1 Redon: 1 »: both levels announced, neither read -> review (#128).
+    assert len(_unread(out)) == 7
 
 
 def test_ligne_courte_oui_non_sous_le_tableau():
@@ -110,7 +112,8 @@ def test_aucune_ligne_lue_sous_un_en_tete():
     )
     out = h.extract(texte, ERP, ocr=True)
     assert _items(out) == {"R03": None}
-    assert len(_unread(out)) == 2  # « inondation Non » (no code) and R03
+    # « inondation Non » (no code), R03 and the radon level « 1 . » not read (#128).
+    assert len(_unread(out)) == 3
 
 
 def test_en_tete_reduit_au_libelle():
