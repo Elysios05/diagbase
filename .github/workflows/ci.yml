@@ -6,7 +6,9 @@ on:
 
 jobs:
   lint-test:
-    runs-on: ubuntu-latest
+    # Pinned: tests/qualite/empreintes.json records the OCR of the scans (tesseract 5.3.4 of
+    # Ubuntu 24.04); ubuntu-latest moved to 26.04 (tesseract 5.5.0), where they are skipped.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
@@ -27,7 +29,9 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Dépendances système (OCR)
-        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-fra
+        run: |
+          sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-fra
+          tesseract --version
       - name: Dépendances Python
         run: pip install -e ".[dev]"
       - name: Ruff

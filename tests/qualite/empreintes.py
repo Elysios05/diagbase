@@ -13,6 +13,12 @@ Regenerating the file means **accepting a behaviour change**:
 
 Everything is pinned: demo seed 42, a fixed "today" for the quality engine, an environment
 without any ``DIAGBASE_*`` variable, keys sorted before hashing.
+
+The scanned documents are read by tesseract, whose text changes from one version to the next
+(5.3.4 on Ubuntu 24.04, 5.5.0 on 26.04). Their fingerprints live apart, in the ``*.scans``
+groups, and the file records the OCR that produced them (``_ocr``: tesseract and leptonica
+versions, language). They are compared only on a machine with the same OCR; the fingerprints
+of the text PDF and Word documents are always compared.
 """
 
 from __future__ import annotations
@@ -23,6 +29,9 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
+import shutil
+import subprocess
 import sys
 import tempfile
 from collections.abc import Iterator
@@ -38,6 +47,18 @@ N_DOCUMENTS = 40
 AUJOURDHUI = dt.date(2026, 12, 11)
 # View columns computed from CURRENT_DATE: left out of the view rows.
 COLONNES_DATEES = ("est_valide", "expire_dans_jours")
+
+# Per-document demo groups: the scanned documents go to ``<groupe>.scans`` (OCR-dependent).
+GROUPES_PAR_DOCUMENT = (
+    "demo.lecture_mock",
+    "demo.localisation",
+    "demo.evaluations",
+    "demo.pipeline",
+    "demo.confiance",
+)
+SUFFIXE_SCANS = ".scans"
+# Entry of ``empreintes.json`` describing the OCR that produced the ``*.scans`` fingerprints.
+CLE_OCR = "_ocr"
 
 TEXTE_EXEMPLE = (
     "RAPPORT FICTIF — document de démonstration\n"
@@ -343,7 +364,7 @@ def _demo(racine: Path) -> dict[str, dict[str, Any]]:
                 "comprise": t.comprise,
                 "garde": [garde.ok, garde.motif, garde.sql],
             }
-    return {
+    groupes = {
         "demo.lecture_mock": lecture,
         "demo.localisation": localisation,
         "demo.evaluations": evaluations,
@@ -352,6 +373,59 @@ def _demo(racine: Path) -> dict[str, dict[str, Any]]:
         "demo.vue": {"lignes": lignes, "dictionnaire": dico},
         "questions": traductions,
     }
+    verite = json.loads((demo / "verite_terrain.json").read_text(encoding="utf-8"))
+    return separer_scans(groupes, {e["fichier"] for e in verite if e["scanne"]})
+
+
+def separer_scans(groupes: dict[str, dict[str, Any]], scans: set[str]) -> dict[str, dict[str, Any]]:
+    """Moves the scanned documents of the per-document groups to ``<groupe>.scans``. The scans
+    come from the demo ground truth, not from the reading: without tesseract they stay apart."""
+    out = dict(groupes)
+    for g in GROUPES_PAR_DOCUMENT:
+        out[g] = {k: v for k, v in groupes[g].items() if k not in scans}
+        out[g + SUFFIXE_SCANS] = {k: v for k, v in groupes[g].items() if k in scans}
+    return out
+
+
+# --- OCR of the machine -----------------------------------------------------------------------
+
+
+def ocr_actuel() -> dict[str, str]:
+    """Versions of tesseract and leptonica, and the OCR language when it is installed."""
+    from diagbase.config import Settings
+
+    langue = str(Settings.model_fields["ocr_lang"].default)
+    exe = shutil.which("tesseract")
+    if exe is None:
+        return {"tesseract": "absent", "leptonica": "absent", "langue": langue}
+
+    def sortie(*args: str) -> str:
+        r = subprocess.run([exe, *args], capture_output=True, text=True, timeout=60, check=False)
+        return r.stdout + r.stderr
+
+    version = sortie("--version")
+    tess = re.search(r"tesseract\s+v?(\S+)", version)
+    lept = re.search(r"leptonica-(\S+)", version)
+    langues = sortie("--list-langs").split()
+    return {
+        "tesseract": tess.group(1) if tess else "inconnue",
+        "leptonica": lept.group(1) if lept else "inconnue",
+        "langue": langue if langue in langues else f"{langue} (absente)",
+    }
+
+
+def ecart_ocr(attendu: dict[str, str], obtenu: dict[str, str]) -> str | None:
+    """Why the ``*.scans`` fingerprints cannot be compared here, or ``None`` if they can."""
+    if attendu == obtenu:
+        return None
+    return (
+        "OCR différent de celui qui a produit les empreintes des scans : attendu "
+        f"{decrire_ocr(attendu)}, trouvé {decrire_ocr(obtenu)}."
+    )
+
+
+def decrire_ocr(ocr: dict[str, str]) -> str:
+    return ", ".join(f"{k} {v}" for k, v in sorted(ocr.items())) or "rien"
 
 
 # --- Collection -------------------------------------------------------------------------------
@@ -380,14 +454,25 @@ def calculer(donnees: dict[str, dict[str, Any]]) -> dict[str, dict[str, str]]:
     return {g: {k: empreinte(v) for k, v in sorted(d.items())} for g, d in sorted(donnees.items())}
 
 
-def lire() -> dict[str, dict[str, str]]:
+def _fichier() -> dict[str, dict[str, str]]:
     data: dict[str, dict[str, str]] = json.loads(FICHIER.read_text(encoding="utf-8"))
     return data
 
 
-def ecrire(empreintes: dict[str, dict[str, str]]) -> None:
+def lire() -> dict[str, dict[str, str]]:
+    """The fingerprint groups (without the ``_ocr`` entry)."""
+    return {g: d for g, d in _fichier().items() if g != CLE_OCR}
+
+
+def lire_ocr() -> dict[str, str]:
+    """The OCR that produced the ``*.scans`` fingerprints."""
+    return _fichier().get(CLE_OCR, {})
+
+
+def ecrire(empreintes: dict[str, dict[str, str]], ocr: dict[str, str]) -> None:
     FICHIER.write_text(
-        json.dumps(empreintes, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
+        json.dumps({**empreintes, CLE_OCR: ocr}, ensure_ascii=False, indent=1, sort_keys=True)
+        + "\n",
         encoding="utf-8",
     )
 
@@ -435,17 +520,25 @@ def main(argv: list[str] | None = None) -> int:
             )
         print(f"Données lisibles écrites dans {a.sortie}")
     attendues = lire() if FICHIER.exists() else {}
+    ocr = ocr_actuel()
+    ecart = ecart_ocr(lire_ocr(), ocr) if FICHIER.exists() else None
+    groupes = sorted(set(attendues) | set(obtenues))
+    if ecart and not a.regenerer:
+        print(f"{ecart}\nGroupes *{SUFFIXE_SCANS} non comparés.")
+        groupes = [g for g in groupes if not g.endswith(SUFFIXE_SCANS)]
     diffs = [
         f"[{g}] {ligne}"
-        for g in sorted(set(attendues) | set(obtenues))
+        for g in groupes
         for ligne in differences(attendues.get(g, {}), obtenues.get(g, {}))
     ]
+    if ecart and a.regenerer:
+        diffs.append(f"[{CLE_OCR}] {ecart}")
     if not diffs:
         print("Empreintes identiques : aucun changement de comportement.")
         return 0
     print("\n".join(diffs))
     if a.regenerer:
-        ecrire(obtenues)
+        ecrire(obtenues, ocr)
         print(f"\n{AVERTISSEMENT}\n{FICHIER} réécrit ({len(diffs)} différence(s) acceptée(s)).")
         return 0
     print(f"\n{len(diffs)} différence(s). {AVERTISSEMENT}")
