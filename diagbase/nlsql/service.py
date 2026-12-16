@@ -78,8 +78,17 @@ def _dialect(engine: Engine) -> str:
     return "postgres" if engine.dialect.name == "postgresql" else "sqlite"
 
 
-def _journaliser(session: Session, user_login: str, question: str | None, rep: Reponse) -> None:
+def _journaliser(
+    session: Session, user_login: str, question: str | None, rep: Reponse, journaliser: bool
+) -> None:
+    """Stamp the answer and, if ``journaliser``, write it to the query log.
+
+    With ``journaliser=False`` nothing is written: ``requete_id`` stays ``None``, so the answer
+    can be neither replayed nor given feedback (used for anonymous visitors, issue #158).
+    """
     rep.execute_le = datetime.now(UTC).isoformat(timespec="seconds")
+    if not journaliser:
+        return
     try:
         row = RequeteJournal(
             utilisateur=user_login,
@@ -139,12 +148,14 @@ def ask(
     settings: Settings,
     *,
     variantes_retenues: list[FiltreTexte] | None = None,
+    journaliser: bool = True,
     allow_main_connection_for_tests: bool = False,
 ) -> Reponse:
     """Answer a French question; refusals are returned (not raised) and logged.
 
     ``variantes_retenues``: ``None`` = nothing widened, close spellings are *proposed*;
     ``[]`` = exactly what was written (no proposal); a list = widen to those spellings.
+    ``journaliser=False``: nothing is written to the query log (``requete_id`` is ``None``).
     """
     question = (question or "").strip()
     source = (settings.ai_provider or "mock").lower()
@@ -183,7 +194,7 @@ def ask(
             ]
     rep.dictionnaire_genere_le = dictionary.get("genere_le")
     rep.question = question
-    _journaliser(session, user_login, question, rep)
+    _journaliser(session, user_login, question, rep, journaliser)
     return rep
 
 
@@ -237,6 +248,7 @@ def rejouer(
     is_admin: bool,
     settings: Settings,
     *,
+    journaliser: bool = True,
     allow_main_connection_for_tests: bool = False,
 ) -> Reponse:
     """Re-run the *stored* SQL of an earlier query, without the AI: comparable results."""
@@ -254,7 +266,7 @@ def rejouer(
         allow_main_connection_for_tests,
     )
     rep.question = row.question
-    _journaliser(session, user_login, f"[rejeu n° {row.id}] {row.question or ''}", rep)
+    _journaliser(session, user_login, f"[rejeu n° {row.id}] {row.question or ''}", rep, journaliser)
     return rep
 
 
@@ -289,6 +301,7 @@ def run_expert(
     colonnes: list[str] | None = None,
     tri: list[Tri] | None = None,
     limite: int | None = None,
+    journaliser: bool = True,
     allow_main_connection_for_tests: bool = False,
 ) -> Reponse:
     """Run an expert (filter-builder) query through the same guard; logged like ``ask``."""
@@ -306,5 +319,5 @@ def run_expert(
             sql, EXPERT_REFORMULATION, "expert", engine, settings, allow_main_connection_for_tests
         )
     rep.question = description
-    _journaliser(session, user_login, description, rep)
+    _journaliser(session, user_login, description, rep, journaliser)
     return rep
