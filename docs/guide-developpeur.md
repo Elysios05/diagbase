@@ -42,6 +42,7 @@ modifier les écrans avec rechargement à chaque sauvegarde : `cd web && npm run
 les comptes de démonstration et charge la base de référence (`data/reference/*.csv`).
 `diagbase demo` génère les PDF fictifs, dépose tout et fait tourner la pipeline. Le worker
 peut aussi tourner à part : `diagbase worker` (boucle) ou `diagbase worker --once`.
+L'index plein texte des documents (passages) se reconstruit avec `diagbase passages --reconstruire`.
 
 ## Configuration (variables d'environnement)
 
@@ -82,9 +83,16 @@ DIAGBASE_TEST_PG_URL=postgresql+psycopg://postgres@localhost:5432/diagbase_test 
 python -m playwright install chromium && pytest -m e2e tests/e2e
 ```
 
+```bash
+cd web && npm run lint && npm run build && npm test -- --run
+```
+
 - Aucun test ne fait d'appel réseau : l'IA est en mode mock, `litellm.completion` est
   remplacé dans les tests du fournisseur réel.
 - `tests/test_roles.py` échoue si une route ne déclare pas son rôle.
+- Les empreintes de non-régression (`tests/qualite/empreintes.json`) figent les messages envoyés à
+  l'IA, les schémas, la vue, l'OpenAPI et les sorties mock ; un changement volontaire se régénère
+  avec `python -m tests.qualite.empreintes --regenerer`, en disant pourquoi dans la PR.
 - `scripts/check_coverage.py` échoue si le cœur (pipeline, qualité, revue, garde-fou SQL) est
   couvert à moins de 80 %.
 - Le test e2e (`tests/e2e/`) construit au préalable : `cd web && npm run build`. Il démarre un
