@@ -22,7 +22,7 @@ from diagbase.api.colonnes import libelle_colonne
 from diagbase.auth import CurrentUser, lecteur
 from diagbase.config import get_settings
 from diagbase.db import get_engine, get_session
-from diagbase.models import RequeteJournal, Role
+from diagbase.models import Role
 from diagbase.nlsql.dictionary import build_value_dictionary
 from diagbase.nlsql.executor import Resultat
 from diagbase.nlsql.expert import OPERATEURS, Filtre, Tri, column_type
@@ -246,20 +246,6 @@ SANS_HISTORIQUE = (
 )
 
 
-def _sans_historique(session: Session, user: CurrentUser, rep: Reponse) -> Reponse:
-    """Forget the query just logged for an anonymous visitor (shared login, so no history).
-
-    The query service always logs; removing the row here keeps that rule inside the API.
-    """
-    if not user.authentifie and rep.requete_id is not None:
-        row = session.get(RequeteJournal, rep.requete_id)
-        if row is not None:
-            session.delete(row)
-            session.commit()
-        rep.requete_id = None
-    return rep
-
-
 def _payload(rep: Reponse) -> ReponseRequete:
     assert rep.resultat is not None
     data = rep.as_dict()
@@ -283,8 +269,8 @@ def poser_question(
         user.login,
         get_settings(),
         variantes_retenues=_retenues(body.variantes_retenues),
+        journaliser=user.authentifie,
     )
-    rep = _sans_historique(session, user, rep)
     return _payload(rep) if rep.ok else _refus(rep)
 
 
@@ -305,8 +291,8 @@ def requete_expert(
         colonnes=body.colonnes,
         tri=body.tri,
         limite=body.limite,
+        journaliser=user.authentifie,
     )
-    rep = _sans_historique(session, user, rep)
     return _payload(rep) if rep.ok else _refus(rep)
 
 
@@ -350,6 +336,7 @@ def exporter(
             user.login,
             settings,
             variantes_retenues=_retenues(body.variantes_retenues),
+            journaliser=user.authentifie,
         )
     elif body.filtres is not None:
         if refus := _trop_de_filtres(body.filtres):
@@ -363,6 +350,7 @@ def exporter(
             colonnes=body.colonnes,
             tri=body.tri,
             limite=body.limite,
+            journaliser=user.authentifie,
         )
     else:
         return JSONResponse(
@@ -372,7 +360,6 @@ def exporter(
                 "motif": "Indiquez une question ou des filtres à exporter.",
             },
         )
-    rep = _sans_historique(session, user, rep)
     if not rep.ok:
         return _refus(rep)
     assert rep.resultat is not None

@@ -8,7 +8,7 @@ from __future__ import annotations
 import io
 import os
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -39,7 +39,8 @@ V = "v_diagnostics_complets"
 
 
 def seed_diagnostics(session: Session) -> dict[str, Any]:
-    today = date.today()
+    # Same day as the view, which counts days from the UTC date (SQLite date('now')).
+    today = datetime.now(UTC).date()
     biens = {
         "tilleuls": m.Bien(
             adresse="12 rue des Tilleuls",

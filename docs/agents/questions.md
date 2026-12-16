@@ -86,3 +86,11 @@ Questions types pour les tests d'acceptation.
   extraits → passage cité avec rapport, page, zones et lien ; repli « moins de mots » ; rien trouvé. Les 10
   questions « documents » du jeu de référence repassées sur la vraie recherche plein texte : 10/10.
   Reste : écran (issue Interface).
+- 17 déc (issue #158) : paramètre `journaliser: bool = True` sur `ask`, `run_expert` et `rejouer`
+  (`diagbase/nlsql/service.py`). Avec `False`, rien n'est écrit dans le journal : `requete_id` reste `None`
+  (pas de rejeu ni de retour « juste / faux » possibles, `enregistrer_retour` refuse un numéro inconnu) ;
+  `execute_le` reste rempli (provenance de l'export). `diagbase/api/requetes.py` (confié par le chef dans
+  l'issue) passe `journaliser=user.authentifie` au lieu de supprimer la ligne après coup (`_sans_historique`
+  retiré). Tests : `tests/questions/test_service_sans_journal.py` ; tests anonymes de l'Interface inchangés.
+  Au passage : `tests/test_nlsql_executor.py` prend la date UTC (comme la vue) pour `expire_dans_jours`, le
+  test échouait entre minuit et 1 h heure de Paris. Empreintes identiques.
