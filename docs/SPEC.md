@@ -1,7 +1,7 @@
 # DiagBase — Spécification
 
 > Base interrogeable des **diagnostics immobiliers** (DPE, amiante, plomb, électricité, gaz,
-> termites, ERP…) extraite automatiquement de PDF par IA, avec contrôle qualité, revue humaine
+> termites, ERP…) extraite automatiquement de PDF (ou de documents Word) par IA, avec contrôle qualité, revue humaine
 > qui *apprend*, et questions en langage naturel traduites en SQL sécurisé.
 
 ## 1. Problème

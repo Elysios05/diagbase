@@ -13,11 +13,8 @@ déduit jamais un résultat absent du document.
 
 ## Règles non négociables
 - Projet **personnel et original**. N'utilise, ne cite et ne reproduis aucun code, document, nom, norme interne,
-  préfixe ou donnée d'une entreprise réelle (en particulier aucune référence à une entreprise réelle,
-  ni à son activité). La branche `reference-stage` (travail de stage
-  d'Alexandre) sert d'**horizon** au chef de projet seulement : lecture seule, jamais fusionnée, rien n'en est
-  repris (ni code, ni nom, ni norme, ni donnée). Les équipes ne la lisent pas ; le chef traduit ce qu'il en
-  retient en objectifs génériques dans `docs/agents/chef.md`.
+  préfixe ou donnée d'une entreprise réelle, ni de son activité. Les objectifs à long terme sont décrits en termes
+  génériques dans `docs/agents/chef.md` (section « Horizon »).
 - Toutes les données sont **synthétiques**, générées par les scripts du dépôt. Aucun vrai diagnostic, aucune
   vraie adresse de particulier, aucun vrai n° de certification.
 - Toute fonctionnalité arrive **avec ses tests**. Aucun appel réseau réel dans les tests (IA mockée).
@@ -53,7 +50,7 @@ demander d'abord.
 | Contrôle | `diagbase/quality/`, `diagbase/review/`, `normalisation.py`, `unites.py` | §5, §6 | `docs/agents/controle.md` |
 | Questions | `diagbase/nlsql/`, `diagbase/assistant/` | §7 | `docs/agents/questions.md` |
 | Interface | `diagbase/api/`, `web/` (React), `auth.py`, `security.py`, `comptes.py`, `ops.py` | §8, §9 | `docs/agents/interface.md` |
-| Qualité & CI | `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`, `benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/compare_resultats.py`, `scripts/captures.py`, `tests/qualite/`, `docs/qa/`, `docs/resultats.md` | tout | `docs/agents/qualite.md` |
+| Qualité & CI | `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`, `benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/compare_resultats.py`, `tests/qualite/`, `docs/qa/`, `docs/resultats.md` | tout | `docs/agents/qualite.md` |
 
 (Les chemins sans dossier sont dans `diagbase/`.)
 
