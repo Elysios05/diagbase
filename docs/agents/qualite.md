@@ -87,3 +87,14 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   autre tesseract peut voir changer les empreintes des 4 scans (régénérer sur `main` avant la phase 1).
   Note : `mypy` lancé avec le Python système (mypy 2.3) signale `nlsql/dictionary.py:68` ; avec `.venv`
   (installé comme le dit CLAUDE.md) tout passe.
+- 17 déc (branche `qualite/empreintes-tesseract`) : la CI de `main` échouait sur 4 groupes d'empreintes
+  (`demo.confiance`, `demo.lecture_mock`, `demo.localisation`, `demo.pipeline`) car `ubuntu-latest` est passé
+  à Ubuntu 26.04 (tesseract 5.5.0, leptonica 1.86.0) alors que les empreintes viennent de tesseract 5.3.4 /
+  leptonica 1.82.0 (Ubuntu 24.04). Les 5 groupes par document sont coupés en deux : `<groupe>` (PDF texte et
+  Word, toujours comparés) et `<groupe>.scans` (les 4 scans, d'après `verite_terrain.json`). L'entrée `_ocr`
+  d'`empreintes.json` garde tesseract, leptonica et langue ; avec un autre OCR les tests `*.scans` sont
+  sautés avec « attendu … / trouvé … » et la CLI ne les compare pas (`--regenerer` réécrit aussi `_ocr`).
+  Régénération vérifiée : `main` donnait « identiques » avant, et les valeurs fusionnées sont identiques à
+  l'ancien fichier (seul le découpage change). Job `lint-test` épinglé sur `ubuntu-24.04` (scans comparés en
+  CI) et `tesseract --version` affiché dans le log. Prochaine étape : quand on passera à 26.04, régénérer
+  les scans sur une machine 26.04 (à décider avec le chef).
