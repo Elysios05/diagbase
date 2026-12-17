@@ -194,3 +194,16 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     chef sur #139.
   - Vérifié : empreintes identiques, benchmark `--n 200 --seed 42 --liasses 10 --scans-abimes 20` identique
     (hors date et durée), tests PostgreSQL 16 locaux (7) verts, chaque module s'importe seul.
+- 17 déc : **P1-6a (#141)** (branche `donnees/issue-141-p1-6a-vue`).
+  - `domaines/immobilier/vue.py` : `ViewSpec` au-dessus de `views.py`, qui reste figé (rien retiré ni changé
+    pour les migrations 0001, 0002, 0004, 0008) ; un test vérifie nom, colonnes, version et SQL des versions
+    1 à 3 dans les deux dialectes.
+  - `views.create_readonly_role(conn, password, timeout_ms=5000, views=None)` : `GRANT SELECT` sur chaque vue
+    de la liste ; `None` = `registered_views(conn)` = vues du registre **qui existent dans la base** (choix
+    technique : les migrations fusionnées appellent sans liste ; à leur révision, la vue d'une vitrine
+    ajoutée plus tard n'existe pas encore). Registre importé dans la fonction (cycle `models` → `views`).
+    Nom de vue contrôlé (`[a-z_][a-z0-9_]*`) avant tout SQL. Pour l'immobilier, mêmes `GRANT` qu'avant
+    (test PostgreSQL qui capture les requêtes).
+  - Pour les vitrines (phase 2) : leur migration appelle `create_readonly_role` sans liste (toutes les vues
+    présentes) — un appel avec une liste partielle retire les autres droits (`REVOKE ALL` d'abord).
+  - Vérifié : empreintes identiques, tests PostgreSQL 16 locaux (8) verts, chaque module s'importe seul.
