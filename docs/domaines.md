@@ -361,7 +361,7 @@ génériques dans des modules sans import du projet.
 | **P1-4b** | Contrôle | revue, `garde_alias` → `alias_guards`, standardisations et unités du domaine | P1-4a | M |
 | **P1-8** | Interface | `immobilier/colonnes.py` ; colonnes, types, schéma des questions et auto-test par le registre ; **OpenAPI et `web/` inchangés** | P1-6a, P1-7 | S |
 | **P1-9** | Qualité | `benchmark_domaine.py`, `immobilier/benchmark.py` ; benchmark et e2e identiques | P1-3b, P1-5, P1-6b | S |
-| **P1-10** | Chef | retrait des ré-exports ; imports des tests (assertions intactes) ; docs ; vérification complète | toutes | M |
+| **P1-10** | Chef | déplacement des définitions de types (énumération, `TYPES`, seuils) de `referentiel.py` vers `immobilier/types.py`, reporté de P1-2 à cause d'un cycle d'import tant que les enveloppes existent (décision du chef, 17 déc) ; retrait des ré-exports ; imports des tests (assertions intactes) ; docs ; vérification complète | toutes | M |
 
 **Vagues** : 1) P1-0 ‖ P1-1 ; 2) P1-2 ; 3) P1-3a ‖ P1-6a ; 4) P1-3b ‖ P1-4a ‖ P1-5 ‖ P1-6b ‖ P1-7 ;
 5) P1-4b ‖ P1-8 ‖ P1-9 ; 6) P1-10. La phase 1 démarre quand les chantiers en cours au 11 déc (#129, #130, #133,
