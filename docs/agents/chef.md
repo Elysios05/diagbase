@@ -215,3 +215,8 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   moteur (P1-4a), chargement de la référence (P1-2), contrôle des lignes versées du benchmark (P1-9). Écarts au
   §2.2 : garde d'alias à 3 arguments (motif de confirmation), `Check`/`Critere`/`CheckContext`/`Analysis` en
   `Protocol` jusqu'à P1-4a et P1-7. Prochaine étape : lancer P1-2 (Données).
+- 17 déc : dépôt public (fait par Alexandre) ; CI GitHub de retour, job lint-test épinglé sur ubuntu-24.04 (même
+  tesseract que les empreintes des scans, #164). Fusionnés : #161 (anonyme sans journal), #162 (P1-1 contrat et
+  registre), #163 (verdicts simples des scans), #164, #165 (P1-2 partielle : référence chargée par le domaine,
+  bootstrap par le registre). Décision : le déplacement des types vers `immobilier/types.py` est reporté à P1-10
+  (cycle d'import tant que les enveloppes de P1-1 existent). Suite : P1-3a (#140) et P1-6a (#141).
