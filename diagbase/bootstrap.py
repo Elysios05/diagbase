@@ -1,9 +1,10 @@
-"""Idempotent bootstrapping: type catalogue, reference registry (CSV), demo accounts."""
+"""Idempotent bootstrapping: type catalogue, reference registry (CSV), demo accounts.
+
+The types and the reference loaders come from the domain registry (:mod:`diagbase.domaines`).
+"""
 
 from __future__ import annotations
 
-import csv
-from datetime import date
 from pathlib import Path
 
 from sqlalchemy import Engine, select
@@ -11,8 +12,7 @@ from sqlalchemy.orm import Session
 
 from diagbase import models as m
 from diagbase.db import Base
-from diagbase.normalisation import normalize_address
-from diagbase.referentiel import TYPES
+from diagbase.domaines import DOMAINES, all_types
 from diagbase.security import hash_password
 from diagbase.views import create_views
 
@@ -38,73 +38,31 @@ def migrate(url: str) -> None:
 
 
 def sync_referentiel(session: Session) -> int:
-    """Upsert the ``types_diagnostic`` table from :data:`diagbase.referentiel.TYPES`."""
-    for code, t in TYPES.items():
-        row = session.get(m.TypeDiagnosticRow, code.value) or m.TypeDiagnosticRow(code=code.value)
+    """Upsert the ``types_diagnostic`` table from the document types of every domain."""
+    types = all_types()
+    for code, t in types.items():
+        row = session.get(m.TypeDiagnosticRow, code) or m.TypeDiagnosticRow(code=code)
         row.libelle = t.libelle
         row.archetype = t.archetype.value
         row.champs_obligatoires = list(t.champs_obligatoires)
-        row.validite_mois = t.validite.months
-        row.validite_mois_si_positif = t.validite.months_if_positive
-        row.regle_validite = t.validite.description
+        row.validite_mois = t.validite.months if t.validite else None
+        row.validite_mois_si_positif = t.validite.months_if_positive if t.validite else None
+        row.regle_validite = t.validite.description if t.validite else ""
         row.unite_canonique = t.unite_canonique
         session.add(row)
     session.flush()
-    return len(TYPES)
-
-
-def _int(v: str | None) -> int | None:
-    return int(v) if v and v.strip() else None
-
-
-def _float(v: str | None) -> float | None:
-    return float(v.replace(",", ".")) if v and v.strip() else None
-
-
-def _str(v: str | None) -> str | None:
-    return v.strip() if v and v.strip() else None
+    return len(types)
 
 
 def load_reference(session: Session, directory: Path) -> tuple[int, int]:
-    """Load (replace) the reference registry from ``biens.csv`` and ``diagnostiqueurs.csv``."""
-    nb_biens = nb_diag = 0
-    biens_csv = directory / "biens.csv"
-    if biens_csv.exists():
-        session.query(m.RefBien).delete()
-        with biens_csv.open(encoding="utf-8") as fh:
-            for row in csv.DictReader(fh):
-                session.add(
-                    m.RefBien(
-                        ref_bien=row["ref_bien"],
-                        adresse=row["adresse"],
-                        adresse_normalisee=normalize_address(row["adresse"], row["code_postal"]),
-                        code_postal=_str(row.get("code_postal")),
-                        ville=_str(row.get("ville")),
-                        type_bien=_str(row.get("type_bien")),
-                        annee_construction=_int(row.get("annee_construction")),
-                        surface=_float(row.get("surface_m2")),
-                        lot=_str(row.get("lot")),
-                        reference_cadastrale=_str(row.get("reference_cadastrale")),
-                    )
-                )
-                nb_biens += 1
-    diag_csv = directory / "diagnostiqueurs.csv"
-    if diag_csv.exists():
-        session.query(m.RefDiagnostiqueur).delete()
-        with diag_csv.open(encoding="utf-8") as fh:
-            for row in csv.DictReader(fh):
-                fin = _str(row.get("certification_valide_jusqu_au"))
-                session.add(
-                    m.RefDiagnostiqueur(
-                        raison_sociale=row["raison_sociale"].strip(),
-                        numero_certification=row["numero_certification"].strip(),
-                        organisme_certificateur=_str(row.get("organisme_certificateur")),
-                        certification_valide_jusqu_au=date.fromisoformat(fin) if fin else None,
-                    )
-                )
-                nb_diag += 1
-    session.flush()
-    return nb_biens, nb_diag
+    """Load (replace) the reference registry of every domain from the CSV files of ``directory``.
+
+    Returns the number of reference properties and diagnosticians loaded (real estate domain).
+    """
+    counts: dict[str, int] = {}
+    for domain in DOMAINES.values():
+        counts |= domain.reference.load(session, directory)
+    return counts["ref_biens"], counts["ref_diagnostiqueurs"]
 
 
 DEMO_USERS = [

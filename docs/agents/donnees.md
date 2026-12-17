@@ -178,3 +178,19 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     issue Interface).
   - Reste : `ops.standardise` (fichier Interface) modifie aussi des valeurs ; l'appel à
     `noter_changement_entite` y reste à brancher (#154). PR #155 ouverte.
+- 17 déc : **P1-2 (#139), livrée en partie** (branche `donnees/issue-139-p1-2-types`).
+  - Fait : `domaines/immobilier/reference.py` charge pour de bon les CSV de référence (`load` → nombre de
+    lignes par table, `is_loaded` = au moins un bien de référence, comme `diagbase demo`) ; `bootstrap.py`
+    (mandat du chef) passe par le registre (`sync_referentiel` parcourt `all_types()`, `load_reference`
+    appelle `reference.load` de chaque domaine et garde son retour `(biens, diagnostiqueurs)`) ;
+    `immobilier/types.py` définit lui-même `LISTS`, `VERDICTS`, libellés courts et `CHAMP_DATE` (plus
+    d'import de `heuristique`, un test vérifie l'égalité avec la copie du lecteur mock) ;
+    `diagbase/demo/__init__.py` importe le générateur à la première utilisation.
+  - **Bloqué** : déplacer l'énumération, `TYPES` et les seuils dans `immobilier/types.py` avec ré-export
+    par `referentiel`. Importer n'importe quel module de `diagbase.domaines` exécute le registre, qui
+    importe les services enveloppés en P1-1 (`extraction.schemas`, `heuristique`, `prompts`,
+    `pipeline.versement`…), qui ont eux-mêmes besoin de `TypeDiagnostic` au chargement : cycle. Essai fait
+    (ré-export paresseux PEP 562) : 53 modules sur 120 ne s'importent plus en premier. Options soumises au
+    chef sur #139.
+  - Vérifié : empreintes identiques, benchmark `--n 200 --seed 42 --liasses 10 --scans-abimes 20` identique
+    (hors date et durée), tests PostgreSQL 16 locaux (7) verts, chaque module s'importe seul.
