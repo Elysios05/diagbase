@@ -7,6 +7,9 @@ flattened, read-only projection of the pivot table: a value is corrected in one 
 
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
+
 from sqlalchemy import Connection, text
 
 VIEW_NAME = "v_diagnostics_complets"
@@ -156,8 +159,40 @@ def drop_views(conn: Connection) -> None:
 READONLY_ROLE = "diagbase_lecture"
 
 
-def create_readonly_role(conn: Connection, password: str, timeout_ms: int = 5000) -> None:
-    """Create (or refresh) the PostgreSQL role used to run NL queries: SELECT on the view only."""
+_IDENTIFIER = re.compile(r"[a-z_][a-z0-9_]*")
+
+
+def registered_views(conn: Connection) -> list[str]:
+    """Views of every registered domain that exist in this database, in registry order.
+
+    Merged migrations call :func:`create_readonly_role` without ``views``: at their revision,
+    the view of a domain added later does not exist yet, so it is left out.
+    """
+    # Imported here: the registry imports the services, which import this module (via models).
+    from diagbase.domaines import DOMAINES
+
+    names = [domain.view.name for domain in DOMAINES.values()]
+    return [
+        name
+        for name in names
+        if conn.execute(text("SELECT to_regclass(:v) IS NOT NULL"), {"v": name}).scalar()
+    ]
+
+
+def create_readonly_role(
+    conn: Connection,
+    password: str,
+    timeout_ms: int = 5000,
+    views: Sequence[str] | None = None,
+) -> None:
+    """Create (or refresh) the PostgreSQL role used to run NL queries: SELECT on the views only.
+
+    ``views``: the views it may read; ``None`` = :func:`registered_views`. Any right granted
+    before on another table or view is revoked.
+    """
+    for name in views or ():
+        if not _IDENTIFIER.fullmatch(name):
+            raise ValueError(f"nom de vue invalide : {name!r}")
     if conn.dialect.name != "postgresql":
         return
     pwd = password.replace("'", "''")
@@ -183,7 +218,8 @@ END $$;
         return
     conn.execute(text(f"REVOKE ALL ON ALL TABLES IN SCHEMA public FROM {READONLY_ROLE}"))
     conn.execute(text(f"GRANT USAGE ON SCHEMA public TO {READONLY_ROLE}"))
-    conn.execute(text(f"GRANT SELECT ON {VIEW_NAME} TO {READONLY_ROLE}"))
+    for name in registered_views(conn) if views is None else views:
+        conn.execute(text(f"GRANT SELECT ON {name} TO {READONLY_ROLE}"))
     conn.execute(text(f"ALTER ROLE {READONLY_ROLE} SET default_transaction_read_only = on"))
     conn.execute(text(f"ALTER ROLE {READONLY_ROLE} SET statement_timeout = {int(timeout_ms)}"))
 
