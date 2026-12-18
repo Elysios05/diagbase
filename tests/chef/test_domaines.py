@@ -14,7 +14,6 @@ from diagbase.domaines import DOMAINES, all_types, domain_of_type, get_domain
 from diagbase.domaines.contrat import Domain
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
 from diagbase.domaines.immobilier import benchmark as immo_benchmark
-from diagbase.domaines.immobilier import controle
 from diagbase.domaines.immobilier import versement as immo_versement
 from diagbase.extraction import heuristique, localisation
 from diagbase.extraction import verdicts as extraction_verdicts
@@ -309,16 +308,7 @@ def test_commit_refuses_a_foreign_model() -> None:
 
 
 def test_moves_still_to_do_say_where_the_code_is() -> None:
-    class Vide(BaseModel):
-        pass
-
-    ex = Vide()
     pending = [
-        lambda: controle.blockers(ex),
-        lambda: controle.measures(ex),
-        lambda: controle.consistency(ex, None, []),
-        lambda: controle.reference(None, None, ex),
-        lambda: controle.plausibility(ex, None),
         lambda: immo_benchmark.check_committed(None, {}),
     ]
     for call in pending:

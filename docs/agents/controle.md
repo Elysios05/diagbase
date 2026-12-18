@@ -181,3 +181,19 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
     retirer le `type: ignore` du test.
   - Reste : route API + affichage (Interface) ; éventuellement l'OCR par page/zone si l'Extraction le
     fournit un jour dans `positions`.
+- 18 déc (issue #143 P1-4a, branche `controle/issue-143-p1-4a-moteur`) :
+  - **Moteur générique** : `quality/engine.py::evaluate` lit le domaine par `domain_of_type` et appelle
+    `blockers` → `consistency` → `measures` (contrôle d'unité, générique) → `reference` → `plausibility`,
+    dans l'ordre d'avant. Il garde les critères, poids, pénalités, l'arbitrage des champs d'identité
+    (`quality.alias_fields`) et les verdicts illisibles (#15).
+  - **Contrôles immobiliers** recopiés tels quels dans `domaines/immobilier/controle.py` (dont
+    `best_ref_bien`, `BIEN_MATCH_MIN`, `SURFACE_TOLERANCE`, `_canon_value`). `Check`, `Critere`,
+    `Desaccord` sont de vraies dataclasses dans `quality/domaine.py` ; `CheckContext` reste un `Protocol`
+    (`session`, `aliases`, `compare`, `same_text`). `engine.py` ré-exporte les anciens noms jusqu'à P1-10.
+  - **Contrat étendu** (issue #171 au chef, option A recommandée) : `consistency(ex, crit, blocages,
+    today)` et `reference(ctx, crit, ex, blocages)` ; `ReferenceSpec.is_loaded` n'est pas utilisé car il
+    ne regarde qu'une table sur deux.
+  - Test du chef `test_moves_still_to_do_say_where_the_code_is` : retrait des 5 lignes du contrôle (même
+    geste que P1-2), signalé dans la PR. Nouveaux tests : `tests/controle/test_moteur_domaine.py`.
+  - Vérifié : empreintes identiques, benchmark identique à main, ruff/mypy/pytest/couverture verts.
+  - Prochaine étape : P1-4b (#147) après fusion ; selon la réponse sur #171, adapter les signatures.

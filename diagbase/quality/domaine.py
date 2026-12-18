@@ -2,49 +2,86 @@
 
 Leaf module: it imports nothing from the project except the schema building blocks.
 
-``Check``, ``Critere`` and ``CheckContext`` are still defined in :mod:`diagbase.quality.engine`
-(``CheckContext`` is its private ``_Context``). They move here in P1-4a; until then they are
-described by :class:`typing.Protocol` classes: a ``Protocol`` lists the attributes a value must
-have, without importing the real class (importing ``engine`` here would create a cycle as
-soon as the engine reads the domain registry).
+``Check``, ``Critere`` and ``Desaccord`` are the plain data classes of an evaluation; they
+moved here from :mod:`diagbase.quality.engine` (P1-4a), which still re-exports them until
+P1-10. ``CheckContext`` stays a :class:`typing.Protocol`: it lists what the domain's
+reference checks may use, while the real class (``quality.engine._Context``) needs the alias
+service, which this leaf module must not import.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Protocol
 
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from diagbase.extraction.schemas import Mesure
 
 
-class Check(Protocol):
-    """One verification of a criterion (real class: ``quality.engine.Check``)."""
-
+@dataclass
+class Check:
     libelle: str
     ok: bool
-    detail: str
-    champs: list[str]
+    detail: str = ""
+    neutralise: bool = False
+    # Extracted fields this check is about (dotted paths); empty for older stored evaluations.
+    champs: list[str] = field(default_factory=list)
 
 
-class Critere(Protocol):
-    """A weighted criterion of the score (real class: ``quality.engine.Critere``)."""
-
+@dataclass
+class Critere:
     code: str
     libelle: str
     poids: int
-    checks: list[Any]  # list of Check
+    checks: list[Check] = field(default_factory=list)
+
+    @property
+    def applicable(self) -> bool:
+        return bool(self.checks)
+
+    @property
+    def obtenu(self) -> float:
+        """Points obtained; a criterion without any applicable check is *not applicable*
+        (excluded from the total and renormalised), never a free full score."""
+        if not self.checks:
+            return 0.0
+        return self.poids * sum(1 for c in self.checks if c.ok) / len(self.checks)
+
+
+@dataclass
+class Desaccord:
+    champ: str
+    valeur_ia: str | None
+    valeur_reference: str | None
+    critere: str
+    message: str
+    reference: str | None = None
+
+
+class AliasLookup(Protocol):
+    """Spelling learnt by humans (real class: ``quality.aliases.AliasIndex``)."""
+
+    def canonical(self, champ: str, value: Any, count: bool = False) -> Any: ...
 
 
 class CheckContext(Protocol):
-    """Comparison helpers of one evaluation (real class: ``quality.engine._Context``)."""
+    """What one evaluation gives the domain's reference checks (real class:
+    ``quality.engine._Context``). Read-only properties, so that the real class may hold a
+    more precise type (``AliasIndex``)."""
+
+    @property
+    def session(self) -> Session: ...
+
+    @property
+    def aliases(self) -> AliasLookup: ...
 
     def compare(
         self,
-        critere: Any,
+        critere: Critere,
         champ: str,
         ia: Any,
         ref: Any,
@@ -63,6 +100,12 @@ MeasureToCheck = tuple[str, Mesure | None, str]
 
 @dataclass(frozen=True)
 class QualitySpec:
+    """The engine calls the domain in this order (same order as before P1-4a):
+    ``blockers`` (after the required fields), ``consistency``, ``measures`` (unit checks),
+    ``reference``, ``plausibility``. Every function appends in place or returns a list; the
+    engine owns the criteria, the score, the penalties and the arbitration of identity
+    fields (``alias_fields``)."""
+
     alias_fields: tuple[str, ...]  # identity fields: disagreement = human arbitration
     review_fields: tuple[str, ...]
     numeric_fields: dict[str, type]
@@ -75,6 +118,10 @@ class QualitySpec:
     alias_guards: dict[str, Callable[[str, str, str | None], str | None]]
     blockers: Callable[[BaseModel], list[str]]
     measures: Callable[[BaseModel], list[MeasureToCheck]]
-    consistency: Callable[[BaseModel, Critere, list[str]], None]
-    reference: Callable[[CheckContext, Critere, BaseModel], None]
+    # (extraction, criterion, blocking errors, today). §2.2 had no date; the consistency
+    # checks need it ("date de visite passée", P1-4a).
+    consistency: Callable[[BaseModel, Critere, list[str], date], None]
+    # (context, criterion, extraction, blocking errors). §2.2 had no blocking errors; the
+    # comparison must fail closed when the reference registry is empty (P1-4a).
+    reference: Callable[[CheckContext, Critere, BaseModel, list[str]], None]
     plausibility: Callable[[BaseModel, date], list[Plausibility]]

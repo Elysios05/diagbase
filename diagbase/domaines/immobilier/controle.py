@@ -1,26 +1,50 @@
 """Contrôle: blockers, consistency, plausibility, reference, alias and review fields, labels,
 units of the real estate domain.
 
-Phase 1 (P1-1): data taken from the existing modules. Two kinds of exceptions:
+The checks (blockers, consistency, measures, comparison with the reference, plausibility)
+were written inside ``quality.engine.evaluate`` until P1-4a; they are moved here as they
+were, and the generic engine calls them in the same order.
 
-* ``REVIEW_FIELDS`` and ``NUMERIC_FIELDS`` live in :mod:`diagbase.review.service`, a service
-  that a domain must never import (it would create an import cycle as soon as the review
-  reads the registry). They are copied here; a test checks both copies stay equal until
-  P1-4b makes the review read them from the domain.
-* The checks themselves (blockers, consistency, plausibility, comparison with the reference)
-  are still written inside ``quality.engine.evaluate``. P1-4a moves them here, in the same
-  order; until then the functions below only say so.
+``REVIEW_FIELDS`` and ``NUMERIC_FIELDS`` live in :mod:`diagbase.review.service`, a service
+that a domain must never import (it would create an import cycle as soon as the review reads
+the registry). They are copied here; a test checks both copies stay equal until P1-4b makes
+the review read them from the domain.
 """
 
 from __future__ import annotations
 
 from datetime import date
+from typing import cast
 
 from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from diagbase.normalisation import standardise_text
-from diagbase.quality.aliases import ALIAS_FIELDS
+from diagbase import models as m
+from diagbase.extraction.schemas import (
+    AUTRE_RE,
+    ExtractionAmiante,
+    ExtractionBase,
+    ExtractionCarrez,
+    ExtractionDPE,
+    ExtractionElectricite,
+    ExtractionERP,
+    ExtractionGaz,
+    ExtractionPlomb,
+    Mesure,
+)
+from diagbase.normalisation import (
+    is_sentinel,
+    normalize_address,
+    normalize_key,
+    normalize_lot,
+    similarity,
+    standardise_text,
+)
+from diagbase.quality.aliases import ALIAS_FIELDS, get_path
 from diagbase.quality.domaine import (
+    AliasLookup,
+    Check,
     CheckContext,
     Critere,
     MeasureToCheck,
@@ -28,8 +52,14 @@ from diagbase.quality.domaine import (
     QualitySpec,
 )
 from diagbase.quality.libelles import LIBELLES_CHAMPS
+from diagbase.referentiel import (
+    DPE_ENERGIE_SEUILS,
+    DPE_GES_SEUILS,
+    PLOMB_SEUIL_MG_CM2,
+    classe_from_value,
+)
 from diagbase.review.garde_alias import CHAMP_CADASTRE, verifier_alias_cadastre
-from diagbase.unites import UNITS
+from diagbase.unites import UNITS, UnknownUnit, to_canonical
 
 REVIEW_FIELDS: tuple[str, ...] = (
     "type_diagnostic",
@@ -53,7 +83,8 @@ NUMERIC_FIELDS: dict[str, type] = {
     "date_visite": str,
 }
 
-MOVED_IN_P1_4A = "P1-4a : ce contrôle est encore écrit dans quality.engine.evaluate"
+BIEN_MATCH_MIN = 0.72
+SURFACE_TOLERANCE = 0.05
 
 
 def standardise_ville(value: str) -> str:
@@ -69,24 +100,389 @@ def garde_cadastre(variante: str, canonique: str, motif: str | None) -> str | No
     return verifier_alias_cadastre(CHAMP_CADASTRE, variante, canonique, motif)
 
 
-def blockers(ex: BaseModel) -> list[str]:
-    raise NotImplementedError(MOVED_IN_P1_4A)
+def _canon_value(mesure: Mesure | None, kind: str) -> float | None:
+    if mesure is None or mesure.valeur is None:
+        return None
+    try:
+        return to_canonical(mesure.valeur, mesure.unite, kind)[0]
+    except UnknownUnit:
+        return None
 
 
-def measures(ex: BaseModel) -> list[MeasureToCheck]:
-    raise NotImplementedError(MOVED_IN_P1_4A)
+def _extraction(ex: BaseModel) -> ExtractionBase:
+    # The engine only evaluates real estate extractions with these functions (it picks the
+    # domain from the type code); the cast only tells mypy so, it changes nothing at run time.
+    return cast(ExtractionBase, ex)
 
 
-def consistency(ex: BaseModel, crit: Critere, blocages: list[str]) -> None:
-    raise NotImplementedError(MOVED_IN_P1_4A)
+def blockers(model: BaseModel) -> list[str]:
+    """Blocking errors on identity and required fields (after the required-fields check)."""
+    ex = _extraction(model)
+    payload = ex.model_dump(mode="json")
+    bloquantes: list[str] = []
+    if ex.bien.type_bien == "APPARTEMENT" and is_sentinel(ex.bien.lot):
+        bloquantes.append("lot absent pour un appartement : identité du bien ambiguë")
+    for path, msg in (
+        ("date_visite", "date de visite absente"),
+        ("bien.adresse", "adresse du bien absente"),
+        ("diagnostiqueur.numero_certification", "numéro de certification absent"),
+    ):
+        if not get_path(payload, path):
+            bloquantes.append(msg)
+    return bloquantes
 
 
-def reference(ctx: CheckContext, crit: Critere, ex: BaseModel) -> None:
-    raise NotImplementedError(MOVED_IN_P1_4A)
+def consistency(model: BaseModel, c_coh: Critere, bloquantes: list[str], today: date) -> None:
+    """Internal consistency: dates, classes and values, conclusions, lists."""
+    ex = _extraction(model)
+    if ex.date_visite:
+        future = ex.date_visite > today
+        c_coh.checks.append(Check("date de visite passée", not future, champs=["date_visite"]))
+        if future:
+            bloquantes.append("date de visite dans le futur")
+        if ex.date_rapport:
+            c_coh.checks.append(
+                Check(
+                    "date du rapport ≥ date de visite",
+                    ex.date_rapport >= ex.date_visite,
+                    champs=["date_rapport", "date_visite"],
+                )
+            )
+    if isinstance(ex, ExtractionDPE):
+        r = ex.resultat
+        conso = _canon_value(r.consommation_energie, "energie_surfacique")
+        if conso is not None and r.classe_energie and not AUTRE_RE.match(r.classe_energie):
+            attendu = classe_from_value(conso, DPE_ENERGIE_SEUILS)
+            c_coh.checks.append(
+                Check(
+                    "classe énergie ↔ consommation",
+                    attendu == r.classe_energie,
+                    f"{conso:g} kWh/m²/an correspond à {attendu}, classe écrite {r.classe_energie}",
+                    champs=["resultat.classe_energie", "resultat.consommation_energie"],
+                )
+            )
+        ges = _canon_value(r.emissions_ges, "ges_surfacique")
+        if ges is not None and r.classe_ges and not AUTRE_RE.match(r.classe_ges):
+            attendu = classe_from_value(ges, DPE_GES_SEUILS)
+            c_coh.checks.append(
+                Check(
+                    "classe GES ↔ émissions",
+                    attendu == r.classe_ges,
+                    f"{ges:g} kgCO2/m²/an correspond à {attendu}, classe écrite {r.classe_ges}",
+                    champs=["resultat.classe_ges", "resultat.emissions_ges"],
+                )
+            )
+    if isinstance(ex, ExtractionPlomb):
+        rp = ex.resultat
+        val = _canon_value(rp.concentration_max, "plomb_surfacique")
+        if val is not None and rp.presence_plomb in ("PRESENCE", "ABSENCE"):
+            c_coh.checks.append(
+                Check(
+                    "présence de plomb ↔ concentration",
+                    (val >= PLOMB_SEUIL_MG_CM2) == (rp.presence_plomb == "PRESENCE"),
+                    champs=["resultat.presence_plomb", "resultat.concentration_max"],
+                )
+            )
+    if isinstance(ex, ExtractionAmiante) and ex.resultat.materiaux:
+        any_pos = any(mat.resultat == "PRESENCE" for mat in ex.resultat.materiaux)
+        if ex.resultat.presence_amiante in ("PRESENCE", "ABSENCE"):
+            c_coh.checks.append(
+                Check(
+                    "conclusion amiante ↔ matériaux repérés",
+                    any_pos == (ex.resultat.presence_amiante == "PRESENCE"),
+                    champs=["resultat.presence_amiante", "resultat.materiaux"],
+                )
+            )
+    if isinstance(ex, ExtractionElectricite | ExtractionGaz):
+        points = ex.resultat.points_controle
+        if not points:
+            bloquantes.append("aucun point de contrôle extrait")
+        renseignes = [p for p in points if p.resultat and not AUTRE_RE.match(p.resultat)]
+        c_coh.checks.append(
+            Check(
+                "résultat de chaque point de contrôle renseigné",
+                bool(points) and len(renseignes) == len(points),
+                f"{len(points) - len(renseignes)} point(s) sans résultat normalisé",
+                champs=["resultat.points_controle"],
+            )
+        )
+    if isinstance(ex, ExtractionCarrez):
+        rc = ex.resultat
+        carrez = _canon_value(rc.surface_carrez, "surface")
+        habitable = _canon_value(ex.bien.surface, "surface")
+        if carrez is not None and habitable is not None:
+            c_coh.checks.append(
+                Check(
+                    "surface Carrez ≤ surface habitable",
+                    carrez <= habitable * 1.02,
+                    f"{carrez:g} m² Carrez pour {habitable:g} m² habitables",
+                    champs=["resultat.surface_carrez", "bien.surface"],
+                )
+            )
+        if ex.bien.type_bien and ex.bien.type_bien != "APPARTEMENT":
+            c_coh.checks.append(
+                Check(
+                    "mesurage Carrez d'un lot de copropriété",
+                    ex.bien.lot is not None,
+                    champs=["bien.lot", "bien.type_bien"],
+                )
+            )
+    if isinstance(ex, ExtractionERP):
+        risques = ex.resultat.risques
+        if not risques:
+            bloquantes.append("aucun risque extrait de l'état des risques")
+        risques_ok = [r for r in risques if r.exposition in ("PRESENCE", "ABSENCE")]
+        c_coh.checks.append(
+            Check(
+                "exposition de chaque risque renseignée",
+                bool(risques) and len(risques_ok) == len(risques),
+                f"{len(risques) - len(risques_ok)} risque(s) sans exposition normalisée",
+                champs=["resultat.risques"],
+            )
+        )
 
 
-def plausibility(ex: BaseModel, today: date) -> list[Plausibility]:
-    raise NotImplementedError(MOVED_IN_P1_4A)
+def measures(model: BaseModel) -> list[MeasureToCheck]:
+    """Measures whose unit the engine checks, in the order they were checked before P1-4a."""
+    ex = _extraction(model)
+    found: list[MeasureToCheck] = [("bien.surface", ex.bien.surface, "surface")]
+    if isinstance(ex, ExtractionDPE):
+        r = ex.resultat
+        found += [
+            ("resultat.consommation_energie", r.consommation_energie, "energie_surfacique"),
+            ("resultat.emissions_ges", r.emissions_ges, "ges_surfacique"),
+        ]
+    if isinstance(ex, ExtractionPlomb):
+        found.append(
+            ("resultat.concentration_max", ex.resultat.concentration_max, "plomb_surfacique")
+        )
+    if isinstance(ex, ExtractionCarrez):
+        rc = ex.resultat
+        found.append(("resultat.surface_carrez", rc.surface_carrez, "surface"))
+        found.append(("resultat.surface_hors_carrez", rc.surface_hors_carrez, "surface"))
+    return found
+
+
+def reference(ctx: CheckContext, crit: Critere, model: BaseModel, bloquantes: list[str]) -> None:
+    """Agreement with the reference registry (certified diagnosticians, properties)."""
+    ex = _extraction(model)
+    if not ctx.session.scalar(select(m.RefDiagnostiqueur.id).limit(1)) or not ctx.session.scalar(
+        select(m.RefBien.id).limit(1)
+    ):
+        # Fail closed: without a reference registry nothing can be checked.
+        bloquantes.append("base de référence vide ou non chargée : concordance impossible")
+    _compare_diagnostiqueur(ctx, crit, ex)
+    _compare_bien(ctx, crit, ex)
+
+
+def plausibility(model: BaseModel, today: date) -> list[Plausibility]:
+    """Plausible ranges; the engine skips a value that is ``None``."""
+    ex = _extraction(model)
+    ranges: list[Plausibility] = [
+        ("surface", "bien.surface", _canon_value(ex.bien.surface, "surface"), 8, 3000),
+        (
+            "année de construction",
+            "bien.annee_construction",
+            ex.bien.annee_construction,
+            1600,
+            today.year,
+        ),
+    ]
+    if ex.date_visite:
+        ranges.append(("année de visite", "date_visite", ex.date_visite.year, 1997, today.year))
+    if isinstance(ex, ExtractionDPE):
+        ranges.append(
+            (
+                "consommation",
+                "resultat.consommation_energie",
+                _canon_value(ex.resultat.consommation_energie, "energie_surfacique"),
+                0,
+                1000,
+            )
+        )
+        ranges.append(
+            (
+                "émissions",
+                "resultat.emissions_ges",
+                _canon_value(ex.resultat.emissions_ges, "ges_surfacique"),
+                0,
+                250,
+            )
+        )
+    if isinstance(ex, ExtractionCarrez):
+        ranges.append(
+            (
+                "surface Carrez",
+                "resultat.surface_carrez",
+                _canon_value(ex.resultat.surface_carrez, "surface"),
+                8,
+                1000,
+            )
+        )
+    if isinstance(ex, ExtractionPlomb):
+        ranges.append(
+            (
+                "concentration en plomb",
+                "resultat.concentration_max",
+                _canon_value(ex.resultat.concentration_max, "plomb_surfacique"),
+                0,
+                50,
+            )
+        )
+    return ranges
+
+
+def _compare_diagnostiqueur(ctx: CheckContext, crit: Critere, ex: ExtractionBase) -> None:
+    d = ex.diagnostiqueur
+    if not d.numero_certification:
+        crit.checks.append(
+            Check(
+                "diagnostiqueur présent dans le registre",
+                False,
+                "n° absent",
+                champs=["diagnostiqueur.numero_certification"],
+            )
+        )
+        return
+    numero = ctx.aliases.canonical("diagnostiqueur.numero_certification", d.numero_certification)
+    key = normalize_key(numero)
+    candidates = ctx.session.scalars(select(m.RefDiagnostiqueur)).all()
+    ref = next((c for c in candidates if normalize_key(c.numero_certification) == key), None)
+    if ref is None:
+        crit.checks.append(
+            Check(
+                "diagnostiqueur présent dans le registre",
+                False,
+                f"certification {d.numero_certification} inconnue du registre",
+                champs=["diagnostiqueur.numero_certification"],
+            )
+        )
+        return
+    crit.checks.append(
+        Check(
+            "diagnostiqueur présent dans le registre",
+            True,
+            champs=["diagnostiqueur.numero_certification"],
+        )
+    )
+    ref_id = f"diagnostiqueur:{ref.numero_certification}"
+    if d.raison_sociale and ref.raison_sociale:
+        ctx.compare(
+            crit,
+            "diagnostiqueur.raison_sociale",
+            d.raison_sociale,
+            ref.raison_sociale,
+            ctx.same_text("diagnostiqueur.raison_sociale", d.raison_sociale, ref.raison_sociale),
+            ref_id,
+        )
+    if d.organisme_certificateur and ref.organisme_certificateur:
+        ctx.compare(
+            crit,
+            "diagnostiqueur.organisme_certificateur",
+            d.organisme_certificateur,
+            ref.organisme_certificateur,
+            ctx.same_text(
+                "diagnostiqueur.organisme_certificateur",
+                d.organisme_certificateur,
+                ref.organisme_certificateur,
+            ),
+            ref_id,
+        )
+    if ex.date_visite and ref.certification_valide_jusqu_au:
+        ok = ex.date_visite <= ref.certification_valide_jusqu_au
+        crit.checks.append(
+            Check(
+                "certification valide à la date de visite",
+                ok,
+                "" if ok else f"certification expirée le {ref.certification_valide_jusqu_au}",
+                champs=["date_visite", "diagnostiqueur.numero_certification"],
+            )
+        )
+
+
+def best_ref_bien(
+    session: Session, ex: ExtractionBase, aliases: AliasLookup
+) -> tuple[m.RefBien | None, float]:
+    """Best match in the registry (multi-valued candidates: best pairing wins)."""
+    b = ex.bien
+    if not b.adresse:
+        return None, 0.0
+    adresse = aliases.canonical("bien.adresse", b.adresse)
+    query = select(m.RefBien)
+    if b.code_postal:
+        query = query.where(m.RefBien.code_postal == b.code_postal)  # SQL pre-filter
+    target = normalize_address(adresse)
+    best: tuple[m.RefBien | None, float] = (None, 0.0)
+    for cand in session.scalars(query).all():
+        score = similarity(target, normalize_address(cand.adresse))
+        if b.lot and cand.lot:
+            score += 0.1 if normalize_lot(b.lot) == normalize_lot(cand.lot) else -0.2
+        if score > best[1]:
+            best = (cand, score)
+    return best
+
+
+def _compare_bien(ctx: CheckContext, crit: Critere, ex: ExtractionBase) -> None:
+    b = ex.bien
+    ref, score = best_ref_bien(ctx.session, ex, ctx.aliases)
+    if ref is None or score < BIEN_MATCH_MIN:
+        crit.checks.append(
+            Check(
+                "bien présent dans le registre",
+                False,
+                "aucun bien correspondant",
+                champs=["bien.adresse", "bien.code_postal", "bien.lot"],
+            )
+        )
+        return
+    crit.checks.append(
+        Check(
+            "bien présent dans le registre",
+            True,
+            f"apparié à {ref.ref_bien}",
+            champs=["bien.adresse", "bien.code_postal", "bien.lot"],
+        )
+    )
+    ref_id = f"bien:{ref.ref_bien}"
+    if b.ville and ref.ville:
+        ctx.compare(
+            crit,
+            "bien.ville",
+            b.ville,
+            ref.ville,
+            ctx.same_text("bien.ville", b.ville, ref.ville),
+            ref_id,
+        )
+    if b.annee_construction is not None and ref.annee_construction is not None:
+        ctx.compare(
+            crit,
+            "bien.annee_construction",
+            b.annee_construction,
+            ref.annee_construction,
+            b.annee_construction == ref.annee_construction,
+            ref_id,
+        )
+    surface = _canon_value(b.surface, "surface")
+    if surface is not None and ref.surface:
+        ctx.compare(
+            crit,
+            "bien.surface",
+            surface,
+            ref.surface,
+            abs(surface - ref.surface) <= SURFACE_TOLERANCE * ref.surface,
+            ref_id,
+        )
+    if b.reference_cadastrale and ref.reference_cadastrale:
+        ctx.compare(
+            crit,
+            "bien.reference_cadastrale",
+            b.reference_cadastrale,
+            ref.reference_cadastrale,
+            ctx.same_text(
+                "bien.reference_cadastrale", b.reference_cadastrale, ref.reference_cadastrale
+            ),
+            ref_id,
+        )
 
 
 QUALITY = QualitySpec(
