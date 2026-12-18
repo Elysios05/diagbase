@@ -22,6 +22,7 @@ from diagbase.api.colonnes import libelle_colonne
 from diagbase.auth import CurrentUser, lecteur
 from diagbase.config import get_settings
 from diagbase.db import get_engine, get_session
+from diagbase.domaines import get_domain
 from diagbase.models import Role
 from diagbase.nlsql.dictionary import build_value_dictionary
 from diagbase.nlsql.executor import Resultat
@@ -30,7 +31,6 @@ from diagbase.nlsql.export import CSV_MEDIA_TYPE, XLSX_MEDIA_TYPE, to_csv, to_xl
 from diagbase.nlsql.service import RejeuError, Reponse, ask, historique, rejouer, run_expert
 from diagbase.nlsql.suggestions import Suggestion, suggerer
 from diagbase.nlsql.variantes import FiltreTexte
-from diagbase.views import VIEW_COLUMNS, VIEW_NAME
 
 router = APIRouter(prefix="/api/requetes", tags=["requetes"])
 
@@ -419,15 +419,21 @@ def rejouer_requete(
     return _payload(rep) if rep.ok else _refus(rep)
 
 
+# Domain whose view the questions screen queries. Phase 1: the only one; phase 3 lets the
+# user choose (docs/domaines.md).
+QUESTIONS_DOMAIN = "immobilier"
+
+
 @router.get("/schema")
 def schema(
     session: Session = Depends(get_session),
     _u: CurrentUser = Depends(lecteur),
 ) -> SchemaRequetes:
     settings = get_settings()
+    view = get_domain(QUESTIONS_DOMAIN).view
     return SchemaRequetes.model_validate(
         {
-            "vue": VIEW_NAME,
+            "vue": view.name,
             "colonnes": [
                 {
                     "nom": nom,
@@ -435,7 +441,7 @@ def schema(
                     "description": desc,
                     "type": column_type(nom),
                 }
-                for nom, desc in VIEW_COLUMNS.items()
+                for nom, desc in view.columns.items()
             ],
             "operateurs": list(OPERATEURS),
             "max_filtres": MAX_FILTRES,

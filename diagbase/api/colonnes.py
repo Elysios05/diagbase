@@ -1,50 +1,17 @@
-"""French headings of the queryable view's columns, written by hand (issue #24).
+"""French headings of result columns (issue #24).
 
-The questions screen never shows a technical column name: every column of
-:data:`diagbase.views.VIEW_COLUMNS` has its heading here (a test checks it), and a column
-computed by a query (``COUNT(*) AS nb``…) gets a readable fallback.
+The headings of a domain's view columns are written by hand in the domain
+(``domaines/<code>/colonnes.py``, read through the registry); a column computed by a query
+(``COUNT(*) AS nb``…) gets a readable fallback.
 """
 
 from __future__ import annotations
 
-LIBELLES_COLONNES: dict[str, str] = {
-    "diagnostic_id": "N° du diagnostic",
-    "type_diagnostic": "Code du type",
-    "type_libelle": "Type de diagnostic",
-    "archetype": "Forme du résultat",
-    "date_visite": "Date de visite",
-    "date_validite": "Fin de validité",
-    "est_valide": "Encore valide",
-    "validite_illimitee": "Validité illimitée",
-    "expire_dans_jours": "Expire dans (jours)",
-    "resultat_binaire": "Présence ou exposition",
-    "valeur": "Valeur",
-    "unite": "Unité",
-    "classe": "Classe énergie",
-    "classe_ges": "Classe GES",
-    "emissions_ges": "Émissions de GES (kgCO₂/m²/an)",
-    "nb_points_controle": "Points de contrôle",
-    "nb_anomalies": "Anomalies",
-    "verdict": "Verdict",
-    "zone_sismicite": "Zone de sismicité",
-    "synthese": "Synthèse",
-    "niveau_confiance": "Confiance de l'extraction",
-    "bien_id": "N° du bien",
-    "adresse": "Adresse",
-    "code_postal": "Code postal",
-    "ville": "Ville",
-    "type_bien": "Type de bien",
-    "lot": "Lot",
-    "annee_construction": "Année de construction",
-    "surface": "Surface (m²)",
-    "reference_cadastrale": "Référence cadastrale",
-    "diagnostiqueur": "Diagnostiqueur",
-    "numero_certification": "N° de certification",
-    "organisme_certificateur": "Organisme certificateur",
-    "rapport_id": "N° du rapport",
-    "fichier_source": "Fichier source",
-    "score_qualite": "Score qualité",
-}
+# Re-exported until P1-10 (the headings moved to the domain in P1-8).
+from diagbase.domaines.immobilier.colonnes import COLUMN_LABELS as LIBELLES_COLONNES
+
+__all__ = ["LIBELLES_COLONNES", "libelle_colonne"]
+
 
 # Usual names of computed columns (aggregates written by the AI or by hand).
 _LIBELLES_CALCULES: dict[str, str] = {
@@ -60,8 +27,11 @@ _LIBELLES_CALCULES: dict[str, str] = {
 
 def libelle_colonne(nom: str) -> str:
     """French heading of a result column: hand-written for the view, readable otherwise."""
-    if nom in LIBELLES_COLONNES:
-        return LIBELLES_COLONNES[nom]
+    from diagbase.domaines import DOMAINES
+
+    for domain in DOMAINES.values():
+        if nom in domain.column_labels:
+            return domain.column_labels[nom]
     cle = nom.strip().lower()
     if cle in _LIBELLES_CALCULES:
         return _LIBELLES_CALCULES[cle]

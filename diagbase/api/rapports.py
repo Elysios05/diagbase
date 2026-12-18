@@ -33,13 +33,13 @@ from diagbase.api.pages import (
 from diagbase.auth import CurrentUser, admin, lecteur, relecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session
+from diagbase.domaines import all_types
 from diagbase.historique import lister_historique
 from diagbase.pipeline.depot import ACCEPTED_FORMATS, MAX_SIZE, DepotRefuse, deposit
 from diagbase.pipeline.reclassement import ReclassementRefuse, reclassify
 from diagbase.pipeline.relance import RelanceRefusee, restart_from_error
 from diagbase.quality import explication as ex
 from diagbase.quality.libelles import libelle_champ
-from diagbase.referentiel import TYPES
 
 router = APIRouter(prefix="/api/rapports", tags=["rapports"])
 
@@ -228,7 +228,8 @@ class TypeDiagnosticOption(BaseModel):
 @router.get("/types-diagnostic")
 def types_diagnostic(_u: CurrentUser = Depends(lecteur)) -> list[TypeDiagnosticOption]:
     """The diagnostic types of the referential, in its order (the reclassify list)."""
-    return [TypeDiagnosticOption(code=t.code.value, libelle=t.libelle) for t in TYPES.values()]
+    # Read from the registry: the document types of every domain, in their order (P1-8).
+    return [TypeDiagnosticOption(code=t.code, libelle=t.libelle) for t in all_types().values()]
 
 
 @router.get("")
