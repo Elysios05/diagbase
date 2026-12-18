@@ -108,5 +108,6 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
     `workers.commit_extraction` garde son nom (un test existant la remplace par monkeypatch).
   - `reclassify` valide le type par le registre (`domain_of_type`) au lieu de `TypeDiagnostic` : un type
     d'une future vitrine sera accepté sans retouche.
-  - Vérifié : empreintes identiques, benchmark identique à main, tests verts. Tests :
+  - Vérifié : empreintes identiques ; benchmark identique à main sauf la durée du premier passage (temps
+    machine, 108,7 s contre 67,3 s) ; tests SQLite et PostgreSQL verts. Tests :
     `tests/pipeline/test_versement_registre.py`. Prochaine étape : P1-10 (retrait des ré-exports) selon le chef.
