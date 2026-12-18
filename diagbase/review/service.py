@@ -460,6 +460,10 @@ def _prefilter_token(variante: str) -> str | None:
 
 PROPAGATION_MAX_RAPPORTS = 200
 PROPAGATION_MAX_SECONDES = 10.0
+# The background catch-up leaves a new alias alone this long: the propagation of the decision
+# that created it may still be running, and the reviewer must be told every report it fixed
+# (issue #176). Past the propagation bound (plus a margin), whatever is left is caught up.
+REJEU_ATTENTE_SECONDES = PROPAGATION_MAX_SECONDES + 5.0
 
 
 def propagate_aliases(
@@ -580,11 +584,19 @@ def _reapply(
         return fixed, released
 
 
-def rejouer_alias_file(sf: sessionmaker[Session], settings: Settings, limite: int = 50) -> int:
+def rejouer_alias_file(
+    sf: sessionmaker[Session], settings: Settings, limite: int = 50, attente_s: float = 0.0
+) -> int:
     """Background catch-up: re-apply the whole alias dictionary to reports under review that
-    were scored before the latest alias. Bounded batch, no cursor (recomputed each pass)."""
+    were scored before the latest alias. Bounded batch, no cursor (recomputed each pass).
+
+    ``attente_s``: aliases created less than this many seconds ago are ignored (the worker
+    passes :data:`REJEU_ATTENTE_SECONDES`, see there)."""
     with sf() as session:
-        latest = session.scalar(select(func.max(m.Alias.id))) or 0
+        query = select(func.max(m.Alias.id))
+        if attente_s > 0:
+            query = query.where(m.Alias.cree_le <= utcnow() - timedelta(seconds=attente_s))
+        latest = session.scalar(query) or 0
         if not latest:
             return 0
         candidates = session.scalars(
