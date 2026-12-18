@@ -226,8 +226,12 @@ class QualitySpec:
     alias_guards: dict[str, Callable[[str, str], str | None]]
     blockers: Callable[[BaseModel], list[str]]
     measures: Callable[[BaseModel], list[tuple[str, Mesure | None, str]]]
-    consistency: Callable[[BaseModel, Critere, list[str], date], None]  # date = today (visit in the future)
-    reference: Callable[[CheckContext, Critere, BaseModel, list[str]], None]  # blockers: empty reference
+    consistency: Callable[
+        [BaseModel, Critere, list[str], date], None
+    ]  # date = today (visit in the future)
+    reference: Callable[
+        [CheckContext, Critere, BaseModel, list[str]], None
+    ]  # blockers: empty reference
     plausibility: Callable[[BaseModel, date], list[tuple[str, str, float | None, float, float]]]
 ```
 
