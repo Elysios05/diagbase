@@ -15,11 +15,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
+from diagbase.domaines import domain_of_type
 from diagbase.historique import noter_differences
 from diagbase.models import SourceChangement, Statut
 from diagbase.pipeline.depot import _reset
 from diagbase.pipeline.states import transition
-from diagbase.referentiel import TypeDiagnostic
 
 EVENT = "reclassement"
 RECLASSIFIABLE = frozenset({Statut.REVIEW_REQUIRED, Statut.ERROR})
@@ -40,9 +40,10 @@ def reclassify(
             "(seulement en revue ou en erreur)"
         )
     try:
-        code = TypeDiagnostic(nouveau_type).value
-    except ValueError:
+        domain_of_type(nouveau_type)  # any document type of any registered domain
+    except KeyError:
         raise ReclassementRefuse(f"type de diagnostic inconnu : {nouveau_type}") from None
+    code = str(nouveau_type)
     ancien = rapport.type_detecte
     detail = json.dumps(
         {"ancien_type": ancien, "nouveau_type": code, "motif": motif}, ensure_ascii=False

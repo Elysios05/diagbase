@@ -237,7 +237,8 @@ class QualitySpec:
 class CommitSpec:
     # Writes one validated extraction into the domain tables, applying the identity key
     # (re-filing updates, never duplicates) and computing validity. The caller commits.
-    commit: Callable[[Session, Rapport, BaseModel], None]
+    # Returns the journal line of the COMMITTED transition ("diagnostic n° 12 versé", P1-5).
+    commit: Callable[[Session, Rapport, BaseModel], str]
 ```
 
 ```python

@@ -19,4 +19,6 @@ from diagbase.models import Rapport
 class CommitSpec:
     # Writes one validated extraction into the domain tables, applying the identity key
     # (re-filing updates, never duplicates) and computing validity. The caller commits.
-    commit: Callable[[Session, Rapport, BaseModel], None]
+    # Returns the journal line of the COMMITTED transition, written by the domain because it
+    # names what was filed ("diagnostic n° 12 versé"). Errors are raised (report -> ERROR).
+    commit: Callable[[Session, Rapport, BaseModel], str]
