@@ -220,3 +220,10 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   registre), #163 (verdicts simples des scans), #164, #165 (P1-2 partielle : référence chargée par le domaine,
   bootstrap par le registre). Décision : le déplacement des types vers `immobilier/types.py` est reporté à P1-10
   (cycle d'import tant que les enveloppes de P1-1 existent). Suite : P1-3a (#140) et P1-6a (#141).
+- 18 déc : fusionnés #166 (P1-6a, rôle en lecture seule sur les vues du registre) et #168 (P1-3a, schémas,
+  prompt et détection lus depuis le domaine ; prompt à l'octet près ; empreintes et benchmark identiques).
+  Décision sur #167 : les modèles Pydantic immobiliers restent dans `extraction/schemas.py` et seront déplacés à
+  P1-10 avec les types (même cycle d'import, même remède ; pas de modification d'un fichier de Pipeline juste pour
+  ça). `ExtractionSpec` gagne `deduction_examples` et `audited_levels` (§2.2 mis à jour). En cours : P1-6b (#145)
+  et P1-7 (#146) ; à lancer : P1-3b (#142), P1-4a (#143), P1-5 (#144). Rappel à Alexandre : supprimer les
+  anciennes branches distantes.
