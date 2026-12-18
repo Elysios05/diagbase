@@ -207,3 +207,21 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
   - Pour les vitrines (phase 2) : leur migration appelle `create_readonly_role` sans liste (toutes les vues
     présentes) — un appel avec une liste partielle retire les autres droits (`REVOKE ALL` d'abord).
   - Vérifié : empreintes identiques, tests PostgreSQL 16 locaux (8) verts, chaque module s'importe seul.
+- 18 déc : **P1-6b (#145)** (branche `donnees/issue-145-p1-6b-demo`).
+  - `domaines/immobilier/demo/` : `generator.py` (référentiel fictif, cabinets, résultats, erreurs, vérité,
+    plan, doublons, `generate`), `layouts.py` (4 mises en page, `TITRES`), `liasses.py` (plan et rendu des
+    liasses) ; code déplacé tel quel. `DEMO = DemoSpec(generate=...)` pointe sur ce générateur.
+  - `diagbase/demo/` garde le générique : `pdf.py` (formatage FR, pied de page, `_build`), `assemblage.py`
+    (pages simples, concaténation, octets reproductibles), `resultat.py` (`GenerationResult`,
+    `compute_stats`, `DEFAULT_DOCX_RATIO`, `default_duplicate_count`), `scan.py`, `docx_render.py`, `domaine.py`.
+    Aucun n'importe un domaine (test). `generator.py`, `layouts.py`, `liasses.py` ne font plus que ré-exporter
+    (à retirer en P1-10).
+  - Choix technique : l'orchestration (`generate`, `plan_documents`, doublons) reste dans le domaine, car elle
+    manipule les objets immobiliers ; on en sortira une partie générique quand une vitrine en aura besoin.
+  - Par le registre : `demo_seed` et `scripts/generer_demo.py` appellent `get_domain("immobilier").demo.generate` ;
+    `diagbase init` (fichier du chef, minimum demandé par l'issue) teste `reference.is_loaded` de chaque domaine
+    au lieu de `RefBien`.
+  - Vérifié : démo `--n 200 --seed 42 --liasses 10` identique octet pour octet (215 fichiers), empreintes
+    identiques, chaque module s'importe seul, benchmark identique à `main` sur la même machine (seules
+    différences avec `docs/resultats.md` committé : durée et « bruit » 17 au lieu de 13 verdicts en revue, que
+    `main` donne aussi ici : tesseract de la machine).
