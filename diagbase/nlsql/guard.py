@@ -155,19 +155,23 @@ def normalize_dialect(dialect: str) -> str:
     raise ValueError(f"Dialecte SQL non pris en charge : {dialect!r}")
 
 
-def check_sql(sql: str, dialect: str, max_rows: int) -> GuardResult:
-    """Validate ``sql`` and return a rewritten safe query, or a refusal with its reason."""
+def check_sql(sql: str, dialect: str, max_rows: int, view: str = ALLOWED_TABLE) -> GuardResult:
+    """Validate ``sql`` and return a rewritten safe query, or a refusal with its reason.
+
+    ``view`` is the only table the query may read: the view of the domain asked (one view
+    per question; the real estate view by default).
+    """
     try:
         d = normalize_dialect(dialect)
         if max_rows < 1:
             raise _Refus("Configuration invalide : la limite de lignes doit être positive.")
         tree = _parse_single(sql, d)
         limite = _enforce_limit(tree, max_rows)
-        _check_tree(tree)
+        _check_tree(tree, view)
         out = tree.sql(dialect=d)
         # Defence in depth: the rewritten SQL must pass the same checks.
         again = _parse_single(out, d)
-        _check_tree(again)
+        _check_tree(again, view)
     except _Refus as refus:
         return GuardResult(ok=False, sql=sql, motif=refus.motif)
     return GuardResult(ok=True, sql=out, limite=limite)
@@ -230,14 +234,14 @@ def _first_line(e: Exception) -> str:
 # Tree checks
 
 
-def _check_tree(tree: exp.Expression) -> None:
+def _check_tree(tree: exp.Expression, view: str) -> None:
     cte_names = {cte.alias_or_name.lower() for cte in tree.find_all(exp.CTE)}
     for node in tree.walk():
-        _check_node(node, cte_names)
-    _check_scopes(tree)
+        _check_node(node, cte_names, view)
+    _check_scopes(tree, view)
 
 
-def _check_node(node: Any, cte_names: set[str]) -> None:
+def _check_node(node: Any, cte_names: set[str], view: str) -> None:
     for cls, label in FORBIDDEN_NODES.items():
         if isinstance(node, cls):
             raise _Refus(f"Seules les requêtes SELECT sont autorisées : {label} refusé.")
@@ -256,7 +260,7 @@ def _check_node(node: Any, cte_names: set[str]) -> None:
     if isinstance(node, exp.Func):
         _check_function(node)
     if isinstance(node, exp.Table):
-        _check_table(node, cte_names)
+        _check_table(node, cte_names, view)
 
 
 def _check_identifier(name: str) -> None:
@@ -287,27 +291,27 @@ def _check_function(node: exp.Func) -> None:
             raise _Refus(f"Fonction interdite : {shown}() n'est pas autorisée dans une requête.")
 
 
-def _check_table(node: exp.Table, cte_names: set[str]) -> None:
+def _check_table(node: exp.Table, cte_names: set[str], view: str) -> None:
     if not isinstance(node.this, exp.Identifier):
         raise _Refus(
             "Source de données non autorisée : seule la vue "
-            f"{ALLOWED_TABLE} peut être interrogée (pas de fonction dans FROM)."
+            f"{view} peut être interrogée (pas de fonction dans FROM)."
         )
     if node.args.get("db") or node.args.get("catalog"):
         raise _Refus(
             f"Les noms qualifiés par un schéma sont interdits : « {node.sql()} ». "
-            f"Utilisez simplement {ALLOWED_TABLE}."
+            f"Utilisez simplement {view}."
         )
     name = node.name.lower()
-    if name != ALLOWED_TABLE and name not in cte_names:
-        raise _Refus(_table_refusal(node.name))
+    if name != view.lower() and name not in cte_names:
+        raise _Refus(_table_refusal(node.name, view))
 
 
-def _table_refusal(name: str) -> str:
-    return f"Table non autorisée : « {name} ». Seule la vue {ALLOWED_TABLE} peut être interrogée."
+def _table_refusal(name: str, view: str) -> str:
+    return f"Table non autorisée : « {name} ». Seule la vue {view} peut être interrogée."
 
 
-def _check_scopes(tree: exp.Expression) -> None:
+def _check_scopes(tree: exp.Expression, view: str) -> None:
     """Resolve each FROM/JOIN source in its scope: a real table must be the view.
 
     This catches CTE-name shadowing tricks where a name defined in an inner scope is reused
@@ -319,8 +323,8 @@ def _check_scopes(tree: exp.Expression) -> None:
         raise _Refus(f"Structure de requête non analysable : {_first_line(e)}") from e
     for scope in scopes:
         for source in scope.sources.values():
-            if isinstance(source, exp.Table) and source.name.lower() != ALLOWED_TABLE:
-                raise _Refus(_table_refusal(source.name))
+            if isinstance(source, exp.Table) and source.name.lower() != view.lower():
+                raise _Refus(_table_refusal(source.name, view))
 
 
 # --------------------------------------------------------------------------------------

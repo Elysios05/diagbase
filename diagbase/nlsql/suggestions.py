@@ -12,26 +12,13 @@ from typing import Any, TypedDict
 
 from sqlalchemy.orm import Session
 
+# Example questions of the domain (moved in P1-7, re-exported until P1-10).
+from diagbase.domaines.immobilier.questions import QUESTIONS, QUESTIONS_TYPES  # noqa: F401
 from diagbase.nlsql.dictionary import build_value_dictionary
+from diagbase.nlsql.domaine import QuestionSpec
 
 MIN_FRAGMENT = 2
 DEFAULT_LIMIT = 8
-
-# Example questions shown when the text matches (placeholders ``{ville}`` use a real city).
-QUESTIONS_TYPES: tuple[str, ...] = (
-    "Combien de diagnostics sont enregistrés ?",
-    "Quels DPE de classe F ou G ?",
-    "Quels diagnostics amiante sont positifs ?",
-    "Quels diagnostics expirent dans les 3 prochains mois ?",
-    "Combien de diagnostics par ville ?",
-    "Quels diagnostics sont incomplets ?",
-    "Quels diagnostics électricité présentent des anomalies ?",
-    "Quels diagnostics plomb sont non conformes ?",
-    "Quels diagnostics termites ont été réalisés cette année ?",
-    "Quelle est la répartition des DPE par classe ?",
-    "Quels DPE à {ville} ?",
-    "Combien de diagnostics à {ville} ?",
-)
 
 
 class Suggestion(TypedDict):
@@ -68,6 +55,8 @@ def suggerer(
     debut: str,
     limite: int = DEFAULT_LIMIT,
     dictionnaire: dict[str, Any] | None = None,
+    *,
+    questions: QuestionSpec = QUESTIONS,
 ) -> list[Suggestion]:
     """Return at most ``limite`` suggestions for the text typed so far.
 
@@ -77,6 +66,7 @@ def suggerer(
       the question).
 
     Pass ``dictionnaire`` to avoid any database access (``session`` may then be ``None``).
+    ``questions`` gives the example questions (and dictionary columns) of the domain.
     Returns ``[]`` for a fragment shorter than 2 characters. Order: values, aliases, questions,
     each best match first, then alphabetical.
     """
@@ -89,7 +79,7 @@ def suggerer(
     if dictionnaire is None:
         if session is None:
             raise ValueError("session ou dictionnaire requis")
-        dictionnaire = build_value_dictionary(session)
+        dictionnaire = build_value_dictionary(session, questions=questions)
 
     fragment = mots_saisis[-1]
     # Input without its last word, to build the replacement text.
@@ -113,8 +103,8 @@ def suggerer(
 
     villes = dictionnaire.get("valeurs", {}).get("ville", [])
     ville_exemple = next((v for v in villes if normaliser(v).startswith(fragment)), None)
-    questions: list[tuple[int, str, Suggestion]] = []
-    for modele in QUESTIONS_TYPES:
+    exemples: list[tuple[int, str, Suggestion]] = []
+    for modele in questions.examples:
         if "{ville}" in modele:
             if ville_exemple is None:
                 continue
@@ -124,7 +114,7 @@ def suggerer(
         mots_q = _mots(normaliser(question))
         if all(any(w.startswith(m) for w in mots_q) for m in mots_saisis):
             rang = 0 if normaliser(question).startswith(normaliser(texte)) else 1
-            questions.append(
+            exemples.append(
                 (
                     rang,
                     question,
@@ -138,7 +128,7 @@ def suggerer(
             )
 
     out: list[Suggestion] = []
-    for groupe in (valeurs, alias, questions):
+    for groupe in (valeurs, alias, exemples):
         out.extend(s for _, _, s in sorted(groupe, key=lambda t: (t[0], t[1].casefold())))
     return out[:limite]
 

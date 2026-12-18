@@ -94,3 +94,20 @@ Questions types pour les tests d'acceptation.
   retiré). Tests : `tests/questions/test_service_sans_journal.py` ; tests anonymes de l'Interface inchangés.
   Au passage : `tests/test_nlsql_executor.py` prend la date UTC (comme la vue) pour `expire_dans_jours`, le
   test échouait entre minuit et 1 h heure de Paris. Empreintes identiques.
+- 18 déc (issue #146, P1-7, phase 1 du rangement en domaines) : traducteur coupé en **moteur générique**
+  `diagbase/nlsql/moteur.py` (module feuille : outils de texte, nombres et durées, détecteurs villes / lieu /
+  validité / années / forme, assemblage SQL et reformulation, `Traduction`, `LIKE_ESCAPE`) et **règles
+  immobilier** dans `diagbase/domaines/immobilier/questions.py` (motifs de types, types de bien, regroupements,
+  classes, présence / absence / anomalies, colonnes par type, colonnes du dictionnaire et de l'expert,
+  exemples, colonnes à variantes ; détecteurs génériques liés aux motifs du domaine, dans l'ordre
+  d'avant). `nlsql/domaine.py` : `Analysis` devient la vraie classe (ancien `_Analyse`) et `QuestionSpec`
+  gagne `variant_columns`. Paramètres par le domaine, valeurs immobilier par défaut : `translate`,
+  `translate_mock`, `translate_litellm`, `system_prompt` (`questions=`, `view=` ViewSpec),
+  `build_value_dictionary` (`questions=`, `view=`), `suggerer` (`questions=`), `text_filters` (`columns`),
+  `check_sql(..., view=...)`. Les anciens noms sont ré-exportés jusqu'à P1-10 (translator, dictionary, expert,
+  suggestions, variantes). Aucun changement de comportement : empreintes identiques, aucune assertion modifiée.
+  Tests : `tests/questions/test_moteur_domaine.py` (faux domaine « factures » qui pilote moteur, garde-fou,
+  dictionnaire, suggestions, variantes ; ré-exports ; imports seuls).
+  Reste pour la phase 3 (P3-2) : le moteur garde encore des noms de colonnes et des textes immobiliers
+  (`ville`, `code_postal`, `diagnostiqueur`, `date_visite`, « Nombre de diagnostics », message « rien
+  compris ») ; `service.py` utilise toujours les valeurs par défaut (pas encore de choix du domaine).

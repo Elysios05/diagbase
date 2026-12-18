@@ -14,9 +14,10 @@ from typing import Any
 import sqlglot
 from sqlglot import exp
 
+# Variant-prone columns of the domain (moved in P1-7, re-exported until P1-10).
+from diagbase.domaines.immobilier.questions import VARIANT_COLUMNS
 from diagbase.normalisation import normalize_key, similarity
 
-VARIANT_COLUMNS: tuple[str, ...] = ("ville", "diagnostiqueur", "type_bien", "type_diagnostic")
 SIMILARITY_MIN = 0.8
 
 
@@ -26,8 +27,11 @@ class FiltreTexte:
     valeur: str
 
 
-def text_filters(sql: str, dialect: str) -> list[FiltreTexte]:
-    """``colonne = 'littéral'`` conditions on variant-prone columns."""
+def text_filters(
+    sql: str, dialect: str, columns: tuple[str, ...] = VARIANT_COLUMNS
+) -> list[FiltreTexte]:
+    """``colonne = 'littéral'`` conditions on variant-prone ``columns`` (the domain's
+    ``QuestionSpec.variant_columns``; real estate by default)."""
     try:
         tree = sqlglot.parse_one(sql, read=dialect)
     except sqlglot.errors.ParseError:
@@ -41,7 +45,7 @@ def text_filters(sql: str, dialect: str) -> list[FiltreTexte]:
             isinstance(col, exp.Column)
             and isinstance(lit, exp.Literal)
             and lit.is_string
-            and col.name in VARIANT_COLUMNS
+            and col.name in columns
         ):
             f = FiltreTexte(col.name, lit.this)
             if f not in out:
