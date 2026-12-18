@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from diagbase.config import Settings
-from diagbase.domaines import domain_of_type
+from diagbase.extraction import lecture_mock
 from diagbase.extraction.prompts import build_messages
 
 
@@ -42,7 +42,7 @@ class MockProvider:
 
     def extract(self, texte: str, code: str, tentative: int = 0) -> ProviderOutput:
         # The mock reader of the type's domain (rule-based, offline).
-        payload = domain_of_type(code).extraction.read_mock(texte, code, self.ocr)
+        payload = lecture_mock.read(texte, code, self.ocr)
         missing = len(payload["alertes"])
         confiance = 0.95 - (0.15 if self.ocr else 0.0) - 0.05 * missing
         payload["niveau_confiance"] = round(max(0.3, confiance), 2)

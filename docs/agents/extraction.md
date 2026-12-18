@@ -438,3 +438,35 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Tests : `tests/extraction/test_domaine_extraction.py`.
   - Note : `mypy` 2.3.1 local signale `nlsql/dictionary.py:68` (déjà sur `main`, hors de mes fichiers).
   - Prochaine étape : #167 selon la réponse du chef, puis P1-3b.
+
+### P1-3b — Lecteur mock coupé en générique / immobilier (#142)
+- 18 déc — branche `extraction/issue-142-p1-3b-lecteur-mock`. Aucun changement de comportement :
+  empreintes identiques, benchmark identique à `main` (hors ligne « Généré le » et durée du premier
+  passage), aucune assertion modifiée.
+  - `extraction/lecture_mock.py` (générique, n'importe que `normalisation`) : dates, mesures,
+    nettoyage OCR, codes et lignes de grille, `Document(texte, labels, compact_only)`, règles des scans
+    paramétrées (`clear_unreadable_verdicts(resultat, scalars, lists)`, `clear_contradictions(resultat,
+    unique_key_lists)`, `unread_scalars(doc, resultat, alertes, announced_by)`), et `read(texte, code,
+    ocr)` qui appelle `read_mock` du domaine du type (registre lu dans la fonction). Le fournisseur mock
+    passe par `read`.
+  - `domaines/immobilier/extraction.py` : tout le lecteur immobilier déplacé tel quel (`LABELS`,
+    `COMPACT_ONLY`, lecteurs par type, `extract`), `Document` = sous-classe liée à `LABELS`,
+    `VERDICT_SCALARS` / `VERDICT_LISTS` lus dans `types.py` (`VERDICTS`, `LISTS`), `UNIQUE_KEY_LISTS`
+    et `SCALAR_ANNOUNCED` du domaine ; `FIELD_LABELS` et `VOCABULARY` y arrivent depuis `localisation`.
+    Les modèles Pydantic restent dans `extraction/schemas.py` (#167).
+  - `heuristique.py` : ré-exporte les noms génériques, et les noms immobiliers à la demande
+    (`__getattr__`, comme `prompts.py`) jusqu'à P1-10.
+  - `localisation` : tables du domaine du type (`_tables`), de tous les domaines si le type manque ;
+    `LIST_KEYS`, `FIELD_LABELS`, `VOCABULARY` restent accessibles (à la demande).
+  - `extraction/verdicts` : `scalar_verdicts()` et `list_verdicts()` sur tous les domaines ;
+    `SCALAR_VERDICTS` / `LIST_VERDICTS` à la demande.
+  - Règle d'import : `lecture_mock`, `heuristique`, `localisation`, `verdicts` ne chargent pas le
+    registre à leur chargement (testé) ; chaque module de `diagbase/` s'importe seul (vérifié).
+  - Reste propre à l'immobilier dans le cœur (pas de champ du contrat) : `EXTRA_LABELS`, `PHRASES`,
+    `SELF_EVIDENT`, `VOCABULARY_FIELDS` (localisation), le cas `materiaux` (audit), « Observation : »
+    et « Document fictif » (`_merge_wrapped`) → **issue #172** (option recommandée : champs
+    facultatifs dans `ExtractionSpec` au début de la phase 2).
+  - Fichier d'une autre équipe : aucun. Le commentaire de `immobilier/types.py` (Données) qui
+    annonce « until it reads them here (P1-3b) » est désormais vrai mais non mis à jour.
+  - Tests : `tests/extraction/test_lecture_mock.py`.
+  - Prochaine étape : relecture de la PR, puis #172 selon la réponse du chef.

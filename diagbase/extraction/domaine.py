@@ -1,8 +1,8 @@
 """What a domain gives the extraction core (docs/domaines.md §2.2).
 
 Leaf module: it imports nothing from the project, so a domain can import it without any
-risk of an import cycle. Since P1-3a the prompt, the schemas and the type
-detection read it; the mock reader, localisation and the verdict audit follow in P1-3b.
+risk of an import cycle. The prompt, the schemas and the type detection read it (P1-3a), and
+so do the mock reader, localisation and the verdict audit (P1-3b).
 """
 
 from __future__ import annotations
