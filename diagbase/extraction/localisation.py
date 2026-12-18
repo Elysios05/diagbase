@@ -22,10 +22,11 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict
 
-from diagbase.extraction.heuristique import LABELS, MOIS
+from diagbase.extraction.lecture_mock import MOIS
 
 
 class Zone(TypedDict):
@@ -43,51 +44,57 @@ class Zone(TypedDict):
 
 # Output keys that are not values read in the document.
 SKIPPED_KEYS = {"type_diagnostic", "alertes", "niveau_confiance"}
-# Identifying field of a row of each list: the context of the row's other fields.
-LIST_KEYS = {"points_controle": "code", "materiaux": "materiau", "risques": "code"}
-# Output field -> key of its labels in the heuristic's LABELS table.
-FIELD_LABELS = {
-    "adresse": "adresse",
-    "code_postal": "code_postal",
-    "ville": "ville",
-    "type_bien": "type_bien",
-    "annee_construction": "annee",
-    "surface": "surface",
-    "lot": "lot",
-    "reference_cadastrale": "cadastre",
-    "raison_sociale": "raison_sociale",
-    "nom_operateur": "operateur",
-    "numero_certification": "certification",
-    "organisme_certificateur": "organisme",
-    "date_visite": "date_visite",
-    "date_rapport": "date_rapport",
-    "consommation_energie": "conso",
-    "classe_energie": "classe_energie",
-    "emissions_ges": "emissions",
-    "classe_ges": "classe_ges",
-    "presence_amiante": "conclusion_amiante",
-    "concentration_max": "cmax",
-    "nombre_unites_diagnostiquees": "nb_ud",
-    "presence_plomb": "seuil_plomb",
-    "presence_termites": "conclusion_termites",
-    "zone_sismicite": "zone_sismicite",
-    "potentiel_radon": "radon",
-    "surface_carrez": "carrez",
-    "surface_hors_carrez": "hors_carrez",
-}
-# Controlled vocabularies: stored value -> ways it is written (same table as the heuristic
-# extractor's reading, never wider).
-VOCABULARY: dict[str, list[str]] = {
-    "PRESENCE": ["présence", "prés.", "oui", "exposé"],
-    "ABSENCE": ["absence", "abs.", "non", "non exposé"],
-    "CONFORME": ["conforme", "C"],
-    "ANOMALIE": ["anomalie constatée", "anomalie", "A"],
-    "NON_VERIFIABLE": ["non vérifiable", "NV"],
-    "APPARTEMENT": ["appartement", "app."],
-    "MAISON": ["maison"],
-    "LOCAL": ["local commercial", "local"],
-    "IMMEUBLE": ["immeuble"],
-}
+
+
+@dataclass(frozen=True)
+class _Tables:
+    """What localisation reads from the domain of the document (``ExtractionSpec``, lists)."""
+
+    reading_labels: Mapping[str, list[str]]  # key -> labels (the mock reader's LABELS)
+    field_labels: Mapping[str, str]  # output field -> key of reading_labels
+    written_forms: Mapping[str, list[str]]  # controlled value -> ways it is written
+    list_keys: Mapping[str, str]  # identifying field of a row of each list: its context
+
+
+def _tables(extraction: dict[str, Any]) -> _Tables:
+    """Tables of the domain of the extraction's type; of every domain (the first one wins
+    on a clash) when the type is missing or unknown."""
+    from diagbase.domaines import DOMAINES, domain_of_type
+
+    code = extraction.get("type_diagnostic")
+    try:
+        domains = [domain_of_type(str(code))]
+    except KeyError:
+        domains = list(DOMAINES.values())
+    first_wins = list(reversed(domains))
+    return _Tables(
+        reading_labels={k: v for d in first_wins for k, v in d.extraction.reading_labels.items()},
+        field_labels={k: v for d in first_wins for k, v in d.extraction.field_labels.items()},
+        written_forms={k: v for d in first_wins for k, v in d.extraction.written_forms.items()},
+        list_keys={k: s.key for d in first_wins for k, s in d.lists.items()},
+    )
+
+
+# Names of the real estate domain kept here until P1-10 (``FIELD_LABELS`` and ``VOCABULARY``
+# moved to ``domaines/immobilier/extraction.py``), looked up on first access so that loading
+# this module never loads the registry.
+if TYPE_CHECKING:
+    LIST_KEYS: dict[str, str]
+    FIELD_LABELS: dict[str, str]
+    VOCABULARY: dict[str, list[str]]
+else:
+
+    def __getattr__(name: str) -> Any:
+        from diagbase.domaines.immobilier import extraction
+        from diagbase.domaines.immobilier.types import LISTS
+
+        if name == "LIST_KEYS":
+            return {list_name: spec.key for list_name, spec in LISTS.items()}
+        if name in ("FIELD_LABELS", "VOCABULARY"):
+            return getattr(extraction, name)
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 # Labels of narrative reports, beside those of the heuristic's table.
 EXTRA_LABELS: dict[str, list[str]] = {
     "date_visite": ["La visite a eu lieu le"],
@@ -311,7 +318,7 @@ class _Search:
     ocr_patterns: list[str] | None = None  # instead of ``patterns`` on a scanned page
 
 
-def _search_for(key: str, value: Any) -> _Search | None:
+def _search_for(key: str, value: Any, written_forms: Mapping[str, list[str]]) -> _Search | None:
     """How to look for a value: patterns, and whether it may only be placed by context."""
     if isinstance(value, bool):
         return None
@@ -332,11 +339,11 @@ def _search_for(key: str, value: Any) -> _Search | None:
     if not isinstance(value, str):
         return None
     text = value.removeprefix("AUTRE:").strip()
-    if key in VOCABULARY_FIELDS and value in VOCABULARY:
+    if key in VOCABULARY_FIELDS and value in written_forms:
         patterns: list[str] = []
         case_patterns: list[str] = []
         unique = set()
-        for form in VOCABULARY[value]:
+        for form in written_forms[value]:
             short = _alnum_count(form) <= SHORT
             written = _words_pattern(form, lower=not short)
             if written is None:
@@ -428,8 +435,11 @@ def _choose(
     return [h for (r, d), h in scored if r == rank and d <= best + 1.0]
 
 
-def _label_boxes(pages: list[_Page], key: str) -> list[_Box]:
-    labels = [*LABELS.get(FIELD_LABELS.get(key, ""), []), *EXTRA_LABELS.get(key, [])]
+def _label_boxes(pages: list[_Page], key: str, tables: _Tables) -> list[_Box]:
+    labels = [
+        *tables.reading_labels.get(tables.field_labels.get(key, ""), []),
+        *EXTRA_LABELS.get(key, []),
+    ]
     boxes: list[_Box] = []
     for label in labels:
         pattern = _words_pattern(label)
@@ -489,6 +499,8 @@ def localiser(pages: list[dict[str, Any]], extraction: dict[str, Any]) -> dict[s
     doc = [_Page.build(i + 1, p) for i, p in enumerate(pages)]
     found: dict[str, list[_Hit]] = {}
     values = values_to_locate(extraction)
+    tables = _tables(extraction)
+    list_keys = tables.list_keys
 
     def key_of(path: str) -> str:
         return re.sub(r"\[\d+\]", "", path.rsplit(".", 1)[-1])
@@ -496,15 +508,15 @@ def localiser(pages: list[dict[str, Any]], extraction: dict[str, Any]) -> dict[s
     def row_key_path(path: str) -> str | None:
         """Path of the identifying field of the list row ``path`` belongs to, if any."""
         m = re.match(r"^(.*?(\w+)\[\d+\])\.(\w+)$", path)
-        if not m or m.group(2) not in LIST_KEYS or m.group(3) == LIST_KEYS[m.group(2)]:
+        if not m or m.group(2) not in list_keys or m.group(3) == list_keys[m.group(2)]:
             return None
-        return f"{m.group(1)}.{LIST_KEYS[m.group(2)]}"
+        return f"{m.group(1)}.{list_keys[m.group(2)]}"
 
     # Row keys first: they are the context of the rest of their row.
     ordered = sorted(values, key=lambda p: row_key_path(p) is not None)
     for path in ordered:
         key = key_of(path)
-        search = _search_for(key, values[path])
+        search = _search_for(key, values[path], tables.written_forms)
         if search is None:
             continue
         hits = _find(doc, search)
@@ -512,7 +524,7 @@ def localiser(pages: list[dict[str, Any]], extraction: dict[str, Any]) -> dict[s
         if row_key is not None:
             context = [b for h in found.get(row_key, []) for b in h.boxes]
         else:
-            context = _label_boxes(doc, key)
+            context = _label_boxes(doc, key, tables)
         chosen = _choose(hits, context, search, row=row_key is not None)
         if chosen:
             found[path] = chosen

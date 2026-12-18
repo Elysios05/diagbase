@@ -16,26 +16,49 @@ import json
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from diagbase.normalisation import normalize_key
 
-#: Scalar verdicts, as paths under ``resultat``.
-SCALAR_VERDICTS = (
-    "classe_energie",
-    "classe_ges",
-    "presence_amiante",
-    "presence_plomb",
-    "presence_termites",
-    "zone_sismicite",
-    "potentiel_radon",
-)
-#: Verdicts inside lists: list name -> (pairing key, verdict key).
-LIST_VERDICTS = {
-    "points_controle": ("code", "resultat"),
-    "materiaux": ("materiau", "resultat"),
-    "risques": ("code", "exposition"),
-}
+
+def scalar_verdicts() -> tuple[str, ...]:
+    """Scalar verdicts of every domain, as paths under ``resultat``: the vocabulary verdicts
+    (``Domain.verdicts``), then the levels audited like verdicts (``audited_levels``)."""
+    from diagbase.domaines import DOMAINES
+
+    out: list[str] = []
+    for domain in DOMAINES.values():
+        for name in (*domain.verdicts, *domain.extraction.audited_levels):
+            if name not in out:
+                out.append(name)
+    return tuple(out)
+
+
+def list_verdicts() -> dict[str, tuple[str, str]]:
+    """Verdicts inside lists, for every domain: list name -> (pairing key, verdict key)."""
+    from diagbase.domaines import DOMAINES
+
+    out: dict[str, tuple[str, str]] = {}
+    for domain in DOMAINES.values():
+        for name, spec in domain.lists.items():
+            if spec.verdict is not None:
+                out.setdefault(name, (spec.key, spec.verdict))
+    return out
+
+
+# Former constants, kept until P1-10 and computed on first access (module ``__getattr__``)
+# so that loading this module never loads the registry.
+if TYPE_CHECKING:
+    SCALAR_VERDICTS: tuple[str, ...]
+    LIST_VERDICTS: dict[str, tuple[str, str]]
+else:
+
+    def __getattr__(name: str) -> Any:
+        if name == "SCALAR_VERDICTS":
+            return scalar_verdicts()
+        if name == "LIST_VERDICTS":
+            return list_verdicts()
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 @dataclass(frozen=True)
@@ -98,10 +121,10 @@ def audit_verdicts(
     exp = attendu.get("resultat") or {}
     raw = obtenu.get("resultat")
     got: dict[str, Any] = raw if isinstance(raw, dict) else {}
-    for name in SCALAR_VERDICTS:
+    for name in scalar_verdicts():
         if name in exp or got.get(name) is not None:
             _check(tally, fichier, f"resultat.{name}", exp.get(name), got.get(name))
-    for name, (pk, vk) in LIST_VERDICTS.items():
+    for name, (pk, vk) in list_verdicts().items():
         exp_items = [x for x in exp.get(name) or [] if isinstance(x, dict)]
         got_items = [x for x in got.get(name) or [] if isinstance(x, dict)]
         if not exp_items and not got_items:
