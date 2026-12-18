@@ -151,7 +151,7 @@ def measure(
     from diagbase.config import Settings
     from diagbase.extraction import lecture_docling
     from diagbase.extraction.champs import StructureError, loads_tolerant
-    from diagbase.extraction.heuristique import UNREADABLE_VERDICT
+    from diagbase.extraction.lecture_mock import UNREADABLE_VERDICT
     from diagbase.extraction.localisation import values_to_locate
     from diagbase.extraction.service import cached_text, run_extraction
     from diagbase.extraction.verdicts import VerdictTally, audit_verdicts
@@ -214,7 +214,7 @@ def silent_misses(vides: list[str], alertes: list[str]) -> list[str]:
     :class:`~diagbase.extraction.verdicts.VerdictTally`) that no « verdict illisible » alert
     covers: an alert on the same field, on the same list item, or on an unreadable row of the
     same list (« resultat.risques[illisible] »)."""
-    from diagbase.extraction.heuristique import UNREADABLE_KEY, UNREADABLE_VERDICT
+    from diagbase.extraction.lecture_mock import UNREADABLE_KEY, UNREADABLE_VERDICT
 
     unread = [a[len(UNREADABLE_VERDICT) :] for a in alertes if a.startswith(UNREADABLE_VERDICT)]
     silent: list[str] = []

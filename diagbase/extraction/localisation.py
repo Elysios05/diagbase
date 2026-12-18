@@ -24,7 +24,7 @@ import re
 import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, TypedDict
+from typing import Any, TypedDict
 
 from diagbase.extraction.lecture_mock import MOIS
 
@@ -73,26 +73,6 @@ def _tables(extraction: dict[str, Any]) -> _Tables:
         written_forms={k: v for d in first_wins for k, v in d.extraction.written_forms.items()},
         list_keys={k: s.key for d in first_wins for k, s in d.lists.items()},
     )
-
-
-# Names of the real estate domain kept here until P1-10 (``FIELD_LABELS`` and ``VOCABULARY``
-# moved to ``domaines/immobilier/extraction.py``), looked up on first access so that loading
-# this module never loads the registry.
-if TYPE_CHECKING:
-    LIST_KEYS: dict[str, str]
-    FIELD_LABELS: dict[str, str]
-    VOCABULARY: dict[str, list[str]]
-else:
-
-    def __getattr__(name: str) -> Any:
-        from diagbase.domaines.immobilier import extraction
-        from diagbase.domaines.immobilier.types import LISTS
-
-        if name == "LIST_KEYS":
-            return {list_name: spec.key for list_name, spec in LISTS.items()}
-        if name in ("FIELD_LABELS", "VOCABULARY"):
-            return getattr(extraction, name)
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 # Labels of narrative reports, beside those of the heuristic's table.

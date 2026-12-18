@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from diagbase.extraction import heuristique as h
+from diagbase.domaines.immobilier import extraction as h
+from diagbase.extraction import lecture_mock
 from diagbase.extraction.pdftext import render_ocr_data, union_ocr_words
 
 
@@ -241,7 +242,7 @@ def test_valeurs_de_formulaire_nettoyees():
     assert doc.get("surface") == "119,9 m2"
     payload, _ = h._dpe(doc)
     assert (payload["classe_energie"], payload["classe_ges"]) == ("F", "D")
-    assert h.clean_value("à vérifier") == "à vérifier"
+    assert lecture_mock.clean_value("à vérifier") == "à vérifier"
 
 
 def test_emissions_dpe_sans_classe_ges_dans_la_phrase():

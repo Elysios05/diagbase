@@ -20,10 +20,10 @@ from pathlib import Path
 import docx
 from docx.document import Document as DocxDocument
 
-from diagbase.extraction import heuristique as h
+from diagbase.domaines.immobilier.extraction import LABELS
 from diagbase.extraction.pdftext import extract_text
 
-_LABELS = sorted((lab for labs in h.LABELS.values() for lab in labs), key=len, reverse=True)
+_LABELS = sorted((lab for labs in LABELS.values() for lab in labs), key=len, reverse=True)
 _DOTS = re.compile(r"\s*\.{3,}\s*")
 
 

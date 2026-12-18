@@ -20,7 +20,7 @@ import docx
 from docx.document import Document as DocxDocument
 
 from diagbase.demo import generator as g
-from diagbase.extraction import heuristique as h
+from diagbase.domaines.immobilier import extraction as h
 from diagbase.extraction.pdftext import extract_text
 
 _LABELS = sorted((lab for labs in h.LABELS.values() for lab in labs), key=len, reverse=True)

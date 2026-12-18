@@ -13,15 +13,17 @@ from diagbase import benchmark
 from diagbase.domaines import DOMAINES, all_types, domain_of_type, get_domain
 from diagbase.domaines.contrat import Domain
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
+from diagbase.domaines.immobilier import extraction as heuristique
 from diagbase.domaines.immobilier import versement as immo_versement
 from diagbase.domaines.immobilier.types import TYPES, TypeDiagnostic
-from diagbase.extraction import heuristique, localisation
+from diagbase.extraction import localisation
 from diagbase.extraction import verdicts as extraction_verdicts
-from diagbase.extraction.prompts import SYSTEM_PROMPT
+from diagbase.extraction.prompts import system_prompt
 from diagbase.normalisation import standardise_text
 from diagbase.quality import verdicts as quality_verdicts
 from diagbase.review import service as review_service
 
+SYSTEM_PROMPT = system_prompt(IMMOBILIER.extraction)
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "diagbase"
 
@@ -252,17 +254,17 @@ def test_short_labels_match_the_interface() -> None:
 
 def test_lists_match_every_existing_copy() -> None:
     keys = {name: spec.key for name, spec in IMMOBILIER.lists.items()}
-    assert keys == localisation.LIST_KEYS
+    assert keys == localisation._tables({}).list_keys
     assert keys == quality_verdicts.CLES_LISTES
     assert keys == benchmark.LIST_KEYS
     assert {
         name: (spec.key, spec.verdict) for name, spec in IMMOBILIER.lists.items()
-    } == extraction_verdicts.LIST_VERDICTS
+    } == extraction_verdicts.list_verdicts()
 
 
 def test_scalar_verdicts_are_audited() -> None:
     assert IMMOBILIER.verdicts == heuristique.VERDICT_SCALARS
-    assert set(IMMOBILIER.verdicts) <= set(extraction_verdicts.SCALAR_VERDICTS)
+    assert set(IMMOBILIER.verdicts) <= set(extraction_verdicts.scalar_verdicts())
 
 
 def test_prompt_pieces_come_from_the_prompt() -> None:

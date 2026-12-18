@@ -28,7 +28,6 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_system_prompt_is_assembled_from_the_domain() -> None:
     texte = prompts.system_prompt(EXTRACTION)
-    assert texte == prompts.SYSTEM_PROMPT
     assert texte.startswith(EXTRACTION.intro + "\n")
     assert f"(par exemple : {EXTRACTION.deduction_examples})." in texte
     assert f"Un verdict ({EXTRACTION.verdict_examples}) illisible" in texte
@@ -57,15 +56,6 @@ def test_messages_accept_a_plain_type_code() -> None:
     assert par_code == prompts.build_messages("texte", TypeDiagnostic.PLOMB, 1)
     assert EXTRACTION.instructions["PLOMB"] in par_code[1]["content"]
     assert "(Constat de risque d'exposition au plomb" in par_code[1]["content"]
-
-
-def test_legacy_prompt_names() -> None:
-    assert {
-        TypeDiagnostic(code): text for code, text in EXTRACTION.instructions.items()
-    } == prompts.TYPE_INSTRUCTIONS
-    assert all(isinstance(code, TypeDiagnostic) for code in prompts.TYPE_INSTRUCTIONS)
-    with pytest.raises(AttributeError):
-        _ = prompts.INCONNU  # type: ignore[attr-defined]
 
 
 def test_every_type_has_an_instruction() -> None:
@@ -108,7 +98,7 @@ def test_mock_provider_uses_the_domain_reader() -> None:
 
 def test_audited_levels_complete_the_domain_verdicts() -> None:
     audites = IMMOBILIER.verdicts + IMMOBILIER.extraction.audited_levels
-    assert audites == extraction_verdicts.SCALAR_VERDICTS
+    assert audites == extraction_verdicts.scalar_verdicts()
 
 
 CORE = (
@@ -124,10 +114,4 @@ def test_core_modules_do_not_load_the_registry(module: str) -> None:
     # The registry imports pipeline.versement, which imports extraction.schemas: a core module
     # that loaded the registry when it is loaded would make an import cycle.
     code = f"import sys, {module}; assert 'diagbase.domaines' not in sys.modules"
-    subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True)
-
-
-@pytest.mark.parametrize("module", ["diagbase.pipeline.versement", "diagbase.extraction.providers"])
-def test_import_order_does_not_matter(module: str) -> None:
-    code = f"import {module}; from diagbase.extraction.prompts import SYSTEM_PROMPT"
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True)

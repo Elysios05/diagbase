@@ -163,7 +163,7 @@ def decouper_pages(pages: list[str]) -> list[Segment]:
             current.raisons.append(f"page {number} : {info.raison}")
             continue
         start = number - len(pending)
-        # Segments keep the real estate enumeration until the types move (P1-10).
+        # Segments keep the real estate enumeration in phase 1 (pipeline and tests compare members).
         code = None if info.type is None else TypeDiagnostic(info.type)
         segments.append(Segment(code, start, number, [*pending]))
         segments[-1].raisons.append(f"page {number} : {info.raison}")

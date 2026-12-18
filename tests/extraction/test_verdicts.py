@@ -14,8 +14,8 @@ from typing import Any
 
 import pytest
 
+from diagbase.domaines.immobilier import extraction as h
 from diagbase.domaines.immobilier.types import TypeDiagnostic
-from diagbase.extraction import heuristique as h
 from diagbase.extraction.detection import detect_type
 from diagbase.extraction.providers import MockProvider
 from diagbase.extraction.verdicts import VerdictTally, audit_directory, audit_verdicts
