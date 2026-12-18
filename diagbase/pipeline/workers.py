@@ -385,9 +385,9 @@ def run_once(sf: sessionmaker[Session], settings: Settings | None = None, batch:
     heartbeat(sf)
     watchdog(sf, settings)
     try:
-        from diagbase.review.service import rejouer_alias_file
+        from diagbase.review.service import REJEU_ATTENTE_SECONDES, rejouer_alias_file
 
-        rejoues = rejouer_alias_file(sf, settings, limite=batch)
+        rejoues = rejouer_alias_file(sf, settings, limite=batch, attente_s=REJEU_ATTENTE_SECONDES)
         if rejoues:
             bilan.traites["REJEU_ALIAS"] = rejoues
     except Exception:  # catch-up must never stop the pipeline

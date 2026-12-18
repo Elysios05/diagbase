@@ -108,3 +108,14 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   avec sa fonction de test, devenue vide. `scripts/compare_resultats.py` masque aussi les durées d'horloge
   (« en 51.9 s » → « en … s », le reste de la ligne reste comparé). Vérifié : benchmark complet identique à
   `main` (hors date et durées), empreintes identiques, e2e verts.
+- 18 déc (issue #176, branche `qualite/issue-176-e2e-stable`) : `test_parcours_react` disait parfois
+  « 1 autre(s) rapport(s) corrigé(s) » au lieu de 2. Cause, côté produit : une décision commite son alias
+  puis le propage aux autres rapports en revue ; le rattrapage des alias du worker intégré (toutes les 0,5 s)
+  voyait le nouvel alias entre les deux et corrigeait lui-même un des rapports, que la propagation ne comptait
+  donc plus. Correction minimale (fichiers Contrôle et Pipeline, signalée dans la PR) :
+  `rejouer_alias_file(..., attente_s=…)` ignore les alias de moins de `REJEU_ATTENTE_SECONDES`
+  (= borne de la propagation 10 s + 5 s), et `workers.run_once` passe cette attente ; appel direct sans
+  attente inchangé. Test déterministe `tests/qualite/test_propagation_concurrente.py` (passe du worker placée
+  dans la fenêtre ; rattrapage toujours fait après l'attente). Preuve e2e : avec une pause de 1,5 s injectée
+  (non commitée) avant la propagation, l'e2e échoue comme en CI sans la correction et passe avec ; 5 e2e
+  complets verts d'affilée. Assertion de l'e2e inchangée.
