@@ -111,7 +111,7 @@ CORE = (
 
 @pytest.mark.parametrize("module", CORE)
 def test_core_modules_do_not_load_the_registry(module: str) -> None:
-    # The registry imports pipeline.versement, which imports extraction.schemas: a core module
-    # that loaded the registry when it is loaded would make an import cycle.
+    # The domain modules import these core modules: a core module that loaded the registry
+    # when it is loaded could make an import cycle.
     code = f"import sys, {module}; assert 'diagbase.domaines' not in sys.modules"
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True)
