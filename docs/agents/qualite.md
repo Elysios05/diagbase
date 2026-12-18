@@ -98,3 +98,13 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   l'ancien fichier (seul le découpage change). Job `lint-test` épinglé sur `ubuntu-24.04` (scans comparés en
   CI) et `tesseract --version` affiché dans le log. Prochaine étape : quand on passera à 26.04, régénérer
   les scans sur une machine 26.04 (à décider avec le chef).
+- 18 déc (issue #149 = P1-9, branche `qualite/issue-149-p1-9-benchmark`) : le contrôle des lignes versées
+  passe derrière le contrat. `Score` déménage dans `diagbase/benchmark_domaine.py` (module feuille) et
+  `BenchmarkSpec.check_committed` renvoie `dict[str, Score]` ; `immobilier/benchmark.py` contient le code de
+  l'ancien `measure_base` (tel quel, la session est fournie par l'appelant) et la comparaison tolérante
+  (`values_match`, ex-`_eq`). `benchmark.measure_base` ouvre la session et appelle
+  `get_domain("immobilier").benchmark.check_committed` ; `benchmark.py` ré-exporte `Score`, `FIELD_KIND` et
+  `_eq` jusqu'à P1-10. Le dernier « déplacement à faire » de `test_domaines.py` (fichier du chef) est retiré
+  avec sa fonction de test, devenue vide. `scripts/compare_resultats.py` masque aussi les durées d'horloge
+  (« en 51.9 s » → « en … s », le reste de la ligne reste comparé). Vérifié : benchmark complet identique à
+  `main` (hors date et durées), empreintes identiques, e2e verts.
