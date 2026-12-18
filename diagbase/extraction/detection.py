@@ -1,72 +1,91 @@
-"""Detection of the diagnostic type from the PDF text; the type routes prompt + schema.
+"""Detection of the document type from its text; the type routes prompt + schema.
 
-Phrases are matched from the most specific to the most general, and a few phrases are
-excluded first (a DPE mentions « gaz à effet de serre », which is not a gas report).
+The patterns come from the domains (``ExtractionSpec.rules``): phrases are matched from the
+most specific to the most general, after removing the excluded phrases (a DPE mentions « gaz
+à effet de serre », which is not a gas report). The core functions work on type codes
+(``str``); ``detect_type``, ``type_scores`` and ``title_types`` give the real estate
+enumeration until P1-10.
+
+The domain registry is read at each call (a few dozen patterns), never when this module is
+loaded.
 """
 
 from __future__ import annotations
 
 import re
 
+from diagbase.extraction.domaine import DetectionRule
 from diagbase.normalisation import strip_accents
 from diagbase.referentiel import TypeDiagnostic
 
-# (pattern, type, weight). Titles weigh more than incidental mentions.
-_RULES: list[tuple[str, TypeDiagnostic, int]] = [
-    (r"performance energetique", TypeDiagnostic.DPE, 10),
-    (r"\bdpe\b", TypeDiagnostic.DPE, 4),
-    (r"etiquette (energie|climat)|classe energie|cl\. en\.", TypeDiagnostic.DPE, 3),
-    (r"installation\s+interieure\s+d\W{0,3}electricite", TypeDiagnostic.ELECTRICITE, 10),
-    (r"\belec\.", TypeDiagnostic.ELECTRICITE, 4),
-    (r"installation\s+interieure\s+de\s+gaz", TypeDiagnostic.GAZ, 10),
-    (r"\bgaz\b", TypeDiagnostic.GAZ, 1),
-    (r"exposition au plomb|\bcrep\b", TypeDiagnostic.PLOMB, 10),
-    (r"\bplomb\b", TypeDiagnostic.PLOMB, 2),
-    (r"reperage (des materiaux .{0,40})?amiante|reperage amiante", TypeDiagnostic.AMIANTE, 10),
-    (r"amiante", TypeDiagnostic.AMIANTE, 2),
-    (r"termites|insectes xylophages", TypeDiagnostic.TERMITES, 10),
-    (r"etat des risques et pollutions", TypeDiagnostic.ERP, 12),
-    (r"\berp\b|zone de sismicite|potentiel radon", TypeDiagnostic.ERP, 4),
-    (r"loi carrez|superficie privative", TypeDiagnostic.CARREZ, 12),
-    (r"\bcarrez\b", TypeDiagnostic.CARREZ, 4),
-]
-_EXCLUDE = [r"gaz a effet de serre", r"emis\. ges", r"emissions ges"]
 MIN_SCORE = 4
 # A rule this heavy is a report title (« Diagnostic de performance énergétique »), not a mention.
 TITLE_WEIGHT = 10
 
 
+def _rules() -> tuple[DetectionRule, ...]:
+    """Patterns of every domain, in registry order (ties go to the first type matched)."""
+    from diagbase.domaines import DOMAINES
+
+    return tuple(rule for d in DOMAINES.values() for rule in d.extraction.rules)
+
+
+def _excluded() -> tuple[str, ...]:
+    from diagbase.domaines import DOMAINES
+
+    return tuple(pattern for d in DOMAINES.values() for pattern in d.extraction.excluded)
+
+
 def _fold(texte: str) -> str:
     folded = strip_accents(texte).lower()
-    for pattern in _EXCLUDE:
+    for pattern in _excluded():
         folded = re.sub(pattern, " ", folded)
     return folded
 
 
-def type_scores(texte: str) -> dict[TypeDiagnostic, int]:
-    """Score of each type found in ``texte`` (types without any match are absent)."""
+def code_scores(texte: str) -> dict[str, int]:
+    """Score of each type code found in ``texte`` (types without any match are absent)."""
     folded = _fold(texte)
-    scores: dict[TypeDiagnostic, int] = {}
-    for pattern, code, weight in _RULES:
-        hits = len(re.findall(pattern, folded))
+    scores: dict[str, int] = {}
+    for rule in _rules():
+        hits = len(re.findall(rule.pattern, folded))
         if hits:
-            scores[code] = scores.get(code, 0) + weight * min(hits, 3)
+            scores[rule.type_code] = scores.get(rule.type_code, 0) + rule.weight * min(hits, 3)
     return scores
 
 
-def title_types(texte: str) -> set[TypeDiagnostic]:
-    """Types whose report title (a rule of weight >= ``TITLE_WEIGHT``) appears in ``texte``."""
+def title_codes(texte: str) -> set[str]:
+    """Type codes whose title (a rule of weight >= ``TITLE_WEIGHT``) appears in ``texte``."""
     folded = _fold(texte)
     return {
-        code
-        for pattern, code, weight in _RULES
-        if weight >= TITLE_WEIGHT and re.search(pattern, folded)
+        rule.type_code
+        for rule in _rules()
+        if rule.weight >= TITLE_WEIGHT and re.search(rule.pattern, folded)
     }
 
 
-def detect_type(texte: str) -> TypeDiagnostic | None:
-    scores = type_scores(texte)
+def detect_code(texte: str) -> str | None:
+    """Code of the type with the best score, if it reaches ``MIN_SCORE``."""
+    scores = code_scores(texte)
     if not scores:
         return None
     best, score = max(scores.items(), key=lambda kv: kv[1])
     return best if score >= MIN_SCORE else None
+
+
+# Real estate enumeration, until the types leave referentiel.py (P1-10).
+
+
+def type_scores(texte: str) -> dict[TypeDiagnostic, int]:
+    """Score of each type found in ``texte`` (types without any match are absent)."""
+    return {TypeDiagnostic(code): score for code, score in code_scores(texte).items()}
+
+
+def title_types(texte: str) -> set[TypeDiagnostic]:
+    """Types whose report title (a rule of weight >= ``TITLE_WEIGHT``) appears in ``texte``."""
+    return {TypeDiagnostic(code) for code in title_codes(texte)}
+
+
+def detect_type(texte: str) -> TypeDiagnostic | None:
+    code = detect_code(texte)
+    return None if code is None else TypeDiagnostic(code)

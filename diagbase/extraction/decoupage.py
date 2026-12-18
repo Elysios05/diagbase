@@ -34,9 +34,9 @@ from PIL import Image
 
 from diagbase.extraction.detection import (
     TITLE_WEIGHT,
-    detect_type,
-    title_types,
-    type_scores,
+    code_scores,
+    detect_code,
+    title_codes,
 )
 from diagbase.extraction.pdftext import (
     MIN_CHARS_PER_PAGE,
@@ -83,7 +83,7 @@ class _Kind(Enum):
 @dataclass
 class _Page:
     kind: _Kind
-    type: TypeDiagnostic | None
+    type: str | None  # type code
     raison: str
 
 
@@ -112,26 +112,26 @@ def _classify(page: str) -> _Page:
     if not page.strip():
         return _Page(_Kind.UNDECIDED, None, "page sans texte")
     head = _head(page)
-    head_titles = title_types(head)
-    page_titles = title_types(" ".join(page.splitlines()))
+    head_titles = title_codes(head)
+    page_titles = title_codes(" ".join(page.splitlines()))
     folded_head = strip_accents(head).lower()
     contents = _CONTENTS.search(folded_head) is not None
     cover = _COVER.search(folded_head) is not None
     # A cover page or a contents page lists the reports: its head may show one of the titles.
     if len(head_titles) == 1 and not ((contents or cover) and len(page_titles) > 1):
         code = next(iter(head_titles))
-        return _Page(_Kind.TITLED, code, f"intitulé « {code.value} » en haut de page")
+        return _Page(_Kind.TITLED, code, f"intitulé « {code} » en haut de page")
     if contents:
         return _Page(_Kind.SKIPPED, None, "sommaire")
     if cover:
         return _Page(_Kind.SKIPPED, None, "page de garde")
     if len(head_titles) > 1 or len(page_titles) > 1:
         return _Page(_Kind.SKIPPED, None, "intitulés de plusieurs types (sommaire)")
-    found = detect_type(page)
-    if found is not None and type_scores(page)[found] >= TITLE_WEIGHT:
-        return _Page(_Kind.TYPED, found, f"texte de type « {found.value} »")
+    found = detect_code(page)
+    if found is not None and code_scores(page)[found] >= TITLE_WEIGHT:
+        return _Page(_Kind.TYPED, found, f"texte de type « {found} »")
     if found is not None:
-        return _Page(_Kind.UNDECIDED, None, f"simple mention du type « {found.value} »")
+        return _Page(_Kind.UNDECIDED, None, f"simple mention du type « {found} »")
     return _Page(_Kind.UNDECIDED, None, "aucun type reconnu")
 
 
@@ -163,7 +163,9 @@ def decouper_pages(pages: list[str]) -> list[Segment]:
             current.raisons.append(f"page {number} : {info.raison}")
             continue
         start = number - len(pending)
-        segments.append(Segment(info.type, start, number, [*pending]))
+        # Segments keep the real estate enumeration until the types move (P1-10).
+        code = None if info.type is None else TypeDiagnostic(info.type)
+        segments.append(Segment(code, start, number, [*pending]))
         segments[-1].raisons.append(f"page {number} : {info.raison}")
         pending = []
     if not segments:

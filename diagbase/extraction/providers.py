@@ -1,4 +1,6 @@
-"""AI providers behind one interface: ``extract(texte, type, tentative) -> ProviderOutput``.
+"""AI providers behind one interface: ``extract(texte, code, tentative) -> ProviderOutput``.
+
+``code`` is a document type code of any domain (``str``).
 
 ``litellm`` calls any model configured by ``DIAGBASE_AI_MODEL``; ``mock`` is deterministic and
 offline (rule-based extractor), for tests and the key-less demo.
@@ -11,9 +13,8 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from diagbase.config import Settings
-from diagbase.extraction import heuristique
+from diagbase.domaines import domain_of_type
 from diagbase.extraction.prompts import build_messages
-from diagbase.referentiel import TypeDiagnostic
 
 
 @dataclass
@@ -30,7 +31,7 @@ def estimate_tokens(text: str) -> int:
 class Provider(Protocol):
     name: str
 
-    def extract(self, texte: str, code: TypeDiagnostic, tentative: int = 0) -> ProviderOutput: ...
+    def extract(self, texte: str, code: str, tentative: int = 0) -> ProviderOutput: ...
 
 
 class MockProvider:
@@ -39,8 +40,9 @@ class MockProvider:
     def __init__(self, ocr: bool = False) -> None:
         self.ocr = ocr
 
-    def extract(self, texte: str, code: TypeDiagnostic, tentative: int = 0) -> ProviderOutput:
-        payload = heuristique.extract(texte, code, ocr=self.ocr)
+    def extract(self, texte: str, code: str, tentative: int = 0) -> ProviderOutput:
+        # The mock reader of the type's domain (rule-based, offline).
+        payload = domain_of_type(code).extraction.read_mock(texte, code, self.ocr)
         missing = len(payload["alertes"])
         confiance = 0.95 - (0.15 if self.ocr else 0.0) - 0.05 * missing
         payload["niveau_confiance"] = round(max(0.3, confiance), 2)
@@ -57,7 +59,7 @@ class LiteLLMProvider:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
-    def extract(self, texte: str, code: TypeDiagnostic, tentative: int = 0) -> ProviderOutput:
+    def extract(self, texte: str, code: str, tentative: int = 0) -> ProviderOutput:
         import litellm
 
         messages = build_messages(texte, code, tentative)

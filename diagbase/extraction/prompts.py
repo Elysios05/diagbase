@@ -1,19 +1,28 @@
-"""Prompts: common absolute rules + per-type instructions + the type's JSON schema."""
+"""Prompts: common absolute rules + per-type instructions + the type's JSON schema.
+
+The absolute rules are the same for every domain; the domain brings the first line, the
+examples quoted in rules 2 and 6 and the per-type instruction (``ExtractionSpec``). The
+domain registry is read only when a prompt is built, never when this module is loaded.
+"""
 
 from __future__ import annotations
 
 import json
+from typing import TYPE_CHECKING, Any
 
+from diagbase.extraction.domaine import ExtractionSpec
 from diagbase.extraction.schemas import json_schema_for
-from diagbase.referentiel import TypeDiagnostic, get_type
 
-SYSTEM_PROMPT = """Tu extrais des données de rapports de diagnostic immobilier français.
+if TYPE_CHECKING:
+    from diagbase.referentiel import TypeDiagnostic
+
+# Placeholders: {intro}, {deduction_examples}, {verdict_examples} (see ExtractionSpec).
+_SYSTEM_TEMPLATE = """{intro}
 Tu réponds UNIQUEMENT par un objet JSON conforme au schéma fourni, sans texte autour.
 
 Règles absolues :
 1. Un champ absent du document vaut null. Ne devine jamais, ne complète jamais.
-2. Ne déduis jamais un verdict qui n'est pas écrit (par exemple : pas de « ABSENCE » parce
-   qu'aucun matériau n'est listé ; pas de classe calculée à partir d'une valeur).
+2. Ne déduis jamais un verdict qui n'est pas écrit (par exemple : {deduction_examples}).
 3. Recopie les nombres à l'identique avec l'unité d'origine, telle qu'écrite (ne convertis
    pas). Utilise le point comme séparateur décimal dans le JSON.
 4. Vocabulaires imposés : utilise exactement les valeurs du schéma ; une valeur écrite qui
@@ -22,57 +31,30 @@ Règles absolues :
    phrase du document qui porte le résultat principal) sont obligatoires.
 6. alertes : liste en français de tout ce qui est douteux (texte illisible, valeurs
    contradictoires, champ attendu introuvable).
-   Un verdict (présence / absence, exposé / non exposé, classe, résultat d'un point de
-   contrôle) illisible ou ambigu (texte OCR abîmé) vaut null, avec l'alerte
+   Un verdict ({verdict_examples}) illisible ou ambigu (texte OCR abîmé) vaut null, avec l'alerte
    « verdict illisible : <chemin du champ> ». Un verdict vide part en revue ; un verdict
    faux, jamais.
 7. Les dates sont au format AAAA-MM-JJ."""
 
-TYPE_INSTRUCTIONS: dict[TypeDiagnostic, str] = {
-    TypeDiagnostic.DPE: (
-        "Diagnostic de performance énergétique : relève la consommation d'énergie primaire "
-        "et les émissions de GES (valeur + unité écrites), la classe énergie et la classe GES "
-        "telles qu'imprimées (A à G)."
-    ),
-    TypeDiagnostic.AMIANTE: (
-        "Repérage amiante : presence_amiante = la conclusion écrite (PRESENCE / ABSENCE) ; "
-        "liste chaque matériau examiné avec sa localisation et son résultat écrit."
-    ),
-    TypeDiagnostic.PLOMB: (
-        "CREP : concentration maximale (valeur + unité écrites), nombre d'unités de diagnostic, "
-        "presence_plomb seulement si le document dit explicitement si le seuil est dépassé."
-    ),
-    TypeDiagnostic.ELECTRICITE: (
-        "Installation électrique : liste TOUS les points de contrôle (code, libellé, résultat "
-        "CONFORME / ANOMALIE / NON_VERIFIABLE, localisation, commentaire). Ne calcule aucun "
-        "verdict global."
-    ),
-    TypeDiagnostic.GAZ: (
-        "Installation de gaz : liste TOUS les points de contrôle (code, libellé, résultat "
-        "CONFORME / ANOMALIE / NON_VERIFIABLE, localisation, commentaire). Ne calcule aucun "
-        "verdict global."
-    ),
-    TypeDiagnostic.TERMITES: (
-        "État termites : presence_termites = la conclusion écrite (PRESENCE / ABSENCE)."
-    ),
-    TypeDiagnostic.ERP: (
-        "État des risques et pollutions : liste chaque risque (code, libellé, exposition "
-        "PRESENCE si le bien y est exposé, ABSENCE sinon), la zone de sismicité (1 à 5) et le "
-        "potentiel radon (1 à 3) tels qu'écrits."
-    ),
-    TypeDiagnostic.CARREZ: (
-        "Mesurage loi Carrez : surface_carrez = superficie privative (valeur + unité écrites), "
-        "surface_hors_carrez = surfaces non prises en compte si elles sont indiquées."
-    ),
-}
+
+def system_prompt(spec: ExtractionSpec) -> str:
+    """The system prompt of a domain: its first line and examples inside the common rules."""
+    return _SYSTEM_TEMPLATE.format(
+        intro=spec.intro,
+        deduction_examples=spec.deduction_examples,
+        verdict_examples=spec.verdict_examples,
+    )
 
 
-def build_messages(texte: str, code: TypeDiagnostic, tentative: int = 0) -> list[dict[str, str]]:
-    tdef = get_type(code)
+def build_messages(texte: str, code: str, tentative: int = 0) -> list[dict[str, str]]:
+    """Messages sent to the AI for a document of type ``code`` (a type code of any domain)."""
+    from diagbase.domaines import all_types, domain_of_type
+
+    spec = domain_of_type(code).extraction
     schema = json.dumps(json_schema_for(code), ensure_ascii=False)
     user = (
-        f"Type de diagnostic détecté : {code.value} ({tdef.libelle}).\n"
-        f"{TYPE_INSTRUCTIONS[code]}\n\n"
+        f"Type de diagnostic détecté : {code} ({all_types()[code].libelle}).\n"
+        f"{spec.instructions[code]}\n\n"
         f"Schéma JSON de la réponse :\n{schema}\n\n"
         f"Texte du rapport (les grilles sont rendues « cellule | cellule ») :\n"
         f"<<<\n{texte}\n>>>"
@@ -82,4 +64,22 @@ def build_messages(texte: str, code: TypeDiagnostic, tentative: int = 0) -> list
             "\n\nUne tentative précédente a été rejetée (JSON invalide ou incohérent). "
             "Vérifie la conformité au schéma et recopie les valeurs exactement."
         )
-    return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": system_prompt(spec)}, {"role": "user", "content": user}]
+
+
+# Names of the real estate domain kept here until P1-10. Built on first access (module
+# ``__getattr__``) so that loading this module never loads the registry.
+if TYPE_CHECKING:
+    SYSTEM_PROMPT: str
+    TYPE_INSTRUCTIONS: dict[TypeDiagnostic, str]
+else:
+
+    def __getattr__(name: str) -> Any:
+        from diagbase.domaines.immobilier.extraction import EXTRACTION
+        from diagbase.referentiel import TypeDiagnostic
+
+        if name == "SYSTEM_PROMPT":
+            return system_prompt(EXTRACTION)
+        if name == "TYPE_INSTRUCTIONS":
+            return {TypeDiagnostic(c): text for c, text in EXTRACTION.instructions.items()}
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

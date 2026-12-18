@@ -407,3 +407,34 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     `test_verdicts_manquants.py` adapté (« Sism: 1 Redon: 1 » donne désormais 2 alertes de plus).
   - Reste : jeu bruit toujours faible en champs exacts (39–63 %) ; une alerte n'apparaît que si le
     libellé est au moins reconnaissable (texte entièrement illisible → le score de qualité seul).
+
+### P1-3a — Schémas, consignes de prompt et détection derrière le contrat (#140)
+- 17 déc — branche `extraction/issue-140-p1-3a-schemas-prompts`, PR en attente de relecture. Aucun
+  changement de comportement : empreintes identiques, benchmark identique à `main` hors ligne de date
+  (le 13 → 17 « verdicts en revue » du jeu bruit vient déjà de #163, `main` donne aussi 17), aucune
+  assertion modifiée.
+  - `extraction/champs.py` (module feuille) : `Strict`, `vocabulary`, `AUTRE_RE`, `Nombre`, `DateFr`,
+    `Mesure`, `StructureError`, `loads_tolerant` ; `extraction/schemas.py` les ré-exporte.
+  - `parse_extraction` et `json_schema_for` lisent le schéma par `all_types()` (code `str` ou énumération).
+  - `prompts.py` : gabarit commun des 7 règles + `system_prompt(spec)` ; le domaine porte `INTRO`,
+    `DEDUCTION_EXAMPLES` (règle 2), `VERDICT_EXAMPLES` (règle 6) et `INSTRUCTIONS` (par code `str`).
+    `build_messages(texte, code: str)`. `SYSTEM_PROMPT` et `TYPE_INSTRUCTIONS` restent disponibles
+    (construits à la demande, `__getattr__` du module) jusqu'à P1-10.
+  - Détection : motifs (`RULES`) et exclusions (`EXCLUDED`) dans `domaines/immobilier/extraction.py` ;
+    `detection.code_scores / title_codes / detect_code` en codes `str` sur les motifs de tous les
+    domaines ; `detect_type`, `type_scores`, `title_types` donnent encore l'énumération. `decoupage`
+    travaille en codes `str` (les `Segment` gardent l'énumération : pipeline et tests lisent `.value`).
+    Fournisseurs : `extract(texte, code: str, …)`, le mock appelle `read_mock` du domaine. `service`
+    inchangé (les faux fournisseurs des tests lisent `code.value`).
+  - Décisions (points ouverts du P1-1) : deux champs d'exemples dans `ExtractionSpec`
+    (`deduction_examples`, règle 2 ; `verdict_examples`, règle 6). `Domain.verdicts` = verdicts à
+    vocabulaire (5) ; les niveaux `zone_sismicite`, `potentiel_radon` vont dans le nouveau champ
+    `ExtractionSpec.audited_levels` ; verdicts + niveaux = `SCALAR_VERDICTS` de l'audit (testé).
+  - Règle d'import : `champs`, `schemas`, `prompts`, `detection` ne chargent jamais le registre à leur
+    chargement (registre lu dans les fonctions) ; chaque module de `diagbase/` s'importe seul (vérifié).
+  - **Non fait : déplacement des modèles Pydantic immobiliers** vers `immobilier/schemas.py` : cycle
+    d'import mesuré (registre → `immobilier/versement.py` → `pipeline.versement` → modèles) →
+    **issue #167** (option recommandée : une ligne d'import différé dans `immobilier/versement.py`).
+  - Tests : `tests/extraction/test_domaine_extraction.py`.
+  - Note : `mypy` 2.3.1 local signale `nlsql/dictionary.py:68` (déjà sur `main`, hors de mes fichiers).
+  - Prochaine étape : #167 selon la réponse du chef, puis P1-3b.
