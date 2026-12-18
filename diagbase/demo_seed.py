@@ -24,6 +24,8 @@ log = logging.getLogger(__name__)
 
 # Bundles of the demo: a few PDFs holding several diagnostics, split at deposit (issue #107).
 DEMO_LIASSES = 5
+# Domain whose generator writes the demo set (phase 1: the only one in the registry).
+DEMO_DOMAIN = "immobilier"
 
 
 def ajouter_doublons_diagnostiqueurs(session: Session, nb: int = 3) -> int:
@@ -86,7 +88,10 @@ def seed_demo(
     ``n_liasses``: bundles (several diagnostics in one PDF) generated and deposited too; the
     deposit splits each of them into one report per diagnostic. With ``source``, the bundles
     already in ``source/liasses`` are used, if any."""
-    from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
+    from diagbase.demo.resultat import DEFAULT_DOCX_RATIO
+    from diagbase.domaines import get_domain
+
+    generate = get_domain(DEMO_DOMAIN).demo.generate
 
     settings = settings or get_settings()
     sf = session_factory()

@@ -33,14 +33,14 @@ def worker(once: bool = False) -> None:
 
 def init() -> None:
     from diagbase.bootstrap import ensure_demo_users, load_reference, migrate, sync_referentiel
-    from diagbase.models import RefBien
+    from diagbase.domaines import DOMAINES
 
     settings = get_settings()
     migrate(settings.database_url)
     with session_factory()() as s:
         sync_referentiel(s)
         ensure_demo_users(s)
-        if s.query(RefBien).first() is None:
+        if not all(d.reference.is_loaded(s) for d in DOMAINES.values()):
             load_reference(s, settings.reference_dir)
         s.commit()
 

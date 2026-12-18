@@ -13,7 +13,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
+from diagbase.demo.resultat import DEFAULT_DOCX_RATIO
+from diagbase.domaines import get_domain
+
+# Domain whose generator writes the demo set (phase 1: the only one in the registry).
+DOMAINE = "immobilier"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -41,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     start = time.perf_counter()
-    result = generate(
+    result = get_domain(DOMAINE).demo.generate(
         args.out,
         n=args.n,
         seed=args.seed,
