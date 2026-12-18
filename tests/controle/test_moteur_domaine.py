@@ -12,10 +12,10 @@ import pytest
 
 from diagbase.domaines import domain_of_type
 from diagbase.domaines.immobilier import controle
+from diagbase.domaines.immobilier.controle import LIBELLES_CHAMPS
 from diagbase.extraction.schemas import parse_extraction
 from diagbase.quality import domaine, engine
 from diagbase.quality.engine import evaluate
-from diagbase.quality.libelles import LIBELLES_CHAMPS
 from tests.factories import add_reference, dpe_payload, elec_payload
 
 TODAY = date(2026, 11, 1)

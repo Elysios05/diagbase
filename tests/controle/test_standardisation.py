@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+from diagbase.domaines.immobilier.controle import ALIAS_FIELDS
 from diagbase.normalisation import normalize_key, standardise_text
-from diagbase.quality.aliases import ALIAS_FIELDS, AliasIndex, apply_aliases, upsert_alias
+from diagbase.quality.aliases import AliasIndex, apply_aliases, upsert_alias
 
 
 @pytest.mark.parametrize(

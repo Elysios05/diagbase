@@ -15,15 +15,14 @@ from sqlalchemy.orm import Session
 from diagbase.models import Alias
 from diagbase.normalisation import normalize_key, standardise_text
 
-ALIAS_FIELDS: tuple[str, ...] = (
-    "diagnostiqueur.raison_sociale",
-    "diagnostiqueur.organisme_certificateur",
-    "diagnostiqueur.numero_certification",
-    "bien.ville",
-    "bien.adresse",
-    "bien.reference_cadastrale",
-    "bien.lot",
-)
+
+def all_alias_fields() -> tuple[str, ...]:
+    """Identity fields of every domain (``QualitySpec.alias_fields``), in declaration order.
+
+    Read from the registry at each call, never when this module is loaded."""
+    from diagbase.domaines import DOMAINES
+
+    return tuple(dict.fromkeys(f for d in DOMAINES.values() for f in d.quality.alias_fields))
 
 
 def get_path(payload: dict[str, Any], path: str) -> Any:
@@ -76,7 +75,7 @@ def apply_aliases(
     index = index or AliasIndex(session)
     out = copy.deepcopy(payload)
     applied: list[dict[str, str]] = []
-    for champ in ALIAS_FIELDS:
+    for champ in all_alias_fields():
         value = get_path(out, champ)
         canon = index.canonical(champ, value, count=True)
         if canon != value:
@@ -86,7 +85,7 @@ def apply_aliases(
 
 
 def upsert_alias(session: Session, champ: str, variante: str, canonique: str, auteur: str) -> Alias:
-    if champ not in ALIAS_FIELDS:
+    if champ not in all_alias_fields():
         raise ValueError(f"le champ {champ!r} n'accepte pas d'alias")
     key = normalize_key(variante)
     if not key or not normalize_key(canonique):

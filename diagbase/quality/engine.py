@@ -24,7 +24,6 @@ from diagbase.domaines.immobilier.controle import SURFACE_TOLERANCE as SURFACE_T
 from diagbase.domaines.immobilier.controle import _canon_value as _canon_value
 from diagbase.domaines.immobilier.controle import best_ref_bien as best_ref_bien
 from diagbase.normalisation import normalize_key
-from diagbase.quality.aliases import ALIAS_FIELDS as ALIAS_FIELDS
 from diagbase.quality.aliases import AliasIndex, get_path
 from diagbase.quality.domaine import Check as Check
 from diagbase.quality.domaine import Critere as Critere

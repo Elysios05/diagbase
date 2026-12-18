@@ -179,7 +179,7 @@ def _canon_value(entry: dict[str, Any], champ: str) -> Any:
 def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> dict[str, Any]:
     from diagbase.db import session_factory
     from diagbase.pipeline.workers import run_until_idle
-    from diagbase.quality.aliases import ALIAS_FIELDS
+    from diagbase.quality.aliases import all_alias_fields
     from diagbase.review import service as rv
 
     sf = session_factory()
@@ -217,7 +217,7 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
         todo: list[rv.Decision] = []
         for d in ev.get("desaccords", []):
             canon = _canon_value(entry, d["champ"])
-            alias_ok = d["champ"] in ALIAS_FIELDS
+            alias_ok = d["champ"] in all_alias_fields()
             if _eq(canon, d.get("valeur_reference")):
                 choix = rv.Choix.REFERENCE_ALIAS if alias_ok else rv.Choix.REFERENCE
             elif _eq(canon, d.get("valeur_ia")):

@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 
 from diagbase.domaines.immobilier import schemas
+from diagbase.domaines.immobilier.controle import ALIAS_FIELDS, LIBELLES_CHAMPS
 from diagbase.domaines.immobilier.types import TYPES
 from diagbase.quality import engine
-from diagbase.quality.aliases import ALIAS_FIELDS
 from diagbase.quality.explication import expliquer_evaluation
-from diagbase.quality.libelles import LIBELLES_CHAMPS, humaniser, libelle_champ
+from diagbase.quality.libelles import humaniser, libelle_champ
 from tests.controle.test_explication import _stored
 from tests.factories import add_reference, dpe_payload
 

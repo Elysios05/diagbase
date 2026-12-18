@@ -36,7 +36,7 @@ from sqlalchemy.orm import Session
 from diagbase import models as m
 from diagbase.extraction.champs import AUTRE_RE, StructureError, loads_tolerant
 from diagbase.normalisation import normalize_key, standardise_text
-from diagbase.quality.aliases import ALIAS_FIELDS, AliasIndex, get_path
+from diagbase.quality.aliases import AliasIndex, all_alias_fields, get_path
 from diagbase.quality.libelles import humaniser
 
 Niveau = Literal["sure", "a_verifier", "douteuse"]
@@ -170,7 +170,7 @@ def confiance_par_champ(session: Session, rapport: m.Rapport) -> dict[str, Confi
     brut = _brut(rapport)
     if brut:
         index = AliasIndex(session)
-        for champ in ALIAS_FIELDS:
+        for champ in all_alias_fields():
             if champ not in avis:
                 continue
             avant = get_path(brut, champ)

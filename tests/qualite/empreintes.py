@@ -209,8 +209,9 @@ def groupe_vue() -> dict[str, Any]:
 
 def groupe_libelles() -> dict[str, Any]:
     from diagbase.api.colonnes import LIBELLES_COLONNES, libelle_colonne
+    from diagbase.domaines.immobilier.controle import LIBELLES_CHAMPS
     from diagbase.pipeline.depot import LIBELLES_STATUT
-    from diagbase.quality.libelles import LIBELLES_CHAMPS, LIBELLES_VERDICTS_LISTES
+    from diagbase.quality.libelles import LIBELLES_VERDICTS_LISTES
     from diagbase.review.service import LIBELLES_CHOIX
     from diagbase.views import VIEW_COLUMNS
 
