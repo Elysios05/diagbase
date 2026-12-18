@@ -19,7 +19,7 @@ from typing import Any, Protocol
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from diagbase.extraction.schemas import Mesure
+from diagbase.extraction.champs import Mesure
 
 
 @dataclass

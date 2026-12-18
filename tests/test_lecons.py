@@ -10,7 +10,8 @@ from sqlalchemy import func, select, text
 from diagbase import models as m
 from diagbase.db import session_factory
 from diagbase.extraction import service as extraction_service
-from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
+from diagbase.extraction.champs import StructureError, loads_tolerant
+from diagbase.extraction.schemas import parse_extraction
 from diagbase.models import Statut, utcnow
 from diagbase.normalisation import cle_identite_bien, normalize_lot
 from diagbase.ops import score_drift, set_role

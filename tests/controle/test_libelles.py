@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from diagbase.extraction import schemas
+from diagbase.domaines.immobilier import schemas
 from diagbase.quality import engine
 from diagbase.quality.aliases import ALIAS_FIELDS
 from diagbase.quality.explication import expliquer_evaluation

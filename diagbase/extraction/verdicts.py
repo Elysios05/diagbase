@@ -173,7 +173,7 @@ def audit_directory(
     """Run the (mock) extraction on every PDF of a generated set and audit its verdicts."""
     from diagbase.benchmark import compare
     from diagbase.config import Settings
-    from diagbase.extraction.schemas import StructureError, loads_tolerant
+    from diagbase.extraction.champs import StructureError, loads_tolerant
     from diagbase.extraction.service import run_extraction
 
     settings = Settings(ai_provider="mock", data_dir=pdf_dir.parent / "var")

@@ -160,7 +160,8 @@ def mesurer(
 ) -> Mesure:
     """Run the model on each document; stop before a call that could pass the cost cap."""
     from diagbase.benchmark import compare, source_of
-    from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
+    from diagbase.extraction.champs import StructureError, loads_tolerant
+    from diagbase.extraction.schemas import parse_extraction
 
     res = Mesure(modele=settings.ai_model, demandes=len(echantillon))
     t0 = time.monotonic()

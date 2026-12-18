@@ -23,8 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
-from diagbase.extraction.schemas import (
-    AUTRE_RE,
+from diagbase.domaines.immobilier.schemas import (
     ExtractionAmiante,
     ExtractionBase,
     ExtractionCarrez,
@@ -33,8 +32,8 @@ from diagbase.extraction.schemas import (
     ExtractionERP,
     ExtractionGaz,
     ExtractionPlomb,
-    Mesure,
 )
+from diagbase.extraction.champs import AUTRE_RE, Mesure
 from diagbase.normalisation import (
     is_sentinel,
     normalize_address,

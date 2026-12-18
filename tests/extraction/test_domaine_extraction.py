@@ -16,8 +16,9 @@ import pytest
 
 from diagbase.domaines import all_types
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
+from diagbase.domaines.immobilier import schemas as immobilier_schemas
 from diagbase.domaines.immobilier.extraction import EXTRACTION
-from diagbase.extraction import champs, detection, prompts, schemas
+from diagbase.extraction import detection, prompts, schemas
 from diagbase.extraction import verdicts as extraction_verdicts
 from diagbase.extraction.providers import MockProvider
 from diagbase.referentiel import TypeDiagnostic
@@ -74,16 +75,9 @@ def test_every_type_has_an_instruction() -> None:
 def test_schemas_come_from_the_registry() -> None:
     for code, document_type in all_types().items():
         assert schemas.json_schema_for(code) == document_type.schema.model_json_schema()
-        assert schemas.SCHEMAS[TypeDiagnostic(code)] is document_type.schema
+        assert immobilier_schemas.SCHEMAS[TypeDiagnostic(code)] is document_type.schema
     with pytest.raises(schemas.StructureError, match="type_diagnostic inconnu : 'FACTURE'"):
         schemas.parse_extraction({"type_diagnostic": "FACTURE"})
-
-
-def test_generic_bricks_are_re_exported() -> None:
-    for name in ("Strict", "vocabulary", "Nombre", "DateFr", "Mesure", "AUTRE_RE"):
-        assert getattr(schemas, name) is getattr(champs, name)
-    assert schemas.loads_tolerant is champs.loads_tolerant
-    assert schemas.StructureError is champs.StructureError
 
 
 def test_champs_imports_nothing_from_the_project() -> None:

@@ -6,7 +6,8 @@ import pytest
 from sqlalchemy import select, text
 
 from diagbase import models as m
-from diagbase.extraction.schemas import StructureError, parse_extraction
+from diagbase.extraction.champs import StructureError
+from diagbase.extraction.schemas import parse_extraction
 from diagbase.pipeline.versement import VersementError, commit_extraction
 from diagbase.quality.aliases import ALIAS_FIELDS, AliasIndex, apply_aliases, upsert_alias
 from diagbase.quality.engine import WEIGHTS, WeightsError, check_weights, evaluate

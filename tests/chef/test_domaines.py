@@ -131,7 +131,7 @@ CONTRACT_MODULES = (
     "diagbase.demo.domaine",
     "diagbase.benchmark_domaine",
 )
-CONTRACT_ALLOWED = {"diagbase.extraction.schemas", "diagbase.models", "diagbase.referentiel"}
+CONTRACT_ALLOWED = {"diagbase.extraction.champs", "diagbase.models", "diagbase.referentiel"}
 
 
 def _module_name(path: Path) -> str:

@@ -34,7 +34,7 @@ from typing import Any, Literal
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
-from diagbase.extraction.schemas import AUTRE_RE, StructureError, loads_tolerant
+from diagbase.extraction.champs import AUTRE_RE, StructureError, loads_tolerant
 from diagbase.normalisation import normalize_key, standardise_text
 from diagbase.quality.aliases import ALIAS_FIELDS, AliasIndex, get_path
 from diagbase.quality.libelles import humaniser

@@ -150,9 +150,9 @@ def measure(
     from diagbase.benchmark import compare
     from diagbase.config import Settings
     from diagbase.extraction import lecture_docling
+    from diagbase.extraction.champs import StructureError, loads_tolerant
     from diagbase.extraction.heuristique import UNREADABLE_VERDICT
     from diagbase.extraction.localisation import values_to_locate
-    from diagbase.extraction.schemas import StructureError, loads_tolerant
     from diagbase.extraction.service import cached_text, run_extraction
     from diagbase.extraction.verdicts import VerdictTally, audit_verdicts
 

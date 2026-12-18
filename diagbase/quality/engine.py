@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import date
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Session
 
@@ -23,7 +23,6 @@ from diagbase.domaines.immobilier.controle import BIEN_MATCH_MIN as BIEN_MATCH_M
 from diagbase.domaines.immobilier.controle import SURFACE_TOLERANCE as SURFACE_TOLERANCE
 from diagbase.domaines.immobilier.controle import _canon_value as _canon_value
 from diagbase.domaines.immobilier.controle import best_ref_bien as best_ref_bien
-from diagbase.extraction.schemas import ExtractionBase
 from diagbase.normalisation import normalize_key
 from diagbase.quality.aliases import ALIAS_FIELDS as ALIAS_FIELDS
 from diagbase.quality.aliases import AliasIndex, get_path
@@ -34,6 +33,9 @@ from diagbase.quality.libelles import libelle_champ
 from diagbase.quality.verdicts import verdicts_bloquants
 from diagbase.referentiel import get_type
 from diagbase.unites import UnknownUnit, to_canonical
+
+if TYPE_CHECKING:
+    from diagbase.domaines.immobilier.schemas import ExtractionBase
 
 ENGINE_VERSION = "1.0"
 

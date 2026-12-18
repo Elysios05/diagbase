@@ -115,8 +115,9 @@ class Rapport:
 def measure_extraction(
     pdf_dir: Path, verite: list[dict[str, Any]], settings: Settings, res: Rapport, limit: int | None
 ) -> dict[str, Any]:
+    from diagbase.extraction.champs import StructureError, loads_tolerant
     from diagbase.extraction.localisation import values_to_locate
-    from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
+    from diagbase.extraction.schemas import parse_extraction
     from diagbase.extraction.service import run_extraction
 
     par_champ: dict[str, Score] = defaultdict(Score)
@@ -644,7 +645,7 @@ def to_markdown(res: Rapport) -> str:
 
 
 def _payload(sortie_brute: str | None) -> dict[str, Any]:
-    from diagbase.extraction.schemas import StructureError, loads_tolerant
+    from diagbase.extraction.champs import StructureError, loads_tolerant
 
     if not sortie_brute:
         return {}
