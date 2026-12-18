@@ -177,3 +177,24 @@ def test_compare_resultats(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     out = capsys.readouterr().out
     assert "-| scans | 98,8 % |" in out
     assert "+| scans | 98,4 % |" in out
+
+
+def test_compare_resultats_ignores_durations(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    script = _script()
+    avant = tmp_path / "avant.md"
+    apres = tmp_path / "apres.md"
+    ligne = "COMMITTED = 155, REVIEW_REQUIRED = 45 (en {} ; reprises : {} de données)."
+    avant.write_text(ligne.format("51.9 s", 135) + "\n")
+    apres.write_text(ligne.format("48 s", 135) + "\n")
+    assert script.main([str(avant), str(apres)]) == 0
+    assert "identiques" in capsys.readouterr().out
+    # Only the duration is masked: the rest of the line is still compared.
+    apres.write_text(ligne.format("48 s", 136) + "\n")
+    assert script.main([str(avant), str(apres)]) == 1
+    assert "+COMMITTED = 155, REVIEW_REQUIRED = 45 (en … s ; reprises : 136" in (
+        capsys.readouterr().out
+    )
+    # A number that is not a duration still counts.
+    assert script.lignes_utiles("en 12 sites") == ["en 12 sites"]

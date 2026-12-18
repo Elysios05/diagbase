@@ -9,9 +9,22 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 
+@dataclass
+class Score:
+    ok: int = 0
+    total: int = 0
+
+    def add(self, good: bool) -> None:
+        self.ok += int(good)
+        self.total += 1
+
+    @property
+    def pct(self) -> float:
+        return 100 * self.ok / self.total if self.total else 0.0
+
+
 @dataclass(frozen=True)
 class BenchmarkSpec:
     field_kinds: dict[str, str]  # measured field -> unit kind (see QualitySpec.units)
-    # (session, ground truth by file name) -> one score per checked column. The score type
-    # still lives in diagbase.benchmark (``Score``); P1-9 moves it here and narrows ``Any``.
-    check_committed: Callable[[Session, dict[str, dict[str, Any]]], dict[str, Any]]
+    # (session, ground truth by file name) -> one score per checked column of the view.
+    check_committed: Callable[[Session, dict[str, dict[str, Any]]], dict[str, Score]]

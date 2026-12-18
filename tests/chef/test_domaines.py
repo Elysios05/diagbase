@@ -13,7 +13,6 @@ from diagbase import benchmark
 from diagbase.domaines import DOMAINES, all_types, domain_of_type, get_domain
 from diagbase.domaines.contrat import Domain
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
-from diagbase.domaines.immobilier import benchmark as immo_benchmark
 from diagbase.domaines.immobilier import versement as immo_versement
 from diagbase.extraction import heuristique, localisation
 from diagbase.extraction import verdicts as extraction_verdicts
@@ -305,12 +304,3 @@ def test_commit_refuses_a_foreign_model() -> None:
 
     with pytest.raises(TypeError):
         immo_versement.commit(None, None, Autre())
-
-
-def test_moves_still_to_do_say_where_the_code_is() -> None:
-    pending = [
-        lambda: immo_benchmark.check_committed(None, {}),
-    ]
-    for call in pending:
-        with pytest.raises(NotImplementedError, match="P1-"):
-            call()

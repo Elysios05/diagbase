@@ -19,20 +19,20 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 
 from diagbase import models as m
+from diagbase.benchmark_domaine import Score
 from diagbase.config import Settings
+from diagbase.domaines import get_domain
+from diagbase.domaines.immobilier.benchmark import FIELD_KINDS
+from diagbase.domaines.immobilier.benchmark import values_match as _eq
 from diagbase.normalisation import normalize_key
-from diagbase.unites import UnknownUnit, to_canonical, unit_key
+from diagbase.unites import unit_key
 
 LIST_KEYS = {"points_controle": "code", "materiaux": "materiau", "risques": "code"}
-FIELD_KIND = {
-    "consommation_energie": "energie_surfacique",
-    "emissions_ges": "ges_surfacique",
-    "concentration_max": "plomb_surfacique",
-    "surface": "surface",
-}
+# Moved to the domain (P1-9); re-exported until P1-10.
+FIELD_KIND = FIELD_KINDS
 
 
 SOURCES = ("texte", "scanné (OCR)", "Word")
@@ -81,20 +81,6 @@ def compare(
         else:
             out.append((path, _same(val, exp)))
     return out
-
-
-@dataclass
-class Score:
-    ok: int = 0
-    total: int = 0
-
-    def add(self, good: bool) -> None:
-        self.ok += int(good)
-        self.total += 1
-
-    @property
-    def pct(self) -> float:
-        return 100 * self.ok / self.total if self.total else 0.0
 
 
 @dataclass
@@ -187,15 +173,6 @@ def _canon_value(entry: dict[str, Any], champ: str) -> Any:
     if isinstance(cur, dict) and "valeur" in cur:
         return cur["valeur"]
     return cur
-
-
-def _eq(a: Any, b: Any) -> bool:
-    if a is None or b is None:
-        return False
-    try:
-        return abs(float(a) - float(b)) <= 0.05 * max(abs(float(b)), 1)
-    except (TypeError, ValueError):
-        return normalize_key(str(a)) == normalize_key(str(b))
 
 
 def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -293,42 +270,8 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
 def measure_base(settings: Settings, by_file: dict[str, dict[str, Any]]) -> dict[str, Score]:
     from diagbase.db import session_factory
 
-    scores: dict[str, Score] = defaultdict(Score)
     with session_factory()() as s:
-        rows = s.execute(text("SELECT * FROM v_diagnostics_complets")).mappings().all()
-        for row in rows:
-            entry = by_file.get(row["fichier_source"])
-            if entry is None:
-                continue
-            c = entry["canonique"]
-            res = c.get("resultat", {})
-            checks: dict[str, tuple[Any, Any]] = {
-                "type_diagnostic": (row["type_diagnostic"], c["type_diagnostic"]),
-                "date_visite": (str(row["date_visite"])[:10], c["date_visite"]),
-                "bien.ville": (row["ville"], c["bien"]["ville"]),
-                "bien.adresse": (row["adresse"], c["bien"]["adresse"]),
-                "diagnostiqueur": (row["diagnostiqueur"], c["diagnostiqueur"]["raison_sociale"]),
-            }
-            if c["type_diagnostic"] == "DPE":
-                checks["classe_energie"] = (row["classe"], res.get("classe_energie"))
-                cons = res.get("consommation_energie") or {}
-                checks["consommation (kWh/m²/an)"] = (row["valeur"], cons.get("valeur"))
-            if c["type_diagnostic"] == "PLOMB":
-                cm = res.get("concentration_max") or {}
-                try:
-                    want: Any = to_canonical(cm["valeur"], cm["unite"], "plomb_surfacique")[0]
-                except (KeyError, TypeError, UnknownUnit):
-                    want = cm.get("valeur")
-                checks["plomb (mg/cm²)"] = (row["valeur"], want)
-            if c["type_diagnostic"] in ("ELECTRICITE", "GAZ"):
-                pts = res.get("points_controle", [])
-                checks["nb_anomalies"] = (
-                    row["nb_anomalies"],
-                    sum(1 for p in pts if p.get("resultat") == "ANOMALIE"),
-                )
-            for name, (got, want) in checks.items():
-                scores[name].add(_eq(got, want) if want is not None else got is None)
-    return scores
+        return get_domain("immobilier").benchmark.check_committed(s, by_file)
 
 
 def run_pipeline(
