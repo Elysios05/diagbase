@@ -6,8 +6,9 @@ import pytest
 
 from diagbase import models as m
 from diagbase.db import session_factory
+from diagbase.domaines.immobilier.controle import AliasCadastreAConfirmer
 from diagbase.review import service as rv
-from diagbase.review.garde_alias import AliasCadastreAConfirmer, verifier_alias_cadastre
+from diagbase.review.garde_alias import verifier_alias as verifier_alias_cadastre
 from diagbase.review.service import AliasARevoir, Choix, Decision
 from tests.test_revue import _in_review, fake, ref  # noqa: F401  (shared fixtures/helpers)
 

@@ -2,19 +2,12 @@
 
 Each domain declares its guards by field (``QualitySpec.alias_guards``); the real estate one
 refuses an alias between two different cadastral parcels unless the reviewer confirms it with
-a reason. This module only finds the guard of a field (P1-4b) and re-exports the names that
-lived here until P1-10.
+a reason. This module only finds the guard of a field.
 """
 
 from __future__ import annotations
 
 from diagbase.domaines import DOMAINES
-from diagbase.domaines.immobilier.controle import CHAMP_CADASTRE as CHAMP_CADASTRE
-from diagbase.domaines.immobilier.controle import MESSAGE_REFUS as MESSAGE_REFUS
-from diagbase.domaines.immobilier.controle import (
-    AliasCadastreAConfirmer as AliasCadastreAConfirmer,
-)
-from diagbase.quality.domaine import AliasAConfirmer as AliasAConfirmer
 
 
 def verifier_alias(
@@ -27,7 +20,3 @@ def verifier_alias(
         if guard is not None:
             return guard(variante, canonique, motif_confirmation)
     return None
-
-
-# Old name (issue #74), kept until P1-10.
-verifier_alias_cadastre = verifier_alias

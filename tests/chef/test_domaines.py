@@ -21,7 +21,6 @@ from diagbase.extraction import verdicts as extraction_verdicts
 from diagbase.extraction.prompts import system_prompt
 from diagbase.normalisation import standardise_text
 from diagbase.quality import verdicts as quality_verdicts
-from diagbase.review import service as review_service
 
 SYSTEM_PROMPT = system_prompt(IMMOBILIER.extraction)
 ROOT = Path(__file__).resolve().parents[2]
@@ -273,8 +272,6 @@ def test_prompt_pieces_come_from_the_prompt() -> None:
 
 
 def test_copied_values_stay_equal() -> None:
-    assert IMMOBILIER.quality.review_fields == review_service.REVIEW_FIELDS
-    assert IMMOBILIER.quality.numeric_fields == review_service.NUMERIC_FIELDS
     assert IMMOBILIER.benchmark.field_kinds == benchmark.FIELD_KIND
 
 

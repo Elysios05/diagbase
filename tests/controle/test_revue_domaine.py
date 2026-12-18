@@ -24,18 +24,11 @@ def _with_quality(monkeypatch: pytest.MonkeyPatch, code: str = "immobilier", **c
     monkeypatch.setitem(DOMAINES, code, domain)
 
 
-# --- The old names still point to the moved code (until P1-10) -------------------------
+# --- The cadastral refusal is a generic confirmation --------------------------------------
 
 
-def test_old_names_are_the_domain_values() -> None:
-    assert rv.REVIEW_FIELDS is IMMOBILIER.quality.review_fields
-    assert rv.NUMERIC_FIELDS is IMMOBILIER.quality.numeric_fields
-    assert unites.UNITS == controle.UNITS == IMMOBILIER.quality.units
-    assert garde_alias.AliasCadastreAConfirmer is controle.AliasCadastreAConfirmer
-    assert garde_alias.verifier_alias_cadastre is garde_alias.verifier_alias
+def test_cadastral_refusal_is_a_generic_confirmation() -> None:
     assert issubclass(controle.AliasCadastreAConfirmer, AliasAConfirmer)
-    with pytest.raises(AttributeError):
-        _ = unites.PAS_DE_TELLE_TABLE  # type: ignore[attr-defined]
 
 
 def test_domain_rules_give_the_same_result_alone() -> None:

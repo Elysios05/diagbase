@@ -33,8 +33,6 @@ from sqlalchemy.orm import Session, sessionmaker
 from diagbase import models as m
 from diagbase.config import Settings
 from diagbase.domaines import DOMAINES, domain_of_type
-from diagbase.domaines.immobilier.controle import NUMERIC_FIELDS as NUMERIC_FIELDS
-from diagbase.domaines.immobilier.controle import REVIEW_FIELDS as REVIEW_FIELDS
 from diagbase.extraction.champs import StructureError
 from diagbase.extraction.schemas import parse_extraction
 from diagbase.historique import noter_changement, noter_differences

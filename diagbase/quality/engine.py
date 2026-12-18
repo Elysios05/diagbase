@@ -16,18 +16,9 @@ from sqlalchemy.orm import Session
 
 from diagbase import models as m
 from diagbase.domaines import all_types, domain_of_type
-
-# Moved to the real estate domain or to the quality contract in P1-4a; the ``X as X`` form
-# re-exports them (for mypy and ruff) until P1-10.
-from diagbase.domaines.immobilier.controle import BIEN_MATCH_MIN as BIEN_MATCH_MIN
-from diagbase.domaines.immobilier.controle import SURFACE_TOLERANCE as SURFACE_TOLERANCE
-from diagbase.domaines.immobilier.controle import _canon_value as _canon_value
-from diagbase.domaines.immobilier.controle import best_ref_bien as best_ref_bien
 from diagbase.normalisation import normalize_key
 from diagbase.quality.aliases import AliasIndex, get_path
-from diagbase.quality.domaine import Check as Check
-from diagbase.quality.domaine import Critere as Critere
-from diagbase.quality.domaine import Desaccord as Desaccord
+from diagbase.quality.domaine import Check, Critere, Desaccord
 from diagbase.quality.libelles import libelle_champ
 from diagbase.quality.verdicts import verdicts_bloquants
 from diagbase.unites import UnknownUnit, to_canonical
