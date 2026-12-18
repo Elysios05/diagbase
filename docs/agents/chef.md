@@ -239,3 +239,8 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   Suite : P1-4b (#147), P1-8 (#148), P1-9 (#149) ; à P1-9, `compare_resultats.py` doit ignorer les durées et les
   agents utilisent des dossiers temporaires propres à leur issue ; surveiller `test_parcours_react` (un échec
   isolé en CI sur #175).
+- 18 déc (soir) : fusionnés #178 (P1-8, libellés, types, schéma des questions et auto-test par le registre ;
+  OpenAPI et `web/` inchangés) et #180 (P1-4b, revue, gardes d'alias, standardisation et unités par le domaine).
+  Empreintes identiques, 1515 tests, e2e local vert. Décision sur #177 : option A (`QualitySpec.manual_entries`
+  et l'exception générique `AliasAConfirmer` gardées, §2.2 à jour) ; `ALIAS_FIELDS` et `LIBELLES_CHAMPS` passeront
+  dans le domaine à P1-10. Reste de la phase 1 : P1-9 (#149, PR #179) et #176 (e2e instable), puis P1-10.

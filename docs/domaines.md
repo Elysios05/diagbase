@@ -220,10 +220,11 @@ class QualitySpec:
     alias_fields: tuple[str, ...]  # identity fields: disagreement = human arbitration
     review_fields: tuple[str, ...]
     numeric_fields: dict[str, type]
+    manual_entries: dict[str, Callable[[Any], Any]]  # field -> parser of a hand-typed value
     field_labels: dict[str, str]  # "bien.ville" -> "ville du bien"
     units: dict[str, tuple[str, dict[str, float]]]  # kind -> (canonical unit, factors)
     standardisations: dict[str, Callable[[str], str]]
-    alias_guards: dict[str, Callable[[str, str], str | None]]
+    alias_guards: dict[str, Callable[[str, str], str | None]]  # may raise AliasAConfirmer
     blockers: Callable[[BaseModel], list[str]]
     measures: Callable[[BaseModel], list[tuple[str, Mesure | None, str]]]
     consistency: Callable[
