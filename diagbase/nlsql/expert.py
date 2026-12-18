@@ -13,6 +13,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 from sqlglot import exp
 
+# Default columns of the domain and LIKE escape of the engine (moved in P1-7, re-exported
+# until P1-10).
+from diagbase.domaines.immobilier.questions import DEFAULT_COLUMNS
+from diagbase.nlsql.moteur import LIKE_ESCAPE
 from diagbase.views import VIEW_COLUMNS, VIEW_NAME
 
 Operateur = Literal[
@@ -60,25 +64,6 @@ NUMERIC_COLUMNS = frozenset(
 )
 BOOLEAN_COLUMNS = frozenset({"est_valide", "resultat_binaire"})
 DATE_COLUMNS = frozenset({"date_visite", "date_validite"})
-
-DEFAULT_COLUMNS: tuple[str, ...] = (
-    "diagnostic_id",
-    "type_diagnostic",
-    "date_visite",
-    "date_validite",
-    "est_valide",
-    "expire_dans_jours",
-    "verdict",
-    "classe",
-    "adresse",
-    "code_postal",
-    "ville",
-    "lot",
-    "type_bien",
-    "diagnostiqueur",
-)
-
-LIKE_ESCAPE = "\\"
 
 
 class ExpertError(ValueError):
