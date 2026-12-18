@@ -197,3 +197,23 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
     geste que P1-2), signalé dans la PR. Nouveaux tests : `tests/controle/test_moteur_domaine.py`.
   - Vérifié : empreintes identiques, benchmark identique à main, ruff/mypy/pytest/couverture verts.
   - Prochaine étape : P1-4b (#147) après fusion ; selon la réponse sur #171, adapter les signatures.
+- 18 déc (issue #147 P1-4b, branche `controle/issue-147-p1-4b-revue`) :
+  - **Revue par le domaine** : `review/service.py` lit `review_fields`, `alias_fields`, `numeric_fields`
+    et `manual_entries` du domaine du type (`_qualities(type)`) ; type inconnu ou extraction absente →
+    tous les domaines (aucun champ caché). `triage` prend les champs d'alias de tous les domaines.
+    `REVIEW_FIELDS` / `NUMERIC_FIELDS` sont définis dans `immobilier/controle.py`, ré-exportés par le service.
+  - **Saisies manuelles** : nouveau champ `QualitySpec.manual_entries` (surface en m², année de
+    construction, mêmes messages) ; le contrôle « nombre entier » générique reste dans `_coerce`.
+  - **Gardes d'alias** : la règle cadastrale (#74) est dans `immobilier/controle.py::garde_cadastre` ;
+    `review/garde_alias.py::verifier_alias` trouve la garde du champ dans le registre
+    (`verifier_alias_cadastre` = ancien nom). Exception générique `quality.domaine.AliasAConfirmer` ;
+    `AliasARevoir(message, code)` reprend son code.
+  - **Standardisation** : `normalisation.standardise_text` = espaces + règle du domaine
+    (`standardise_ville`, `standardise_cadastre`, qui normalisent aussi les espaces).
+  - **Unités** : tables dans `immobilier/controle.py::UNITS` ; `unites.all_units()` fusionne et refuse un
+    conflit entre domaines ; `unites.UNITS` reste lisible (`__getattr__`) jusqu'à P1-10.
+  - Contrat : issue #177 au chef (option A recommandée : garder `manual_entries` et `AliasAConfirmer`, §2.2).
+  - Restent dans le cœur : `ALIAS_FIELDS` et `LIBELLES_CHAMPS` (proposé en chantier séparé) ;
+    `api/exploitation.py` à brancher sur `verifier_alias` en P1-10.
+  - Vérifié : empreintes identiques, benchmark identique à main (seules les durées diffèrent),
+    ruff/mypy/pytest/couverture. Tests : `tests/controle/test_revue_domaine.py`.

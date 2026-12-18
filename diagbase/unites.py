@@ -2,34 +2,43 @@
 
 Numbers are stored with their original value and unit (``mesures.valeur_origine`` /
 ``unite_origine``) and converted to the canonical unit of the type for querying.
+
+The unit tables belong to the domains (``QualitySpec.units``, P1-4b); this module merges them
+and refuses two domains that give the same kind different tables. ``UNITS`` (the merged
+tables) stays importable from here until P1-10.
 """
 
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from diagbase.normalisation import strip_accents
-
-# kind -> (canonical unit, {normalised unit key: factor to canonical})
-UNITS: dict[str, tuple[str, dict[str, float]]] = {
-    "energie_surfacique": (
-        "kWh/m²/an",
-        {"kwh/m2/an": 1.0, "wh/m2/an": 0.001, "mwh/m2/an": 1000.0},
-    ),
-    "ges_surfacique": (
-        "kgCO2/m²/an",
-        {"kgco2/m2/an": 1.0, "kg/m2/an": 1.0, "gco2/m2/an": 0.001, "tco2/m2/an": 1000.0},
-    ),
-    "plomb_surfacique": (
-        "mg/cm²",
-        {"mg/cm2": 1.0, "ug/cm2": 0.001, "g/m2": 0.1, "mg/m2": 0.0001},
-    ),
-    "surface": ("m²", {"m2": 1.0, "cm2": 0.0001}),
-}
 
 
 class UnknownUnit(ValueError):
     pass
+
+
+def all_units() -> dict[str, tuple[str, dict[str, float]]]:
+    """Unit tables of every domain, by kind (ValueError if two domains disagree on a kind)."""
+    # Read at call time: the domain modules import this module.
+    from diagbase.domaines import DOMAINES
+
+    merged: dict[str, tuple[str, dict[str, float]]] = {}
+    for domain in DOMAINES.values():
+        for kind, table in domain.quality.units.items():
+            if kind in merged and merged[kind] != table:
+                raise ValueError(f"grandeur « {kind} » déclarée avec deux tables d'unités")
+            merged[kind] = table
+    return merged
+
+
+def __getattr__(name: str) -> Any:
+    # ``UNITS`` moved to the domains (P1-4b); old imports keep working until P1-10.
+    if name == "UNITS":
+        return all_units()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def unit_key(unit: str) -> str:
@@ -48,7 +57,7 @@ def unit_key(unit: str) -> str:
 
 
 def to_canonical(value: float, unit: str | None, kind: str) -> tuple[float, str]:
-    canonical, table = UNITS[kind]
+    canonical, table = all_units()[kind]
     if unit is None or not unit.strip():
         raise UnknownUnit(f"unité absente pour {kind}")
     factor = table.get(unit_key(unit))

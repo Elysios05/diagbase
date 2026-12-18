@@ -32,16 +32,20 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from diagbase import models as m
 from diagbase.config import Settings
+from diagbase.domaines import DOMAINES, domain_of_type
+from diagbase.domaines.immobilier.controle import NUMERIC_FIELDS as NUMERIC_FIELDS
+from diagbase.domaines.immobilier.controle import REVIEW_FIELDS as REVIEW_FIELDS
 from diagbase.extraction.schemas import StructureError, parse_extraction
 from diagbase.historique import noter_changement, noter_differences
 from diagbase.models import SourceChangement, Statut, utcnow
 from diagbase.normalisation import normalize_key, strip_accents
 from diagbase.pipeline.states import journal, transition
 from diagbase.pipeline.workers import FORCE_MARKER, score_rapport
-from diagbase.quality.aliases import ALIAS_FIELDS, apply_aliases, get_path, set_path
+from diagbase.quality.aliases import apply_aliases, get_path, set_path
+from diagbase.quality.domaine import AliasAConfirmer, QualitySpec
 from diagbase.quality.libelles import libelle_champ
 from diagbase.quality.verdicts import verdicts_bloquants
-from diagbase.review.garde_alias import AliasCadastreAConfirmer, verifier_alias_cadastre
+from diagbase.review.garde_alias import verifier_alias
 
 log = logging.getLogger(__name__)
 
@@ -62,21 +66,18 @@ LIBELLES_CHOIX = {
     Choix.MANUEL: "Saisir la valeur",
 }
 
-NUMERIC_FIELDS = {
-    "bien.annee_construction": int,
-    "resultat.nombre_unites_diagnostiquees": int,
-    "date_visite": str,
-}
-
 
 class RevueError(ValueError):
     pass
 
 
 class AliasARevoir(RevueError):
-    """An alias needs an explicit confirmation (#74); ``code`` lets the interface react."""
+    """An alias needs an explicit confirmation (#74); ``code`` lets the interface react
+    (it is the code of the domain's refusal, e.g. ``alias_cadastre_a_confirmer``)."""
 
-    code = AliasCadastreAConfirmer.code
+    def __init__(self, message: str, code: str) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 class RevueVerrouillee(RevueError):
@@ -203,39 +204,40 @@ def find_excerpt(texte: str | None, valeur: Any, largeur: int = 90) -> str | Non
     return texte[start:end].strip()
 
 
-REVIEW_FIELDS: tuple[str, ...] = (
-    "type_diagnostic",
-    "date_visite",
-    "bien.adresse",
-    "bien.code_postal",
-    "bien.ville",
-    "bien.lot",
-    "bien.type_bien",
-    "bien.annee_construction",
-    "bien.surface",
-    "bien.reference_cadastrale",
-    "diagnostiqueur.raison_sociale",
-    "diagnostiqueur.numero_certification",
-    "diagnostiqueur.organisme_certificateur",
-)
+def _qualities(type_code: Any) -> list[QualitySpec]:
+    """What the report's domain tells the review (P1-4b). A type no domain declares (or no
+    extraction at all) gets every domain, so that the reviewer still sees every field."""
+    if isinstance(type_code, str):
+        try:
+            return [domain_of_type(type_code).quality]
+        except KeyError:
+            pass
+    return [d.quality for d in DOMAINES.values()]
+
+
+def _alias_fields(qualities: list[QualitySpec]) -> set[str]:
+    return {f for q in qualities for f in q.alias_fields}
 
 
 def review_screen(session: Session, rapport: m.Rapport) -> dict[str, Any]:
     """Data for the review screen: disagreements first, then every field, with excerpts."""
     ev = rapport.evaluation or {}
     payload = rapport.json_extrait or {}
+    qualities = _qualities(payload.get("type_diagnostic"))
+    alias_fields = _alias_fields(qualities)
+    review_fields = dict.fromkeys(f for q in qualities for f in q.review_fields)
     desaccords = []
     for d in ev.get("desaccords", []):
         desaccords.append(
             dict(
                 d,
                 extrait=find_excerpt(rapport.texte_pdf, d.get("valeur_ia")),
-                alias_possible=d["champ"] in ALIAS_FIELDS,
+                alias_possible=d["champ"] in alias_fields,
             )
         )
     champs = []
     tdef_fields = [f"resultat.{k}" for k in (payload.get("resultat") or {})]
-    for path in (*REVIEW_FIELDS, *tdef_fields):
+    for path in (*review_fields, *tdef_fields):
         value = get_path(payload, path) if payload else None
         champs.append(
             {
@@ -272,30 +274,23 @@ def review_screen(session: Session, rapport: m.Rapport) -> dict[str, Any]:
 # --- Decisions -------------------------------------------------------------------------
 
 
-def _coerce(champ: str, value: Any) -> Any:
+def _coerce(champ: str, value: Any, qualities: list[QualitySpec]) -> Any:
     """Typed value of a manual entry; a malformed entry raises a French :class:`RevueError`
-    (never Python's own English message)."""
+    (never Python's own English message). The domain may give its own parser for a field
+    (``QualitySpec.manual_entries``); otherwise its ``numeric_fields`` decide."""
     if value in (None, ""):
         return None
+    for q in qualities:
+        entry = q.manual_entries.get(champ)
+        if entry is not None:
+            try:
+                return entry(value)
+            except ValueError as exc:
+                raise RevueError(str(exc)) from None
     texte = str(value).strip()
-    if champ == "bien.surface":
-        if isinstance(value, dict):
-            return value
-        try:
-            return {"valeur": float(texte.replace(",", ".")), "unite": "m²"}
-        except ValueError:
-            raise RevueError(
-                f"« {texte} » n'est pas une surface valide : saisissez un nombre de m², "
-                "par exemple 64,5"
-            ) from None
-    caster = NUMERIC_FIELDS.get(champ)
+    caster = next((q.numeric_fields[champ] for q in qualities if champ in q.numeric_fields), None)
     if caster is int:
         if not re.fullmatch(r"\d+", texte):
-            if champ == "bien.annee_construction":
-                raise RevueError(
-                    f"« {texte} » n'est pas une année valide : saisissez l'année de construction "
-                    "en chiffres, par exemple 1975"
-                )
             raise RevueError(
                 f"« {texte} » n'est pas valide pour {libelle_champ(champ)} : "
                 "saisissez un nombre entier, par exemple 12"
@@ -325,6 +320,7 @@ def apply_decisions(
                 "extraction inexploitable : relancez l'extraction ou rejetez le rapport"
             )
         neutralisations = list(rapport.neutralisations or [])
+        qualities = _qualities(payload.get("type_diagnostic"))
         for d in decisions:
             choix = Choix(d.choix)
             if choix in (Choix.REFERENCE, Choix.REFERENCE_ALIAS):
@@ -336,7 +332,7 @@ def apply_decisions(
             if choix in (Choix.REFERENCE, Choix.REFERENCE_ALIAS, Choix.MANUEL):
                 try:
                     ancienne = copy.deepcopy(get_path(payload, d.champ))
-                    nouvelle = _coerce(d.champ, retenue)
+                    nouvelle = _coerce(d.champ, retenue, qualities)
                     set_path(payload, d.champ, nouvelle)
                     noter_changement(
                         session,
@@ -439,9 +435,9 @@ def _alias(
     from diagbase.quality.aliases import upsert_alias
 
     try:
-        motif = verifier_alias_cadastre(champ, variante, canonique, confirmation)
-    except AliasCadastreAConfirmer as exc:
-        raise AliasARevoir(str(exc)) from exc
+        motif = verifier_alias(champ, variante, canonique, confirmation)
+    except AliasAConfirmer as exc:
+        raise AliasARevoir(str(exc), exc.code) from exc
     try:
         alias = upsert_alias(session, champ, variante, canonique, user)
     except ValueError as exc:
@@ -619,6 +615,8 @@ def triage(session: Session) -> dict[str, Any]:
     illisibles: dict[str, dict[str, Any]] = {}
     sans_desaccord: list[int] = []
     structure: list[int] = []
+    # Identity fields of every domain (a field belongs to one domain only: tested).
+    alias_fields = _alias_fields(_qualities(None))
     for r in session.scalars(
         select(m.Rapport).where(m.Rapport.statut == Statut.REVIEW_REQUIRED.value)
     ).all():
@@ -652,7 +650,7 @@ def triage(session: Session) -> dict[str, Any]:
                     "champ": d["champ"],
                     "valeur_ia": d.get("valeur_ia"),
                     "valeur_reference": d.get("valeur_reference"),
-                    "alias_possible": d["champ"] in ALIAS_FIELDS,
+                    "alias_possible": d["champ"] in alias_fields,
                     "rapports": [],
                     "verrouilles": 0,
                 },
