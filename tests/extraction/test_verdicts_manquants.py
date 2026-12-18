@@ -16,11 +16,11 @@ import pytest
 from PIL import Image
 
 from diagbase.demo.generator import generate
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction import decoupage
 from diagbase.extraction import heuristique as h
 from diagbase.extraction.decoupage import decouper_pages, lire_pour_decoupage
 from diagbase.extraction.mesure_lecture import degrade_scan, silent_misses
-from diagbase.referentiel import TypeDiagnostic
 
 from .test_liasses_scannees import _pdf, needs_tesseract
 

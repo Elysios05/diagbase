@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
-from diagbase.domaines import domain_of_type
+from diagbase.domaines import all_types, domain_of_type
 
 # Moved to the real estate domain or to the quality contract in P1-4a; the ``X as X`` form
 # re-exports them (for mypy and ruff) until P1-10.
@@ -31,7 +31,6 @@ from diagbase.quality.domaine import Critere as Critere
 from diagbase.quality.domaine import Desaccord as Desaccord
 from diagbase.quality.libelles import libelle_champ
 from diagbase.quality.verdicts import verdicts_bloquants
-from diagbase.referentiel import get_type
 from diagbase.unites import UnknownUnit, to_canonical
 
 if TYPE_CHECKING:
@@ -173,15 +172,15 @@ def evaluate(
     today = today or date.today()
     ctx = _Context(session, neutralisations or [])
     payload = ex.model_dump(mode="json")
-    tdef = get_type(payload["type_diagnostic"])
-    quality = domain_of_type(tdef.code.value).quality
+    document_type = all_types()[payload["type_diagnostic"]]
+    quality = domain_of_type(document_type.code).quality
     bloquantes: list[str] = []
 
     # 1. Required fields.
     c_req = Critere(
         "champs_obligatoires", LABELS["champs_obligatoires"], WEIGHTS["champs_obligatoires"]
     )
-    for path in tdef.champs_obligatoires:
+    for path in document_type.champs_obligatoires:
         value = get_path(payload, path)
         present = value not in (None, "", [], {})
         if isinstance(value, dict) and "valeur" in value:

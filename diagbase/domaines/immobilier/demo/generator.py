@@ -147,8 +147,8 @@ from diagbase.demo.resultat import (
 )
 from diagbase.demo.scan import scan_pdf
 from diagbase.domaines.immobilier.demo.layouts import RENDERERS, TITRES
+from diagbase.domaines.immobilier.types import DPE_ENERGIE_SEUILS, DPE_GES_SEUILS, classe_from_value
 from diagbase.normalisation import cle_identite_bien, similarity
-from diagbase.referentiel import DPE_ENERGIE_SEUILS, DPE_GES_SEUILS, classe_from_value
 
 N_BIENS = 120
 SECTIONS = "ABCDEHKLMNPRSTVWXZ"  # letters of fictitious cadastral sections

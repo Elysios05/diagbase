@@ -10,8 +10,8 @@ from sqlalchemy import select
 from diagbase import models as m
 from diagbase.bootstrap import load_reference, sync_referentiel
 from diagbase.domaines.immobilier import reference, types
+from diagbase.domaines.immobilier.types import TYPES
 from diagbase.extraction import heuristique
-from diagbase.referentiel import TYPES
 
 
 def _write_csv(directory) -> None:

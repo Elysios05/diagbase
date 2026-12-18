@@ -32,6 +32,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction.detection import (
     TITLE_WEIGHT,
     code_scores,
@@ -50,7 +51,6 @@ from diagbase.extraction.pdftext import (
 )
 from diagbase.normalisation import strip_accents
 from diagbase.pdfium_verrou import PDFIUM
-from diagbase.referentiel import TypeDiagnostic
 
 log = logging.getLogger(__name__)
 

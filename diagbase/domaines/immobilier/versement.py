@@ -28,10 +28,10 @@ from diagbase.domaines.immobilier.schemas import (
     ExtractionPlomb,
     ExtractionTermites,
 )
+from diagbase.domaines.immobilier.types import PLOMB_SEUIL_MG_CM2, get_type
 from diagbase.extraction.champs import Mesure
 from diagbase.normalisation import cle_identite_bien, normalize_address
 from diagbase.pipeline.domaine import CommitSpec
-from diagbase.referentiel import PLOMB_SEUIL_MG_CM2, get_type
 from diagbase.unites import UnknownUnit, to_canonical
 
 

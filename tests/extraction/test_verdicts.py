@@ -14,11 +14,11 @@ from typing import Any
 
 import pytest
 
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction import heuristique as h
 from diagbase.extraction.detection import detect_type
 from diagbase.extraction.providers import MockProvider
 from diagbase.extraction.verdicts import VerdictTally, audit_directory, audit_verdicts
-from diagbase.referentiel import TypeDiagnostic
 
 DATA = Path(__file__).parent / "data" / "ocr_verdicts.json"
 

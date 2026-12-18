@@ -33,6 +33,12 @@ from diagbase.domaines.immobilier.schemas import (
     ExtractionGaz,
     ExtractionPlomb,
 )
+from diagbase.domaines.immobilier.types import (
+    DPE_ENERGIE_SEUILS,
+    DPE_GES_SEUILS,
+    PLOMB_SEUIL_MG_CM2,
+    classe_from_value,
+)
 from diagbase.extraction.champs import AUTRE_RE, Mesure
 from diagbase.normalisation import (
     is_sentinel,
@@ -53,12 +59,6 @@ from diagbase.quality.domaine import (
     QualitySpec,
 )
 from diagbase.quality.libelles import LIBELLES_CHAMPS
-from diagbase.referentiel import (
-    DPE_ENERGIE_SEUILS,
-    DPE_GES_SEUILS,
-    PLOMB_SEUIL_MG_CM2,
-    classe_from_value,
-)
 from diagbase.unites import UnknownUnit, to_canonical
 
 REVIEW_FIELDS: tuple[str, ...] = (

@@ -15,11 +15,11 @@ from typing import Any
 import pytest
 
 from diagbase.config import Settings
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction import heuristique as h
 from diagbase.extraction.service import run_extraction
 from diagbase.extraction.verdicts import VerdictTally, audit_verdicts
 from diagbase.quality.verdicts import verdicts_bloquants
-from diagbase.referentiel import TypeDiagnostic
 
 DATA = Path(__file__).parent / "data" / "ocr_points_illisibles.json"
 PREFIX = h.UNREADABLE_VERDICT

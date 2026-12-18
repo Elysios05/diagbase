@@ -8,13 +8,13 @@ from types import SimpleNamespace
 import pytest
 
 from diagbase.config import Settings
+from diagbase.domaines.immobilier.types import TypeDiagnostic as T
 from diagbase.extraction import heuristique, providers
 from diagbase.extraction.detection import detect_type
 from diagbase.extraction.pdftext import Word, extract_text, render_lines
 from diagbase.extraction.prompts import SYSTEM_PROMPT, build_messages
 from diagbase.extraction.schemas import parse_extraction
 from diagbase.extraction.service import estimate_cost, run_extraction
-from diagbase.referentiel import TypeDiagnostic as T
 
 
 @pytest.fixture(scope="module")

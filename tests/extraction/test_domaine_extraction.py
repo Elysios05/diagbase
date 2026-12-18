@@ -18,10 +18,10 @@ from diagbase.domaines import all_types
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
 from diagbase.domaines.immobilier import schemas as immobilier_schemas
 from diagbase.domaines.immobilier.extraction import EXTRACTION
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction import detection, prompts, schemas
 from diagbase.extraction import verdicts as extraction_verdicts
 from diagbase.extraction.providers import MockProvider
-from diagbase.referentiel import TypeDiagnostic
 
 ROOT = Path(__file__).resolve().parents[2]
 

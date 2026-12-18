@@ -170,8 +170,8 @@ class _DateFigee(dt.date):
 
 
 def groupe_messages() -> dict[str, Any]:
+    from diagbase.domaines.immobilier.types import TypeDiagnostic
     from diagbase.extraction.prompts import build_messages
-    from diagbase.referentiel import TypeDiagnostic
 
     return {
         f"{code.value}/tentative-{t}": build_messages(TEXTE_EXEMPLE, code, t)
@@ -181,8 +181,8 @@ def groupe_messages() -> dict[str, Any]:
 
 
 def groupe_schemas() -> dict[str, Any]:
+    from diagbase.domaines.immobilier.types import TypeDiagnostic
     from diagbase.extraction.schemas import json_schema_for
-    from diagbase.referentiel import TypeDiagnostic
 
     # The key order of a schema is part of the prompt: kept as a list of items too.
     out: dict[str, Any] = {}

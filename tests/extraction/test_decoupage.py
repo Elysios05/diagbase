@@ -10,6 +10,7 @@ import pypdfium2 as pdfium
 import pytest
 
 from diagbase.demo.generator import generate
+from diagbase.domaines.immobilier.types import TypeDiagnostic as T
 from diagbase.extraction.decoupage import (
     Segment,
     decouper,
@@ -19,7 +20,6 @@ from diagbase.extraction.decoupage import (
 )
 from diagbase.extraction.detection import detect_type, title_types, type_scores
 from diagbase.extraction.pdftext import PdfText, extract_text
-from diagbase.referentiel import TypeDiagnostic as T
 
 from .liasse_factory import _annex, _concat, _contents, _cover, build_liasses
 

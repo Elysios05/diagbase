@@ -20,10 +20,10 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction import heuristique as h
 from diagbase.extraction import pdftext
 from diagbase.extraction.pdftext import Word, deskew, estimate_skew, unrotate_words
-from diagbase.referentiel import TypeDiagnostic
 
 DATA = json.loads(
     (Path(__file__).parent / "data" / "ocr_scans_abimes.json").read_text(encoding="utf-8")

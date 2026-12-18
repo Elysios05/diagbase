@@ -14,7 +14,7 @@ from diagbase.extraction.domaine import ExtractionSpec
 from diagbase.extraction.schemas import json_schema_for
 
 if TYPE_CHECKING:
-    from diagbase.referentiel import TypeDiagnostic
+    from diagbase.domaines.immobilier.types import TypeDiagnostic
 
 # Placeholders: {intro}, {deduction_examples}, {verdict_examples} (see ExtractionSpec).
 _SYSTEM_TEMPLATE = """{intro}
@@ -76,7 +76,7 @@ else:
 
     def __getattr__(name: str) -> Any:
         from diagbase.domaines.immobilier.extraction import EXTRACTION
-        from diagbase.referentiel import TypeDiagnostic
+        from diagbase.domaines.immobilier.types import TypeDiagnostic
 
         if name == "SYSTEM_PROMPT":
             return system_prompt(EXTRACTION)

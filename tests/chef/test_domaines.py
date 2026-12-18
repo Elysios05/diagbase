@@ -14,12 +14,12 @@ from diagbase.domaines import DOMAINES, all_types, domain_of_type, get_domain
 from diagbase.domaines.contrat import Domain
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
 from diagbase.domaines.immobilier import versement as immo_versement
+from diagbase.domaines.immobilier.types import TYPES, TypeDiagnostic
 from diagbase.extraction import heuristique, localisation
 from diagbase.extraction import verdicts as extraction_verdicts
 from diagbase.extraction.prompts import SYSTEM_PROMPT
 from diagbase.normalisation import standardise_text
 from diagbase.quality import verdicts as quality_verdicts
-from diagbase.referentiel import TYPES, TypeDiagnostic
 from diagbase.review import service as review_service
 
 ROOT = Path(__file__).resolve().parents[2]

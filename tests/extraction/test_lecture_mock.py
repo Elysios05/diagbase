@@ -17,9 +17,9 @@ import pytest
 from diagbase.domaines import DOMAINES
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
 from diagbase.domaines.immobilier import extraction as immo
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction import heuristique, lecture_mock, localisation
 from diagbase.extraction import verdicts as extraction_verdicts
-from diagbase.referentiel import TypeDiagnostic
 
 ROOT = Path(__file__).resolve().parents[2]
 

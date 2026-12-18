@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from diagbase.domaines.immobilier.types import LISTS, VERDICTS
+from diagbase.domaines.immobilier.types import LISTS, VERDICTS, TypeDiagnostic
 from diagbase.extraction import lecture_mock
 from diagbase.extraction.domaine import DetectionRule, ExtractionSpec
 from diagbase.extraction.lecture_mock import (
@@ -31,7 +31,6 @@ from diagbase.extraction.lecture_mock import (
     parse_mesure,
     split_row,
 )
-from diagbase.referentiel import TypeDiagnostic
 
 # First line of the system prompt.
 INTRO = "Tu extrais des données de rapports de diagnostic immobilier français."

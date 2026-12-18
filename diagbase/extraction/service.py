@@ -9,13 +9,13 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from diagbase.config import Settings
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction.champs import StructureError, loads_tolerant
 from diagbase.extraction.detection import detect_type
 from diagbase.extraction.localisation import Zone, localiser
 from diagbase.extraction.pdftext import PdfText, extract_text, scan_reading
 from diagbase.extraction.providers import get_provider
 from diagbase.extraction.wordtext import extract_docx_text, is_docx, is_legacy_doc
-from diagbase.referentiel import TypeDiagnostic
 
 log = logging.getLogger(__name__)
 
