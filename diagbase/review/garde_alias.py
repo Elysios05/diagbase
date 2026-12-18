@@ -1,50 +1,33 @@
-"""Guard against an alias that silently points to another parcel (issue #74).
+"""Guards against an alias that would silently merge two really different values (issue #74).
 
-Policy (option B of the issue, easy to swap): an alias between two well-formed cadastral
-references that differ (``MH 0019`` -> ``SV 0306``) is not a spelling variant but another
-parcel. It is refused unless the reviewer explicitly confirms it with a reason, which is
-journaled. Only this function decides; change ``verifier_alias_cadastre`` to change the policy.
+Each domain declares its guards by field (``QualitySpec.alias_guards``); the real estate one
+refuses an alias between two different cadastral parcels unless the reviewer confirms it with
+a reason. This module only finds the guard of a field (P1-4b) and re-exports the names that
+lived here until P1-10.
 """
 
 from __future__ import annotations
 
-from diagbase.normalisation import normalize_key, standardise_text
-
-CHAMP_CADASTRE = "bien.reference_cadastrale"
-_FORME_CADASTRE = r"^[A-Z]{1,2} \d{1,4}$"
-
-MESSAGE_REFUS = (
-    "Cet alias relierait deux références cadastrales différentes ({variante} et {canonique}) : "
-    "ce ne sont pas deux écritures de la même parcelle. Si vous êtes certain, confirmez en "
-    "indiquant le motif ; sinon corrigez la valeur à la main."
+from diagbase.domaines import DOMAINES
+from diagbase.domaines.immobilier.controle import CHAMP_CADASTRE as CHAMP_CADASTRE
+from diagbase.domaines.immobilier.controle import MESSAGE_REFUS as MESSAGE_REFUS
+from diagbase.domaines.immobilier.controle import (
+    AliasCadastreAConfirmer as AliasCadastreAConfirmer,
 )
+from diagbase.quality.domaine import AliasAConfirmer as AliasAConfirmer
 
 
-class AliasCadastreAConfirmer(ValueError):
-    """Refusal carrying a stable ``code`` so the interface can offer the confirmation."""
-
-    code = "alias_cadastre_a_confirmer"
-
-
-def _bien_formee(value: str) -> bool:
-    import re
-
-    return re.match(_FORME_CADASTRE, standardise_text(CHAMP_CADASTRE, value)) is not None
-
-
-def verifier_alias_cadastre(
+def verifier_alias(
     champ: str, variante: str, canonique: str, motif_confirmation: str | None = None
 ) -> str | None:
-    """Return the confirmation reason to journal, or None; raise if confirmation is missing."""
-    if champ != CHAMP_CADASTRE:
-        return None
-    if not (_bien_formee(variante) and _bien_formee(canonique)):
-        return None
-    cle_v = normalize_key(standardise_text(champ, variante))
-    cle_c = normalize_key(standardise_text(champ, canonique))
-    if cle_v == cle_c:
-        return None
-    motif = (motif_confirmation or "").strip()
-    if not motif:
-        raise AliasCadastreAConfirmer(MESSAGE_REFUS.format(variante=variante, canonique=canonique))
-    return motif
+    """Return the confirmation reason to journal, or None; raise ``AliasAConfirmer`` if the
+    field's guard wants a confirmation that is missing. A field without a guard: None."""
+    for domain in DOMAINES.values():
+        guard = domain.quality.alias_guards.get(champ)
+        if guard is not None:
+            return guard(variante, canonique, motif_confirmation)
+    return None
+
+
+# Old name (issue #74), kept until P1-10.
+verifier_alias_cadastre = verifier_alias

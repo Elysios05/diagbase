@@ -48,24 +48,24 @@ def normalize_address(adresse: str | None, code_postal: str | None = None) -> st
     return norm
 
 
-_SAINT_RE = re.compile(r"\b(St|Ste)\b\.?", re.IGNORECASE)
-_CADASTRE_RE = re.compile(r"^([A-Za-z]{1,2})[\s.\-/]*(\d{1,4})$")
-
-
 def standardise_text(champ: str, value: str) -> str:
     """Deterministic, lossless rewriting of a text field into its standard spelling.
 
     Only rewrites that can never merge two really different values are allowed here:
     layout (spaces), and spellings that are the same word (``St`` is always ``Saint``).
     Anything that needs a judgement call stays an alias learnt from a human decision.
+
+    The layout rule applies to every field; the rule of a field comes from its domain
+    (``QualitySpec.standardisations``, P1-4b).
     """
+    # Read at call time: the domain modules import this module.
+    from diagbase.domaines import DOMAINES
+
     out = " ".join(value.split())
-    if champ == "bien.ville":
-        out = _SAINT_RE.sub(lambda m: "Sainte" if m.group(1).lower() == "ste" else "Saint", out)
-    elif champ == "bien.reference_cadastrale":
-        found = _CADASTRE_RE.match(out)
-        if found:
-            out = f"{found.group(1).upper()} {found.group(2)}"
+    for domain in DOMAINES.values():
+        rule = domain.quality.standardisations.get(champ)
+        if rule is not None:
+            return rule(out)
     return out
 
 

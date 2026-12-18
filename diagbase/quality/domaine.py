@@ -62,6 +62,14 @@ class Desaccord:
     reference: str | None = None
 
 
+class AliasAConfirmer(ValueError):
+    """Raised by an alias guard (``QualitySpec.alias_guards``) when the alias needs an explicit
+    confirmation with a reason. ``code`` is stable, so the interface can offer the
+    confirmation; each domain subclasses it with its own code (P1-4b)."""
+
+    code = "alias_a_confirmer"
+
+
 class AliasLookup(Protocol):
     """Spelling learnt by humans (real class: ``quality.aliases.AliasIndex``)."""
 
@@ -109,12 +117,18 @@ class QualitySpec:
     alias_fields: tuple[str, ...]  # identity fields: disagreement = human arbitration
     review_fields: tuple[str, ...]
     numeric_fields: dict[str, type]
+    # field path -> parser of a value entered by hand in the review (P1-4b, not in §2.2):
+    # returns the typed value, raises ValueError with a French message for the reviewer.
+    # It replaces the generic ``numeric_fields`` check for that field.
+    manual_entries: dict[str, Callable[[Any], Any]]
     field_labels: dict[str, str]  # "bien.ville" -> "ville du bien"
     units: dict[str, tuple[str, dict[str, float]]]  # kind -> (canonical unit, factors)
-    standardisations: dict[str, Callable[[str], str]]  # field path -> standard spelling
+    # field path -> standard spelling (applied after the generic layout rule, see
+    # ``normalisation.standardise_text``); only lossless rewrites, never a judgement call.
+    standardisations: dict[str, Callable[[str], str]]
     # field path -> guard(variant, canonical, confirmation reason) -> reason to journal or
-    # None; raises when the alias needs an explicit confirmation (issue #74). §2.2 had two
-    # arguments; the existing guard needs the reviewer's reason as well.
+    # None; raises ``AliasAConfirmer`` when the alias needs an explicit confirmation (issue
+    # #74). §2.2 had two arguments; the existing guard needs the reviewer's reason as well.
     alias_guards: dict[str, Callable[[str, str, str | None], str | None]]
     blockers: Callable[[BaseModel], list[str]]
     measures: Callable[[BaseModel], list[MeasureToCheck]]

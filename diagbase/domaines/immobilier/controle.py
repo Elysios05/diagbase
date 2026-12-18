@@ -5,16 +5,18 @@ The checks (blockers, consistency, measures, comparison with the reference, plau
 were written inside ``quality.engine.evaluate`` until P1-4a; they are moved here as they
 were, and the generic engine calls them in the same order.
 
-``REVIEW_FIELDS`` and ``NUMERIC_FIELDS`` live in :mod:`diagbase.review.service`, a service
-that a domain must never import (it would create an import cycle as soon as the review reads
-the registry). They are copied here; a test checks both copies stay equal until P1-4b makes
-the review read them from the domain.
+P1-4b moved the rest here as it was: the fields and manual entries of the review (from
+``review.service``), the standardisation rules of ``normalisation.standardise_text``, the
+cadastral alias guard (``review.garde_alias``, issue #74) and the unit tables (``unites``).
+The old modules re-export these names until P1-10; the generic code reads them from the
+registry.
 """
 
 from __future__ import annotations
 
+import re
 from datetime import date
-from typing import cast
+from typing import Any, cast
 
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -39,10 +41,10 @@ from diagbase.normalisation import (
     normalize_key,
     normalize_lot,
     similarity,
-    standardise_text,
 )
 from diagbase.quality.aliases import ALIAS_FIELDS, get_path
 from diagbase.quality.domaine import (
+    AliasAConfirmer,
     AliasLookup,
     Check,
     CheckContext,
@@ -58,8 +60,7 @@ from diagbase.referentiel import (
     PLOMB_SEUIL_MG_CM2,
     classe_from_value,
 )
-from diagbase.review.garde_alias import CHAMP_CADASTRE, verifier_alias_cadastre
-from diagbase.unites import UNITS, UnknownUnit, to_canonical
+from diagbase.unites import UnknownUnit, to_canonical
 
 REVIEW_FIELDS: tuple[str, ...] = (
     "type_diagnostic",
@@ -87,17 +88,116 @@ BIEN_MATCH_MIN = 0.72
 SURFACE_TOLERANCE = 0.05
 
 
+# --- Units (from ``unites``, P1-4b) --------------------------------------------------
+
+# kind -> (canonical unit, {normalised unit key: factor to canonical})
+UNITS: dict[str, tuple[str, dict[str, float]]] = {
+    "energie_surfacique": (
+        "kWh/m²/an",
+        {"kwh/m2/an": 1.0, "wh/m2/an": 0.001, "mwh/m2/an": 1000.0},
+    ),
+    "ges_surfacique": (
+        "kgCO2/m²/an",
+        {"kgco2/m2/an": 1.0, "kg/m2/an": 1.0, "gco2/m2/an": 0.001, "tco2/m2/an": 1000.0},
+    ),
+    "plomb_surfacique": (
+        "mg/cm²",
+        {"mg/cm2": 1.0, "ug/cm2": 0.001, "g/m2": 0.1, "mg/m2": 0.0001},
+    ),
+    "surface": ("m²", {"m2": 1.0, "cm2": 0.0001}),
+}
+
+
+# --- Standardisation (from ``normalisation.standardise_text``, P1-4b) ------------------
+# Each rule also applies the layout rule (spaces), so it gives the same result alone or
+# after ``standardise_text``.
+
+_SAINT_RE = re.compile(r"\b(St|Ste)\b\.?", re.IGNORECASE)
+_CADASTRE_RE = re.compile(r"^([A-Za-z]{1,2})[\s.\-/]*(\d{1,4})$")
+
+
 def standardise_ville(value: str) -> str:
-    return standardise_text("bien.ville", value)
+    """``St`` / ``Ste`` (whole word) are always ``Saint`` / ``Sainte``."""
+    out = " ".join(value.split())
+    return _SAINT_RE.sub(lambda m: "Sainte" if m.group(1).lower() == "ste" else "Saint", out)
 
 
 def standardise_cadastre(value: str) -> str:
-    return standardise_text("bien.reference_cadastrale", value)
+    """Section + number laid out ``KB 0298``; anything else is left as written."""
+    out = " ".join(value.split())
+    found = _CADASTRE_RE.match(out)
+    if found:
+        out = f"{found.group(1).upper()} {found.group(2)}"
+    return out
 
 
-def garde_cadastre(variante: str, canonique: str, motif: str | None) -> str | None:
-    """Two different well-formed parcels are not a spelling variant (issue #74)."""
-    return verifier_alias_cadastre(CHAMP_CADASTRE, variante, canonique, motif)
+# --- Alias guard (from ``review.garde_alias``, issue #74, P1-4b) ------------------------
+# Policy (option B of the issue, easy to swap): an alias between two well-formed cadastral
+# references that differ (``MH 0019`` -> ``SV 0306``) is not a spelling variant but another
+# parcel. It is refused unless the reviewer explicitly confirms it with a reason, which is
+# journaled. Only ``garde_cadastre`` decides; change it to change the policy.
+
+CHAMP_CADASTRE = "bien.reference_cadastrale"
+_FORME_CADASTRE = r"^[A-Z]{1,2} \d{1,4}$"
+
+MESSAGE_REFUS = (
+    "Cet alias relierait deux références cadastrales différentes ({variante} et {canonique}) : "
+    "ce ne sont pas deux écritures de la même parcelle. Si vous êtes certain, confirmez en "
+    "indiquant le motif ; sinon corrigez la valeur à la main."
+)
+
+
+class AliasCadastreAConfirmer(AliasAConfirmer):
+    """Refusal carrying a stable ``code`` so the interface can offer the confirmation."""
+
+    code = "alias_cadastre_a_confirmer"
+
+
+def _bien_formee(value: str) -> bool:
+    return re.match(_FORME_CADASTRE, standardise_cadastre(value)) is not None
+
+
+def garde_cadastre(
+    variante: str, canonique: str, motif_confirmation: str | None = None
+) -> str | None:
+    """Return the confirmation reason to journal, or None; raise if confirmation is missing."""
+    if not (_bien_formee(variante) and _bien_formee(canonique)):
+        return None
+    cle_v = normalize_key(standardise_cadastre(variante))
+    cle_c = normalize_key(standardise_cadastre(canonique))
+    if cle_v == cle_c:
+        return None
+    motif = (motif_confirmation or "").strip()
+    if not motif:
+        raise AliasCadastreAConfirmer(MESSAGE_REFUS.format(variante=variante, canonique=canonique))
+    return motif
+
+
+# --- Manual entries of the review (from ``review.service._coerce``, P1-4b) -------------
+
+
+def saisie_surface(value: Any) -> Any:
+    """A surface typed by hand: a number of m² (a measure already built is kept)."""
+    if isinstance(value, dict):
+        return value
+    texte = str(value).strip()
+    try:
+        return {"valeur": float(texte.replace(",", ".")), "unite": "m²"}
+    except ValueError:
+        raise ValueError(
+            f"« {texte} » n'est pas une surface valide : saisissez un nombre de m², "
+            "par exemple 64,5"
+        ) from None
+
+
+def saisie_annee(value: Any) -> int:
+    texte = str(value).strip()
+    if not re.fullmatch(r"\d+", texte):
+        raise ValueError(
+            f"« {texte} » n'est pas une année valide : saisissez l'année de construction "
+            "en chiffres, par exemple 1975"
+        )
+    return int(texte)
 
 
 def _canon_value(mesure: Mesure | None, kind: str) -> float | None:
@@ -489,6 +589,7 @@ QUALITY = QualitySpec(
     alias_fields=ALIAS_FIELDS,
     review_fields=REVIEW_FIELDS,
     numeric_fields=NUMERIC_FIELDS,
+    manual_entries={"bien.surface": saisie_surface, "bien.annee_construction": saisie_annee},
     field_labels=LIBELLES_CHAMPS,
     units=UNITS,
     standardisations={
