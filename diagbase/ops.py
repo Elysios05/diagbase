@@ -7,6 +7,7 @@ import json
 import shutil
 from collections import defaultdict
 from datetime import date, datetime, timedelta
+from functools import partial
 from typing import Any, Literal
 
 from sqlalchemy import func, inspect, select, text
@@ -21,7 +22,6 @@ from diagbase.pipeline.states import journal
 
 __all__ = ["journal"]
 from diagbase.quality.engine import WEIGHTS, check_weights
-from diagbase.views import VIEW_NAME
 
 # --- Dashboard ----------------------------------------------------------------------
 
@@ -150,7 +150,10 @@ def set_role(session: Session, login: str, role: m.Role, acteur: str) -> None:
 
 
 def selftest(session: Session, settings: Settings) -> list[dict[str, Any]]:
+    from diagbase.domaines import DOMAINES
+
     results: list[dict[str, Any]] = []
+    views = [domain.view.name for domain in DOMAINES.values()]
 
     def check(name: str, fn: Any) -> None:
         try:
@@ -167,8 +170,8 @@ def selftest(session: Session, settings: Settings) -> list[dict[str, Any]]:
         session.execute(text("SELECT 1"))
         return session.get_bind().dialect.name
 
-    def view() -> str:
-        n = session.execute(text(f"SELECT COUNT(*) FROM {VIEW_NAME}")).scalar()
+    def view(name: str) -> str:
+        n = session.execute(text(f"SELECT COUNT(*) FROM {name}")).scalar()
         return f"{n} diagnostic(s)"
 
     def guard() -> str:
@@ -177,8 +180,9 @@ def selftest(session: Session, settings: Settings) -> list[dict[str, Any]]:
         dialect = session.get_bind().dialect.name
         if check_sql("DELETE FROM rapports", dialect, 10).ok:
             raise AssertionError("le garde-fou a accepté un DELETE")
-        if not check_sql(f"SELECT * FROM {VIEW_NAME}", dialect, 10).ok:
-            raise AssertionError("le garde-fou refuse un SELECT légitime")
+        for name in views:
+            if not check_sql(f"SELECT * FROM {name}", dialect, 10, view=name).ok:
+                raise AssertionError("le garde-fou refuse un SELECT légitime")
         return "SELECT seul accepté"
 
     def readonly() -> str:
@@ -191,7 +195,8 @@ def selftest(session: Session, settings: Settings) -> list[dict[str, Any]]:
         eng = make_engine(settings.readonly_database_url)
         try:
             with eng.connect() as conn:
-                conn.execute(text(f"SELECT 1 FROM {VIEW_NAME} LIMIT 1"))
+                for name in views:
+                    conn.execute(text(f"SELECT 1 FROM {name} LIMIT 1"))
                 try:
                     conn.execute(text("SELECT 1 FROM rapports LIMIT 1"))
                 except Exception:
@@ -219,7 +224,8 @@ def selftest(session: Session, settings: Settings) -> list[dict[str, Any]]:
     for name, fn in (
         ("Poids du moteur qualité", weights),
         ("Base de données", database),
-        ("Vue v_diagnostics_complets", view),
+        # One line per registered domain view ("Vue v_diagnostics_complets").
+        *((f"Vue {v}", partial(view, v)) for v in views),
         ("Garde-fou SQL", guard),
         ("Rôle en lecture seule", readonly),
         ("OCR", ocr),

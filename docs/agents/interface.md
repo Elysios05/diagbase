@@ -429,3 +429,13 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   (`web/scripts/captures_assistant.py`). Choix provisoires (signalés dans la PR) : raison entre parenthèses,
   lien « Lire le guide utilisateur » sur la page Assistant, conversation aussi dans le panneau.
   Prochaine étape : retours sur la PR.
+- **18 déc — #148 P1-8 (registre)** : rangement sans changement de comportement. Les libellés des colonnes
+  de la vue vivent dans `domaines/immobilier/colonnes.py` (`COLUMN_LABELS`, déplacés tels quels) ;
+  `api/colonnes.py` les ré-exporte (`LIBELLES_COLONNES`) jusqu'à P1-10 et `libelle_colonne` lit les
+  `column_labels` du registre. `GET /api/rapports/types-diagnostic` lit `all_types()` ; `GET
+  /api/requetes/schema` lit la vue du domaine `QUESTIONS_DOMAIN = "immobilier"` (seul domaine en phase 1) ;
+  l'auto-test (`ops.selftest`) fait une ligne « Vue <nom> » par domaine et teste garde-fou et rôle lecture
+  seule sur chaque vue. Registre lu dans les fonctions (`ops`, `libelle_colonne`). Docstring de la route des
+  types gardée mot pour mot (elle est dans l'OpenAPI). Empreintes identiques, `web/src` inchangé après
+  `gen:api`. Tests : `tests/interface/test_registre.py` (domaine fictif ajouté au registre le temps d'un
+  test). Prochaine étape : retours sur la PR.
