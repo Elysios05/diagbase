@@ -14,12 +14,14 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+from pydantic import BaseModel
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from diagbase import models as m
 from diagbase import passages
 from diagbase.config import Settings, get_settings
+from diagbase.domaines import domain_of_type
 from diagbase.extraction import service as extraction_service
 from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
 from diagbase.historique import noter_changement, noter_differences
@@ -27,7 +29,6 @@ from diagbase.models import SourceChangement, Statut, utcnow
 from diagbase.pipeline.arriere import claim_discovered, debit_max, extraction_budget
 from diagbase.pipeline.reclassement import forced_type
 from diagbase.pipeline.states import transition
-from diagbase.pipeline.versement import commit_extraction
 from diagbase.quality.aliases import apply_aliases, get_path, set_path
 from diagbase.quality.engine import ARBITRAGE_PREFIX, evaluate, record_history
 
@@ -299,6 +300,13 @@ def validate_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings)
 # --- VALIDATED -> COMMITTED | ERROR -------------------------------------------------
 
 
+def commit_extraction(session: Session, rapport: m.Rapport, ex: BaseModel) -> str:
+    """File ``ex`` through the domain of its type (registry). Returns the journal line."""
+    # The JSON key ``type_diagnostic`` names the document type in every domain (docs/domaines.md).
+    type_code = str(ex.type_diagnostic)  # type: ignore[attr-defined]
+    return domain_of_type(type_code).commit.commit(session, rapport, ex)
+
+
 def commit_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) -> bool:
     with sf() as session:
         rapport = _locked(session, rapport_id, Statut.VALIDATED)
@@ -307,18 +315,14 @@ def commit_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) -
         try:
             with session.begin_nested():
                 assert rapport.json_extrait is not None
-                diagnostic = commit_extraction(
-                    session, rapport, parse_extraction(rapport.json_extrait)
-                )
+                resume = commit_extraction(session, rapport, parse_extraction(rapport.json_extrait))
         except Exception as exc:
             log.exception("commit failed for report %s", rapport_id)
             rapport.message_erreur = f"échec du versement : {exc}"[:2000]
             transition(session, rapport, Statut.ERROR, WORKER, rapport.message_erreur)
             session.commit()
             return True
-        transition(
-            session, rapport, Statut.COMMITTED, WORKER, f"diagnostic n° {diagnostic.id} versé"
-        )
+        transition(session, rapport, Statut.COMMITTED, WORKER, resume)
         session.commit()
     return True
 

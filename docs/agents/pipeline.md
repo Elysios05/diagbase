@@ -97,3 +97,16 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
     pipeline 53 versés (type conforme), 16 en revue, tous pour le désaccord de raison sociale du
     diagnostiqueur avec la référence (alias de cabinet, attendu), aucun lié au découpage.
   - Tests : `tests/pipeline/test_depot_liasses.py`. PR à relire.
+- 18 déc — issue #144 (P1-5, versement par le registre). Rangement sans changement de comportement :
+  - le code du versement (`commit_extraction`, `upsert_bien`, `upsert_diagnostiqueur`, `VersementError`) est
+    déplacé **tel quel** dans `diagbase/domaines/immobilier/versement.py` ; `pipeline/versement.py` les
+    ré-exporte jusqu'à P1-10. Le domaine n'importe plus `pipeline.versement` (seulement des modules feuilles).
+  - `CommitSpec.commit` renvoie désormais la **ligne du journal** de la transition COMMITTED (`str`), écrite par
+    le domaine (« diagnostic n° 12 versé ») : le worker n'a plus à savoir ce qu'est un diagnostic. Ligne §2.2 de
+    `docs/domaines.md` ajustée (seule retouche hors de mes fichiers, signalée dans la PR).
+  - `workers.commit_one` aiguille par `domain_of_type(type_diagnostic).commit.commit(...)` ; la fonction
+    `workers.commit_extraction` garde son nom (un test existant la remplace par monkeypatch).
+  - `reclassify` valide le type par le registre (`domain_of_type`) au lieu de `TypeDiagnostic` : un type
+    d'une future vitrine sera accepté sans retouche.
+  - Vérifié : empreintes identiques, benchmark identique à main, tests verts. Tests :
+    `tests/pipeline/test_versement_registre.py`. Prochaine étape : P1-10 (retrait des ré-exports) selon le chef.
