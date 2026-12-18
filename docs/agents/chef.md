@@ -227,3 +227,15 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   ça). `ExtractionSpec` gagne `deduction_examples` et `audited_levels` (§2.2 mis à jour). En cours : P1-6b (#145)
   et P1-7 (#146) ; à lancer : P1-3b (#142), P1-4a (#143), P1-5 (#144). Rappel à Alexandre : supprimer les
   anciennes branches distantes.
+- 18 déc (après-midi) : fusionnés #169 (P1-6b, démo derrière le contrat, 215 fichiers identiques octet pour
+  octet), #170 (P1-7, moteur de questions générique et règles immobilier), #173 (P1-4a, moteur qualité générique,
+  contrôles immobiliers dans le domaine, même ordre d'appel), #174 (P1-5, versement par le registre ;
+  `CommitSpec.commit` renvoie la ligne du journal) et #175 (P1-3b, lecteur mock générique / immobilier).
+  Empreintes identiques à chaque fusion ; 1500 tests ; e2e local vert. Décisions : #171 option A (signatures de
+  `consistency` et `reference` gardées, §2.2 mis à jour ; `ReferenceSpec.is_loaded` revu en phase 2 pour couvrir
+  aussi les diagnostiqueurs) ; #172 option A (champs facultatifs d'`ExtractionSpec` pour les tables immobilières
+  restées dans le cœur, au début de la phase 2) ; `QuestionSpec.variant_columns` ajouté à §2.2. Le cycle d'import
+  de #167 a disparu avec P1-5, mais le déplacement des modèles reste à P1-10 avec les types (une seule passe).
+  Suite : P1-4b (#147), P1-8 (#148), P1-9 (#149) ; à P1-9, `compare_resultats.py` doit ignorer les durées et les
+  agents utilisent des dossiers temporaires propres à leur issue ; surveiller `test_parcours_react` (un échec
+  isolé en CI sur #175).

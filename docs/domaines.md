@@ -226,8 +226,8 @@ class QualitySpec:
     alias_guards: dict[str, Callable[[str, str], str | None]]
     blockers: Callable[[BaseModel], list[str]]
     measures: Callable[[BaseModel], list[tuple[str, Mesure | None, str]]]
-    consistency: Callable[[BaseModel, Critere, list[str]], None]
-    reference: Callable[[CheckContext, Critere, BaseModel], None]
+    consistency: Callable[[BaseModel, Critere, list[str], date], None]  # date = today (visit in the future)
+    reference: Callable[[CheckContext, Critere, BaseModel, list[str]], None]  # blockers: empty reference
     plausibility: Callable[[BaseModel, date], list[tuple[str, str, float | None, float, float]]]
 ```
 
@@ -252,6 +252,7 @@ class QuestionSpec:
     expert_columns: tuple[str, ...]
     detectors: tuple[Callable[[Analysis, dict[str, Any]], None], ...]  # mock understanding
     columns_for: Callable[[list[str]], list[str]]  # columns shown per type
+    variant_columns: tuple[str, ...]  # columns whose written variants are suggested
 ```
 
 `DemoSpec` (Données) : `generate(out_dir, n, seed, **options)` écrit les documents, `verite.json` (valeurs
