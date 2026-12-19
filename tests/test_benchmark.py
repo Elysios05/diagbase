@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from diagbase.benchmark import Score, _liasses_markdown, compare, run, to_markdown
+from diagbase.benchmark import _liasses_markdown, compare, run, to_markdown
+from diagbase.benchmark_domaine import Score
 
 
 def test_compare_apparie_les_listes_par_code():

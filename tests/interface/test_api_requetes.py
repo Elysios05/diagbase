@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from diagbase.api.colonnes import LIBELLES_COLONNES, libelle_colonne
+from diagbase.api.colonnes import libelle_colonne
 from diagbase.api.requetes import (
     Historique,
     RefusRequete,
@@ -17,6 +17,7 @@ from diagbase.api.requetes import (
     SchemaRequetes,
     Suggestions,
 )
+from diagbase.domaines.immobilier.colonnes import COLUMN_LABELS as LIBELLES_COLONNES
 from diagbase.views import VIEW_COLUMNS
 from tests.interface.test_api_detail_revue import login
 

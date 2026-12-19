@@ -13,8 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from diagbase import ops
-from diagbase.api import colonnes
-from diagbase.api.colonnes import LIBELLES_COLONNES, libelle_colonne
+from diagbase.api.colonnes import libelle_colonne
 from diagbase.api.requetes import QUESTIONS_DOMAIN
 from diagbase.config import Settings
 from diagbase.domaines import DOMAINES, all_types, get_domain
@@ -42,10 +41,8 @@ def two_domains(monkeypatch: pytest.MonkeyPatch) -> Domain:
     return fake
 
 
-def test_headings_live_in_the_domain_and_are_re_exported() -> None:
+def test_headings_live_in_the_domain() -> None:
     assert get_domain("immobilier").column_labels is COLUMN_LABELS
-    assert LIBELLES_COLONNES is COLUMN_LABELS
-    assert set(colonnes.__all__) == {"LIBELLES_COLONNES", "libelle_colonne"}
 
 
 def test_heading_of_any_registered_domain(two_domains: Domain) -> None:

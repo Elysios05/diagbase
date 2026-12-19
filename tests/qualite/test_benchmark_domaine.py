@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from diagbase import benchmark
 from diagbase.benchmark_domaine import Score
 from diagbase.domaines import get_domain
 from diagbase.domaines.immobilier import benchmark as immo_benchmark
@@ -82,6 +81,3 @@ def test_values_match() -> None:
 def test_the_benchmark_reads_the_domain() -> None:
     spec = get_domain("immobilier").benchmark
     assert spec.check_committed is immo_benchmark.check_committed
-    # Old names re-exported until P1-10.
-    assert benchmark.Score is Score
-    assert benchmark.FIELD_KIND is spec.field_kinds

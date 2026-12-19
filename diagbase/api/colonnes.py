@@ -7,12 +7,6 @@ The headings of a domain's view columns are written by hand in the domain
 
 from __future__ import annotations
 
-# Re-exported until P1-10 (the headings moved to the domain in P1-8).
-from diagbase.domaines.immobilier.colonnes import COLUMN_LABELS as LIBELLES_COLONNES
-
-__all__ = ["LIBELLES_COLONNES", "libelle_colonne"]
-
-
 # Usual names of computed columns (aggregates written by the AI or by hand).
 _LIBELLES_CALCULES: dict[str, str] = {
     "nb": "Nombre",

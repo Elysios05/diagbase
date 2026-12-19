@@ -271,10 +271,6 @@ def test_prompt_pieces_come_from_the_prompt() -> None:
     assert f"({IMMOBILIER.extraction.verdict_examples})" in SYSTEM_PROMPT
 
 
-def test_copied_values_stay_equal() -> None:
-    assert IMMOBILIER.benchmark.field_kinds == benchmark.FIELD_KIND
-
-
 def test_read_mock_is_the_heuristic_reader() -> None:
     texte = (
         "Diagnostic de performance énergétique\n"

@@ -25,14 +25,11 @@ from diagbase import models as m
 from diagbase.benchmark_domaine import Score
 from diagbase.config import Settings
 from diagbase.domaines import get_domain
-from diagbase.domaines.immobilier.benchmark import FIELD_KINDS
-from diagbase.domaines.immobilier.benchmark import values_match as _eq
+from diagbase.domaines.immobilier.benchmark import values_match
 from diagbase.normalisation import normalize_key
 from diagbase.unites import unit_key
 
 LIST_KEYS = {"points_controle": "code", "materiaux": "materiau", "risques": "code"}
-# Moved to the domain (P1-9); re-exported until P1-10.
-FIELD_KIND = FIELD_KINDS
 
 
 SOURCES = ("texte", "scanné (OCR)", "Word")
@@ -218,9 +215,9 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
         for d in ev.get("desaccords", []):
             canon = _canon_value(entry, d["champ"])
             alias_ok = d["champ"] in all_alias_fields()
-            if _eq(canon, d.get("valeur_reference")):
+            if values_match(canon, d.get("valeur_reference")):
                 choix = rv.Choix.REFERENCE_ALIAS if alias_ok else rv.Choix.REFERENCE
-            elif _eq(canon, d.get("valeur_ia")):
+            elif values_match(canon, d.get("valeur_ia")):
                 choix = rv.Choix.IA_ALIAS if alias_ok else rv.Choix.IA
             else:
                 choix = rv.Choix.REFERENCE
