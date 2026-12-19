@@ -22,7 +22,8 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from diagbase.nlsql.translator import fold, translate_mock
+from diagbase.nlsql.moteur import fold
+from diagbase.nlsql.translator import translate_mock
 
 Route = Literal["aide", "documents", "sql"]
 ROUTES: tuple[Route, ...] = ("aide", "documents", "sql")

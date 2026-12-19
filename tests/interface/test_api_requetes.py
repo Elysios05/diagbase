@@ -44,7 +44,7 @@ def test_refus_type_avec_motif_et_sql(
     client: TestClient, lect: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from diagbase.nlsql import service
-    from diagbase.nlsql.translator import Traduction
+    from diagbase.nlsql.moteur import Traduction
 
     monkeypatch.setattr(
         service,

@@ -13,10 +13,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-# The listed columns are the domain's (moved in P1-7, re-exported until P1-10).
-from diagbase.domaines.immobilier.questions import (  # noqa: F401
-    DATE_COLUMNS,
-    DICTIONARY_COLUMNS,
+from diagbase.domaines.immobilier.questions import (
     QUESTIONS,
 )
 from diagbase.models import AliasDictionnaire

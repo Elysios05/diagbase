@@ -22,55 +22,15 @@ from typing import Any
 
 from diagbase.config import Settings
 from diagbase.domaines.contrat import ViewSpec
-
-# Real estate rules, moved to the domain in P1-7: re-exported until P1-10.
-from diagbase.domaines.immobilier.questions import (  # noqa: F401
-    ABSENCE_RE,
-    ANOMALY_RE,
-    CLASS_LIST,
-    CLASS_RE,
-    GROUP_PATTERNS,
-    NO_ANOMALY_RE,
-    PRESENCE_RE,
+from diagbase.domaines.immobilier.questions import (
     QUESTIONS,
-    TYPE_BIEN_PATTERNS,
-    TYPE_PATTERNS,
-    UPPER_CLASS_LIST_RE,
 )
-from diagbase.domaines.immobilier.questions import columns_for as _columns  # noqa: F401
 from diagbase.domaines.immobilier.vue import VIEW
-from diagbase.nlsql.domaine import Analysis, QuestionSpec
-
-# Generic engine, moved to :mod:`diagbase.nlsql.moteur` in P1-7: re-exported until P1-10.
-from diagbase.nlsql.moteur import (  # noqa: F401
-    ADDRESS_RE,
-    CONSTRUCTION_RE,
-    COUNT_RE,
-    CP_RE,
-    DEPT_RE,
-    EXPIRY_RE,
-    GENERAL_LIMIT,
-    INVALID_RE,
-    LOT_RE,
-    NUM_WORDS,
-    UNIT_DAYS,
-    UNKNOWN_CITY_RE,
-    VALID_RE,
-    VISIT_YEAR_RE,
+from diagbase.nlsql.domaine import QuestionSpec
+from diagbase.nlsql.moteur import (
     Traduction,
-    fold,
     translate_with,
 )
-from diagbase.nlsql.moteur import NUM as _NUM  # noqa: F401
-from diagbase.nlsql.moteur import eq_or_in as _eq_or_in  # noqa: F401
-from diagbase.nlsql.moteur import key as _key  # noqa: F401
-from diagbase.nlsql.moteur import like_escape as _like_escape  # noqa: F401
-from diagbase.nlsql.moteur import number as _number  # noqa: F401
-from diagbase.nlsql.moteur import ou as _ou  # noqa: F401
-from diagbase.nlsql.moteur import unit as _unit  # noqa: F401
-from diagbase.nlsql.moteur import values_of as _values  # noqa: F401
-
-_Analyse = Analysis  # former private name, until P1-10
 
 
 class TraductionError(Exception):

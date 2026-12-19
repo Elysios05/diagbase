@@ -83,7 +83,7 @@ def test_question_rows_and_completude(api):
 
 def test_question_refused(api, session, monkeypatch):
     from diagbase.nlsql import service
-    from diagbase.nlsql.translator import Traduction
+    from diagbase.nlsql.moteur import Traduction
 
     monkeypatch.setattr(
         service,

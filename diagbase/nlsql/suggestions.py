@@ -12,8 +12,7 @@ from typing import Any, TypedDict
 
 from sqlalchemy.orm import Session
 
-# Example questions of the domain (moved in P1-7, re-exported until P1-10).
-from diagbase.domaines.immobilier.questions import QUESTIONS, QUESTIONS_TYPES  # noqa: F401
+from diagbase.domaines.immobilier.questions import QUESTIONS
 from diagbase.nlsql.dictionary import build_value_dictionary
 from diagbase.nlsql.domaine import QuestionSpec
 

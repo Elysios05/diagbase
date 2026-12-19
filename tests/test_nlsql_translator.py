@@ -11,13 +11,11 @@ import pytest
 from diagbase.nlsql.dictionary import build_value_dictionary
 from diagbase.nlsql.executor import run_query
 from diagbase.nlsql.guard import check_sql
+from diagbase.nlsql.moteur import GENERAL_LIMIT, Traduction, fold
 from diagbase.nlsql.translator import (
-    GENERAL_LIMIT,
-    Traduction,
     TraductionError,
     _extract_json,
     dialect_of,
-    fold,
     system_prompt,
     translate,
     translate_mock,
