@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from diagbase.config import Settings
-from diagbase.demo.generator import generate
+from diagbase.domaines.immobilier.demo.generator import generate
 from diagbase.extraction.service import run_extraction
 
 pytest.importorskip("reportlab")

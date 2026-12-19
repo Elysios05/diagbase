@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import sys
-
-import pytest
 from sqlalchemy import select
 
 from diagbase import models as m
@@ -67,11 +64,3 @@ def test_bootstrap_writes_every_type_of_the_registry(session) -> None:
         assert t.validite is not None
         assert rows[t.code].libelle == t.libelle
         assert rows[t.code].regle_validite == t.validite.description
-
-
-def test_demo_package_imports_the_generator_on_first_use() -> None:
-    import diagbase.demo as demo
-
-    assert demo.generate is sys.modules["diagbase.demo.generator"].generate
-    with pytest.raises(AttributeError, match="absent"):
-        demo.absent  # noqa: B018

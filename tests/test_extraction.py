@@ -22,7 +22,7 @@ SYSTEM_PROMPT = system_prompt(heuristique.EXTRACTION)
 
 @pytest.fixture(scope="module")
 def demo(tmp_path_factory) -> tuple[Path, list[dict]]:
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     out = tmp_path_factory.mktemp("demo")
     generate(out, n=30, seed=7)
@@ -216,7 +216,7 @@ def test_detection_nouveaux_types():
 
 
 def test_mock_nouveaux_types_toutes_mises_en_page(tmp_path):
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path, n=60, seed=11)
     vt = json.loads((tmp_path / "verite_terrain.json").read_text(encoding="utf-8"))

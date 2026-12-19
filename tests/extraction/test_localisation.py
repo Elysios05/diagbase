@@ -374,7 +374,7 @@ def test_locate_erreur_inattendue_sans_positions(monkeypatch):
 
 
 def test_ancien_cache_sans_mots_relu(tmp_path):
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path, n=3, seed=5, docx_ratio=0)
     verite = json.loads((tmp_path / "verite_terrain.json").read_text(encoding="utf-8"))
@@ -421,7 +421,7 @@ def _words_in(pdf: PdfText, zone: dict[str, Any]) -> str:
 
 
 def test_pdf_texte_generes(tmp_path):
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path, n=40, seed=11, docx_ratio=0)
     verite = json.loads((tmp_path / "verite_terrain.json").read_text(encoding="utf-8"))
@@ -453,7 +453,7 @@ def _tesseract_fra() -> bool:
 
 @pytest.mark.skipif(not _tesseract_fra(), reason="tesseract (fra) absent")
 def test_pdf_scannes_generes(tmp_path):
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path, n=20, seed=42, docx_ratio=0)  # 2 scans (électricité, DPE)
     verite = json.loads((tmp_path / "verite_terrain.json").read_text(encoding="utf-8"))
@@ -469,7 +469,7 @@ def test_pdf_scannes_generes(tmp_path):
 
 @pytest.fixture
 def jeu(tmp_path: Path) -> tuple[Path, list[dict[str, Any]]]:
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path / "jeu", n=6, seed=5, docx_ratio=0)
     verite = json.loads((tmp_path / "jeu" / "verite_terrain.json").read_text(encoding="utf-8"))

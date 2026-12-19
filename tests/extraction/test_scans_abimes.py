@@ -173,7 +173,7 @@ def _tesseract_fra() -> bool:
 @pytest.mark.skipif(not _tesseract_fra(), reason="tesseract (fra) absent")
 def test_scan_penche_lu_sans_verdict_faux(tmp_path):
     """Graine 42, rapport_0091 rotated as in the damaged set: R06 was read « NON EXPOSÉ »."""
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
     from diagbase.extraction.mesure_lecture import degrade_scan
     from diagbase.extraction.verdicts import VerdictTally, audit_verdicts
 

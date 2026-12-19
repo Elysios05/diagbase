@@ -9,15 +9,16 @@ from pathlib import Path
 import docx
 import pytest
 
-from diagbase.demo import generator as g
+from diagbase.demo import resultat
+from diagbase.domaines.immobilier.demo import generator as g
 from diagbase.extraction.service import run_extraction
 from diagbase.normalisation import cle_identite_bien, similarity
 
 
 def test_word_share_and_names() -> None:
-    entries = g.ground_truth(n=100, seed=42, docx_ratio=g.DEFAULT_DOCX_RATIO)
+    entries = g.ground_truth(n=100, seed=42, docx_ratio=resultat.DEFAULT_DOCX_RATIO)
     word = [e for e in entries if e["fichier"].endswith(".docx")]
-    assert len(word) == round(100 * g.DEFAULT_DOCX_RATIO)
+    assert len(word) == round(100 * resultat.DEFAULT_DOCX_RATIO)
     assert all(not e["scanne"] for e in word)  # a Word file always has text
     assert len({e["fichier"] for e in entries}) == len(entries)
 

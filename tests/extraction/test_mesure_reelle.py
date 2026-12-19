@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from diagbase.config import Settings
-from diagbase.demo.generator import generate
+from diagbase.domaines.immobilier.demo.generator import generate
 from diagbase.extraction import mesure_reelle as mr
 from diagbase.extraction import service
 from diagbase.extraction.providers import MockProvider, ProviderOutput

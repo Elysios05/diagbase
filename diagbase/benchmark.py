@@ -351,7 +351,8 @@ def run(
     ``liasses``: bundles measured apart (``measure_liasses``); they never change the figures of
     the regular reports. ``scans_abimes``: damaged copies of that many scans measured apart
     (``measure_scans_abimes``), same guarantee."""
-    from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
+    from diagbase.demo.resultat import DEFAULT_DOCX_RATIO
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     ratio = DEFAULT_DOCX_RATIO if docx_ratio is None else docx_ratio
 

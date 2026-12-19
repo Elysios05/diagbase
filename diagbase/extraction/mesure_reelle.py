@@ -316,7 +316,7 @@ def main(argv: list[str] | None = None, demande: Callable[[str], str] = input) -
     if presente is None:
         print(f"Attention : fournisseur de « {modele} » inconnu, la clé n'a pas été vérifiée.")
 
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     work = a.travail / f"graine{a.graine}"
     if not (work / "verite_terrain.json").exists():

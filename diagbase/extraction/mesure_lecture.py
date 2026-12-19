@@ -302,7 +302,7 @@ def measure_damaged_scans(
 
 
 def main() -> None:  # pragma: no cover - command line wrapper, measured by hand
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--n", type=int, default=200)

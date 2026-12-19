@@ -182,7 +182,7 @@ def audit_directory(
 
 
 def main() -> None:  # pragma: no cover - command line wrapper
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--n", type=int, default=200)

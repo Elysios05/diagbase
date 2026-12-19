@@ -179,7 +179,7 @@ def _tesseract_fra() -> bool:
 
 @pytest.mark.skipif(not _tesseract_fra(), reason="tesseract (fra) absent")
 def test_scans_generes_zero_verdict_faux(tmp_path):
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path, n=20, seed=42)  # 2 scans (électricité, DPE), deterministic
     verite = json.loads((tmp_path / "verite_terrain.json").read_text(encoding="utf-8"))

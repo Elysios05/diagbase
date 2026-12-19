@@ -10,8 +10,13 @@ from typing import Any
 import pdfplumber
 import pytest
 
-from diagbase.demo.generator import BIENS_COLUMNS, DIAG_COLUMNS, generate, ground_truth
-from diagbase.demo.layouts import fr_num
+from diagbase.demo.pdf import fr_num
+from diagbase.domaines.immobilier.demo.generator import (
+    BIENS_COLUMNS,
+    DIAG_COLUMNS,
+    generate,
+    ground_truth,
+)
 from diagbase.domaines.immobilier.types import DPE_ENERGIE_SEUILS, DPE_GES_SEUILS, classe_from_value
 from diagbase.extraction.schemas import parse_extraction
 

@@ -282,7 +282,7 @@ def test_jeu_degrade(tmp_path):
 
 
 def test_mesure_sur_un_petit_jeu(tmp_path, monkeypatch):
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path / "jeu", n=4, seed=5)
     verite = json.loads((tmp_path / "jeu" / "verite_terrain.json").read_text(encoding="utf-8"))
@@ -389,7 +389,7 @@ def test_vrais_types_docling():
     reason="Docling réel : extra .[layout], modèles déjà téléchargés et DIAGBASE_TEST_DOCLING=1",
 )
 def test_docling_reel_lit_un_scan(tmp_path):  # pragma: no cover - needs the models
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path / "jeu", n=40, seed=42)
     verite = json.loads((tmp_path / "jeu" / "verite_terrain.json").read_text(encoding="utf-8"))

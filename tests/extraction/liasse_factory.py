@@ -16,8 +16,8 @@ from pathlib import Path
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
-from diagbase.demo.generator import generate
-from diagbase.demo.layouts import TITRES
+from diagbase.domaines.immobilier.demo.generator import generate
+from diagbase.domaines.immobilier.demo.layouts import TITRES
 
 Truth = tuple[str, int, int]
 

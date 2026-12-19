@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import ast
-import importlib
 from pathlib import Path
 
 import pytest
 
 import diagbase.demo_seed as demo_seed
 from diagbase.domaines import get_domain
-from diagbase.domaines.immobilier.demo import generator, layouts, liasses
+from diagbase.domaines.immobilier.demo import generator
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERIC = ("pdf", "assemblage", "resultat", "scan")
@@ -19,33 +18,6 @@ GENERIC = ("pdf", "assemblage", "resultat", "scan")
 def test_registry_gives_the_real_estate_generator() -> None:
     assert get_domain("immobilier").demo.generate is generator.generate
     assert demo_seed.DEMO_DOMAIN == "immobilier"
-
-
-@pytest.mark.parametrize(
-    ("old", "new"),
-    [("generator", generator), ("layouts", layouts), ("liasses", liasses)],
-)
-def test_old_modules_re_export_the_moved_objects(old: str, new: object) -> None:
-    shim = importlib.import_module(f"diagbase.demo.{old}")
-    moved = [n for n in vars(new) if not n.startswith("__") and hasattr(shim, n)]
-    assert moved
-    for name in moved:
-        if name in vars(shim):
-            assert getattr(shim, name) is getattr(new, name), name
-
-
-def test_generic_names_still_reachable_from_the_old_modules() -> None:
-    from diagbase.demo import generator as old_generator
-    from diagbase.demo import layouts as old_layouts
-    from diagbase.demo import liasses as old_liasses
-    from diagbase.demo import resultat
-
-    assert old_generator.DEFAULT_DOCX_RATIO == resultat.DEFAULT_DOCX_RATIO == 0.15
-    assert old_generator.GenerationResult is resultat.GenerationResult
-    assert old_generator.compute_stats is resultat.compute_stats
-    assert old_layouts.fr_num(64.5) == "64,5"
-    assert old_layouts.FOOTER.startswith("Document fictif")
-    assert old_liasses.OUVERTURES == ("aucune", "garde", "garde_sommaire")
 
 
 @pytest.mark.parametrize("module", GENERIC)

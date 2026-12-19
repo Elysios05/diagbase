@@ -9,7 +9,7 @@ from pathlib import Path
 import pypdfium2 as pdfium
 import pytest
 
-from diagbase.demo.generator import generate
+from diagbase.domaines.immobilier.demo.generator import generate
 from diagbase.domaines.immobilier.types import TypeDiagnostic as T
 from diagbase.extraction.decoupage import (
     Segment,

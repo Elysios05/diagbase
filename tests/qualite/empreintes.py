@@ -256,7 +256,8 @@ def _demo(racine: Path) -> dict[str, dict[str, Any]]:
     )
     from diagbase.config import Settings
     from diagbase.db import make_engine, session_factory, set_engine
-    from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
+    from diagbase.demo.resultat import DEFAULT_DOCX_RATIO
+    from diagbase.domaines.immobilier.demo.generator import generate
     from diagbase.extraction.champs import StructureError, loads_tolerant
     from diagbase.extraction.schemas import parse_extraction
     from diagbase.extraction.service import run_extraction

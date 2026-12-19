@@ -112,7 +112,7 @@ def test_liasse_mal_decoupee_compte_ses_champs_faux(tmp_path, monkeypatch):
 
     from diagbase import db
     from diagbase.benchmark import measure_liasses
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     monkeypatch.setattr(db, "_engine", None)
     demo = tmp_path / "demo"
