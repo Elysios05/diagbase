@@ -17,7 +17,7 @@ from collections.abc import Callable
 from datetime import date
 from typing import Annotated, Any
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 AUTRE_RE = re.compile(r"^AUTRE: .+", re.DOTALL)
 
@@ -66,6 +66,28 @@ class Mesure(Strict):
 
     valeur: Nombre = None
     unite: str | None = None
+
+
+#: JSON key of the document type code in every AI output, whatever the domain (it keeps its
+#: historical name: it is stored in ``rapports.json_extrait``, docs/domaines.md §2.2).
+TYPE_KEY = "type_diagnostic"
+
+
+class CommonExtraction(Strict):
+    """Fields every extraction carries, whatever the domain (base of the showcase schemas).
+
+    A domain schema subclasses it and adds ``type_diagnostic: Literal["<CODE>"]`` and its own
+    fields. The real estate schemas keep their own base (``ExtractionBase``), which declares
+    the same four fields (tested)."""
+
+    synthese: str | None = None
+    niveau_confiance: float = Field(ge=0, le=1)
+    extrait_justificatif: str
+    alertes: list[str] = Field(default_factory=list)
+
+
+#: Names of the fields of :class:`CommonExtraction`, in schema order.
+COMMON_FIELDS: tuple[str, ...] = tuple(CommonExtraction.model_fields)
 
 
 class StructureError(ValueError):
