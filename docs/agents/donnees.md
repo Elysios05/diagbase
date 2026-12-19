@@ -249,3 +249,4 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     `types_diagnostic.domaine` — le défaut suffit tant qu'il n'y a que l'immobilier ; à ajouter avec la
     première vitrine. Faire appeler le générique par le lecteur immobilier = tâche Extraction (facultatif).
   - Vérifié : empreintes identiques, benchmark identique à `main`, chaque module s'importe seul.
+  - PR #188 ouverte (CI à vérifier, non fusionnée).
