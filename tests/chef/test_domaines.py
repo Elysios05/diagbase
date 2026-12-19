@@ -193,9 +193,9 @@ def _transitive_imports(module: str) -> set[str]:
     return seen
 
 
-# Leaf modules inside a service package: ``diagbase.api`` only imports its routers inside
-# ``register_routes``, and ``api.colonnes`` imports nothing (its labels move in P1-8).
-NOT_SERVICES = {"diagbase.api", "diagbase.api.colonnes"}
+# Leaf module inside a service package: ``diagbase.api`` only imports its routers inside
+# ``register_routes``.
+NOT_SERVICES = {"diagbase.api"}
 
 
 def _is_service(module: str) -> bool:
@@ -227,8 +227,8 @@ def test_contract_modules_are_leaves(module: str) -> None:
 
 
 # ---------------------------------------------------------------------------------------
-# Phase 1: the real estate domain describes the existing code exactly. Where a value had to
-# be copied (its module is a service), both copies must stay equal until the core reads it.
+# The real estate domain describes the existing code exactly; the few tables still written
+# in a core module (list keys of the quality and benchmark code) must stay equal to it.
 
 
 def test_types_match_the_catalogue() -> None:

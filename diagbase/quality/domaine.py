@@ -3,10 +3,10 @@
 Leaf module: it imports nothing from the project except the schema building blocks.
 
 ``Check``, ``Critere`` and ``Desaccord`` are the plain data classes of an evaluation; they
-moved here from :mod:`diagbase.quality.engine` (P1-4a), which still re-exports them until
-P1-10. ``CheckContext`` stays a :class:`typing.Protocol`: it lists what the domain's
-reference checks may use, while the real class (``quality.engine._Context``) needs the alias
-service, which this leaf module must not import.
+moved here from :mod:`diagbase.quality.engine` (P1-4a). ``CheckContext`` stays a
+:class:`typing.Protocol`: it lists what the domain's reference checks may use, while the real
+class (``quality.engine._Context``) needs the alias service, which this leaf module must not
+import.
 """
 
 from __future__ import annotations
