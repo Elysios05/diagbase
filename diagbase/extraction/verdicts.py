@@ -34,6 +34,18 @@ def scalar_verdicts() -> tuple[str, ...]:
     return tuple(out)
 
 
+def glued_fields() -> dict[str, str]:
+    """For every domain: list name -> field the OCR may glue to the row key
+    (``ExtractionSpec.glued_fields``)."""
+    from diagbase.domaines import DOMAINES
+
+    out: dict[str, str] = {}
+    for domain in DOMAINES.values():
+        for name, glued in domain.extraction.glued_fields.items():
+            out.setdefault(name, glued)
+    return out
+
+
 def list_verdicts() -> dict[str, tuple[str, str]]:
     """Verdicts inside lists, for every domain: list name -> (pairing key, verdict key)."""
     from diagbase.domaines import DOMAINES
@@ -109,6 +121,7 @@ def audit_verdicts(
     for name in scalar_verdicts():
         if name in exp or got.get(name) is not None:
             _check(tally, fichier, f"resultat.{name}", exp.get(name), got.get(name))
+    glued = glued_fields()
     for name, (pk, vk) in list_verdicts().items():
         exp_items = [x for x in exp.get(name) or [] if isinstance(x, dict)]
         got_items = [x for x in got.get(name) or [] if isinstance(x, dict)]
@@ -123,11 +136,12 @@ def audit_verdicts(
                 lib = _key(item.get("libelle"))
                 ref = next((x for x in exp_items if lib and _key(x.get("libelle")) == lib), None)
                 k = _key(ref.get(pk)) if ref is not None else k
-            if ref is None and name == "materiaux":
-                # Location glued to the material by OCR (« Conduit Chambre 2 »): same item,
-                # the field is wrong (counted by the precision), not the verdict.
+            if ref is None and name in glued:
+                # A field glued to the key by OCR (« Conduit Chambre 2 »): same item, the
+                # field is wrong (counted by the precision), not the verdict.
+                gf = glued[name]
                 ref = next(
-                    (x for x in exp_items if _key(f"{x.get(pk)} {x.get('localisation')}") == k),
+                    (x for x in exp_items if _key(f"{x.get(pk)} {x.get(gf)}") == k),
                     None,
                 )
                 k = _key(ref.get(pk)) if ref is not None else k

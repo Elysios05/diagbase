@@ -412,10 +412,10 @@ def scan_reading() -> str:
 def reading_score(text: str) -> int:
     """Fields a reading of a page gives: ``label : value`` pairs plus table rows. Used to keep
     the better of two readings of the same page."""
-    from diagbase.domaines.immobilier.extraction import Document
+    from diagbase.extraction.lecture_mock import reading_document
 
     rows = sum(1 for line in text.splitlines() if " | " in line)
-    return len(Document(text).kv) + rows
+    return len(reading_document(text).kv) + rows
 
 
 # Readings actually kept for the scanned pages read by this process (``tesseract``,
@@ -631,7 +631,7 @@ def _ocr_page(path: Path, index: int, lang: str) -> tuple[str, dict[str, Any]]:
     # the confident words that only the other pass read. A third reading, without the table
     # rules (psm 4: measured as good as psm 4 + 6 here), is kept row by row where tesseract
     # is more confident (:func:`best_rows`).
-    from diagbase.domaines.immobilier.extraction import Document
+    from diagbase.extraction.lecture_mock import reading_document
 
     def read(img_path: str, psm: int) -> dict[str, list[Any]] | None:
         try:
@@ -666,7 +666,7 @@ def _ocr_page(path: Path, index: int, lang: str) -> tuple[str, dict[str, Any]]:
 
     scale = 72 / OCR_DPI  # back to PDF points, same geometry as the text layer
     passes = [
-        (len(Document(render_ocr_data(data, scale)).kv), data)
+        (len(reading_document(render_ocr_data(data, scale)).kv), data)
         for data in readings
         if data is not None
     ]

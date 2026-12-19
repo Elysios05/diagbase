@@ -54,6 +54,12 @@ class _Tables:
     field_labels: Mapping[str, str]  # output field -> key of reading_labels
     written_forms: Mapping[str, list[str]]  # controlled value -> ways it is written
     list_keys: Mapping[str, str]  # identifying field of a row of each list: its context
+    extra_labels: Mapping[str, list[str]] = field(default_factory=dict)  # narrative reports
+    # (field, controlled value) -> sentences the verdict is read from
+    verdict_phrases: Mapping[tuple[str, str], list[str]] = field(default_factory=dict)
+    self_evident: frozenset[str] = frozenset()  # forms enough on their own, found once
+    vocabulary_fields: frozenset[str] = frozenset()  # fields with a controlled vocabulary
+    negatable_values: frozenset[str] = frozenset()  # never matched after a negation
 
 
 def _tables(extraction: dict[str, Any]) -> _Tables:
@@ -72,40 +78,16 @@ def _tables(extraction: dict[str, Any]) -> _Tables:
         field_labels={k: v for d in first_wins for k, v in d.extraction.field_labels.items()},
         written_forms={k: v for d in first_wins for k, v in d.extraction.written_forms.items()},
         list_keys={k: s.key for d in first_wins for k, s in d.lists.items()},
+        extra_labels={k: v for d in first_wins for k, v in d.extraction.extra_labels.items()},
+        verdict_phrases={k: v for d in first_wins for k, v in d.extraction.verdict_phrases.items()},
+        self_evident=frozenset(w for d in domains for w in d.extraction.self_evident),
+        vocabulary_fields=frozenset(f for d in domains for f in d.extraction.vocabulary_fields),
+        negatable_values=frozenset(v for d in domains for v in d.extraction.negatable_values),
     )
 
 
-# Labels of narrative reports, beside those of the heuristic's table.
-EXTRA_LABELS: dict[str, list[str]] = {
-    "date_visite": ["La visite a eu lieu le"],
-    "date_rapport": ["Rapport rédigé le"],
-    "presence_amiante": ["Conclusion"],
-    "presence_plomb": ["Conclusion", "Concl."],
-    "presence_termites": ["Conclusion", "Concl."],
-}
-# Sentences of narrative reports from which the extraction reads a verdict (same sentences
-# as the heuristic extractor): the sentence is the source of the coded value.
-PHRASES: dict[tuple[str, str], list[str]] = {
-    ("presence_amiante", "ABSENCE"): ["il n'a pas été repéré"],
-    ("presence_amiante", "PRESENCE"): ["il a été repéré"],
-    ("presence_termites", "ABSENCE"): ["il n'a pas été repéré"],
-    ("presence_termites", "PRESENCE"): ["il a été repéré"],
-    ("presence_plomb", "ABSENCE"): ["Aucun revêtement ne présente de concentration au-delà"],
-    ("presence_plomb", "PRESENCE"): ["Des revêtements contenant du plomb au-delà"],
-}
-# Values whose word, found once in the whole document, can only be this value (« un
-# appartement » in a narrative report). Never a verdict: « présence » once may be the title
-# (« État relatif à la présence de termites »), « conforme » once the legend of a grid.
-SELF_EVIDENT = {"appartement", "maison", "immeuble", "local commercial"}
-VOCABULARY_FIELDS = {
-    "type_bien",
-    "presence_amiante",
-    "presence_plomb",
-    "presence_termites",
-    "resultat",
-    "exposition",
-}
-# A positive verdict word preceded by a negation is the negative verdict (« Non exposé »).
+# A positive verdict word preceded by a negation is the negative verdict (« Non exposé »):
+# the forms of the domain's ``negatable_values`` are only matched without it.
 NEGATED = r"(?<!non )(?<!pas )"
 SHORT = 2  # values of at most this many letters/digits are placed next to their context only
 # Off the context's line, the nearest line below wins; the horizontal gap only breaks ties.
@@ -298,7 +280,7 @@ class _Search:
     ocr_patterns: list[str] | None = None  # instead of ``patterns`` on a scanned page
 
 
-def _search_for(key: str, value: Any, written_forms: Mapping[str, list[str]]) -> _Search | None:
+def _search_for(key: str, value: Any, tables: _Tables) -> _Search | None:
     """How to look for a value: patterns, and whether it may only be placed by context."""
     if isinstance(value, bool):
         return None
@@ -319,7 +301,8 @@ def _search_for(key: str, value: Any, written_forms: Mapping[str, list[str]]) ->
     if not isinstance(value, str):
         return None
     text = value.removeprefix("AUTRE:").strip()
-    if key in VOCABULARY_FIELDS and value in written_forms:
+    written_forms = tables.written_forms
+    if key in tables.vocabulary_fields and value in written_forms:
         patterns: list[str] = []
         case_patterns: list[str] = []
         unique = set()
@@ -328,11 +311,11 @@ def _search_for(key: str, value: Any, written_forms: Mapping[str, list[str]]) ->
             written = _words_pattern(form, lower=not short)
             if written is None:
                 continue
-            written = NEGATED + written if value == "PRESENCE" else written
+            written = NEGATED + written if value in tables.negatable_values else written
             (case_patterns if short else patterns).append(written)
-            if form in SELF_EVIDENT:
+            if form in tables.self_evident:
                 unique.add(written)
-        for phrase in PHRASES.get((key, value), []):
+        for phrase in tables.verdict_phrases.get((key, value), []):
             sentence = _words_pattern(phrase)
             if sentence:  # long and exact: found once, it is the source of the verdict
                 patterns.append(sentence)
@@ -418,7 +401,7 @@ def _choose(
 def _label_boxes(pages: list[_Page], key: str, tables: _Tables) -> list[_Box]:
     labels = [
         *tables.reading_labels.get(tables.field_labels.get(key, ""), []),
-        *EXTRA_LABELS.get(key, []),
+        *tables.extra_labels.get(key, []),
     ]
     boxes: list[_Box] = []
     for label in labels:
@@ -496,7 +479,7 @@ def localiser(pages: list[dict[str, Any]], extraction: dict[str, Any]) -> dict[s
     ordered = sorted(values, key=lambda p: row_key_path(p) is not None)
     for path in ordered:
         key = key_of(path)
-        search = _search_for(key, values[path], tables.written_forms)
+        search = _search_for(key, values[path], tables)
         if search is None:
             continue
         hits = _find(doc, search)
