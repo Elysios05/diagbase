@@ -121,12 +121,12 @@ def estimer(
     echantillon: list[dict[str, Any]], pdf_dir: Path, settings: Settings, marge: float
 ) -> Estimation:
     """Cost before any call: prompt size from the real text, answer size from the expected JSON."""
-    from diagbase.extraction.detection import detect_type
+    from diagbase.extraction.detection import detect_code
 
     est = Estimation(n=len(echantillon))
     for e in echantillon:
         pdf = cached_text(pdf_dir / e["fichier"], settings)
-        code = detect_type(pdf.texte)
+        code = detect_code(pdf.texte)
         if code is None:
             est.sans_appel += 1
             est.cout_par_document_usd.append(0.0)

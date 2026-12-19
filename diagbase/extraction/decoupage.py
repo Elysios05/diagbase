@@ -29,15 +29,16 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PIL import Image
 
-from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction.detection import (
     TITLE_WEIGHT,
     code_scores,
     detect_code,
     title_codes,
+    type_member,
 )
 from diagbase.extraction.pdftext import (
     MIN_CHARS_PER_PAGE,
@@ -51,6 +52,9 @@ from diagbase.extraction.pdftext import (
 )
 from diagbase.normalisation import strip_accents
 from diagbase.pdfium_verrou import PDFIUM
+
+if TYPE_CHECKING:
+    from diagbase.domaines.immobilier.types import TypeDiagnostic
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +71,7 @@ _CONTENTS = re.compile(r"\bsommaire\b|table\s+des\s+matieres")
 
 @dataclass
 class Segment:
+    # The pipeline and the tests read ``.value``: the enumeration member (detection.type_member).
     type: TypeDiagnostic | None
     page_debut: int
     page_fin: int
@@ -163,8 +168,7 @@ def decouper_pages(pages: list[str]) -> list[Segment]:
             current.raisons.append(f"page {number} : {info.raison}")
             continue
         start = number - len(pending)
-        # Segments keep the real estate enumeration in phase 1 (pipeline and tests compare members).
-        code = None if info.type is None else TypeDiagnostic(info.type)
+        code = None if info.type is None else type_member(info.type)
         segments.append(Segment(code, start, number, [*pending]))
         segments[-1].raisons.append(f"page {number} : {info.raison}")
         pending = []

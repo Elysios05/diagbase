@@ -7,7 +7,8 @@ key/value :class:`Document` built from the domain's labels, and the scan rules t
 unreadable verdict empty with an alert instead of guessing it.
 
 Leaf module: it imports only :mod:`diagbase.normalisation`, and reads the domain registry in
-:func:`read` only (never when it is loaded), so a domain can import it without a cycle.
+:func:`read` and :func:`reading_document` only (never when it is loaded), so a domain can
+import it without a cycle.
 """
 
 from __future__ import annotations
@@ -39,6 +40,26 @@ def read(texte: str, code: str, ocr: bool = False) -> dict[str, Any]:
     from diagbase.domaines import domain_of_type
 
     return domain_of_type(code).extraction.read_mock(texte, code, ocr)
+
+
+def reading_document(texte: str) -> Document:
+    """Key/value view of ``texte`` with the reading conventions of every domain (labels,
+    abbreviations, wrapped bullets), for a text whose type is not known yet: how many fields
+    a reading of a scanned page gives (:mod:`diagbase.extraction.pdftext`)."""
+    from diagbase.domaines import DOMAINES
+
+    specs = [d.extraction for d in DOMAINES.values()]
+    labels: dict[str, list[str]] = {}
+    for spec in specs:
+        for key, labs in spec.reading_labels.items():
+            labels.setdefault(key, labs)
+    return Document(
+        texte,
+        labels,
+        frozenset(lab for spec in specs for lab in spec.compact_labels),
+        tuple(start for spec in specs for start in spec.wrap_continuations),
+        tuple(start for spec in specs for start in spec.wrap_stops),
+    )
 
 
 def fold(text: str) -> str:
@@ -158,19 +179,25 @@ def _is_bullet(line: str) -> bool:
 CODED_BULLET = re.compile(r"^[\W_]*[A-Z]\s?[0-9oOIlS]{2,3}\s*[-–—]\s")
 
 
-def _merge_wrapped(lines: list[str]) -> list[str]:
-    """Narrative bullets wrap over several lines: glue the continuation back."""
+def _merge_wrapped(
+    lines: list[str], continuations: tuple[str, ...] = (), stops: tuple[str, ...] = ()
+) -> list[str]:
+    """Narrative bullets wrap over several lines: glue the continuation back.
+
+    ``continuations``: starts of a line always glued to the bullet above; ``stops``: starts of
+    a line never glued (a page footer). Both come from the domain's mock reader."""
     out: list[str] = []
+    never = ("[page", *stops)
     for line in lines:
         if (
             out
             and _is_bullet(out[-1])
             and not BULLET_START.match(line)
             and not CODED_BULLET.match(line)
-            and not line.startswith(("[page", "Document fictif"))
+            and not line.startswith(never)
             and not out[-1].rstrip(" |").endswith(".")
         ) or (
-            out and _is_bullet(out[-1]) and (line[:1].islower() or line.startswith("Observation :"))
+            out and _is_bullet(out[-1]) and (line[:1].islower() or line.startswith(continuations))
         ):
             out[-1] = f"{out[-1].rstrip(' |')} {line}"
         else:
@@ -182,13 +209,16 @@ class Document:
     """Key/value view of the text, built from three label conventions.
 
     ``labels``: field -> ways a document writes its label (longest first is enforced here);
-    ``compact_only``: labels (abbreviations) that only count when followed by a colon."""
+    ``compact_only``: labels (abbreviations) that only count when followed by a colon;
+    ``wrap_continuations`` / ``wrap_stops``: see :func:`_merge_wrapped`."""
 
     def __init__(
         self,
         texte: str,
         labels: Mapping[str, list[str]],
         compact_only: frozenset[str] | set[str] = frozenset(),
+        wrap_continuations: tuple[str, ...] = (),
+        wrap_stops: tuple[str, ...] = (),
     ) -> None:
         self.compact_only = compact_only
         # A checkbox line (Word forms: « Radon ☒ Oui ☐ Non ») is never read: which box is
@@ -196,7 +226,11 @@ class Document:
         self.texte = "\n".join(
             ln for ln in clean_ocr(texte).splitlines() if not CHECKBOX.search(ln)
         )
-        self.lines = _merge_wrapped([ln.strip() for ln in self.texte.splitlines() if ln.strip()])
+        self.lines = _merge_wrapped(
+            [ln.strip() for ln in self.texte.splitlines() if ln.strip()],
+            wrap_continuations,
+            wrap_stops,
+        )
         self.flat = re.sub(r"\s+", " ", self.texte)
         self.kv: dict[str, str] = {}
         self.source_line: dict[str, str] = {}

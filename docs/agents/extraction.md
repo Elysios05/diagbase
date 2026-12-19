@@ -470,3 +470,27 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     annonce « until it reads them here (P1-3b) » est désormais vrai mais non mis à jour.
   - Tests : `tests/extraction/test_lecture_mock.py`.
   - Prochaine étape : relecture de la PR, puis #172 selon la réponse du chef.
+
+### #172 — Tables de localisation et autres couplages à l'immobilier sortis du cœur
+- 19 déc — branche `extraction/issue-172-tables-localisation`. Décision du chef : option A (champs facultatifs
+  d'`ExtractionSpec`, vides par défaut : les vitrines n'ont rien à fournir). Aucun changement de comportement :
+  empreintes identiques, benchmark identique à `main`, aucune assertion modifiée.
+  - Nouveaux champs : `compact_labels`, `wrap_continuations`, `wrap_stops` (lecteur mock), `extra_labels`,
+    `verdict_phrases`, `self_evident`, `vocabulary_fields`, `negatable_values` (localisation ; le « PRESENCE »
+    en dur devant `NEGATED` était aussi immobilier), `glued_fields` (audit : `{"materiaux": "localisation"}` au
+    lieu du cas `materiaux` ; forme `dict` plutôt que `paired_by_label: tuple`, car le champ collé est
+    lui aussi propre au domaine). Les tables vivent dans `domaines/immobilier/extraction.py`.
+  - `lecture_mock.Document` reçoit `wrap_continuations` / `wrap_stops` (« Observation : », « Document fictif ») ;
+    `lecture_mock.reading_document(texte)` lit avec les conventions de tous les domaines : `pdftext`
+    (`reading_score`, choix de la lecture OCR) n'importe plus le `Document` immobilier.
+  - Codes `str` à l'intérieur : `service` (détection par `detect_code`, type forcé validé par `all_types()`),
+    `decoupage`, `mesure_reelle`. L'énumération ne sort que par `detection.type_member` (bords : `detect_type`,
+    `type_scores`, `title_types`, `Segment.type`, type passé au fournisseur car les faux fournisseurs des tests
+    lisent `.value`). `decoupage` et `service` ne chargent plus le registre à leur chargement (testé).
+  - Fichier d'une autre équipe : `demo/docx_render.py` (Données) lit encore `LABELS` → **issue #186**.
+  - Reste dans le cœur : `clean_ocr` « CI. » → « Cl. » (correction OCR inoffensive) ; les générateurs immobiliers
+    appelés par les `main()` des mesures (`verdicts`, `mesure_lecture`, `mesure_reelle`).
+  - `docs/domaines.md` §2.2 et bilan §3.1 mis à jour (mandat du chef).
+  - Tests : `tests/extraction/test_tables_domaine.py`.
+  - Prochaine étape : relecture de la PR ; attention au conflit possible avec #183 (lecteur de lignes codées
+    remonté dans `lecture_mock.py`).

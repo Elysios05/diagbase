@@ -211,6 +211,16 @@ class ExtractionSpec:
     field_labels: dict[str, str]  # output field -> key of reading_labels
     written_forms: dict[str, list[str]]  # controlled value -> how documents write it
     audited_levels: tuple[str, ...]  # scalar levels audited like verdicts, without a vocabulary
+    # Optional, empty by default (#172): a domain whose documents need them fills them.
+    compact_labels: frozenset[str]  # labels that only count before a colon (« Surf. »)
+    wrap_continuations: tuple[str, ...]  # mock reader: line starts always glued to a bullet
+    wrap_stops: tuple[str, ...]  # mock reader: line starts never glued (page footer)
+    extra_labels: dict[str, list[str]]  # localisation: labels of narrative reports
+    verdict_phrases: dict[tuple[str, str], list[str]]  # (field, value) -> source sentences
+    self_evident: frozenset[str]  # written forms enough on their own, found once
+    vocabulary_fields: frozenset[str]  # fields whose value is a controlled vocabulary
+    negatable_values: frozenset[str]  # values never matched after « non » / « pas »
+    glued_fields: dict[str, str]  # verdict audit: list -> field the OCR may glue to the row key
 ```
 
 ```python
@@ -386,11 +396,16 @@ garde que `Archetype`, `ValidityRule`, `add_months` ; `extraction/schemas.py` qu
 ne vérifiaient que la compatibilité sont retirés. Aucun cycle d'import n'a dû être contourné.
 
 Couplages du cœur à l'immobilier qui restent, à traiter en phase 2 (aucun n'est une enveloppe de compatibilité) :
-- l'énumération `TypeDiagnostic` : `detection.detect_type` / `type_scores` / `title_types`, `decoupage.Segment.type`
-  et `extraction/service.py` (type forcé) la rendent encore, car les tests comparent des membres ; le type de
-  retour de `parse_extraction` et de `evaluate` est `ExtractionBase` (annotation seulement) ;
-- `pdftext.reading_score` et la double lecture OCR mesurent une page avec le `Document` du lecteur immobilier ;
-  `demo/docx_render.py` reconnaît les libellés immobiliers (`LABELS`) ;
+- l'énumération `TypeDiagnostic` : l'extraction travaille en codes `str` ; seule `detection.type_member` la rend,
+  aux bords où les tests et le pipeline comparent des membres ou lisent `.value` (`detect_type` / `type_scores` /
+  `title_types`, `decoupage.Segment.type`, le type passé au fournisseur par `extraction/service.py`) (#172) ; le
+  type de retour de `parse_extraction` et de `evaluate` est `ExtractionBase` (annotation seulement) ;
+- ~~`pdftext.reading_score` et la double lecture OCR mesurent une page avec le `Document` immobilier~~ : ils
+  utilisent `lecture_mock.reading_document`, aux conventions de tous les domaines (#172) ; `demo/docx_render.py`
+  reconnaît encore les libellés immobiliers (`LABELS`) ;
+- ~~tables de localisation, cas `materiaux` de l'audit, « Observation : » / « Document fictif » du lecteur~~ :
+  champs facultatifs d'`ExtractionSpec` remplis par l'immobilier (#172) ; `clean_ocr` corrige encore « CI. » en
+  « Cl. » (correction OCR, sans effet sur un autre domaine) ;
 - `nlsql` (`translator`, `dictionary`, `expert`, `suggestions`, `variantes`, `retours`) prend par défaut les
   règles, colonnes et la vue immobilières (`questions=`, `view=`), comme prévu en P3-2 ;
 - `benchmark.py` et les mesures d'extraction (`mesure_lecture`, `mesure_reelle`, `extraction/verdicts.audit_directory`)

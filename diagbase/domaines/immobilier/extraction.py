@@ -223,11 +223,17 @@ COMPACT_ONLY = {
 }
 
 
+# Wrapped bullets of the narrative reports: an « Observation : » line continues the bullet
+# above; the demo documents' footer never does.
+WRAP_CONTINUATIONS = ("Observation :",)
+WRAP_STOPS = ("Document fictif",)
+
+
 class Document(lecture_mock.Document):
     """Key/value view of a real estate report, built from :data:`LABELS`."""
 
     def __init__(self, texte: str) -> None:
-        super().__init__(texte, LABELS, COMPACT_ONLY)
+        super().__init__(texte, LABELS, COMPACT_ONLY, WRAP_CONTINUATIONS, WRAP_STOPS)
 
 
 #: Verdict fields of ``resultat``: scalars, then lists as (list, item key, verdict key).
@@ -1291,6 +1297,44 @@ VOCABULARY: dict[str, list[str]] = {
 }
 
 
+# Localisation (extraction/localisation.py): labels of narrative reports, beside LABELS.
+EXTRA_LABELS: dict[str, list[str]] = {
+    "date_visite": ["La visite a eu lieu le"],
+    "date_rapport": ["Rapport rédigé le"],
+    "presence_amiante": ["Conclusion"],
+    "presence_plomb": ["Conclusion", "Concl."],
+    "presence_termites": ["Conclusion", "Concl."],
+}
+# Sentences of narrative reports from which the extraction reads a verdict (same sentences
+# as the mock reader): the sentence is the source of the coded value.
+PHRASES: dict[tuple[str, str], list[str]] = {
+    ("presence_amiante", "ABSENCE"): ["il n'a pas été repéré"],
+    ("presence_amiante", "PRESENCE"): ["il a été repéré"],
+    ("presence_termites", "ABSENCE"): ["il n'a pas été repéré"],
+    ("presence_termites", "PRESENCE"): ["il a été repéré"],
+    ("presence_plomb", "ABSENCE"): ["Aucun revêtement ne présente de concentration au-delà"],
+    ("presence_plomb", "PRESENCE"): ["Des revêtements contenant du plomb au-delà"],
+}
+# Values whose word, found once in the whole document, can only be this value (« un
+# appartement » in a narrative report). Never a verdict: « présence » once may be the title
+# (« État relatif à la présence de termites »), « conforme » once the legend of a grid.
+SELF_EVIDENT = frozenset({"appartement", "maison", "immeuble", "local commercial"})
+VOCABULARY_FIELDS = frozenset(
+    {
+        "type_bien",
+        "presence_amiante",
+        "presence_plomb",
+        "presence_termites",
+        "resultat",
+        "exposition",
+    }
+)
+# « Non exposé » is ABSENCE: the written forms of PRESENCE never follow a negation.
+NEGATABLE_VALUES = frozenset({"PRESENCE"})
+# Verdict audit: the OCR may glue a material's location to it (« Conduit Chambre 2 »).
+GLUED_FIELDS = {"materiaux": "localisation"}
+
+
 def read_mock(texte: str, type_code: str, ocr: bool) -> dict[str, Any]:
     """The mock reader, called with a type code (``str``) instead of the enumeration."""
     return extract(texte, TypeDiagnostic(type_code), ocr=ocr)
@@ -1308,4 +1352,13 @@ EXTRACTION = ExtractionSpec(
     field_labels=FIELD_LABELS,
     written_forms=VOCABULARY,
     audited_levels=AUDITED_LEVELS,
+    compact_labels=frozenset(COMPACT_ONLY),
+    wrap_continuations=WRAP_CONTINUATIONS,
+    wrap_stops=WRAP_STOPS,
+    extra_labels=EXTRA_LABELS,
+    verdict_phrases=PHRASES,
+    self_evident=SELF_EVIDENT,
+    vocabulary_fields=VOCABULARY_FIELDS,
+    negatable_values=NEGATABLE_VALUES,
+    glued_fields=GLUED_FIELDS,
 )

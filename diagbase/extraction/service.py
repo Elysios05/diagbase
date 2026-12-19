@@ -9,9 +9,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from diagbase.config import Settings
-from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction.champs import StructureError, loads_tolerant
-from diagbase.extraction.detection import detect_type
+from diagbase.extraction.detection import detect_code, type_member
 from diagbase.extraction.localisation import Zone, localiser
 from diagbase.extraction.pdftext import PdfText, extract_text, scan_reading
 from diagbase.extraction.providers import get_provider
@@ -79,20 +78,21 @@ def run_extraction(
 ) -> ExtractionOutcome:
     """Extract text (OCR fallback), detect the type, route to the type's prompt + schema.
 
-    ``type_force`` (a ``TypeDiagnostic`` value, set when a person reclassified the report) skips
-    the detection: that type's prompt, schema and rules are used and an alert says it was forced.
+    ``type_force`` (a type code, set when a person reclassified the report) skips the
+    detection: that type's prompt, schema and rules are used and an alert says it was forced.
     An unknown code is treated like an unrecognised type (nothing guessed)."""
+    from diagbase.domaines import all_types
+
     pdf = cached_text(pdf_path, settings)
     forced_alert: list[str] = []
+    code: str | None
     if type_force is None:
-        code = detect_type(pdf.texte)
+        code = detect_code(pdf.texte)
+    elif type_force in all_types():
+        code = type_force
+        forced_alert = [f"type de diagnostic forcé par une personne : {code}"]
     else:
-        try:
-            code = TypeDiagnostic(type_force)
-        except ValueError:
-            code = None
-        else:
-            forced_alert = [f"type de diagnostic forcé par une personne : {code.value}"]
+        code = None
     if code is None:
         # No type: an explicit, schema-invalid answer -> handled as a structure error.
         raw = json.dumps(
@@ -101,7 +101,8 @@ def run_extraction(
         )
         return ExtractionOutcome(pdf.texte, pdf.ocr_utilise, None, raw)
     provider = get_provider(settings, ocr=pdf.ocr_utilise)
-    out = provider.extract(pdf.texte, code, tentative)
+    # The member of the enumeration, not the code: fake providers of the tests read ``.value``.
+    out = provider.extract(pdf.texte, type_member(code), tentative)
     # The mock rebuilds its own OCR alerts; a Word document's alerts (checkbox, revisions)
     # exist only here, so they are passed on whatever the provider.
     pass_pdf_alerts = bool(pdf.alertes) and (provider.name == "litellm" or is_docx(pdf_path))
@@ -117,7 +118,7 @@ def run_extraction(
         positions=locate(pdf, out.sortie_brute),
         texte=pdf.texte,
         ocr_utilise=pdf.ocr_utilise,
-        type_detecte=code.value,
+        type_detecte=code,
         sortie_brute=out.sortie_brute,
         tokens_entree=out.tokens_entree,
         tokens_sortie=out.tokens_sortie,
