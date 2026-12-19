@@ -14,9 +14,10 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from diagbase.domaines.immobilier.questions import DICTIONARY_COLUMNS
 from diagbase.models import AliasDictionnaire, RequeteJournal, RetourRequete
-from diagbase.nlsql.dictionary import DICTIONARY_COLUMNS, build_value_dictionary
-from diagbase.nlsql.translator import _key
+from diagbase.nlsql.dictionary import build_value_dictionary
+from diagbase.nlsql.moteur import key
 
 VERDICTS = ("juste", "faux")
 MAX_COMMENT = 1000
@@ -87,10 +88,10 @@ def _proposer_alias(
     reel = build_value_dictionary(session)["valeurs"].get(colonne, [])
     if valeur not in reel:
         raise RetourError(f"« {valeur} » n'est pas une valeur existante de {colonne}.")
-    cle = _key(terme)[:120]
+    cle = key(terme)[:120]
     if not cle:
         raise RetourError("Le mot employé est vide.")
-    if cle == _key(valeur):
+    if cle == key(valeur):
         raise RetourError("Ce mot est déjà la valeur réelle : pas d'alias utile.")
     alias = session.scalar(
         select(AliasDictionnaire).where(

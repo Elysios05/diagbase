@@ -16,7 +16,7 @@ import json
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from diagbase.normalisation import normalize_key
 
@@ -44,21 +44,6 @@ def list_verdicts() -> dict[str, tuple[str, str]]:
             if spec.verdict is not None:
                 out.setdefault(name, (spec.key, spec.verdict))
     return out
-
-
-# Former constants, kept until P1-10 and computed on first access (module ``__getattr__``)
-# so that loading this module never loads the registry.
-if TYPE_CHECKING:
-    SCALAR_VERDICTS: tuple[str, ...]
-    LIST_VERDICTS: dict[str, tuple[str, str]]
-else:
-
-    def __getattr__(name: str) -> Any:
-        if name == "SCALAR_VERDICTS":
-            return scalar_verdicts()
-        if name == "LIST_VERDICTS":
-            return list_verdicts()
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 @dataclass(frozen=True)
@@ -173,7 +158,7 @@ def audit_directory(
     """Run the (mock) extraction on every PDF of a generated set and audit its verdicts."""
     from diagbase.benchmark import compare
     from diagbase.config import Settings
-    from diagbase.extraction.schemas import StructureError, loads_tolerant
+    from diagbase.extraction.champs import StructureError, loads_tolerant
     from diagbase.extraction.service import run_extraction
 
     settings = Settings(ai_provider="mock", data_dir=pdf_dir.parent / "var")
@@ -197,7 +182,7 @@ def audit_directory(
 
 
 def main() -> None:  # pragma: no cover - command line wrapper
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--n", type=int, default=200)

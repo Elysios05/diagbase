@@ -10,8 +10,8 @@ from typing import Any
 import pdfplumber
 import pytest
 
-from diagbase.demo.generator import generate
-from diagbase.demo.layouts import TITRES
+from diagbase.domaines.immobilier.demo.generator import generate
+from diagbase.domaines.immobilier.demo.layouts import TITRES
 from diagbase.extraction.schemas import parse_extraction
 
 N_LIASSES = 6

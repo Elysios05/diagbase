@@ -12,7 +12,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from diagbase.nlsql.translator import fold
+from diagbase.nlsql.moteur import fold
 
 WORD_RE = re.compile(r"[a-z0-9]+")
 

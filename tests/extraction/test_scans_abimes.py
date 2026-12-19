@@ -20,10 +20,10 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from diagbase.extraction import heuristique as h
+from diagbase.domaines.immobilier import extraction as h
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction import pdftext
 from diagbase.extraction.pdftext import Word, deskew, estimate_skew, unrotate_words
-from diagbase.referentiel import TypeDiagnostic
 
 DATA = json.loads(
     (Path(__file__).parent / "data" / "ocr_scans_abimes.json").read_text(encoding="utf-8")
@@ -173,7 +173,7 @@ def _tesseract_fra() -> bool:
 @pytest.mark.skipif(not _tesseract_fra(), reason="tesseract (fra) absent")
 def test_scan_penche_lu_sans_verdict_faux(tmp_path):
     """Graine 42, rapport_0091 rotated as in the damaged set: R06 was read « NON EXPOSÉ »."""
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
     from diagbase.extraction.mesure_lecture import degrade_scan
     from diagbase.extraction.verdicts import VerdictTally, audit_verdicts
 

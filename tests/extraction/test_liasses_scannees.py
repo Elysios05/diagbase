@@ -21,8 +21,8 @@ from PIL import Image
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
-from diagbase.demo.generator import generate
 from diagbase.demo.scan import scan_pdf
+from diagbase.domaines.immobilier.demo.generator import generate
 from diagbase.extraction import decoupage, pdftext
 from diagbase.extraction.decoupage import (
     HEAD_FRACTION,

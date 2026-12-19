@@ -170,8 +170,8 @@ class _DateFigee(dt.date):
 
 
 def groupe_messages() -> dict[str, Any]:
+    from diagbase.domaines.immobilier.types import TypeDiagnostic
     from diagbase.extraction.prompts import build_messages
-    from diagbase.referentiel import TypeDiagnostic
 
     return {
         f"{code.value}/tentative-{t}": build_messages(TEXTE_EXEMPLE, code, t)
@@ -181,8 +181,8 @@ def groupe_messages() -> dict[str, Any]:
 
 
 def groupe_schemas() -> dict[str, Any]:
+    from diagbase.domaines.immobilier.types import TypeDiagnostic
     from diagbase.extraction.schemas import json_schema_for
-    from diagbase.referentiel import TypeDiagnostic
 
     # The key order of a schema is part of the prompt: kept as a list of items too.
     out: dict[str, Any] = {}
@@ -208,9 +208,11 @@ def groupe_vue() -> dict[str, Any]:
 
 
 def groupe_libelles() -> dict[str, Any]:
-    from diagbase.api.colonnes import LIBELLES_COLONNES, libelle_colonne
+    from diagbase.api.colonnes import libelle_colonne
+    from diagbase.domaines.immobilier.colonnes import COLUMN_LABELS as LIBELLES_COLONNES
+    from diagbase.domaines.immobilier.controle import LIBELLES_CHAMPS
     from diagbase.pipeline.depot import LIBELLES_STATUT
-    from diagbase.quality.libelles import LIBELLES_CHAMPS, LIBELLES_VERDICTS_LISTES
+    from diagbase.quality.libelles import LIBELLES_VERDICTS_LISTES
     from diagbase.review.service import LIBELLES_CHOIX
     from diagbase.views import VIEW_COLUMNS
 
@@ -255,8 +257,10 @@ def _demo(racine: Path) -> dict[str, dict[str, Any]]:
     )
     from diagbase.config import Settings
     from diagbase.db import make_engine, session_factory, set_engine
-    from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
-    from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
+    from diagbase.demo.resultat import DEFAULT_DOCX_RATIO
+    from diagbase.domaines.immobilier.demo.generator import generate
+    from diagbase.extraction.champs import StructureError, loads_tolerant
+    from diagbase.extraction.schemas import parse_extraction
     from diagbase.extraction.service import run_extraction
     from diagbase.nlsql.dictionary import build_value_dictionary
     from diagbase.nlsql.guard import check_sql

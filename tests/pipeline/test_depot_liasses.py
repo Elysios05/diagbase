@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 
 from diagbase import models as m
 from diagbase.db import session_factory
-from diagbase.demo.generator import generate
+from diagbase.domaines.immobilier.demo.generator import generate
 from diagbase.models import Statut
 from diagbase.pipeline.depot import DepotRefuse, deposit, scan_inbox
 from diagbase.pipeline.states import transition

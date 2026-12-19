@@ -352,7 +352,7 @@ qu'**une** vue par question ; `diagbase/views.py` reste en place (versions 1 à 
 `python scripts/benchmark.py --n 200 --seed 42 --liasses 10 --scans-abimes 20` donne un `docs/resultats.md`
 identique (hors ligne « Généré le … ») ; e2e, `ruff`, `mypy`, couverture verts.
 
-**Méthode** : code déplacé tel quel ; jusqu'à P1-10 l'ancien module ré-exporte les noms déplacés ; briques
+**Méthode** : code déplacé tel quel ; jusqu'à P1-10 l'ancien module ré-exportait les noms déplacés ; briques
 génériques dans des modules sans import du projet.
 
 | Issue | Équipe | Contenu | Dépend de | Taille |
@@ -375,6 +375,29 @@ génériques dans des modules sans import du projet.
 **Vagues** : 1) P1-0 ‖ P1-1 ; 2) P1-2 ; 3) P1-3a ‖ P1-6a ; 4) P1-3b ‖ P1-4a ‖ P1-5 ‖ P1-6b ‖ P1-7 ;
 5) P1-4b ‖ P1-8 ‖ P1-9 ; 6) P1-10. La phase 1 démarre quand les chantiers en cours au 11 déc (#129, #130, #133,
 #135) sont fusionnés, pour éviter les conflits.
+
+**Bilan (P1-10, 19 déc)** : phase 1 terminée. Les définitions des types (`TypeDiagnostic`, `TYPES`, seuils) sont
+dans `immobilier/types.py`, les modèles Pydantic dans `immobilier/schemas.py`, `ALIAS_FIELDS` et
+`LIBELLES_CHAMPS` dans `immobilier/controle.py` (le cœur les lit par le registre : `quality.aliases.all_alias_fields()`,
+`quality.libelles.field_labels()`). Plus aucun ré-export ni `__getattr__` de compatibilité : `referentiel.py` ne
+garde que `Archetype`, `ValidityRule`, `add_months` ; `extraction/schemas.py` que `parse_extraction` et
+`json_schema_for` ; les modules `extraction/heuristique.py`, `pipeline/versement.py`, `demo/generator.py`,
+`demo/layouts.py` et `demo/liasses.py` sont supprimés. Les tests importent depuis les nouveaux modules ; ceux qui
+ne vérifiaient que la compatibilité sont retirés. Aucun cycle d'import n'a dû être contourné.
+
+Couplages du cœur à l'immobilier qui restent, à traiter en phase 2 (aucun n'est une enveloppe de compatibilité) :
+- l'énumération `TypeDiagnostic` : `detection.detect_type` / `type_scores` / `title_types`, `decoupage.Segment.type`
+  et `extraction/service.py` (type forcé) la rendent encore, car les tests comparent des membres ; le type de
+  retour de `parse_extraction` et de `evaluate` est `ExtractionBase` (annotation seulement) ;
+- `pdftext.reading_score` et la double lecture OCR mesurent une page avec le `Document` du lecteur immobilier ;
+  `demo/docx_render.py` reconnaît les libellés immobiliers (`LABELS`) ;
+- `nlsql` (`translator`, `dictionary`, `expert`, `suggestions`, `variantes`, `retours`) prend par défaut les
+  règles, colonnes et la vue immobilières (`questions=`, `view=`), comme prévu en P3-2 ;
+- `benchmark.py` et les mesures d'extraction (`mesure_lecture`, `mesure_reelle`, `extraction/verdicts.audit_directory`)
+  appellent directement le générateur immobilier ;
+- deux copies de `Domain.lists` restent écrites dans le cœur, testées égales au domaine
+  (`tests/chef/test_domaines.py`) : `quality.verdicts.CLES_LISTES` et `benchmark.LIST_KEYS` ; les libellés des
+  verdicts de listes (`quality.libelles.LIBELLES_VERDICTS_LISTES`) sont encore dans le cœur.
 
 ### 3.2 Phase 2 : les trois domaines vitrines
 

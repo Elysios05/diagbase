@@ -8,16 +8,15 @@ from sqlalchemy.exc import IntegrityError
 
 from diagbase import models as m
 from diagbase.bootstrap import load_reference, migrate, sync_referentiel
-from diagbase.normalisation import cle_identite_bien, normalize_address, similarity
-from diagbase.referentiel import (
+from diagbase.domaines.immobilier.types import (
     DPE_ENERGIE_SEUILS,
     TYPES,
-    Archetype,
     TypeDiagnostic,
-    add_months,
     classe_from_value,
     get_type,
 )
+from diagbase.normalisation import cle_identite_bien, normalize_address, similarity
+from diagbase.referentiel import Archetype, add_months
 
 
 def test_cle_identite_insensible_aux_variantes():

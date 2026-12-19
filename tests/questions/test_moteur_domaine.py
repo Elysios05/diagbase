@@ -8,7 +8,6 @@ names stay importable from their old modules until P1-10.
 
 from __future__ import annotations
 
-import importlib
 import subprocess
 import sys
 from typing import Any
@@ -173,36 +172,6 @@ def test_variants_use_the_columns_given() -> None:
     sql = "SELECT * FROM v WHERE fournisseur = 'Papeterie' AND ville = 'Valbrune'"
     assert [f.colonne for f in text_filters(sql, "sqlite", ("fournisseur",))] == ["fournisseur"]
     assert [f.colonne for f in text_filters(sql, "sqlite")] == ["ville"]
-
-
-# ---------------------------------------------------------------------------------------
-# Former names, re-exported until P1-10
-
-
-@pytest.mark.parametrize(
-    ("module", "name", "new_home"),
-    [
-        ("diagbase.nlsql.translator", "TYPE_PATTERNS", immo),
-        ("diagbase.nlsql.translator", "GROUP_PATTERNS", immo),
-        ("diagbase.nlsql.translator", "CLASS_RE", immo),
-        ("diagbase.nlsql.translator", "fold", moteur),
-        ("diagbase.nlsql.translator", "Traduction", moteur),
-        ("diagbase.nlsql.translator", "GENERAL_LIMIT", moteur),
-        ("diagbase.nlsql.dictionary", "DICTIONARY_COLUMNS", immo),
-        ("diagbase.nlsql.dictionary", "DATE_COLUMNS", immo),
-        ("diagbase.nlsql.expert", "DEFAULT_COLUMNS", immo),
-        ("diagbase.nlsql.expert", "LIKE_ESCAPE", moteur),
-        ("diagbase.nlsql.suggestions", "QUESTIONS_TYPES", immo),
-        ("diagbase.nlsql.variantes", "VARIANT_COLUMNS", immo),
-    ],
-)
-def test_former_names_are_re_exported(module: str, name: str, new_home: Any) -> None:
-    assert getattr(importlib.import_module(module), name) is getattr(new_home, name)
-
-
-def test_former_private_names_still_work() -> None:
-    assert translator._Analyse is Analysis
-    assert translator._columns(["DPE"]) == immo.columns_for(["DPE"])
 
 
 @pytest.mark.parametrize(

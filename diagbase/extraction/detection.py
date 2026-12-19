@@ -3,8 +3,8 @@
 The patterns come from the domains (``ExtractionSpec.rules``): phrases are matched from the
 most specific to the most general, after removing the excluded phrases (a DPE mentions « gaz
 à effet de serre », which is not a gas report). The core functions work on type codes
-(``str``); ``detect_type``, ``type_scores`` and ``title_types`` give the real estate
-enumeration until P1-10.
+(``str``); ``detect_type``, ``type_scores`` and ``title_types`` still give the real estate
+enumeration (phase 1: the pipeline and its tests compare members; codes everywhere in phase 2).
 
 The domain registry is read at each call (a few dozen patterns), never when this module is
 loaded.
@@ -13,10 +13,13 @@ loaded.
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
 
 from diagbase.extraction.domaine import DetectionRule
 from diagbase.normalisation import strip_accents
-from diagbase.referentiel import TypeDiagnostic
+
+if TYPE_CHECKING:
+    from diagbase.domaines.immobilier.types import TypeDiagnostic
 
 MIN_SCORE = 4
 # A rule this heavy is a report title (« Diagnostic de performance énergétique »), not a mention.
@@ -73,19 +76,26 @@ def detect_code(texte: str) -> str | None:
     return best if score >= MIN_SCORE else None
 
 
-# Real estate enumeration, until the types leave referentiel.py (P1-10).
+# Real estate enumeration (phase 1), imported inside the functions: the domain package loads
+# the registry, which this module must not do when it is loaded.
 
 
 def type_scores(texte: str) -> dict[TypeDiagnostic, int]:
     """Score of each type found in ``texte`` (types without any match are absent)."""
+    from diagbase.domaines.immobilier.types import TypeDiagnostic
+
     return {TypeDiagnostic(code): score for code, score in code_scores(texte).items()}
 
 
 def title_types(texte: str) -> set[TypeDiagnostic]:
     """Types whose report title (a rule of weight >= ``TITLE_WEIGHT``) appears in ``texte``."""
+    from diagbase.domaines.immobilier.types import TypeDiagnostic
+
     return {TypeDiagnostic(code) for code in title_codes(texte)}
 
 
 def detect_type(texte: str) -> TypeDiagnostic | None:
+    from diagbase.domaines.immobilier.types import TypeDiagnostic
+
     code = detect_code(texte)
     return None if code is None else TypeDiagnostic(code)

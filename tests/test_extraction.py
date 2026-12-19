@@ -8,18 +8,21 @@ from types import SimpleNamespace
 import pytest
 
 from diagbase.config import Settings
-from diagbase.extraction import heuristique, providers
+from diagbase.domaines.immobilier import extraction as heuristique
+from diagbase.domaines.immobilier.types import TypeDiagnostic as T
+from diagbase.extraction import lecture_mock, providers
 from diagbase.extraction.detection import detect_type
 from diagbase.extraction.pdftext import Word, extract_text, render_lines
-from diagbase.extraction.prompts import SYSTEM_PROMPT, build_messages
+from diagbase.extraction.prompts import build_messages, system_prompt
 from diagbase.extraction.schemas import parse_extraction
 from diagbase.extraction.service import estimate_cost, run_extraction
-from diagbase.referentiel import TypeDiagnostic as T
+
+SYSTEM_PROMPT = system_prompt(heuristique.EXTRACTION)
 
 
 @pytest.fixture(scope="module")
 def demo(tmp_path_factory) -> tuple[Path, list[dict]]:
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     out = tmp_path_factory.mktemp("demo")
     generate(out, n=30, seed=7)
@@ -152,7 +155,7 @@ def test_heuristique_regles_absolues():
     assert heuristique.parse_date("3 février 2020") == "2020-02-03"
     assert heuristique.parse_date("hier") is None
     assert heuristique.parse_type_bien("Château") == "AUTRE: Château"
-    assert heuristique.clean_ocr("Surf.: 12 m? | 3 ug/cm?") == "Surf.: 12 m² | 3 µg/cm²"
+    assert lecture_mock.clean_ocr("Surf.: 12 m? | 3 ug/cm?") == "Surf.: 12 m² | 3 µg/cm²"
 
 
 def test_litellm_mocke(monkeypatch):
@@ -213,7 +216,7 @@ def test_detection_nouveaux_types():
 
 
 def test_mock_nouveaux_types_toutes_mises_en_page(tmp_path):
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path, n=60, seed=11)
     vt = json.loads((tmp_path / "verite_terrain.json").read_text(encoding="utf-8"))

@@ -25,14 +25,11 @@ from diagbase import models as m
 from diagbase.benchmark_domaine import Score
 from diagbase.config import Settings
 from diagbase.domaines import get_domain
-from diagbase.domaines.immobilier.benchmark import FIELD_KINDS
-from diagbase.domaines.immobilier.benchmark import values_match as _eq
+from diagbase.domaines.immobilier.benchmark import values_match
 from diagbase.normalisation import normalize_key
 from diagbase.unites import unit_key
 
 LIST_KEYS = {"points_controle": "code", "materiaux": "materiau", "risques": "code"}
-# Moved to the domain (P1-9); re-exported until P1-10.
-FIELD_KIND = FIELD_KINDS
 
 
 SOURCES = ("texte", "scanné (OCR)", "Word")
@@ -115,8 +112,9 @@ class Rapport:
 def measure_extraction(
     pdf_dir: Path, verite: list[dict[str, Any]], settings: Settings, res: Rapport, limit: int | None
 ) -> dict[str, Any]:
+    from diagbase.extraction.champs import StructureError, loads_tolerant
     from diagbase.extraction.localisation import values_to_locate
-    from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
+    from diagbase.extraction.schemas import parse_extraction
     from diagbase.extraction.service import run_extraction
 
     par_champ: dict[str, Score] = defaultdict(Score)
@@ -178,7 +176,7 @@ def _canon_value(entry: dict[str, Any], champ: str) -> Any:
 def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> dict[str, Any]:
     from diagbase.db import session_factory
     from diagbase.pipeline.workers import run_until_idle
-    from diagbase.quality.aliases import ALIAS_FIELDS
+    from diagbase.quality.aliases import all_alias_fields
     from diagbase.review import service as rv
 
     sf = session_factory()
@@ -216,10 +214,10 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
         todo: list[rv.Decision] = []
         for d in ev.get("desaccords", []):
             canon = _canon_value(entry, d["champ"])
-            alias_ok = d["champ"] in ALIAS_FIELDS
-            if _eq(canon, d.get("valeur_reference")):
+            alias_ok = d["champ"] in all_alias_fields()
+            if values_match(canon, d.get("valeur_reference")):
                 choix = rv.Choix.REFERENCE_ALIAS if alias_ok else rv.Choix.REFERENCE
-            elif _eq(canon, d.get("valeur_ia")):
+            elif values_match(canon, d.get("valeur_ia")):
                 choix = rv.Choix.IA_ALIAS if alias_ok else rv.Choix.IA
             else:
                 choix = rv.Choix.REFERENCE
@@ -350,7 +348,8 @@ def run(
     ``liasses``: bundles measured apart (``measure_liasses``); they never change the figures of
     the regular reports. ``scans_abimes``: damaged copies of that many scans measured apart
     (``measure_scans_abimes``), same guarantee."""
-    from diagbase.demo.generator import DEFAULT_DOCX_RATIO, generate
+    from diagbase.demo.resultat import DEFAULT_DOCX_RATIO
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     ratio = DEFAULT_DOCX_RATIO if docx_ratio is None else docx_ratio
 
@@ -644,7 +643,7 @@ def to_markdown(res: Rapport) -> str:
 
 
 def _payload(sortie_brute: str | None) -> dict[str, Any]:
-    from diagbase.extraction.schemas import StructureError, loads_tolerant
+    from diagbase.extraction.champs import StructureError, loads_tolerant
 
     if not sortie_brute:
         return {}

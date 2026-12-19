@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
-from diagbase.demo.generator import generate
+from diagbase.domaines.immobilier.demo.generator import generate
 from tests.factories import pdf_bytes
 
 

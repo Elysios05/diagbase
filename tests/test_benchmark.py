@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from diagbase.benchmark import Score, _liasses_markdown, compare, run, to_markdown
+from diagbase.benchmark import _liasses_markdown, compare, run, to_markdown
+from diagbase.benchmark_domaine import Score
 
 
 def test_compare_apparie_les_listes_par_code():
@@ -112,7 +113,7 @@ def test_liasse_mal_decoupee_compte_ses_champs_faux(tmp_path, monkeypatch):
 
     from diagbase import db
     from diagbase.benchmark import measure_liasses
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     monkeypatch.setattr(db, "_engine", None)
     demo = tmp_path / "demo"

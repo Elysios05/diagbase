@@ -5,59 +5,35 @@ kept as-is in the structured data (``champs``, ``champ``) so the API can still u
 *text* shown to a reader goes through :func:`libelle_champ` (or :func:`humaniser` for text stored
 before labels existed): "raison sociale du diagnostiqueur".
 
-A test checks that every path the engine can cite has a label here.
+The labels of the paths belong to each domain (real estate: ``domaines/immobilier/controle.py``);
+a test checks that every path the engine can cite has one.
 """
 
 from __future__ import annotations
 
 import re
+from functools import cache
 
-LIBELLES_CHAMPS: dict[str, str] = {
-    # Common block
-    "date_visite": "date de visite",
-    "date_rapport": "date du rapport",
-    "synthese": "synthèse du rapport",
-    "niveau_confiance": "niveau de confiance de l'extraction",
-    "extrait_justificatif": "extrait justificatif",
-    "alertes": "alertes de l'extraction",
-    # Property
-    "bien.adresse": "adresse du bien",
-    "bien.code_postal": "code postal du bien",
-    "bien.ville": "ville du bien",
-    "bien.type_bien": "type de bien",
-    "bien.annee_construction": "année de construction",
-    "bien.surface": "surface habitable",
-    "bien.lot": "numéro de lot",
-    "bien.reference_cadastrale": "référence cadastrale",
-    # Diagnostician
-    "diagnostiqueur.raison_sociale": "raison sociale du diagnostiqueur",
-    "diagnostiqueur.nom_operateur": "nom de l'opérateur",
-    "diagnostiqueur.numero_certification": "numéro de certification du diagnostiqueur",
-    "diagnostiqueur.organisme_certificateur": "organisme certificateur",
-    # Results
-    "resultat.classe_energie": "classe énergie",
-    "resultat.classe_ges": "classe d'émissions de gaz à effet de serre",
-    "resultat.consommation_energie": "consommation d'énergie",
-    "resultat.emissions_ges": "émissions de gaz à effet de serre",
-    "resultat.presence_amiante": "présence d'amiante",
-    "resultat.materiaux": "matériaux repérés",
-    "resultat.concentration_max": "concentration maximale en plomb",
-    "resultat.nombre_unites_diagnostiquees": "nombre d'unités diagnostiquées",
-    "resultat.presence_plomb": "présence de plomb",
-    "resultat.points_controle": "points de contrôle",
-    "resultat.presence_termites": "présence de termites",
-    "resultat.risques": "risques recensés",
-    "resultat.zone_sismicite": "zone de sismicité",
-    "resultat.potentiel_radon": "potentiel radon",
-    "resultat.surface_carrez": "surface Carrez",
-    "resultat.surface_hors_carrez": "surface hors Carrez",
-}
 
-# Longest path first, so ``resultat.surface_hors_carrez`` is never cut by a shorter path.
-_PATHS_BY_LENGTH = sorted(LIBELLES_CHAMPS, key=len, reverse=True)
-_PATTERN = re.compile(
-    r"(?<![\w.])(" + "|".join(re.escape(p) for p in _PATHS_BY_LENGTH) + r")(?![\w.\[])"
-)
+@cache
+def field_labels() -> dict[str, str]:
+    """Labels of the field paths of every domain (``QualitySpec.field_labels``).
+
+    Read from the registry on first use, never when this module is loaded."""
+    from diagbase.domaines import DOMAINES
+
+    return {
+        path: label for d in DOMAINES.values() for path, label in d.quality.field_labels.items()
+    }
+
+
+@cache
+def _pattern() -> re.Pattern[str]:
+    # Longest path first, so ``resultat.surface_hors_carrez`` is never cut by a shorter path.
+    paths_by_length = sorted(field_labels(), key=len, reverse=True)
+    return re.compile(
+        r"(?<![\w.])(" + "|".join(re.escape(p) for p in paths_by_length) + r")(?![\w.\[])"
+    )
 
 
 # Verdict of one item of a result list, cited as ``resultat.<list>[<key>].<verdict>`` (for
@@ -77,8 +53,9 @@ LIBELLE_VERDICT_ILLISIBLE = "verdict illisible sur le scan, à lire sur le docum
 
 def libelle_champ(path: str) -> str:
     """Readable label of a field path; an unknown path is returned unchanged (never hidden)."""
-    if path in LIBELLES_CHAMPS:
-        return LIBELLES_CHAMPS[path]
+    labels = field_labels()
+    if path in labels:
+        return labels[path]
     mo = _LIST_ITEM_PATH.match(path)
     if mo:
         modele = LIBELLES_VERDICTS_LISTES.get((mo["liste"], mo["verdict"]))
@@ -94,4 +71,5 @@ def libelles_champs(paths: list[str]) -> list[str]:
 def humaniser(text: str) -> str:
     """Replace every known technical path inside ``text`` by its label (idempotent)."""
     text = _LIST_ITEM_IN_TEXT.sub(lambda mo: libelle_champ(mo.group(0)), text)
-    return _PATTERN.sub(lambda mo: LIBELLES_CHAMPS[mo.group(1)], text)
+    labels = field_labels()
+    return _pattern().sub(lambda mo: labels[mo.group(1)], text)

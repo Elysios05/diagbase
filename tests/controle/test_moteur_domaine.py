@@ -12,10 +12,10 @@ import pytest
 
 from diagbase.domaines import domain_of_type
 from diagbase.domaines.immobilier import controle
+from diagbase.domaines.immobilier.controle import LIBELLES_CHAMPS
 from diagbase.extraction.schemas import parse_extraction
 from diagbase.quality import domaine, engine
 from diagbase.quality.engine import evaluate
-from diagbase.quality.libelles import LIBELLES_CHAMPS
 from tests.factories import add_reference, dpe_payload, elec_payload
 
 TODAY = date(2026, 11, 1)
@@ -24,15 +24,6 @@ TODAY = date(2026, 11, 1)
 @pytest.fixture
 def ref(session):
     add_reference(session)
-
-
-def test_old_names_are_re_exported_until_p1_10() -> None:
-    assert engine.Check is domaine.Check
-    assert engine.Critere is domaine.Critere
-    assert engine.Desaccord is domaine.Desaccord
-    assert engine.best_ref_bien is controle.best_ref_bien
-    assert engine.BIEN_MATCH_MIN == controle.BIEN_MATCH_MIN
-    assert engine.SURFACE_TOLERANCE == controle.SURFACE_TOLERANCE
 
 
 def test_engine_calls_the_domain_in_the_original_order(session, ref, monkeypatch) -> None:

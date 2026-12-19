@@ -4,14 +4,12 @@ Numbers are stored with their original value and unit (``mesures.valeur_origine`
 ``unite_origine``) and converted to the canonical unit of the type for querying.
 
 The unit tables belong to the domains (``QualitySpec.units``, P1-4b); this module merges them
-and refuses two domains that give the same kind different tables. ``UNITS`` (the merged
-tables) stays importable from here until P1-10.
+and refuses two domains that give the same kind different tables.
 """
 
 from __future__ import annotations
 
 import re
-from typing import Any
 
 from diagbase.normalisation import strip_accents
 
@@ -32,13 +30,6 @@ def all_units() -> dict[str, tuple[str, dict[str, float]]]:
                 raise ValueError(f"grandeur « {kind} » déclarée avec deux tables d'unités")
             merged[kind] = table
     return merged
-
-
-def __getattr__(name: str) -> Any:
-    # ``UNITS`` moved to the domains (P1-4b); old imports keep working until P1-10.
-    if name == "UNITS":
-        return all_units()
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def unit_key(unit: str) -> str:

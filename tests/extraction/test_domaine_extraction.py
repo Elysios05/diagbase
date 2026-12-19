@@ -16,18 +16,18 @@ import pytest
 
 from diagbase.domaines import all_types
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
+from diagbase.domaines.immobilier import schemas as immobilier_schemas
 from diagbase.domaines.immobilier.extraction import EXTRACTION
-from diagbase.extraction import champs, detection, prompts, schemas
+from diagbase.domaines.immobilier.types import TypeDiagnostic
+from diagbase.extraction import detection, prompts, schemas
 from diagbase.extraction import verdicts as extraction_verdicts
 from diagbase.extraction.providers import MockProvider
-from diagbase.referentiel import TypeDiagnostic
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_system_prompt_is_assembled_from_the_domain() -> None:
     texte = prompts.system_prompt(EXTRACTION)
-    assert texte == prompts.SYSTEM_PROMPT
     assert texte.startswith(EXTRACTION.intro + "\n")
     assert f"(par exemple : {EXTRACTION.deduction_examples})." in texte
     assert f"Un verdict ({EXTRACTION.verdict_examples}) illisible" in texte
@@ -58,15 +58,6 @@ def test_messages_accept_a_plain_type_code() -> None:
     assert "(Constat de risque d'exposition au plomb" in par_code[1]["content"]
 
 
-def test_legacy_prompt_names() -> None:
-    assert {
-        TypeDiagnostic(code): text for code, text in EXTRACTION.instructions.items()
-    } == prompts.TYPE_INSTRUCTIONS
-    assert all(isinstance(code, TypeDiagnostic) for code in prompts.TYPE_INSTRUCTIONS)
-    with pytest.raises(AttributeError):
-        _ = prompts.INCONNU  # type: ignore[attr-defined]
-
-
 def test_every_type_has_an_instruction() -> None:
     assert set(EXTRACTION.instructions) == set(all_types())
 
@@ -74,16 +65,9 @@ def test_every_type_has_an_instruction() -> None:
 def test_schemas_come_from_the_registry() -> None:
     for code, document_type in all_types().items():
         assert schemas.json_schema_for(code) == document_type.schema.model_json_schema()
-        assert schemas.SCHEMAS[TypeDiagnostic(code)] is document_type.schema
+        assert immobilier_schemas.SCHEMAS[TypeDiagnostic(code)] is document_type.schema
     with pytest.raises(schemas.StructureError, match="type_diagnostic inconnu : 'FACTURE'"):
         schemas.parse_extraction({"type_diagnostic": "FACTURE"})
-
-
-def test_generic_bricks_are_re_exported() -> None:
-    for name in ("Strict", "vocabulary", "Nombre", "DateFr", "Mesure", "AUTRE_RE"):
-        assert getattr(schemas, name) is getattr(champs, name)
-    assert schemas.loads_tolerant is champs.loads_tolerant
-    assert schemas.StructureError is champs.StructureError
 
 
 def test_champs_imports_nothing_from_the_project() -> None:
@@ -114,7 +98,7 @@ def test_mock_provider_uses_the_domain_reader() -> None:
 
 def test_audited_levels_complete_the_domain_verdicts() -> None:
     audites = IMMOBILIER.verdicts + IMMOBILIER.extraction.audited_levels
-    assert audites == extraction_verdicts.SCALAR_VERDICTS
+    assert audites == extraction_verdicts.scalar_verdicts()
 
 
 CORE = (
@@ -127,13 +111,7 @@ CORE = (
 
 @pytest.mark.parametrize("module", CORE)
 def test_core_modules_do_not_load_the_registry(module: str) -> None:
-    # The registry imports pipeline.versement, which imports extraction.schemas: a core module
-    # that loaded the registry when it is loaded would make an import cycle.
+    # The domain modules import these core modules: a core module that loaded the registry
+    # when it is loaded could make an import cycle.
     code = f"import sys, {module}; assert 'diagbase.domaines' not in sys.modules"
-    subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True)
-
-
-@pytest.mark.parametrize("module", ["diagbase.pipeline.versement", "diagbase.extraction.providers"])
-def test_import_order_does_not_matter(module: str) -> None:
-    code = f"import {module}; from diagbase.extraction.prompts import SYSTEM_PROMPT"
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True)

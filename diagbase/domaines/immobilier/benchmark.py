@@ -1,5 +1,5 @@
 """Qualité: checks of the committed rows of the real estate domain (moved from
-:mod:`diagbase.benchmark` in P1-9, which re-exports these names until P1-10)."""
+:mod:`diagbase.benchmark` in P1-9)."""
 
 from __future__ import annotations
 

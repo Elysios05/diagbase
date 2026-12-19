@@ -497,7 +497,7 @@ def test_service_ask_logs(settings, engine, session, donnees):
 
 def test_service_refusal_logged(settings, engine, session, donnees, monkeypatch):
     from diagbase.nlsql import service
-    from diagbase.nlsql.translator import Traduction
+    from diagbase.nlsql.moteur import Traduction
 
     monkeypatch.setattr(
         service,

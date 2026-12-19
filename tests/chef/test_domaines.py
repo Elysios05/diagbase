@@ -13,15 +13,16 @@ from diagbase import benchmark
 from diagbase.domaines import DOMAINES, all_types, domain_of_type, get_domain
 from diagbase.domaines.contrat import Domain
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
+from diagbase.domaines.immobilier import extraction as heuristique
 from diagbase.domaines.immobilier import versement as immo_versement
-from diagbase.extraction import heuristique, localisation
+from diagbase.domaines.immobilier.types import TYPES, TypeDiagnostic
+from diagbase.extraction import localisation
 from diagbase.extraction import verdicts as extraction_verdicts
-from diagbase.extraction.prompts import SYSTEM_PROMPT
+from diagbase.extraction.prompts import system_prompt
 from diagbase.normalisation import standardise_text
 from diagbase.quality import verdicts as quality_verdicts
-from diagbase.referentiel import TYPES, TypeDiagnostic
-from diagbase.review import service as review_service
 
+SYSTEM_PROMPT = system_prompt(IMMOBILIER.extraction)
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "diagbase"
 
@@ -131,7 +132,7 @@ CONTRACT_MODULES = (
     "diagbase.demo.domaine",
     "diagbase.benchmark_domaine",
 )
-CONTRACT_ALLOWED = {"diagbase.extraction.schemas", "diagbase.models", "diagbase.referentiel"}
+CONTRACT_ALLOWED = {"diagbase.extraction.champs", "diagbase.models", "diagbase.referentiel"}
 
 
 def _module_name(path: Path) -> str:
@@ -192,9 +193,9 @@ def _transitive_imports(module: str) -> set[str]:
     return seen
 
 
-# Leaf modules inside a service package: ``diagbase.api`` only imports its routers inside
-# ``register_routes``, and ``api.colonnes`` imports nothing (its labels move in P1-8).
-NOT_SERVICES = {"diagbase.api", "diagbase.api.colonnes"}
+# Leaf module inside a service package: ``diagbase.api`` only imports its routers inside
+# ``register_routes``.
+NOT_SERVICES = {"diagbase.api"}
 
 
 def _is_service(module: str) -> bool:
@@ -226,8 +227,8 @@ def test_contract_modules_are_leaves(module: str) -> None:
 
 
 # ---------------------------------------------------------------------------------------
-# Phase 1: the real estate domain describes the existing code exactly. Where a value had to
-# be copied (its module is a service), both copies must stay equal until the core reads it.
+# The real estate domain describes the existing code exactly; the few tables still written
+# in a core module (list keys of the quality and benchmark code) must stay equal to it.
 
 
 def test_types_match_the_catalogue() -> None:
@@ -252,28 +253,22 @@ def test_short_labels_match_the_interface() -> None:
 
 def test_lists_match_every_existing_copy() -> None:
     keys = {name: spec.key for name, spec in IMMOBILIER.lists.items()}
-    assert keys == localisation.LIST_KEYS
+    assert keys == localisation._tables({}).list_keys
     assert keys == quality_verdicts.CLES_LISTES
     assert keys == benchmark.LIST_KEYS
     assert {
         name: (spec.key, spec.verdict) for name, spec in IMMOBILIER.lists.items()
-    } == extraction_verdicts.LIST_VERDICTS
+    } == extraction_verdicts.list_verdicts()
 
 
 def test_scalar_verdicts_are_audited() -> None:
     assert IMMOBILIER.verdicts == heuristique.VERDICT_SCALARS
-    assert set(IMMOBILIER.verdicts) <= set(extraction_verdicts.SCALAR_VERDICTS)
+    assert set(IMMOBILIER.verdicts) <= set(extraction_verdicts.scalar_verdicts())
 
 
 def test_prompt_pieces_come_from_the_prompt() -> None:
     assert SYSTEM_PROMPT.startswith(IMMOBILIER.extraction.intro + "\n")
     assert f"({IMMOBILIER.extraction.verdict_examples})" in SYSTEM_PROMPT
-
-
-def test_copied_values_stay_equal() -> None:
-    assert IMMOBILIER.quality.review_fields == review_service.REVIEW_FIELDS
-    assert IMMOBILIER.quality.numeric_fields == review_service.NUMERIC_FIELDS
-    assert IMMOBILIER.benchmark.field_kinds == benchmark.FIELD_KIND
 
 
 def test_read_mock_is_the_heuristic_reader() -> None:

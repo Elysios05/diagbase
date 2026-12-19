@@ -144,7 +144,7 @@ def _tesseract_fra() -> bool:
 def test_scan_reel_meme_texte_et_memes_mots(tmp_path, monkeypatch):
     """A generated scan read sequentially in three colour channels (as before #109) and read
     in parallel in one grey channel: the very same text and word boxes."""
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path, n=20, seed=42, docx_ratio=0)
     verite = json.loads((tmp_path / "verite_terrain.json").read_text(encoding="utf-8"))

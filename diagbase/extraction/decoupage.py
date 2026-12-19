@@ -32,6 +32,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction.detection import (
     TITLE_WEIGHT,
     code_scores,
@@ -50,7 +51,6 @@ from diagbase.extraction.pdftext import (
 )
 from diagbase.normalisation import strip_accents
 from diagbase.pdfium_verrou import PDFIUM
-from diagbase.referentiel import TypeDiagnostic
 
 log = logging.getLogger(__name__)
 
@@ -163,7 +163,7 @@ def decouper_pages(pages: list[str]) -> list[Segment]:
             current.raisons.append(f"page {number} : {info.raison}")
             continue
         start = number - len(pending)
-        # Segments keep the real estate enumeration until the types move (P1-10).
+        # Segments keep the real estate enumeration in phase 1 (pipeline and tests compare members).
         code = None if info.type is None else TypeDiagnostic(info.type)
         segments.append(Segment(code, start, number, [*pending]))
         segments[-1].raisons.append(f"page {number} : {info.raison}")

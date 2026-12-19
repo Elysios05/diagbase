@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
-from diagbase.extraction import heuristique as h
-from diagbase.referentiel import TypeDiagnostic
+from diagbase.domaines.immobilier import extraction as h
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 
 T = TypeDiagnostic
 HEAD = "Cabinet Fictif\nRéf. FIC-24-0001\n"

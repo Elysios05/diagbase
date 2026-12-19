@@ -4,7 +4,7 @@ into several reports, and the detail of a report that comes from a bundle.
 Needs a running server with the build, a demo base (``diagbase demo``: it deposits bundles too)
 and two bundle PDFs not yet deposited (one per screen size: without a worker, the same file
 sent twice is refused as « en cours de traitement »), for instance generated with
-``diagbase.demo.generator.generate(out, n=4, seed=7, n_liasses=4)``.
+``diagbase.domaines.immobilier.demo.generator.generate(out, n=4, seed=7, n_liasses=4)``.
 Usage: python web/scripts/captures_liasses.py a.pdf b.pdf [base_url] [out_dir] [chrome_path]
 """
 

@@ -6,9 +6,8 @@ Upserts by identity keys: a property by ``cle_identite``, a diagnostician by cer
 number, a diagnostic by ``(bien_id, type_diagnostic, date_visite, diagnostiqueur_id)``.
 Re-filing a report updates; it never duplicates.
 
-Moved as is from :mod:`diagbase.pipeline.versement`, which re-exports these names until P1-10.
-Import rule (tests/chef/test_domaines.py): only leaf modules here, never a service. The
-Pydantic models still live in ``extraction/schemas.py`` until P1-10 (decision on #167).
+Moved as is from ``diagbase.pipeline.versement`` (P1-5). Import rule
+(tests/chef/test_domaines.py): only leaf modules here, never a service.
 """
 
 from __future__ import annotations
@@ -18,7 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
-from diagbase.extraction.schemas import (
+from diagbase.domaines.immobilier.schemas import (
     ExtractionAmiante,
     ExtractionBase,
     ExtractionCarrez,
@@ -28,11 +27,11 @@ from diagbase.extraction.schemas import (
     ExtractionGaz,
     ExtractionPlomb,
     ExtractionTermites,
-    Mesure,
 )
+from diagbase.domaines.immobilier.types import PLOMB_SEUIL_MG_CM2, get_type
+from diagbase.extraction.champs import Mesure
 from diagbase.normalisation import cle_identite_bien, normalize_address
 from diagbase.pipeline.domaine import CommitSpec
-from diagbase.referentiel import PLOMB_SEUIL_MG_CM2, get_type
 from diagbase.unites import UnknownUnit, to_canonical
 
 

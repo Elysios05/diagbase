@@ -17,9 +17,9 @@ import pytest
 from diagbase.domaines import DOMAINES
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
 from diagbase.domaines.immobilier import extraction as immo
-from diagbase.extraction import heuristique, lecture_mock, localisation
+from diagbase.domaines.immobilier.types import TypeDiagnostic
+from diagbase.extraction import lecture_mock, localisation
 from diagbase.extraction import verdicts as extraction_verdicts
-from diagbase.referentiel import TypeDiagnostic
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -107,20 +107,6 @@ def test_verdict_fields_are_read_from_the_domain() -> None:
     )
 
 
-def test_heuristique_re_exports_the_moved_names() -> None:
-    # Generic names: the very objects of lecture_mock.
-    for name in heuristique.__all__:
-        assert getattr(heuristique, name) is getattr(lecture_mock, name)
-    # Real estate names: the very objects of the domain module.
-    for name in ("extract", "LABELS", "Document", "VERDICT_SCALARS", "_dpe", "_erp_line"):
-        assert getattr(heuristique, name) is getattr(immo, name)
-    assert heuristique.clear_unreadable_verdicts is immo.clear_unreadable_verdicts
-    with pytest.raises(AttributeError):
-        heuristique.nom_inconnu  # noqa: B018
-    with pytest.raises(AttributeError):
-        heuristique.__path__  # noqa: B018
-
-
 # --- Localisation and verdict audit read the domain --------------------------------------
 
 
@@ -134,18 +120,6 @@ def test_localisation_tables_come_from_the_domain_of_the_type() -> None:
     assert localisation._tables({}) == tables
     assert localisation._tables({"type_diagnostic": "INCONNU"}) == tables
     assert len(DOMAINES) == 1  # with several domains, the union is checked in phase 2
-
-
-def test_localisation_keeps_its_former_names() -> None:
-    assert localisation.FIELD_LABELS is immo.FIELD_LABELS
-    assert localisation.VOCABULARY is immo.VOCABULARY
-    assert localisation.LIST_KEYS == {
-        "points_controle": "code",
-        "materiaux": "materiau",
-        "risques": "code",
-    }
-    with pytest.raises(AttributeError):
-        localisation.NOM_INCONNU  # noqa: B018
 
 
 def test_verdict_audit_reads_the_domains() -> None:
@@ -163,17 +137,12 @@ def test_verdict_audit_reads_the_domains() -> None:
         "materiaux": ("materiau", "resultat"),
         "risques": ("code", "exposition"),
     }
-    assert extraction_verdicts.scalar_verdicts() == extraction_verdicts.SCALAR_VERDICTS
-    assert extraction_verdicts.list_verdicts() == extraction_verdicts.LIST_VERDICTS
-    with pytest.raises(AttributeError):
-        extraction_verdicts.NOM_INCONNU  # noqa: B018
 
 
 # --- Import rule -------------------------------------------------------------------------
 
 CORE = (
     "diagbase.extraction.lecture_mock",
-    "diagbase.extraction.heuristique",
     "diagbase.extraction.localisation",
     "diagbase.extraction.verdicts",
 )
@@ -182,12 +151,4 @@ CORE = (
 @pytest.mark.parametrize("module", CORE)
 def test_core_modules_do_not_load_the_registry(module: str) -> None:
     code = f"import sys, {module}; assert 'diagbase.domaines' not in sys.modules"
-    subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True)
-
-
-@pytest.mark.parametrize(
-    "first", ["diagbase.extraction.heuristique", "diagbase.demo.docx_render", "diagbase.domaines"]
-)
-def test_import_order_does_not_matter(first: str) -> None:
-    code = f"import {first}; from diagbase.extraction.heuristique import LABELS, extract"
     subprocess.run([sys.executable, "-c", code], cwd=ROOT, check=True)

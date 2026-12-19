@@ -14,7 +14,6 @@ from typing import Any
 import sqlglot
 from sqlglot import exp
 
-# Variant-prone columns of the domain (moved in P1-7, re-exported until P1-10).
 from diagbase.domaines.immobilier.questions import VARIANT_COLUMNS
 from diagbase.normalisation import normalize_key, similarity
 

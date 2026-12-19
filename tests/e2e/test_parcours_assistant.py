@@ -24,7 +24,7 @@ FINIS = {"PARSED", "REVIEW_REQUIRED", "COMMITTED"}
 @pytest.fixture(scope="module")
 def demo(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[dict]]:
     """A small set is enough here (overrides the 100 reports of conftest)."""
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     out = tmp_path_factory.mktemp("demo-assistant")
     generate(out, n=6, seed=5, docx_ratio=0.0)

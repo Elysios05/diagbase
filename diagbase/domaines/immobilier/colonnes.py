@@ -2,7 +2,7 @@
 
 The questions screen never shows a technical column name: every column of the domain's view
 (:data:`diagbase.domaines.immobilier.vue.VIEW`) has its heading here (a test checks it).
-Moved from ``diagbase.api.colonnes`` as is (P1-8); that module re-exports it until P1-10.
+Moved from ``diagbase.api.colonnes`` as is (P1-8).
 """
 
 from __future__ import annotations

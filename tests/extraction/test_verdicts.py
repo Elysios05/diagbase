@@ -14,11 +14,11 @@ from typing import Any
 
 import pytest
 
-from diagbase.extraction import heuristique as h
+from diagbase.domaines.immobilier import extraction as h
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction.detection import detect_type
 from diagbase.extraction.providers import MockProvider
 from diagbase.extraction.verdicts import VerdictTally, audit_directory, audit_verdicts
-from diagbase.referentiel import TypeDiagnostic
 
 DATA = Path(__file__).parent / "data" / "ocr_verdicts.json"
 
@@ -179,7 +179,7 @@ def _tesseract_fra() -> bool:
 
 @pytest.mark.skipif(not _tesseract_fra(), reason="tesseract (fra) absent")
 def test_scans_generes_zero_verdict_faux(tmp_path):
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path, n=20, seed=42)  # 2 scans (électricité, DPE), deterministic
     verite = json.loads((tmp_path / "verite_terrain.json").read_text(encoding="utf-8"))

@@ -101,13 +101,22 @@ cd web && npm run lint && npm run build && npm test -- --run
 
 ## Ajouter un type de diagnostic
 
-1. `diagbase/referentiel.py` : une entrée `TypeDefinition` (archétype, champs obligatoires,
-   règle de validité, unité canonique, mots-clés).
-2. `diagbase/extraction/schemas.py` : le schéma Pydantic de son résultat, ajouté à `SCHEMAS`.
-3. `diagbase/extraction/detection.py` et `prompts.py` : règles de détection et consignes.
-4. `diagbase/pipeline/versement.py` : le stockage selon l'archétype.
+Un type appartient à un domaine (`diagbase/domaines/<code>/`, voir [domaines.md](domaines.md)) ;
+pour l'immobilier :
+
+1. `domaines/immobilier/types.py` : une valeur de `TypeDiagnostic` et une entrée `TypeDefinition`
+   dans `TYPES` (archétype, champs obligatoires, règle de validité, unité canonique, mots-clés),
+   plus son libellé court.
+2. `domaines/immobilier/schemas.py` : le modèle Pydantic de son résultat, ajouté à `SCHEMAS`.
+3. `domaines/immobilier/extraction.py` : motifs de détection (`RULES`), consigne du prompt et
+   lecteur mock.
+4. `domaines/immobilier/controle.py` et `versement.py` : contrôles qualité et stockage selon
+   l'archétype.
 5. Une migration n'est nécessaire que si le modèle change ; `sync_referentiel` met la table
    `types_diagnostic` à jour au démarrage (`diagbase init`).
+
+Le cœur (`extraction/`, `quality/`, `pipeline/`…) lit tout cela par le registre
+(`diagbase.domaines.all_types()`, `domain_of_type()`) : il n'y a rien à y modifier.
 
 ## Ajouter un endpoint
 

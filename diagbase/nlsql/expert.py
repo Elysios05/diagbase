@@ -13,8 +13,6 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 from sqlglot import exp
 
-# Default columns of the domain and LIKE escape of the engine (moved in P1-7, re-exported
-# until P1-10).
 from diagbase.domaines.immobilier.questions import DEFAULT_COLUMNS
 from diagbase.nlsql.moteur import LIKE_ESCAPE
 from diagbase.views import VIEW_COLUMNS, VIEW_NAME

@@ -1,7 +1,9 @@
 """Registry of the domains, written by hand (docs/domaines.md §2.3).
 
 No plugin discovery, no decorator: adding a domain = importing its package below and adding
-its ``DOMAIN`` to the tuple. Phase 1: nothing in the core reads this registry yet.
+its ``DOMAIN`` to the tuple. The core reads every domain-specific piece through this registry
+(docs/domaines.md §2.3); a core module reads it inside its functions, so that loading the core
+never loads the domains.
 """
 
 from __future__ import annotations

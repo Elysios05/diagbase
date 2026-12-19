@@ -9,16 +9,18 @@ from sqlalchemy import func, select, text
 
 from diagbase import models as m
 from diagbase.db import session_factory
+from diagbase.domaines.immobilier.versement import commit_extraction
 from diagbase.extraction import service as extraction_service
-from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
+from diagbase.extraction.champs import StructureError, loads_tolerant
+from diagbase.extraction.schemas import parse_extraction
 from diagbase.models import Statut, utcnow
 from diagbase.normalisation import cle_identite_bien, normalize_lot
 from diagbase.ops import score_drift, set_role
 from diagbase.pipeline import workers
 from diagbase.pipeline.depot import deposit
-from diagbase.pipeline.versement import commit_extraction
 from diagbase.quality.aliases import upsert_alias
-from diagbase.quality.engine import Check, Critere, evaluate
+from diagbase.quality.domaine import Check, Critere
+from diagbase.quality.engine import evaluate
 from diagbase.review import service as rv
 from diagbase.review.service import Choix, RevueError
 from tests.factories import FakeExtraction, add_reference, dpe_payload, pdf_bytes

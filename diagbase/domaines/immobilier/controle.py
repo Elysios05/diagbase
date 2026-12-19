@@ -7,9 +7,9 @@ were, and the generic engine calls them in the same order.
 
 P1-4b moved the rest here as it was: the fields and manual entries of the review (from
 ``review.service``), the standardisation rules of ``normalisation.standardise_text``, the
-cadastral alias guard (``review.garde_alias``, issue #74) and the unit tables (``unites``).
-The old modules re-export these names until P1-10; the generic code reads them from the
-registry.
+cadastral alias guard (``review.garde_alias``, issue #74) and the unit tables (``unites``);
+P1-10 the identity fields (``quality.aliases``) and the field labels (``quality.libelles``).
+The generic code reads all of them from the registry.
 """
 
 from __future__ import annotations
@@ -23,8 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
-from diagbase.extraction.schemas import (
-    AUTRE_RE,
+from diagbase.domaines.immobilier.schemas import (
     ExtractionAmiante,
     ExtractionBase,
     ExtractionCarrez,
@@ -33,8 +32,14 @@ from diagbase.extraction.schemas import (
     ExtractionERP,
     ExtractionGaz,
     ExtractionPlomb,
-    Mesure,
 )
+from diagbase.domaines.immobilier.types import (
+    DPE_ENERGIE_SEUILS,
+    DPE_GES_SEUILS,
+    PLOMB_SEUIL_MG_CM2,
+    classe_from_value,
+)
+from diagbase.extraction.champs import AUTRE_RE, Mesure
 from diagbase.normalisation import (
     is_sentinel,
     normalize_address,
@@ -42,7 +47,7 @@ from diagbase.normalisation import (
     normalize_lot,
     similarity,
 )
-from diagbase.quality.aliases import ALIAS_FIELDS, get_path
+from diagbase.quality.aliases import get_path
 from diagbase.quality.domaine import (
     AliasAConfirmer,
     AliasLookup,
@@ -53,14 +58,61 @@ from diagbase.quality.domaine import (
     Plausibility,
     QualitySpec,
 )
-from diagbase.quality.libelles import LIBELLES_CHAMPS
-from diagbase.referentiel import (
-    DPE_ENERGIE_SEUILS,
-    DPE_GES_SEUILS,
-    PLOMB_SEUIL_MG_CM2,
-    classe_from_value,
-)
 from diagbase.unites import UnknownUnit, to_canonical
+
+# Identity fields: a disagreement with the reference asks a person to arbitrate, and the
+# answer is learnt as an alias (SPEC §6).
+ALIAS_FIELDS: tuple[str, ...] = (
+    "diagnostiqueur.raison_sociale",
+    "diagnostiqueur.organisme_certificateur",
+    "diagnostiqueur.numero_certification",
+    "bien.ville",
+    "bien.adresse",
+    "bien.reference_cadastrale",
+    "bien.lot",
+)
+
+# French labels of the field paths the quality engine can cite (``quality.libelles``).
+LIBELLES_CHAMPS: dict[str, str] = {
+    # Common block
+    "date_visite": "date de visite",
+    "date_rapport": "date du rapport",
+    "synthese": "synthèse du rapport",
+    "niveau_confiance": "niveau de confiance de l'extraction",
+    "extrait_justificatif": "extrait justificatif",
+    "alertes": "alertes de l'extraction",
+    # Property
+    "bien.adresse": "adresse du bien",
+    "bien.code_postal": "code postal du bien",
+    "bien.ville": "ville du bien",
+    "bien.type_bien": "type de bien",
+    "bien.annee_construction": "année de construction",
+    "bien.surface": "surface habitable",
+    "bien.lot": "numéro de lot",
+    "bien.reference_cadastrale": "référence cadastrale",
+    # Diagnostician
+    "diagnostiqueur.raison_sociale": "raison sociale du diagnostiqueur",
+    "diagnostiqueur.nom_operateur": "nom de l'opérateur",
+    "diagnostiqueur.numero_certification": "numéro de certification du diagnostiqueur",
+    "diagnostiqueur.organisme_certificateur": "organisme certificateur",
+    # Results
+    "resultat.classe_energie": "classe énergie",
+    "resultat.classe_ges": "classe d'émissions de gaz à effet de serre",
+    "resultat.consommation_energie": "consommation d'énergie",
+    "resultat.emissions_ges": "émissions de gaz à effet de serre",
+    "resultat.presence_amiante": "présence d'amiante",
+    "resultat.materiaux": "matériaux repérés",
+    "resultat.concentration_max": "concentration maximale en plomb",
+    "resultat.nombre_unites_diagnostiquees": "nombre d'unités diagnostiquées",
+    "resultat.presence_plomb": "présence de plomb",
+    "resultat.points_controle": "points de contrôle",
+    "resultat.presence_termites": "présence de termites",
+    "resultat.risques": "risques recensés",
+    "resultat.zone_sismicite": "zone de sismicité",
+    "resultat.potentiel_radon": "potentiel radon",
+    "resultat.surface_carrez": "surface Carrez",
+    "resultat.surface_hors_carrez": "surface hors Carrez",
+}
 
 REVIEW_FIELDS: tuple[str, ...] = (
     "type_diagnostic",

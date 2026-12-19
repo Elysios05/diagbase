@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from diagbase import models as m
 from diagbase.db import session_factory
-from diagbase.extraction import heuristique
+from diagbase.domaines.immobilier import extraction as heuristique
 from diagbase.extraction import service as extraction_service
 from diagbase.extraction.schemas import parse_extraction
 from diagbase.models import Statut

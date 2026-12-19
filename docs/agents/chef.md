@@ -244,3 +244,13 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   Empreintes identiques, 1515 tests, e2e local vert. Décision sur #177 : option A (`QualitySpec.manual_entries`
   et l'exception générique `AliasAConfirmer` gardées, §2.2 à jour) ; `ALIAS_FIELDS` et `LIBELLES_CHAMPS` passeront
   dans le domaine à P1-10. Reste de la phase 1 : P1-9 (#149, PR #179) et #176 (e2e instable), puis P1-10.
+- 19 déc : P1-10 (#150, branche `chef/issue-150-p1-10-final`), **fin de la phase 1**. Types (`TypeDiagnostic`,
+  `TYPES`, seuils) dans `immobilier/types.py`, modèles Pydantic dans `immobilier/schemas.py` (#167),
+  `ALIAS_FIELDS` et `LIBELLES_CHAMPS` dans `immobilier/controle.py` (#177, lus par le registre). Tous les
+  ré-exports et `__getattr__` de compatibilité retirés ; `heuristique.py`, `pipeline/versement.py`,
+  `demo/generator|layouts|liasses.py` supprimés ; `api/exploitation.py` passe par `verifier_alias`. Tests : seules
+  les lignes d'import changent, sauf 31 cas qui ne vérifiaient que la compatibilité (retirés) et quelques
+  assertions qui lisaient un ancien nom et lisent son équivalent exact (liste dans la PR). Aucun cycle d'import à
+  contourner. Vérifié : empreintes identiques, benchmark identique à main, 1489 tests, couverture, e2e, web.
+  Couplages restants listés dans `docs/domaines.md` §3.1 (bilan) pour la phase 2. Prochaine étape : fusion, puis
+  lancer la phase 2 (socle P2-0a/b/c).

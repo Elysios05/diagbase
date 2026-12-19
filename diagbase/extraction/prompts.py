@@ -8,13 +8,9 @@ domain registry is read only when a prompt is built, never when this module is l
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
 
 from diagbase.extraction.domaine import ExtractionSpec
 from diagbase.extraction.schemas import json_schema_for
-
-if TYPE_CHECKING:
-    from diagbase.referentiel import TypeDiagnostic
 
 # Placeholders: {intro}, {deduction_examples}, {verdict_examples} (see ExtractionSpec).
 _SYSTEM_TEMPLATE = """{intro}
@@ -65,21 +61,3 @@ def build_messages(texte: str, code: str, tentative: int = 0) -> list[dict[str, 
             "Vérifie la conformité au schéma et recopie les valeurs exactement."
         )
     return [{"role": "system", "content": system_prompt(spec)}, {"role": "user", "content": user}]
-
-
-# Names of the real estate domain kept here until P1-10. Built on first access (module
-# ``__getattr__``) so that loading this module never loads the registry.
-if TYPE_CHECKING:
-    SYSTEM_PROMPT: str
-    TYPE_INSTRUCTIONS: dict[TypeDiagnostic, str]
-else:
-
-    def __getattr__(name: str) -> Any:
-        from diagbase.domaines.immobilier.extraction import EXTRACTION
-        from diagbase.referentiel import TypeDiagnostic
-
-        if name == "SYSTEM_PROMPT":
-            return system_prompt(EXTRACTION)
-        if name == "TYPE_INSTRUCTIONS":
-            return {TypeDiagnostic(c): text for c, text in EXTRACTION.instructions.items()}
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

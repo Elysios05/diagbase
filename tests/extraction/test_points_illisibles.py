@@ -15,11 +15,11 @@ from typing import Any
 import pytest
 
 from diagbase.config import Settings
-from diagbase.extraction import heuristique as h
+from diagbase.domaines.immobilier import extraction as h
+from diagbase.domaines.immobilier.types import TypeDiagnostic
 from diagbase.extraction.service import run_extraction
 from diagbase.extraction.verdicts import VerdictTally, audit_verdicts
 from diagbase.quality.verdicts import verdicts_bloquants
-from diagbase.referentiel import TypeDiagnostic
 
 DATA = Path(__file__).parent / "data" / "ocr_points_illisibles.json"
 PREFIX = h.UNREADABLE_VERDICT
@@ -156,7 +156,7 @@ def test_lignes_hors_tableau_ignorees():
 
 def test_aucune_alerte_sur_les_pdf_texte(tmp_path: Path):
     pytest.importorskip("reportlab")
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     generate(tmp_path / "jeu", n=60, seed=11)
     verite = json.loads((tmp_path / "jeu" / "verite_terrain.json").read_text(encoding="utf-8"))

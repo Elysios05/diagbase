@@ -23,7 +23,8 @@ from diagbase import passages
 from diagbase.config import Settings, get_settings
 from diagbase.domaines import domain_of_type
 from diagbase.extraction import service as extraction_service
-from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
+from diagbase.extraction.champs import StructureError, loads_tolerant
+from diagbase.extraction.schemas import parse_extraction
 from diagbase.historique import noter_changement, noter_differences
 from diagbase.models import SourceChangement, Statut, utcnow
 from diagbase.pipeline.arriere import claim_discovered, debit_max, extraction_budget

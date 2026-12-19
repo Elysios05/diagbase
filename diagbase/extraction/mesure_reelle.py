@@ -160,7 +160,8 @@ def mesurer(
 ) -> Mesure:
     """Run the model on each document; stop before a call that could pass the cost cap."""
     from diagbase.benchmark import compare, source_of
-    from diagbase.extraction.schemas import StructureError, loads_tolerant, parse_extraction
+    from diagbase.extraction.champs import StructureError, loads_tolerant
+    from diagbase.extraction.schemas import parse_extraction
 
     res = Mesure(modele=settings.ai_model, demandes=len(echantillon))
     t0 = time.monotonic()
@@ -315,7 +316,7 @@ def main(argv: list[str] | None = None, demande: Callable[[str], str] = input) -
     if presente is None:
         print(f"Attention : fournisseur de « {modele} » inconnu, la clé n'a pas été vérifiée.")
 
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     work = a.travail / f"graine{a.graine}"
     if not (work / "verite_terrain.json").exists():

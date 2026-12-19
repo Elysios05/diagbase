@@ -279,7 +279,7 @@ def test_relation_orm_ordonnee(session: Session):
 
 @pytest.fixture(scope="module")
 def jeu(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, list[dict[str, Any]]]:
-    from diagbase.demo.generator import generate
+    from diagbase.domaines.immobilier.demo.generator import generate
 
     out = tmp_path_factory.mktemp("jeu130")
     generate(out, n=6, seed=5, docx_ratio=0.4)

@@ -14,7 +14,7 @@ from diagbase.domaines.immobilier import versement as immo_versement
 from diagbase.extraction import service as extraction_service
 from diagbase.extraction.schemas import parse_extraction
 from diagbase.models import Statut
-from diagbase.pipeline import reclassement, versement, workers
+from diagbase.pipeline import reclassement, workers
 from diagbase.pipeline.depot import deposit
 from diagbase.pipeline.domaine import CommitSpec
 from diagbase.pipeline.reclassement import ReclassementRefuse, reclassify
@@ -42,13 +42,6 @@ def _committed_detail(session, rid):
             m.Journal.rapport_id == rid, m.Journal.etat_apres == Statut.COMMITTED.value
         )
     )
-
-
-def test_old_module_reexports_the_moved_names():
-    assert versement.commit_extraction is immo_versement.commit_extraction
-    assert versement.VersementError is immo_versement.VersementError
-    assert versement.upsert_bien is immo_versement.upsert_bien
-    assert versement.upsert_diagnostiqueur is immo_versement.upsert_diagnostiqueur
 
 
 def test_real_estate_domain_declares_its_commit():
