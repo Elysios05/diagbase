@@ -225,3 +225,27 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     identiques, chaque module s'importe seul, benchmark identique à `main` sur la même machine (seules
     différences avec `docs/resultats.md` committé : durée et « bruit » 17 au lieu de 13 verdicts en revue, que
     `main` donne aussi ici : tesseract de la machine).
+- 19 déc : **P2-0a (#183), socle des vitrines** (branche `donnees/issue-183-p2-0a-socle`).
+  - Migration `0011_domaine` (réversible, `batch_alter_table` comme 0008, vue v3 et rôle recréés) :
+    `rapports.domaine` (`String(32)`, nullable, index `ix_rapports_domaine`, lignes existantes →
+    `immobilier`) et `types_diagnostic.domaine` (non nulle, `server_default` `immobilier`). Modèles à jour.
+    Testée en montée / descente sous SQLite et PostgreSQL 16 local ; test « une seule tête Alembic ».
+  - Rôle lecture seule sur plusieurs vues : rien à changer depuis P1-6a ; test PostgreSQL avec un second
+    domaine factice (`v_exemple`) : les deux vues sont lisibles, pas les tables ; une liste partielle retire
+    les autres droits.
+  - `extraction/champs.py` (mandat du chef) : `CommonExtraction` (synthèse, confiance, extrait justificatif,
+    alertes), `COMMON_FIELDS`, `TYPE_KEY = "type_diagnostic"`. Test : tout schéma du registre expose ces
+    4 champs (mêmes types, contraintes, défauts) et `type_diagnostic: Literal[<code>]` ; l'immobilier garde
+    `ExtractionBase`, qui y satisfait déjà.
+  - `extraction/lecture_mock.py` (mandat du chef, ajout seulement) : lecteur générique de lignes codées —
+    `read_coded_rows` (lignes `CODE | …`, colonnes par en-tête via `header_roles`, bordure droite ignorée),
+    `unread_coded_rows` (lignes vues mais non lues, règles des scans), `split_unread_row`, `unread_alert`,
+    `strip_leader_noise`, `clean_cell`, `is_row_like`, `is_coded_row`. Copie paramétrée du lecteur
+    immobilier (motifs `table_start`, `not_a_row`, `continuation` en paramètres) ; **le lecteur immobilier
+    n'est pas modifié**. Un test vérifie l'égalité exacte avec les fonctions immobilières sur le corpus OCR
+    des tests et 24 documents à couche texte (graine 7). Choix : codes des vitrines = une lettre + deux
+    chiffres (tolérés à l'OCR par `normalize_code`).
+  - Non fait (hors fichiers Données) : `sync_referentiel` (`bootstrap.py`, chef) ne remplit pas encore
+    `types_diagnostic.domaine` — le défaut suffit tant qu'il n'y a que l'immobilier ; à ajouter avec la
+    première vitrine. Faire appeler le générique par le lecteur immobilier = tâche Extraction (facultatif).
+  - Vérifié : empreintes identiques, benchmark identique à `main`, chaque module s'importe seul.

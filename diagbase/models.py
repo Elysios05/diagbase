@@ -70,6 +70,10 @@ class TypeDiagnosticRow(Base):
     validite_mois_si_positif: Mapped[int | None] = mapped_column(Integer)
     regle_validite: Mapped[str] = mapped_column(String(200), default="")
     unite_canonique: Mapped[str | None] = mapped_column(String(32))
+    # Code of the domain the type belongs to (``Domain.code``, docs/domaines.md §2.4).
+    domaine: Mapped[str] = mapped_column(
+        String(32), default="immobilier", server_default="immobilier"
+    )
 
 
 class Bien(Base):
@@ -159,6 +163,9 @@ class Rapport(Base):
     liasse_id: Mapped[int | None] = mapped_column(ForeignKey("liasses.id"), index=True)
     pages_liasse_debut: Mapped[int | None] = mapped_column(Integer)
     pages_liasse_fin: Mapped[int | None] = mapped_column(Integer)
+    # Code of the report's domain (``Domain.code``): set at upload when the domain is chosen,
+    # otherwise at extraction; None until then.
+    domaine: Mapped[str | None] = mapped_column(String(32), index=True)
 
     diagnostics: Mapped[list[Diagnostic]] = relationship(back_populates="rapport")
     liasse: Mapped[Liasse | None] = relationship(back_populates="rapports")

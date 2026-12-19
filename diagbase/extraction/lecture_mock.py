@@ -13,7 +13,8 @@ Leaf module: it imports only :mod:`diagbase.normalisation`, and reads the domain
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from diagbase.normalisation import strip_accents
@@ -351,3 +352,257 @@ def unread_scalars(
         )
         found.append(f"{UNREADABLE_VERDICT}resultat.{name} (lu « {lu} »)")
     return found
+
+
+# --- Coded rows (issue #183) ------------------------------------------------------------
+# Generic reader of the tables whose rows start with a code (« E03 | … », « L02 | … »): the
+# real estate control points and risks, the invoice lines and the defects of the showcase
+# domains. Same rules as the real estate reader (``domaines/immobilier/extraction.py``), with
+# its domain-specific patterns turned into parameters: with the real estate patterns, these
+# functions give the same results as its own (tested on its scan corpus).
+
+#: Lines that are never a table row, in any domain: page markers and the demo footer.
+NOT_A_ROW = re.compile(r"^(?:\[page|document fictif|legende)")
+#: Pattern that never matches: default for an optional table start.
+NEVER = re.compile(r"(?!)")
+
+
+def strip_leader_noise(label: str) -> str | None:
+    """OCR reads the dotted leader between a label and its value as a stray short token
+    (« d'eau Le », « combustion c », « argiles .e »): drop trailing punctuation and
+    1-2 letter lowercase fragments or a lone capital, never a real word."""
+    tokens = label.split()
+    while tokens and (
+        PUNCT_ONLY.match(tokens[-1])
+        or re.fullmatch(r"[\W_]*(?:[A-Za-zé]?[a-zé]|[A-Z])[\W_]*", tokens[-1])
+    ):
+        tokens.pop()
+    return " ".join(tokens).strip(" .:|") or None
+
+
+def clean_cell(cell: str | None) -> str | None:
+    """A table cell without its border marks; None when it holds only punctuation."""
+    if cell is None or PUNCT_ONLY.match(cell):
+        return None
+    return cell.strip(" .:;|[]") or None
+
+
+def unread_alert(liste: str, cle: str, verdict: str, lu: str | None) -> str:
+    """« verdict illisible » alert of the ``verdict`` of item ``cle`` of list ``liste``."""
+    lu = (lu or "").strip(" .:;|[]")
+    suffix = f" (lu « {lu} »)" if lu else ""
+    return f"{UNREADABLE_VERDICT}resultat.{liste}[{cle}].{verdict}{suffix}"
+
+
+def header_roles(
+    line: str, roles: Mapping[str, str], first: str = "code", min_columns: int = 3
+) -> list[str] | None:
+    """Roles of the columns of a grid header (« Code | Désignation | Qté | Montant »), or None.
+
+    ``roles``: folded header cell -> role. A header starts with the ``first`` role, has at
+    least ``min_columns`` columns and only known cells."""
+    found = [roles.get(fold(c)) for c in line.split("|")]
+    if len(found) >= min_columns and found[0] == first and None not in found:
+        return [r for r in found if r is not None]
+    return None
+
+
+@dataclass(frozen=True)
+class CodedRow:
+    """One grid row read: its line, its normalised code, its cells after the code and, when a
+    header was read above it and the row fits it, the cells by role (border noise removed)."""
+
+    index: int
+    code: str
+    cells: tuple[str, ...]
+    line: str
+    by_role: Mapping[str, str | None]
+
+    def get(self, role: str) -> str | None:
+        return self.by_role.get(role)
+
+
+def read_coded_rows(
+    lines: Sequence[str], letters: str, roles: Mapping[str, str] | None = None
+) -> tuple[list[CodedRow], set[int]]:
+    """Grid rows « CODE | cell | … » of ``lines`` (codes: one of ``letters`` + two digits,
+    OCR-tolerant), and the indices of the lines used (headers and rows), to give to
+    :func:`unread_coded_rows`. With ``roles`` (see :func:`header_roles`), a header line sets
+    the role of each column for the rows below it."""
+    rows: list[CodedRow] = []
+    used: set[int] = set()
+    columns: list[str] | None = None
+    for i, line in enumerate(lines):
+        if "|" not in line:
+            continue
+        header = header_roles(line, roles) if roles else None
+        if header is not None:
+            columns = header
+            used.add(i)
+            continue
+        row = split_row(line, letters)
+        if row is None:
+            continue
+        code, cells = row
+        by_role: dict[str, str | None] = {}
+        fitted = list(cells)
+        if columns is not None:
+            # A right border read by OCR adds empty cells (« … | 3 | | . »): not a column.
+            while len(fitted) > len(columns) - 1 and clean_cell(fitted[-1]) is None:
+                fitted.pop()
+        if columns is not None and len(fitted) <= len(columns) - 1:
+            padded = [*fitted, *[""] * (len(columns) - 1 - len(fitted))]
+            by_role = {r: clean_cell(c) for r, c in zip(columns[1:], padded, strict=True)}
+        rows.append(CodedRow(i, code, tuple(cells), line, by_role))
+        used.add(i)
+    return rows, used
+
+
+def is_row_like(line: str, not_a_row: re.Pattern[str] = NOT_A_ROW) -> bool:
+    """Enough real words to be a table row, not a speck line (« CT eee ee », « | . | »)."""
+    return len(re.findall(r"[^\W\d_]{3,}", line)) >= 2 and not not_a_row.match(fold(line))
+
+
+def is_coded_row(rest: str, verdict_word: re.Pattern[str] | None) -> bool:
+    """After a readable code, at least one word of a label or a verdict word (« R04 roux de »)."""
+    if re.search(r"[^\W\d_]{3,}", rest):
+        return True
+    return verdict_word is not None and verdict_word.search(rest) is not None
+
+
+def _no_continuation(line: str) -> None:
+    return None
+
+
+def unread_coded_rows(
+    lines: Sequence[str],
+    used: set[int],
+    prefix: str,
+    known: set[str],
+    verdict_word: re.Pattern[str] | None = None,
+    ocr: bool = False,
+    *,
+    table_start: re.Pattern[str] = NEVER,
+    not_a_row: re.Pattern[str] = NOT_A_ROW,
+    continuation: Callable[[str], object | None] = _no_continuation,
+) -> list[tuple[str | None, str, str]]:
+    """Rows of a table that were seen but not read, as (code or None, rest of the row, line).
+
+    - a row whose code is readable and not in ``known`` (``known`` is updated);
+    - a row without a readable code that sits between two rows that were read, or right
+      before the first / after the last one when it ends with a verdict word.
+    ``used``: lines read as a header, a row or a row's continuation; ``prefix``: letters of
+    the codes (empty for a table without codes).
+
+    With ``ocr`` (scans: a row announced by the document is never lost without an alert): a
+    code may follow any punctuation and carry a single word; rows without a code ending with
+    a verdict word are looked for in the whole run of such lines above and below the rows
+    read; rows between a table start missed by the header rules (``table_start``, on the
+    folded line) and the first row read are rows of the table.
+
+    Domain parameters: ``not_a_row`` (folded lines that are never a row), ``continuation``
+    (not None for a line that continues the row above it, e.g. « Localisation : … »)."""
+    if not used and ocr:
+        # Nothing read: the table starts at its header, if OCR read one.
+        head = next((i for i, ln in enumerate(lines) if table_start.match(fold(ln))), None)
+        used = set() if head is None else {head}
+    if not used:
+        return []
+    first, last = min(used), max(used)
+    lead = r"(?:[^|]*\|)?[\W_]*" if ocr else r"[-–—=_\s]*"
+    code_start = re.compile(
+        rf"^{lead}(?P<code>[{prefix}]\s?[0-9oOIlS]{{2,3}})(?![\w'])"
+        r"[\s|.:;\-–—]*(?P<rest>.*)$"
+        if prefix
+        else r"(?!)"
+    )
+    top = first - 1
+    if top >= 1 and continuation(lines[top]) is not None:
+        top -= 1
+    damaged_code = re.compile(rf"^[\W_]*[{prefix}]\s?[0-9oOIlS]{{1,3}}(?![\w'])")
+
+    def row_like(line: str) -> bool:
+        return is_row_like(line, not_a_row)
+
+    def edge_row(i: int) -> bool:
+        line = lines[i]
+        announced = verdict_word is not None and verdict_word.search(line) is not None
+        if ocr and prefix and damaged_code.match(line):
+            announced = True
+        return i not in used and row_like(line) and continuation(line) is None and announced
+
+    def coded_row(i: int) -> bool:
+        m = code_start.match(lines[i])
+        return (
+            m is not None
+            and normalize_code(m.group("code"), prefix) is not None
+            and is_coded_row(m.group("rest"), verdict_word)
+        )
+
+    edges = {top, first - 1, last + 1}
+    start = first
+    if ocr:
+
+        def in_run(i: int) -> bool:
+            return i in used or coded_row(i) or edge_row(i)
+
+        i = top
+        while i >= 0 and in_run(i):
+            edges.add(i)
+            i -= 1
+        i = last + 1
+        while i < len(lines) and in_run(i):
+            edges.add(i)
+            i += 1
+        start = next(
+            (i for i in range(first - 1, -1, -1) if table_start.match(fold(lines[i]))),
+            first,
+        )
+    found: list[tuple[str | None, str, str]] = []
+    for i, line in enumerate(lines):
+        if i in used or continuation(line) is not None:
+            continue
+        m = code_start.match(line)
+        code = normalize_code(m.group("code"), prefix) if m else None
+        if m and code:
+            coded = (
+                is_coded_row(m.group("rest"), verdict_word)
+                if ocr
+                else row_like(line) and i >= first
+            )
+            if coded and code not in known:
+                known.add(code)
+                found.append((code, m.group("rest"), line))
+            if coded or not ocr:
+                continue
+        if not row_like(line):
+            continue
+        if first < i < last or start < i < first or (i in edges and edge_row(i)):
+            found.append((None, line, line))
+    return found
+
+
+def split_unread_row(
+    rest: str, roles: Sequence[str] | None, last_cell: bool = False, verdict_role: str = "resultat"
+) -> tuple[str | None, str | None]:
+    """(label, what was read in place of the verdict) of a row whose verdict is unreadable.
+    The verdict is in the header's ``verdict_role`` column (``roles`` starts with the code's
+    role), else the last cell (``last_cell``) or the second one."""
+    if "|" in rest:
+        cells = [c.strip() for c in rest.split("|")]
+        cells = [c for c in cells if c and not PUNCT_ONLY.match(c)]
+        if not cells:
+            return None, None
+        if roles is not None and verdict_role in roles[1:]:
+            pos = list(roles[1:]).index(verdict_role)
+            raw = [c.strip() for c in rest.split("|")]
+            lu = raw[pos] if pos < len(raw) else None
+            return strip_leader_noise(cells[0]), lu
+        if len(cells) < 2:
+            return strip_leader_noise(cells[0]), None
+        return strip_leader_noise(cells[0]), cells[-1] if last_cell else cells[1]
+    rest = rest.strip(" -–—")
+    if " : " in rest:
+        libelle, lu = rest.split(" : ", 1)
+        return strip_leader_noise(libelle), lu
+    return strip_leader_noise(rest), None
