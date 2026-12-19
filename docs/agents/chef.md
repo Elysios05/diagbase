@@ -254,3 +254,10 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   contourner. Vérifié : empreintes identiques, benchmark identique à main, 1489 tests, couverture, e2e, web.
   Couplages restants listés dans `docs/domaines.md` §3.1 (bilan) pour la phase 2. Prochaine étape : fusion, puis
   lancer la phase 2 (socle P2-0a/b/c).
+- 19 déc : fusionnés #179 (P1-9), #181 (#176 : course entre propagation d'une décision et rattrapage des alias ;
+  le rattrapage attend 15 s sur un alias neuf) et #182 (P1-10 : types, modèles, `ALIAS_FIELDS` et
+  `LIBELLES_CHAMPS` dans le domaine, ré-exports retirés, 31 tests de compatibilité supprimés). **Phase 1
+  terminée** : empreintes identiques de bout en bout, benchmark identique, 1489 tests. Phase 2 lancée : issues
+  #183 (P2-0a socle Données), #184 (P2-0b dépôt par domaine, après #183), #185 (P2-0c benchmark par domaine et
+  non-confusion) ; #172 traité avant les vitrines. Ensuite : une issue par vitrine et par équipe (P2-1 factures,
+  P2-2 contrôles techniques, P2-3 baux), puis `diagbase demo --domaine` (chef).
