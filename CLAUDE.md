@@ -58,8 +58,11 @@ demander d'abord.
 
 **Contrats partagés** — on code contre eux ; les changer passe par une issue au chef, même pour l'équipe
 propriétaire du fichier :
-- `diagbase/extraction/schemas.py` : sortie de l'IA (Pydantic) ;
-- `diagbase/referentiel.py` : types de diagnostic, archétypes, règles de validité ;
+- `diagbase/extraction/schemas.py` : routage de la sortie de l'IA vers le schéma de son type (`parse_extraction`,
+  `json_schema_for`) ; briques de schéma dans `diagbase/extraction/champs.py` ;
+- `diagbase/referentiel.py` : briques génériques d'un type (archétypes, règles de validité) ;
+- `diagbase/domaines/<code>/types.py` et `schemas.py` : types de document du domaine (immobilier : énumération
+  `TypeDiagnostic`, `TYPES`, seuils) et modèles Pydantic de la sortie de l'IA ;
 - `diagbase/models.py` : tables, `Statut`, `Role` ;
 - `diagbase/pipeline/states.py` : transitions autorisées ;
 - `diagbase/domaines/contrat.py` : contrat d'un domaine (`Domain`, `DocumentType`, `ListSpec`, `ViewSpec`,
@@ -75,8 +78,8 @@ les schémas, la vue, l'OpenAPI, les sorties mock, les évaluations et la traduc
 volontairement l'un d'eux régénère les empreintes (`python -m tests.qualite.empreintes --regenerer`) **et dit
 pourquoi** dans la PR ; pendant la phase 1 du rangement en domaines (`docs/domaines.md`), aucune régénération
 n'est permise.
-Dépendances : `pipeline` orchestre ; `extraction`, `quality`, `review` et `nlsql` ne dépendent que des modèles et
-du référentiel (pas de dépendance circulaire).
+Dépendances : `pipeline` orchestre ; `extraction`, `quality`, `review` et `nlsql` ne dépendent que des modèles, du
+référentiel et du registre des domaines, lu dans les fonctions (pas de dépendance circulaire).
 
 ## Façon de travailler
 1. **Une branche par tâche** : `<equipe>/<tache>` (ex. `pipeline/watchdog`). Jamais de commit direct sur `main`.

@@ -103,7 +103,7 @@ ligne de A » (ex. un bien a plusieurs diagnostics).
 | `diagnostics` (`Diagnostic`) | **Table pivot** : un diagnostic = un bien, un type, une date de visite, un diagnostiqueur. Porte le résultat (`resultat_binaire`, `valeur`, `classe`), la date de validité et la confiance. La combinaison *(bien, type, date de visite, diagnostiqueur)* est unique : redéposer un rapport met à jour, ne duplique pas. |
 | `biens` (`Bien`) | Un logement ou local. `cle_identite` (adresse normalisée + code postal + lot) évite les doublons. |
 | `diagnostiqueurs` (`Diagnostiqueur`) | Le cabinet qui signe ; identifié par son `numero_certification` (fictif). |
-| `types_diagnostic` (`TypeDiagnosticRow`) | Le catalogue : DPE, amiante, plomb, électricité, gaz, termites, ERP, Carrez. Archétype, durées de validité, champs obligatoires. Rempli depuis `referentiel.py`. |
+| `types_diagnostic` (`TypeDiagnosticRow`) | Le catalogue : DPE, amiante, plomb, électricité, gaz, termites, ERP, Carrez. Archétype, durées de validité, champs obligatoires. Rempli depuis le registre des domaines (`domaines/immobilier/types.py`). |
 | `points_controle` (`PointControle`) | Les lignes détaillées des diagnostics « composites » (électricité, gaz) : un point = un contrôle et son résultat. |
 | `mesures` (`Mesure`) | Les valeurs mesurées (ex. un paramètre et sa valeur), avec la valeur d'origine avant conversion d'unité. |
 

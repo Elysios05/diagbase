@@ -221,9 +221,10 @@ des workers). Détail : [modèle de données](modele.md).
 
 | Dossier | Rôle |
 |---|---|
-| `diagbase/pipeline/` | états, workers, dépôt, versement |
-| `diagbase/extraction/` | texte PDF et Word, OCR redressé, découpage des liasses, détection du type, prompts, fournisseurs IA, mock, localisation |
-| `diagbase/quality/` | moteur qualité, alias, confiance par champ, dérive |
+| `diagbase/domaines/` | registre des domaines (`DOMAINES`, `all_types()`, `domain_of_type()`) et un dossier par domaine (`immobilier/` : types, schémas, lecteur mock, contrôles, versement, vue, questions, démo) ; voir [domaines.md](domaines.md) |
+| `diagbase/pipeline/` | états, workers, dépôt, versement par le registre |
+| `diagbase/extraction/` | texte PDF et Word, OCR redressé, découpage des liasses, détection du type, prompts, routage vers le schéma du type, fournisseurs IA, outils du lecteur mock, localisation |
+| `diagbase/quality/` | moteur qualité générique (il appelle les contrôles du domaine), alias, confiance par champ, dérive |
 | `diagbase/review/` | revue humaine, propagation, triage, brouillon, validation forcée |
 | `diagbase/nlsql/` | traduction, garde-fou, exécution lecture seule, variantes, export, mode expert |
 | `diagbase/assistant/` | routage, guide découpé, recherche de passages, réponse citée |
@@ -232,6 +233,6 @@ des workers). Détail : [modèle de données](modele.md).
 | `diagbase/pdfium_verrou.py` | verrou unique autour de pdfium |
 | `diagbase/api/` | API JSON (rôles vérifiés ici) ; sert aussi l'interface construite sous `/app/` |
 | `web/` | interface React 19 + TypeScript + Vite (aucune règle métier ni contrôle de droits) ; aide « ? » par écran dans `web/src/aide/` |
-| `diagbase/demo/` | générateur de données synthétiques |
+| `diagbase/demo/` | données synthétiques : aides PDF, assemblage, scans, rendu Word (le générateur de chaque domaine est dans `domaines/<code>/demo/`) |
 | `diagbase/benchmark.py` | mesure de bout en bout (`scripts/benchmark.py`) |
 | `alembic/` | migrations (dont la vue et le rôle lecture seule) |
