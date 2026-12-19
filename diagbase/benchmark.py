@@ -82,6 +82,7 @@ def compare(
 
 @dataclass
 class Rapport:
+    domaine: str = "immobilier"
     n: int = 0
     seed: int = 42
     fournisseur: str = "mock"
@@ -265,11 +266,13 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
     }
 
 
-def measure_base(settings: Settings, by_file: dict[str, dict[str, Any]]) -> dict[str, Score]:
+def measure_base(
+    settings: Settings, by_file: dict[str, dict[str, Any]], domaine: str = "immobilier"
+) -> dict[str, Score]:
     from diagbase.db import session_factory
 
     with session_factory()() as s:
-        return get_domain("immobilier").benchmark.check_committed(s, by_file)
+        return get_domain(domaine).benchmark.check_committed(s, by_file)
 
 
 def run_pipeline(
@@ -343,21 +346,30 @@ def run(
     docx_ratio: float | None = None,
     liasses: int = 0,
     scans_abimes: int = 0,
+    domaine: str = "immobilier",
 ) -> Rapport:
-    """``docx_ratio``: share of reports written as Word files (default: the demo's share).
+    """Benchmark of the domain ``domaine``: its demo (``DemoSpec``) goes through extraction,
+    pipeline and simulated review, then its committed rows are checked (``BenchmarkSpec``).
+
+    ``docx_ratio``: share of reports written as Word files (default: the demo's share).
     ``liasses``: bundles measured apart (``measure_liasses``); they never change the figures of
     the regular reports. ``scans_abimes``: damaged copies of that many scans measured apart
-    (``measure_scans_abimes``), same guarantee."""
+    (``measure_scans_abimes``), same guarantee. Both are only for a domain whose
+    ``BenchmarkSpec.options`` declares them (``ValueError`` otherwise)."""
     from diagbase.demo.resultat import DEFAULT_DOCX_RATIO
-    from diagbase.domaines.immobilier.demo.generator import generate
 
+    domain = get_domain(domaine)
+    for option, asked in (("liasses", liasses), ("scans_abimes", scans_abimes)):
+        if asked and option not in domain.benchmark.options:
+            raise ValueError(f"le domaine {domaine} ne mesure pas l'option {option}")
     ratio = DEFAULT_DOCX_RATIO if docx_ratio is None else docx_ratio
 
     t0 = time.monotonic()
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    generate(work / "demo", n=n, seed=seed, docx_ratio=ratio, n_liasses=liasses)
+    options: dict[str, Any] = {"n_liasses": liasses} if liasses else {}
+    domain.demo.generate(work / "demo", n=n, seed=seed, docx_ratio=ratio, **options)
     verite = json.loads((work / "demo" / "verite_terrain.json").read_text(encoding="utf-8"))
     by_file = {e["fichier"]: e for e in verite}
     pdf_dir = work / "demo" / "pdf"
@@ -370,6 +382,7 @@ def run(
     settings.storage_dir.mkdir(parents=True, exist_ok=True)
     nb_par_source = {k: sum(1 for e in verite if source_of(e) == k) for k in SOURCES}
     res = Rapport(
+        domaine=domaine,
         n=n,
         seed=seed,
         nb_scannes=nb_par_source["scanné (OCR)"],
@@ -392,7 +405,7 @@ def run(
     res.revue = simulate_review(settings, by_file)
     res.revue["en_revue_sans_apprentissage"] = en_revue_sans_apprentissage
     res.revue["economisees"] = en_revue_sans_apprentissage - res.revue["interventions"]
-    res.base = measure_base(settings, by_file)
+    res.base = measure_base(settings, by_file, domaine)
     if liasses:
         res.liasses = measure_liasses(work, work / "demo")
     if scans_abimes:
@@ -425,18 +438,62 @@ def run(
     return res
 
 
+# --- Several domains (issue #185) -----------------------------------------------------------
+
+TITRE = "Résultats du benchmark"
+# Options of ``run`` that a domain must declare in ``BenchmarkSpec.options``.
+OPTIONAL = ("liasses", "scans_abimes")
+
+
+def ordered_domains(codes: list[str] | None = None) -> list[str]:
+    """Domains to measure, in the order of the registry (real estate first). ``None``: all.
+    ``KeyError`` for an unknown code."""
+    from diagbase.domaines import DOMAINES
+
+    if codes is None:
+        return list(DOMAINES)
+    for code in codes:
+        get_domain(code)
+    return [code for code in DOMAINES if code in codes]
+
+
+def run_domaines(work: Path, domaines: list[str] | None = None, **options: Any) -> list[Rapport]:
+    """``run`` for each domain (``ordered_domains``), each in ``work/<code>``. ``options`` are
+    those of ``run``; ``liasses`` and ``scans_abimes`` only go to the domains that declare
+    them (``BenchmarkSpec.options``)."""
+    rapports = []
+    for code in ordered_domains(domaines):
+        supported = get_domain(code).benchmark.options
+        kept = {k: v for k, v in options.items() if k not in OPTIONAL or k in supported}
+        rapports.append(run(work / code, domaine=code, **kept))
+    return rapports
+
+
+def markdown_domaines(rapports: list[Rapport], restricted: bool = False) -> str:
+    """docs/resultats.md: one domain gives exactly its report (``to_markdown``); several give
+    their reports one after the other, in the order given, each titled with its domain.
+    ``restricted``: the run did not cover every domain (the command line says which)."""
+    option = "".join(f" --domaine {r.domaine}" for r in rapports) if restricted else ""
+    if len(rapports) == 1:
+        return to_markdown(rapports[0], option_domaine=option)
+    parts = [to_markdown(r, f"{TITRE} — {get_domain(r.domaine).libelle}", option) for r in rapports]
+    return "\n".join(parts)
+
+
 def _pct(s: Score) -> str:
     return f"{s.pct:.1f} %" if s.total else "—"
 
 
-def to_markdown(res: Rapport) -> str:
+def to_markdown(res: Rapport, titre: str = TITRE, option_domaine: str = "") -> str:
+    """Report of one domain. ``option_domaine`` (`` --domaine x``) goes into the command line
+    when the run was restricted to some domains (see ``markdown_domaines``)."""
     st = res.pipeline["statuts"]
     termines = st.get("COMMITTED", 0)
     lines = [
-        "# Résultats du benchmark",
+        f"# {titre}",
         "",
-        f"Généré le {datetime.now():%d/%m/%Y à %H:%M} par `python scripts/benchmark.py "
-        f"--n {res.n} --seed {res.seed}"
+        f"Généré le {datetime.now():%d/%m/%Y à %H:%M} par `python scripts/benchmark.py"
+        f"{option_domaine} --n {res.n} --seed {res.seed}"
         + (f" --liasses {res.liasses['n']}" if res.liasses else "")
         + (f" --scans-abimes {res.scans_abimes['n']}" if res.scans_abimes else "")
         + f"` en {res.duree_s:.0f} s. Données 100 % synthétiques "

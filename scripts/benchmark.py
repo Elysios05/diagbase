@@ -1,7 +1,10 @@
 """Benchmark DiagBase on the synthetic demo PDFs and publish docs/resultats.md.
 
-Usage : python scripts/benchmark.py [--n 200] [--seed 42] [--reel] [--n-reel 20] [--docx-ratio 0.15]
-                                [--liasses 10] [--scans-abimes 20]
+Usage : python scripts/benchmark.py [--domaine CODE ...] [--n 200] [--seed 42] [--reel]
+                                [--n-reel 20] [--docx-ratio 0.15] [--liasses 10] [--scans-abimes 20]
+
+Sans --domaine, tous les domaines du registre sont mesurés (l'immobilier en premier) ; les
+liasses et les scans abîmés ne concernent que les domaines qui les déclarent.
 """
 
 from __future__ import annotations
@@ -10,13 +13,20 @@ import argparse
 import logging
 from pathlib import Path
 
-from diagbase.benchmark import run, to_markdown
+from diagbase.benchmark import markdown_domaines, ordered_domains, run_domaines
+from diagbase.domaines import DOMAINES
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--domaine",
+        action="append",
+        choices=list(DOMAINES),
+        help="domaine à mesurer (répétable ; défaut : tous)",
+    )
     parser.add_argument("--n", type=int, default=200)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--reel", action="store_true", help="mesurer aussi un vrai modèle")
@@ -37,8 +47,10 @@ def main() -> None:
     parser.add_argument("--sortie", type=Path, default=ROOT / "docs" / "resultats.md")
     args = parser.parse_args()
     logging.basicConfig(level=logging.WARNING)
-    res = run(
+    domaines = ordered_domains(args.domaine)
+    rapports = run_domaines(
         args.travail,
+        domaines,
         n=args.n,
         seed=args.seed,
         reel=args.reel,
@@ -48,8 +60,10 @@ def main() -> None:
         scans_abimes=args.scans_abimes,
     )
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
-    args.sortie.write_text(to_markdown(res), encoding="utf-8")
-    print(f"{args.sortie} écrit ({res.duree_s:.0f} s)")
+    restricted = domaines != ordered_domains()
+    args.sortie.write_text(markdown_domaines(rapports, restricted), encoding="utf-8")
+    duree = sum(r.duree_s for r in rapports)
+    print(f"{args.sortie} écrit ({', '.join(domaines)} ; {duree:.0f} s)")
 
 
 if __name__ == "__main__":

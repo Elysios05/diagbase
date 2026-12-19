@@ -28,3 +28,6 @@ class BenchmarkSpec:
     field_kinds: dict[str, str]  # measured field -> unit kind (see QualitySpec.units)
     # (session, ground truth by file name) -> one score per checked column of the view.
     check_committed: Callable[[Session, dict[str, dict[str, Any]]], dict[str, Score]]
+    # Optional measures of ``diagbase.benchmark.run`` that this domain supports ("liasses":
+    # bundles, "scans_abimes": damaged scans). The others are never asked of the domain.
+    options: frozenset[str] = frozenset()

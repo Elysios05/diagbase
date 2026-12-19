@@ -70,4 +70,8 @@ def check_committed(session: Session, by_file: dict[str, dict[str, Any]]) -> dic
     return scores
 
 
-BENCHMARK = BenchmarkSpec(field_kinds=FIELD_KINDS, check_committed=check_committed)
+BENCHMARK = BenchmarkSpec(
+    field_kinds=FIELD_KINDS,
+    check_committed=check_committed,
+    options=frozenset({"liasses", "scans_abimes"}),
+)

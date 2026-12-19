@@ -119,3 +119,21 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   dans la fenêtre ; rattrapage toujours fait après l'attente). Preuve e2e : avec une pause de 1,5 s injectée
   (non commitée) avant la propagation, l'e2e échoue comme en CI sans la correction et passe avec ; 5 e2e
   complets verts d'affilée. Assertion de l'e2e inchangée.
+- 19 déc (issue #185 = P2-0c, branche `qualite/issue-185-p2-0c-benchmark-domaine`) : benchmark par domaine
+  et corpus de non-confusion. `scripts/benchmark.py --domaine CODE` (répétable, choix = registre ; défaut :
+  tous, dans l'ordre du registre, l'immobilier en premier). `benchmark.run(..., domaine=)` génère la démo par
+  `DemoSpec.generate` (plus d'appel direct au générateur immobilier) et contrôle les lignes versées par
+  `BenchmarkSpec.check_committed` du domaine ; `run_domaines` mesure chaque domaine dans `<travail>/<code>`.
+  `BenchmarkSpec.options` (nouveau champ, défaut vide) déclare les mesures facultatives qu'un domaine sait
+  faire (immobilier : `liasses`, `scans_abimes`) : elles ne sont passées qu'à ces domaines, et `run` refuse
+  une option non déclarée. `docs/resultats.md` : un seul domaine = exactement le rapport d'avant (format
+  inchangé, non régénéré) ; plusieurs = les rapports à la suite, chacun titré « Résultats du benchmark —
+  <libellé> » ; `--domaine x` n'apparaît dans la ligne de commande que si la mesure ne couvre pas tous les
+  domaines. Corpus de non-confusion (`tests/qualite/test_non_confusion.py`) : pour chaque domaine du registre,
+  16 documents de démo (graine 185, Word si le générateur a `docx_ratio`, scans compris) lus comme au dépôt ;
+  aucun ne doit être détecté dans un autre domaine (non reconnu permis : ce n'est pas une confusion) et chaque
+  type du domaine doit être reconnu au moins une fois. Cas difficiles écrits à la main (`HARD_CASES`) :
+  un DPE qui cite bail et factures (actif) ; un bail qui cite DPE et ERP annexés (sauté tant que `baux`
+  n'est pas enregistré, s'active seul). Reste en phase 2 : `LIST_KEYS`, `values_match` en import de haut
+  niveau, `mesure_lecture` / `mesure_reelle` / `audit_directory` (Extraction) appellent encore l'immobilier ;
+  format multi-domaine de `docs/resultats.md` à confirmer avec Alexandre quand la 1re vitrine arrive.
