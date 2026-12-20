@@ -40,7 +40,7 @@ def reclassify(
             "(seulement en revue ou en erreur)"
         )
     try:
-        domain_of_type(nouveau_type)  # any document type of any registered domain
+        domaine = domain_of_type(nouveau_type).code  # any type of any registered domain
     except KeyError:
         raise ReclassementRefuse(f"type de diagnostic inconnu : {nouveau_type}") from None
     code = str(nouveau_type)
@@ -59,6 +59,7 @@ def reclassify(
     )
     _reset(rapport)  # previous output belongs to the wrong type; the journal keeps the trace
     rapport.type_detecte = None
+    rapport.domaine = domaine  # the domain follows the new type (P2-0b)
     transition(session, rapport, Statut.DISCOVERED, acteur, detail, EVENT)
 
 

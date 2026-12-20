@@ -6,6 +6,7 @@ compare-and-set ``UPDATE … WHERE statut = …`` guarantees a report is process
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import logging
 from collections.abc import Callable
@@ -84,6 +85,14 @@ def _locked(session: Session, rapport_id: int, statut: Statut) -> m.Rapport | No
 # --- DISCOVERED -> EXTRACTING -> EXTRACTED -------------------------------------------
 
 
+def _fill_domain(rapport: m.Rapport, type_code: str | None) -> None:
+    """Domain of the report not chosen at deposit: the domain of its detected type (P2-0b)."""
+    if rapport.domaine is not None or type_code is None:
+        return
+    with contextlib.suppress(KeyError):  # a code no domain declares: left empty
+        rapport.domaine = domain_of_type(type_code).code
+
+
 def extract_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) -> bool:
     with sf() as session:
         if not _cas(session, rapport_id, Statut.DISCOVERED, Statut.EXTRACTING):
@@ -104,18 +113,16 @@ def extract_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) 
         path = Path(rapport.chemin_stockage)
         attempt = rapport.retry_structure + rapport.retry_donnees
         forced = forced_type(session, rapport_id)
+        # Chosen at deposit (or filled by a previous extraction): the detection is limited to it.
+        options: dict[str, Any] = {} if rapport.domaine is None else {"domaine": rapport.domaine}
         session.commit()
 
     # Long call outside any transaction: the watchdog recovers it if the worker dies.
     error: str | None = None
     try:
-        if forced is None:
-            outcome = extraction_service.run_extraction(path, settings, attempt)
-        else:  # reclassified by a person (issue #37): the type is not detected again
-            # ``type_force`` is requested from the extraction team (see PR); until it lands the
-            # call is typed loosely so that mypy does not block this side.
-            run: Callable[..., Any] = extraction_service.run_extraction
-            outcome = run(path, settings, attempt, type_force=forced)
+        if forced is not None:  # reclassified by a person (issue #37): no detection again
+            options["type_force"] = forced
+        outcome = extraction_service.run_extraction(path, settings, attempt, **options)
     except Exception as exc:  # technical failure -> handled as an unusable output
         log.exception("extraction failed for report %s", rapport_id)
         outcome = None
@@ -132,6 +139,7 @@ def extract_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) 
             rapport.texte_pdf = outcome.texte
             rapport.ocr_utilise = outcome.ocr_utilise
             rapport.type_detecte = outcome.type_detecte
+            _fill_domain(rapport, outcome.type_detecte)
             rapport.sortie_brute = outcome.sortie_brute
             # Where each value is written, framed in the review (issue #103); None for Word.
             # (the model types a zone as dict[str, float]; Zone is a TypedDict of the same shape)
@@ -186,6 +194,7 @@ def parse_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) ->
         _noter_extraction(session, rapport, brut, canonical, applied)
         rapport.json_extrait = canonical
         rapport.type_detecte = canonical["type_diagnostic"]
+        _fill_domain(rapport, rapport.type_detecte)
         detail = "structure valide"
         if applied:
             detail += " ; alias appliqués : " + ", ".join(

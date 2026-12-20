@@ -85,7 +85,8 @@ def test_worker_files_through_the_domain_of_the_type(session, settings, fake, mo
     workers.run_until_idle(session_factory(), settings)
     session.expire_all()
     assert session.get(m.Rapport, rapport.id).statut == Statut.COMMITTED
-    assert asked == ["DPE"] and seen == [("DPE", rapport.id)]
+    # Asked for the commit, and to fill the report's domain (P2-0b): always the type's code.
+    assert set(asked) == {"DPE"} and seen == [("DPE", rapport.id)]
     assert _committed_detail(session, rapport.id) == "pièce n° 7 versée"
 
 

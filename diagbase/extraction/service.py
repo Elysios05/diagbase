@@ -85,19 +85,21 @@ def run_extraction(
     settings: Settings,
     tentative: int = 0,
     type_force: str | None = None,
+    domaine: str | None = None,
 ) -> ExtractionOutcome:
     """Extract text (OCR fallback), detect the type, route to the type's prompt + schema.
 
     ``type_force`` (a type code, set when a person reclassified the report) skips the
     detection: that type's prompt, schema and rules are used and an alert says it was forced.
-    An unknown code is treated like an unrecognised type (nothing guessed)."""
+    An unknown code is treated like an unrecognised type (nothing guessed). ``domaine`` (a
+    domain code, chosen at deposit) limits the detection to that domain's types."""
     from diagbase.domaines import all_types
 
     pdf = cached_text(pdf_path, settings)
     forced_alert: list[str] = []
     code: str | None
     if type_force is None:
-        code = detect_code(pdf.texte)
+        code = detect_code(pdf.texte, domaine)
     elif type_force in all_types():
         code = type_force
         forced_alert = [f"type de diagnostic forcé par une personne : {code}"]
