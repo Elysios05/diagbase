@@ -1,0 +1,61 @@
+"""Qualité: checks of the committed rows of the residential leases (``v_baux``)."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from typing import Any
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from diagbase.benchmark_domaine import BenchmarkSpec, Score
+from diagbase.normalisation import normalize_key
+
+FIELD_KINDS: dict[str, str] = {
+    "loyer_hc": "loyer_bail",
+    "charges": "loyer_bail",
+    "depot_garantie": "montant_bail",
+    "duree": "duree_bail",
+    "surface": "surface_bail",
+}
+
+
+def values_match(a: Any, b: Any) -> bool:
+    """Amounts to the cent, anything else equal once normalised; ``None`` never matches."""
+    if a is None or b is None:
+        return False
+    if isinstance(b, int | float) and not isinstance(b, bool):
+        try:
+            return abs(float(a) - float(b)) <= 0.011
+        except (TypeError, ValueError):
+            return False
+    return normalize_key(str(a)) == normalize_key(str(b))
+
+
+def check_committed(session: Session, by_file: dict[str, dict[str, Any]]) -> dict[str, Score]:
+    """Compare each row of the view with the canonical ground truth of its file."""
+    scores: dict[str, Score] = defaultdict(Score)
+    rows = session.execute(text("SELECT * FROM v_baux")).mappings().all()
+    for row in rows:
+        entry = by_file.get(row["fichier_source"])
+        if entry is None:
+            continue
+        c = entry["canonique"]
+        checks: dict[str, tuple[Any, Any]] = {
+            "type_document": (row["type_document"], c["type_diagnostic"]),
+            "bailleur": (row["bailleur"], c["bailleur"]["nom"]),
+            "identifiant_bailleur": (row["identifiant_bailleur"], c["bailleur"]["identifiant"]),
+            "adresse": (row["adresse"], c["logement"]["adresse"]),
+            "date_effet": (str(row["date_effet"])[:10], c["date_effet"]),
+            "date_fin": (str(row["date_fin"])[:10], entry["date_fin"]),
+            "duree_mois": (row["duree_mois"], c["duree"]["valeur"]),
+            "loyer_hc (€/mois)": (row["loyer_hc"], c["loyer_hc"]["valeur"]),
+            "depot_garantie (€)": (row["depot_garantie"], c["depot_garantie"]["valeur"]),
+            "nb_locataires": (row["nb_locataires"], len(c["locataires"])),
+        }
+        for name, (got, want) in checks.items():
+            scores[name].add(values_match(got, want))
+    return scores
+
+
+BENCHMARK = BenchmarkSpec(field_kinds=FIELD_KINDS, check_committed=check_committed)
