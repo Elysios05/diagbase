@@ -398,11 +398,12 @@ ne vérifiaient que la compatibilité sont retirés. Aucun cycle d'import n'a d�
 Couplages du cœur à l'immobilier qui restent, à traiter en phase 2 (aucun n'est une enveloppe de compatibilité) :
 - l'énumération `TypeDiagnostic` : l'extraction travaille en codes `str` ; seule `detection.type_member` la rend,
   aux bords où les tests et le pipeline comparent des membres ou lisent `.value` (`detect_type` / `type_scores` /
-  `title_types`, `decoupage.Segment.type`, le type passé au fournisseur par `extraction/service.py`) (#172) ; le
-  type de retour de `parse_extraction` et de `evaluate` est `ExtractionBase` (annotation seulement) ;
+  `title_types`, `decoupage.Segment.type`, le type passé au fournisseur par `extraction/service.py`) (#172) ;
+  un type d'un autre domaine passe son code au fournisseur (#190) ; le type de retour de `parse_extraction` et de `evaluate` est `ExtractionBase` (annotation seulement) ;
 - ~~`pdftext.reading_score` et la double lecture OCR mesurent une page avec le `Document` immobilier~~ : ils
   utilisent `lecture_mock.reading_document`, aux conventions de tous les domaines (#172) ; `demo/docx_render.py`
-  reconnaît encore les libellés immobiliers (`LABELS`) ;
+  ~~reconnaît encore les libellés immobiliers (`LABELS`)~~ : lit les libellés de tous les domaines par le
+  registre, au moment du rendu (#186, fait avec #190) ;
 - ~~tables de localisation, cas `materiaux` de l'audit, « Observation : » / « Document fictif » du lecteur~~ :
   champs facultatifs d'`ExtractionSpec` remplis par l'immobilier (#172) ; `clean_ocr` corrige encore « CI. » en
   « Cl. » (correction OCR, sans effet sur un autre domaine) ;
@@ -443,6 +444,10 @@ Questions : `questions` ; Interface : `colonnes` ; Qualité : `benchmark`), test
   numéro).
 - **Tables** : `fournisseurs`, `ref_fournisseurs`, `factures`, `lignes_facture` ; vue `v_factures`.
 - **Taille** : ~1 000 lignes de code, ~600 de tests.
+- **Livré (#190)** : `domaines/factures/` complet, migration `0012_factures`, 2 mises en page (`tableau`,
+  `formulaire`), 30 documents par défaut (un sur six est un avoir, ~15 % scannés, ~25 % d'écarts plantés,
+  un doublon même numéro / autre montant), 7 fournisseurs fictifs dont un absent de la référence ; choix
+  tranchés listés en §5.
 
 #### P2-2 Contrôles techniques automobiles (`controle_technique`)
 
@@ -529,3 +534,22 @@ Questions : `questions` ; Interface : `colonnes` ; Qualité : `benchmark`), test
 Tranché par le chef : option B pour le modèle ; clé `type_diagnostic` et table `types_diagnostic` conservées ;
 identifiants fictifs invalides par construction ; pas d'écrans doublons/fusions pour les vitrines ; domaine
 facultatif au dépôt ; l'immobilier reste la première section du benchmark.
+
+Tranché par le chef pour les factures (#190, option la plus simple et prudente ; à revoir avec Alexandre) :
+- **tout écart d'une facture est bloquant** (revue) : somme des lignes ≠ HT, HT + TVA ≠ TTC, taux de TVA
+  inconnu (taux connus : 20, 10, 5,5, 2,1, 0 %), échéance antérieure à la date, signe (facture positive, avoir
+  négatif), ligne illisible, même numéro chez le même fournisseur avec un autre total TTC. Tolérance : un
+  centime. Rien n'est recalculé ni corrigé ;
+- même numéro et même total TTC = le même document versé à nouveau : mise à jour, pas de doublon. Le
+  versement refuse toujours un autre montant (rapport en erreur), même après une validation forcée ou quand
+  les deux documents passent dans le même lot (le contrôle ne voit pas encore l'original) ;
+- fournisseur absent de la référence : contrôle échoué (comme un diagnostiqueur inconnu), pas bloquant ;
+- identité d'un fournisseur = son identifiant normalisé ; champs d'alias : raison sociale, identifiant, n° de
+  TVA, ville ; référence `ref_fournisseurs` chargée depuis `fournisseurs.csv` ;
+- chaque ligne porte un `code` imprimé (`L01`, lettre + 2 chiffres) qui l'apparie (`ListSpec("code", None)`) ;
+  le lecteur mock lit les lignes par motif (le texte des PDF ne découpe pas une grille de facture en
+  cellules : ses en-têtes ne sont pas des en-têtes de grille de `pdftext`) ; un code illisible à l'OCR
+  (« Lot ») donne une ligne sans code et une alerte, jamais un code deviné ;
+- montants stockés en euros avec leur signe (unités reconnues : €, EUR, euro(s), k€, kEUR) ;
+- identifiants fictifs : 9 chiffres qui échouent au contrôle de Luhn, n° de TVA à clé décalée d'un ;
+- la vue `v_factures` nomme le type `type_document` (la clé JSON reste `type_diagnostic`).
