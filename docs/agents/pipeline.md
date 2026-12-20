@@ -111,3 +111,25 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
   - Vérifié : empreintes identiques ; benchmark identique à main sauf la durée du premier passage (temps
     machine, 108,7 s contre 67,3 s) ; tests SQLite et PostgreSQL verts. Tests :
     `tests/pipeline/test_versement_registre.py`. Prochaine étape : P1-10 (retrait des ré-exports) selon le chef.
+- 20 déc — issue #184 (P2-0b, domaine facultatif au dépôt). Décisions techniques (pas de choix d'Alexandre
+  attendu, sauf la question ci-dessous) :
+  - `deposit(..., domaine=None)` : code validé par `check_domain` (registre ; sinon `DepotRefuse` « domaine
+    inconnu : « x » (domaines connus : …) »). Choisi → `rapports.domaine` rempli tout de suite, ligne de
+    journal « dépôt de « a.pdf », domaine « x » » (inchangée sans domaine) ; détection et découpage limités
+    aux motifs **et** phrases exclues du domaine (`detect_code/code_scores/title_codes/decouper_pages(...,
+    domaine)`, paramètre facultatif, API existante gardée). `Segment.code` ajouté (tout domaine) ;
+    `Segment.type` reste le membre immobilier (None pour un type d'un autre domaine).
+  - Chaque dépôt redit son choix : un fichier en revue redéposé prend le domaine du nouveau dépôt (None =
+    détecté à nouveau).
+  - Worker : `run_extraction(..., domaine=rapports.domaine)` quand il est connu (choisi, ou rempli par une
+    extraction précédente : même résultat) ; `_fill_domain` le remplit à l'extraction et au parsing depuis le
+    type détecté s'il est vide. `run_extraction` gagne `domaine=None` (Extraction, minimum signalé).
+    `tests/factories.py::FakeExtraction` accepte `type_force`/`domaine` (ignorés) : fichier du chef, signalé.
+  - Reclassement : `rapports.domaine` = domaine du nouveau type.
+  - Dossier surveillé : `inbox/<domaine>/` (code du registre) dépose avec ce domaine, rangé dans son propre
+    `traites/`/`refuses/` ; racine inchangée ; autre sous-dossier ignoré (journalisé une fois). Question
+    posée sur #1 (ignorer / refuser les fichiers / créer les dossiers).
+  - API : champ de formulaire `domaine` facultatif (400 si inconnu, avant lecture des fichiers), mandat du chef.
+    Empreintes : seules `openapi / schéma Body_deposer_api_rapports_post` et `openapi / texte exact` changent.
+  - Vérifié : benchmark `--n 200 --seed 42 --liasses 10 --scans-abimes 20` identique à main. Tests :
+    `tests/pipeline/test_depot_domaine.py` (domaine fictif « essai » à deux types). PR à relire.
