@@ -73,9 +73,13 @@ def test_une_vitrine_herite_des_champs_communs():
 def test_types_diagnostic_domaine_par_defaut(session: Session):
     sync_referentiel(session)
     rows = session.scalars(select(m.TypeDiagnosticRow)).all()
-    assert rows and {r.domaine for r in rows} == {"immobilier"}
-    assert {r.code for r in rows} == {
-        t.code for d in DOMAINES.values() for t in d.types if d.code == "immobilier"
+    # sync_referentiel writes the domain of each type (#190); a type inserted without it
+    # keeps the default (tested in the migration below).
+    assert rows and {r.code: r.domaine for r in rows} == {
+        t.code: d.code for d in DOMAINES.values() for t in d.types
+    }
+    assert {r.code for r in rows if r.domaine == "immobilier"} == {
+        t.code for t in DOMAINES["immobilier"].types
     }
 
 
@@ -116,7 +120,7 @@ def test_une_seule_tete_alembic():
     root = Path(__file__).resolve().parents[2]
     cfg = Config(str(root / "alembic.ini"))
     cfg.set_main_option("script_location", str(root / "alembic"))
-    assert ScriptDirectory.from_config(cfg).get_heads() == ["0011"]
+    assert ScriptDirectory.from_config(cfg).get_heads() == ["0012"]
 
 
 INSERT_RAPPORT = (
@@ -239,9 +243,10 @@ def test_role_lecture_sur_les_vues_de_plusieurs_domaines(
                 text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": views.READONLY_ROLE}
             ).scalar():
                 pytest.skip("rôle lecture seule absent (privilèges insuffisants)")
-            assert views.registered_views(conn) == [views.VIEW_NAME]
+            # The invoices' view (migration 0012) is registered and exists at head.
+            assert views.registered_views(conn) == [views.VIEW_NAME, "v_factures"]
             conn.execute(text("CREATE VIEW v_exemple AS SELECT id FROM rapports"))
-            assert views.registered_views(conn) == [views.VIEW_NAME, "v_exemple"]
+            assert views.registered_views(conn) == [views.VIEW_NAME, "v_factures", "v_exemple"]
             views.create_readonly_role(conn, "lecture")
             for name in (views.VIEW_NAME, "v_exemple"):
                 assert conn.execute(text(can), {"r": views.READONLY_ROLE, "t": name}).scalar()

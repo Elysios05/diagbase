@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from diagbase import models as m
 from diagbase.bootstrap import load_reference, migrate, sync_referentiel
+from diagbase.domaines import all_types
 from diagbase.domaines.immobilier.types import (
     DPE_ENERGIE_SEUILS,
     TYPES,
@@ -62,10 +63,11 @@ def test_classe_dpe():
 
 
 def test_sync_referentiel_idempotent(session):
-    assert sync_referentiel(session) == len(TYPES)
+    assert sync_referentiel(session) == len(all_types())
     sync_referentiel(session)
     session.commit()
-    assert session.scalar(select(text("count(*)")).select_from(m.TypeDiagnosticRow)) == len(TYPES)
+    total = session.scalar(select(text("count(*)")).select_from(m.TypeDiagnosticRow))
+    assert total == len(all_types())
 
 
 def _bien(session, lot="1"):

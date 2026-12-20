@@ -59,15 +59,18 @@ def test_messages_accept_a_plain_type_code() -> None:
 
 
 def test_every_type_has_an_instruction() -> None:
-    assert set(EXTRACTION.instructions) == set(all_types())
+    assert set(EXTRACTION.instructions) == {t.code for t in IMMOBILIER.types}
 
 
 def test_schemas_come_from_the_registry() -> None:
     for code, document_type in all_types().items():
         assert schemas.json_schema_for(code) == document_type.schema.model_json_schema()
-        assert immobilier_schemas.SCHEMAS[TypeDiagnostic(code)] is document_type.schema
-    with pytest.raises(schemas.StructureError, match="type_diagnostic inconnu : 'FACTURE'"):
-        schemas.parse_extraction({"type_diagnostic": "FACTURE"})
+    for document_type in IMMOBILIER.types:
+        assert immobilier_schemas.SCHEMAS[TypeDiagnostic(document_type.code)] is (
+            document_type.schema
+        )
+    with pytest.raises(schemas.StructureError, match="type_diagnostic inconnu : 'INCONNU'"):
+        schemas.parse_extraction({"type_diagnostic": "INCONNU"})
 
 
 def test_champs_imports_nothing_from_the_project() -> None:
@@ -84,7 +87,7 @@ def test_detection_rules_come_from_the_domain() -> None:
     assert detection.detect_code(texte) == "DPE"  # tie: the type of the first rule wins
     assert detection.detect_type(texte) is TypeDiagnostic.DPE
     assert detection.title_codes(texte) == {"AMIANTE", "DPE"}
-    assert {r.type_code for r in EXTRACTION.rules} == set(all_types())
+    assert {r.type_code for r in EXTRACTION.rules} == {t.code for t in IMMOBILIER.types}
     # Excluded phrases are removed before matching.
     assert detection.code_scores("Émissions GES et gaz à effet de serre") == {}
 

@@ -94,7 +94,7 @@ def test_review_reads_the_domain_of_the_type(monkeypatch: pytest.MonkeyPatch) ->
     assert rv._qualities("DPE") == [IMMOBILIER.quality]
     _with_quality(monkeypatch, code="autre")
     # Unknown type or no extraction: every domain, so that no field is hidden.
-    assert len(rv._qualities(None)) == len(rv._qualities("INCONNU")) == 2
+    assert len(rv._qualities(None)) == len(rv._qualities("INCONNU")) == len(DOMAINES)
     assert rv._qualities("DPE") == [IMMOBILIER.quality]
 
 

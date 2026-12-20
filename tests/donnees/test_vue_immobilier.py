@@ -28,7 +28,9 @@ def test_the_spec_describes_the_frozen_view() -> None:
 
 def test_the_registry_exposes_the_view() -> None:
     assert get_domain("immobilier").view is VIEW
-    assert [d.view.name for d in DOMAINES.values()] == [views.VIEW_NAME]
+    # The real estate view comes first; each domain has its own (#190: v_factures).
+    names = [d.view.name for d in DOMAINES.values()]
+    assert names[0] == views.VIEW_NAME and len(set(names)) == len(names)
 
 
 def test_a_bad_view_name_is_refused_before_any_sql() -> None:
