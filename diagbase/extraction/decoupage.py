@@ -16,6 +16,9 @@ first segment join the first one, so no diagnostic page is ever dropped). A docu
 type is found gives one segment of unknown type over all its pages: a single-diagnostic PDF
 always gives exactly one segment.
 
+``domaine`` (a domain code chosen at deposit) limits the detection to that domain's types;
+``None`` (the default) looks at every domain.
+
 Pure functions: no database, no network. Pages are numbered from 1, bounds included.
 """
 
@@ -72,10 +75,22 @@ _CONTENTS = re.compile(r"\bsommaire\b|table\s+des\s+matieres")
 @dataclass
 class Segment:
     # The pipeline and the tests read ``.value``: the enumeration member (detection.type_member).
+    # None for a type of another domain than real estate: ``code`` holds it.
     type: TypeDiagnostic | None
     page_debut: int
     page_fin: int
     raisons: list[str] = field(default_factory=list)
+    code: str | None = None  # type code, any domain
+
+
+def _member(code: str | None) -> TypeDiagnostic | None:
+    """The real estate member of ``code``, None for no type or a type of another domain."""
+    if code is None:
+        return None
+    try:
+        return type_member(code)
+    except ValueError:
+        return None
 
 
 class _Kind(Enum):
@@ -113,12 +128,12 @@ def _head(page: str) -> str:
     return " ".join(lines[:HEAD_LINES])
 
 
-def _classify(page: str) -> _Page:
+def _classify(page: str, domaine: str | None = None) -> _Page:
     if not page.strip():
         return _Page(_Kind.UNDECIDED, None, "page sans texte")
     head = _head(page)
-    head_titles = title_codes(head)
-    page_titles = title_codes(" ".join(page.splitlines()))
+    head_titles = title_codes(head, domaine)
+    page_titles = title_codes(" ".join(page.splitlines()), domaine)
     folded_head = strip_accents(head).lower()
     contents = _CONTENTS.search(folded_head) is not None
     cover = _COVER.search(folded_head) is not None
@@ -132,20 +147,20 @@ def _classify(page: str) -> _Page:
         return _Page(_Kind.SKIPPED, None, "page de garde")
     if len(head_titles) > 1 or len(page_titles) > 1:
         return _Page(_Kind.SKIPPED, None, "intitulés de plusieurs types (sommaire)")
-    found = detect_code(page)
-    if found is not None and code_scores(page)[found] >= TITLE_WEIGHT:
+    found = detect_code(page, domaine)
+    if found is not None and code_scores(page, domaine)[found] >= TITLE_WEIGHT:
         return _Page(_Kind.TYPED, found, f"texte de type « {found} »")
     if found is not None:
         return _Page(_Kind.UNDECIDED, None, f"simple mention du type « {found} »")
     return _Page(_Kind.UNDECIDED, None, "aucun type reconnu")
 
 
-def decouper_pages(pages: list[str]) -> list[Segment]:
+def decouper_pages(pages: list[str], domaine: str | None = None) -> list[Segment]:
     """Segments of a document given the text of each page (see the module docstring)."""
     segments: list[Segment] = []
     pending: list[str] = []  # reasons of undecided pages met before the first segment
     for number, page in enumerate(pages, start=1):
-        info = _classify(page)
+        info = _classify(page, domaine)
         current = segments[-1] if segments else None
         if info.kind is _Kind.SKIPPED:
             if current is None:
@@ -168,8 +183,7 @@ def decouper_pages(pages: list[str]) -> list[Segment]:
             current.raisons.append(f"page {number} : {info.raison}")
             continue
         start = number - len(pending)
-        code = None if info.type is None else type_member(info.type)
-        segments.append(Segment(code, start, number, [*pending]))
+        segments.append(Segment(_member(info.type), start, number, [*pending], code=info.type))
         segments[-1].raisons.append(f"page {number} : {info.raison}")
         pending = []
     if not segments:
@@ -177,9 +191,9 @@ def decouper_pages(pages: list[str]) -> list[Segment]:
     return segments
 
 
-def decouper(document: PdfText) -> list[Segment]:
+def decouper(document: PdfText, domaine: str | None = None) -> list[Segment]:
     """Segments of a document read by ``extract_text`` (scanned pages: their OCR text)."""
-    return decouper_pages(pages_du_texte(document))
+    return decouper_pages(pages_du_texte(document), domaine)
 
 
 @dataclass

@@ -12,6 +12,13 @@ Rules for a file already known (same SHA-256, or same file name while under revi
 - finished (COMMITTED, ARCHIVED) -> de-duplicated by fingerprint.
 
 Messages name a state by its French label (``LIBELLES_STATUT``), never by its code.
+
+Domain (docs/domaines.md §5): the depositor may choose the domain of the document (API
+parameter ``domaine``, or a sub-folder ``inbox/<domaine>/`` of the watched folder). It is then
+written in ``Rapport.domaine`` at once and limits the type detection (splitting included) to
+that domain's types. Without it, every domain is looked at and the worker fills
+``Rapport.domaine`` at extraction, from the detected type. Each deposit says it again: a file
+under review deposited again takes the domain of the new deposit (``None`` = detected again).
 """
 
 from __future__ import annotations
@@ -65,6 +72,15 @@ ACCEPTED_FORMATS = {"pdf": "PDF", "docx": "Word (.docx)"}
 
 class DepotRefuse(ValueError):
     pass
+
+
+def check_domain(domaine: str | None) -> None:
+    """``DepotRefuse`` (French message) unless ``domaine`` is None or a registered domain."""
+    from diagbase.domaines import DOMAINES
+
+    if domaine is not None and domaine not in DOMAINES:
+        connus = ", ".join(DOMAINES)
+        raise DepotRefuse(f"domaine inconnu : « {domaine} » (domaines connus : {connus})")
 
 
 @dataclass
@@ -139,7 +155,12 @@ def _reset(rapport: m.Rapport) -> None:
 
 
 def _redeposit(
-    session: Session, known: m.Rapport, name: str, depose_par: str, refuse_in_progress: bool = True
+    session: Session,
+    known: m.Rapport,
+    name: str,
+    depose_par: str,
+    refuse_in_progress: bool = True,
+    domaine: str | None = None,
 ) -> str:
     """Apply the rules for a file already known to one report; return the action.
 
@@ -157,6 +178,7 @@ def _redeposit(
         )
         _reset(known)
         known.depose_par = depose_par
+        known.domaine = domaine  # the new deposit's choice; None: detected again
         if known.liasse_id is None:
             known.fichier_source = name
         transition(
@@ -184,6 +206,7 @@ def _create_rapport(
     detail: str,
     liasse: m.Liasse | None = None,
     pages: tuple[int, int] | None = None,
+    domaine: str | None = None,
 ) -> m.Rapport | None:
     """A new DISCOVERED report with its ``depot`` journal line; ``None`` if the same content was
     registered at the same moment by someone else."""
@@ -197,6 +220,7 @@ def _create_rapport(
         liasse_id=liasse.id if liasse is not None else None,
         pages_liasse_debut=pages[0] if pages else None,
         pages_liasse_fin=pages[1] if pages else None,
+        domaine=domaine,
     )
     try:
         with session.begin_nested():  # concurrent deposit of the same content
@@ -236,7 +260,7 @@ def _page_count(path: Path) -> int:
             document.close()
 
 
-def _split(path: Path) -> tuple[list[Segment], int]:
+def _split(path: Path, domaine: str | None = None) -> tuple[list[Segment], int]:
     """Segments of a stored PDF, read on its text layer; a scanned page is read by OCR on its
     top only (where report titles sit, #118), not fully: the extraction reads each report
     afterwards. A one-page or unreadable PDF gives no segment: it is deposited as a single
@@ -251,7 +275,7 @@ def _split(path: Path) -> tuple[list[Segment], int]:
             lecture.pages_ocr,
             lecture.duree_ocr,
         )
-    return decouper_pages(lecture.pages), lecture.nb_pages
+    return decouper_pages(lecture.pages, domaine), lecture.nb_pages
 
 
 def _segment_name(name: str, debut: int, fin: int) -> str:
@@ -288,7 +312,7 @@ def _liasse_result(
 
 
 def _redeposit_liasse(
-    session: Session, liasse: m.Liasse, name: str, depose_par: str
+    session: Session, liasse: m.Liasse, name: str, depose_par: str, domaine: str | None = None
 ) -> DepotResultat:
     """Same bundle deposited again: the rules of a known file, applied to each of its reports.
     One report still in progress refuses the whole file, as for a single report."""
@@ -300,7 +324,7 @@ def _redeposit_liasse(
                 f"(liasse n° {liasse.id}, rapport n° {rapport.id}, "
                 f"état « {LIBELLES_STATUT[Statut(rapport.statut)]} »)."
             )
-    outcomes = [(r, _redeposit(session, r, name, depose_par)) for r in rapports]
+    outcomes = [(r, _redeposit(session, r, name, depose_par, domaine=domaine)) for r in rapports]
     session.flush()
     return _liasse_result(liasse, name, outcomes)
 
@@ -315,6 +339,7 @@ def _deposit_liasse(
     segments: list[Segment],
     depose_par: str,
     settings: Settings,
+    domaine: str | None = None,
 ) -> DepotResultat:
     """A new bundle: the ``Liasse`` (whole PDF), then one report per segment, each with its own
     file made of its pages. A segment whose pages are already known as a report (same bytes)
@@ -347,10 +372,11 @@ def _deposit_liasse(
         part = extraire_pages(content, seg.page_debut, seg.page_fin)
         part_digest = sha256(part)
         part_name = _segment_name(name, seg.page_debut, seg.page_fin)
-        type_txt = f"type « {seg.type.value} »" if seg.type else "type non reconnu"
+        type_txt = f"type « {seg.code} »" if seg.code else "type non reconnu"
         detail = (
             f"découpé depuis la liasse n° {liasse.id} (« {name} »), "
             f"pages {seg.page_debut}–{seg.page_fin}, {type_txt}"
+            + (f", domaine « {domaine} »" if domaine else "")
         )
         rapport = _create_rapport(
             session,
@@ -361,6 +387,7 @@ def _deposit_liasse(
             detail,
             liasse,
             (seg.page_debut, seg.page_fin),
+            domaine,
         )
         if rapport is not None:
             outcomes.append((rapport, "cree"))
@@ -371,18 +398,25 @@ def _deposit_liasse(
             .execution_options(populate_existing=True)
         )
         assert known is not None
-        outcomes.append((known, _redeposit(session, known, part_name, depose_par, False)))
+        outcomes.append((known, _redeposit(session, known, part_name, depose_par, False, domaine)))
     session.flush()
     return _liasse_result(liasse, name, outcomes)
 
 
 def deposit(
-    session: Session, filename: str, content: bytes, depose_par: str, settings: Settings
+    session: Session,
+    filename: str,
+    content: bytes,
+    depose_par: str,
+    settings: Settings,
+    domaine: str | None = None,
 ) -> DepotResultat:
     """Register a PDF or .docx document. The caller commits the session.
 
     A PDF holding several diagnostics (``decouper_pages`` finds 2 segments or more) becomes a
-    ``Liasse`` and one report per diagnostic; any other file stays one report."""
+    ``Liasse`` and one report per diagnostic; any other file stays one report. ``domaine``
+    (optional, a registered domain code) is the depositor's choice (module docstring)."""
+    check_domain(domaine)
     name = Path(filename).name or "rapport.pdf"
     reason = refusal_reason(name, content)
     if reason is not None:
@@ -398,7 +432,7 @@ def deposit(
         .execution_options(populate_existing=True)
     )
     if liasse is not None and liasse.rapports:
-        return _redeposit_liasse(session, liasse, name, depose_par)
+        return _redeposit_liasse(session, liasse, name, depose_par, domaine)
 
     known = session.scalar(
         select(m.Rapport)
@@ -407,10 +441,19 @@ def deposit(
     )
     if known is None and fmt == "pdf":
         path = _store(content, digest, settings, fmt)
-        segments, nb_pages = _split(path)
+        segments, nb_pages = _split(path, domaine)
         if len(segments) >= 2:
             return _deposit_liasse(
-                session, name, content, digest, path, nb_pages, segments, depose_par, settings
+                session,
+                name,
+                content,
+                digest,
+                path,
+                nb_pages,
+                segments,
+                depose_par,
+                settings,
+                domaine,
             )
     if known is None:
         known = session.scalar(
@@ -429,7 +472,7 @@ def deposit(
 
     if known is not None:
         statut = Statut(known.statut)
-        action = _redeposit(session, known, name, depose_par)
+        action = _redeposit(session, known, name, depose_par, domaine=domaine)
         session.flush()
         if action == "remplace":
             etat = {
@@ -450,7 +493,8 @@ def deposit(
         _store(content, digest, settings, fmt),
         digest,
         depose_par,
-        f"dépôt de « {name} »",
+        f"dépôt de « {name} »" + (f", domaine « {domaine} »" if domaine else ""),
+        domaine=domaine,
     )
     if rapport is None:
         existing = session.scalar(select(m.Rapport).where(m.Rapport.empreinte_sha256 == digest))
@@ -471,21 +515,52 @@ def _already_registered(session: Session, content: bytes) -> bool:
     )
 
 
+# Sub-folders of the watched folder (and of each domain folder) where files are put away.
+DONE_DIR, REFUSED_DIR = "traites", "refuses"
+_warned_folders: set[Path] = set()  # unknown sub-folders already logged (once per process)
+
+
 def scan_inbox(session_factory: sessionmaker[Session], settings: Settings) -> list[str]:
     """Deposit every PDF and .docx of the watched folder, then move it to traites/ or refuses/.
 
+    Files at the root keep the automatic detection of the domain; files in ``inbox/<domaine>/``
+    (a registered domain code) are deposited with that domain and put away in that folder's own
+    traites/ and refuses/. Any other sub-folder is left alone (logged once).
     An old ``.doc`` is picked up only to be refused, with its reason written next to it."""
+    from diagbase.domaines import DOMAINES
+
     inbox = settings.inbox_dir
     inbox.mkdir(parents=True, exist_ok=True)
-    done, refused = inbox / "traites", inbox / "refuses"
+    messages = _scan_folder(session_factory, settings, inbox, None)
+    for folder in sorted(p for p in inbox.iterdir() if p.is_dir()):
+        if folder.name in (DONE_DIR, REFUSED_DIR):
+            continue
+        if folder.name in DOMAINES:
+            messages += _scan_folder(session_factory, settings, folder, folder.name)
+        elif folder not in _warned_folders:
+            _warned_folders.add(folder)
+            log.warning(
+                "watched folder: « %s » is not a domain (%s), ignored", folder, ", ".join(DOMAINES)
+            )
+    return messages
+
+
+def _scan_folder(
+    session_factory: sessionmaker[Session],
+    settings: Settings,
+    folder: Path,
+    domaine: str | None,
+) -> list[str]:
+    """Deposit the files of one folder of the watched folder (see :func:`scan_inbox`)."""
+    done, refused = folder / DONE_DIR, folder / REFUSED_DIR
     messages: list[str] = []
-    for path in sorted(inbox.iterdir()):
+    for path in sorted(folder.iterdir()):
         if not path.is_file() or path.suffix.lower() not in WATCHED_SUFFIXES:
             continue
         content = path.read_bytes()
         with session_factory() as session:
             try:
-                res = deposit(session, path.name, content, "dossier-surveille", settings)
+                res = deposit(session, path.name, content, "dossier-surveille", settings, domaine)
                 session.commit()
                 messages.append(res.message)
                 dest = done

@@ -1345,6 +1345,11 @@ export interface components {
         Body_deposer_api_rapports_post: {
             /** Fichiers */
             fichiers: string[];
+            /**
+             * Domaine
+             * @description Code du domaine des documents (facultatif ; sinon détecté).
+             */
+            domaine?: string | null;
         };
         /** ChampExtrait */
         ChampExtrait: {

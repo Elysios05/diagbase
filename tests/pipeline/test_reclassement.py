@@ -24,7 +24,7 @@ class ForcingFake(FakeExtraction):
         super().__init__()
         self.forced: list[str | None] = []
 
-    def __call__(self, path, settings, tentative=0, type_force=None):  # type: ignore[no-untyped-def]
+    def __call__(self, path, settings, tentative=0, type_force=None, domaine=None):  # type: ignore[no-untyped-def]
         self.forced.append(type_force)
         return super().__call__(path, settings, tentative)
 
