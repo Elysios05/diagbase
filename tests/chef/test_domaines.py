@@ -261,7 +261,7 @@ def test_lists_match_every_existing_copy() -> None:
     every = {name: s.key for d in DOMAINES.values() for name, s in d.lists.items()}
     assert localisation._tables({}).list_keys == every
     assert keys == quality_verdicts.CLES_LISTES
-    assert keys == benchmark.LIST_KEYS
+    assert keys == benchmark.list_keys_of({"type_diagnostic": "DPE"})
     assert {
         name: (spec.key, spec.verdict) for name, spec in IMMOBILIER.lists.items()
     } == extraction_verdicts.list_verdicts()
