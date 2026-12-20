@@ -167,3 +167,28 @@ def test_comparaison_du_benchmark():
     assert values_match(66.0, 66.001) and not values_match(66.0, 66.1)
     assert values_match("Pap.  Ventelune", "pap ventelune")
     assert not values_match(None, 1)
+
+
+def test_facture_deposee_avec_son_domaine_versee_de_bout_en_bout(
+    demo: Path, settings: Settings, session: Session
+):
+    """Deposit with ``domaine="factures"`` -> mock extraction (no real estate enumeration on
+    the way to the provider) -> quality -> commit into ``factures``."""
+    verite = json.loads((demo / "verite_terrain.json").read_text(encoding="utf-8"))
+    clean = next(
+        e for e in verite if not e["erreurs"] and not e["scanne"] and e["fichier"].endswith(".pdf")
+    )
+    load_reference(session, demo / "reference")
+    contenu = (demo / "pdf" / clean["fichier"]).read_bytes()
+    deposit(session, clean["fichier"], contenu, "test", settings, domaine="factures")
+    session.commit()
+    run_until_idle(session_factory(), settings)
+    session.expire_all()
+    rapport = session.scalars(select(m.Rapport)).one()
+    assert rapport.domaine == "factures"
+    assert rapport.type_detecte == clean["attendu"]["type_diagnostic"]
+    assert rapport.statut == "COMMITTED", rapport.message_erreur
+    row = session.execute(text("SELECT * FROM v_factures")).mappings().one()
+    assert row["numero"] == clean["canonique"]["numero"]
+    assert row["total_ttc"] == clean["canonique"]["total_ttc"]["valeur"]
+    assert row["rapport_id"] == rapport.id

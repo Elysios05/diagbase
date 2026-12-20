@@ -100,7 +100,8 @@ def test_role_reads_the_views_it_is_given(base_pg: str) -> None:
             ).scalar()
             if not exists:
                 pytest.skip("rôle lecture seule absent (privilèges insuffisants)")
-            assert views.registered_views(conn) == [views.VIEW_NAME]
+            # Since #190, the invoices' view exists at head too.
+            assert views.registered_views(conn) == [views.VIEW_NAME, "v_factures"]
             assert _can_read_view(conn)
 
             views.create_readonly_role(conn, "lecture", views=[])
@@ -119,12 +120,15 @@ def test_role_reads_the_views_it_is_given(base_pg: str) -> None:
                 views.create_readonly_role(conn, "lecture")
             finally:
                 event.remove(eng, "before_cursor_execute", keep_grants)
-            assert grants == [f"GRANT SELECT ON {views.VIEW_NAME} TO {views.READONLY_ROLE}"]
+            assert grants == [
+                f"GRANT SELECT ON {name} TO {views.READONLY_ROLE}"
+                for name in (views.VIEW_NAME, "v_factures")
+            ]
             assert _can_read_view(conn)
 
             # A view of the registry that does not exist (yet) is left out.
             views.drop_views(conn)
-            assert views.registered_views(conn) == []
+            assert views.registered_views(conn) == ["v_factures"]
             views.create_readonly_role(conn, "lecture")
             conn.rollback()
     finally:
