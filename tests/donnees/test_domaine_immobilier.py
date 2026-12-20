@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from diagbase import models as m
 from diagbase.bootstrap import load_reference, sync_referentiel
+from diagbase.domaines import all_types
 from diagbase.domaines.immobilier import extraction as heuristique
 from diagbase.domaines.immobilier import reference, types
 from diagbase.domaines.immobilier.types import TYPES
@@ -58,7 +59,8 @@ def test_missing_files_leave_the_tables_untouched(session, tmp_path) -> None:
 
 
 def test_bootstrap_writes_every_type_of_the_registry(session) -> None:
-    assert sync_referentiel(session) == len(TYPES)
+    # Every type of every domain (the invoices since #190), the real estate ones below.
+    assert sync_referentiel(session) == len(all_types())
     rows = {r.code: r for r in session.scalars(select(m.TypeDiagnosticRow))}
     for t in types.TYPES_DOCUMENT:
         assert t.validite is not None

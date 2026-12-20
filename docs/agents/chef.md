@@ -261,3 +261,17 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   #183 (P2-0a socle Données), #184 (P2-0b dépôt par domaine, après #183), #185 (P2-0c benchmark par domaine et
   non-confusion) ; #172 traité avant les vitrines. Ensuite : une issue par vitrine et par équipe (P2-1 factures,
   P2-2 contrôles techniques, P2-3 baux), puis `diagbase demo --domaine` (chef).
+- 20 déc : **P2-1 vitrine factures** (#190, avec #186 ; branche `chef/issue-190-vitrine-factures`). Domaine
+  `diagbase/domaines/factures/` complet (types FACTURE / AVOIR, schémas sur `CommonExtraction`, tables
+  `fournisseurs`, `ref_fournisseurs`, `factures`, `lignes_facture`, vue `v_factures`, migration `0012_factures`,
+  démo de 30 documents en 2 mises en page avec Word et scans, alias « Papeterie Ventelune » /
+  « VENTELUNE PAPETERIE SARL » / « Pap. Ventelune », contrôles vérifiés jamais recalculés, versement par
+  (fournisseur, numéro), questions, colonnes, benchmark), enregistré après l'immobilier ; `sync_referentiel`
+  remplit `types_diagnostic.domaine` ; `create_schema` crée la vue de chaque domaine ; `docx_render` lit les
+  libellés par le registre (#186) ; `extraction/service.py` passe le code au fournisseur pour un type hors
+  immobilier (signalé par Pipeline après #191). Choix tranchés dans `docs/domaines.md` §5 (tout écart d'une
+  facture est bloquant, doublon même numéro / autre montant refusé jusqu'au versement…). Vérifié : empreintes
+  identiques, benchmark immobilier identique à main (avant et après fusion de #191), benchmark factures
+  (base finale 100 % exacte, 13/30 versés sans humain, 5 interventions économisées par les alias), 1669 tests,
+  couverture cœur 98,1 %, web, e2e, PostgreSQL. Issue #192 (Qualité) : le benchmark n'apparie pas les lignes
+  (`LIST_KEYS` figé), d'où `lignes.*` à 0 % dans le rapport. Prochaine étape : relecture et fusion, puis P2-2.

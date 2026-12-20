@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from diagbase import benchmark
 from diagbase.domaines import DOMAINES, all_types, domain_of_type, get_domain
 from diagbase.domaines.contrat import Domain
+from diagbase.domaines.factures import DOMAIN as FACTURES
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
 from diagbase.domaines.immobilier import extraction as heuristique
 from diagbase.domaines.immobilier import versement as immo_versement
@@ -30,11 +31,13 @@ PACKAGE = ROOT / "diagbase"
 # Registry
 
 
-def test_registry_lists_the_real_estate_domain() -> None:
-    assert list(DOMAINES) == ["immobilier"]
+def test_registry_lists_the_domains_real_estate_first() -> None:
+    assert list(DOMAINES) == ["immobilier", "factures"]
     assert get_domain("immobilier") is IMMOBILIER
     assert domain_of_type("DPE") is IMMOBILIER
-    assert set(all_types()) == {code.value for code in TYPES}
+    assert get_domain("factures") is FACTURES
+    assert domain_of_type("AVOIR") is FACTURES
+    assert set(all_types()) == {code.value for code in TYPES} | {"FACTURE", "AVOIR"}
 
 
 def test_unknown_codes_raise_key_error() -> None:
@@ -253,7 +256,10 @@ def test_short_labels_match_the_interface() -> None:
 
 def test_lists_match_every_existing_copy() -> None:
     keys = {name: spec.key for name, spec in IMMOBILIER.lists.items()}
-    assert keys == localisation._tables({}).list_keys
+    assert keys == localisation._tables({"type_diagnostic": "DPE"}).list_keys
+    # Without a type, localisation merges the lists of every domain.
+    every = {name: s.key for d in DOMAINES.values() for name, s in d.lists.items()}
+    assert localisation._tables({}).list_keys == every
     assert keys == quality_verdicts.CLES_LISTES
     assert keys == benchmark.LIST_KEYS
     assert {

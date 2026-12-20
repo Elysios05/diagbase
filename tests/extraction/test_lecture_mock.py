@@ -116,10 +116,14 @@ def test_localisation_tables_come_from_the_domain_of_the_type() -> None:
     assert tables.field_labels == immo.FIELD_LABELS
     assert tables.written_forms == immo.VOCABULARY
     assert tables.list_keys == {name: spec.key for name, spec in IMMOBILIER.lists.items()}
-    # Missing or unknown type: the tables of every domain.
-    assert localisation._tables({}) == tables
-    assert localisation._tables({"type_diagnostic": "INCONNU"}) == tables
-    assert len(DOMAINES) == 1  # with several domains, the union is checked in phase 2
+    # Missing or unknown type: the tables of every domain, the first one winning a clash.
+    union = localisation._tables({})
+    assert union == localisation._tables({"type_diagnostic": "INCONNU"})
+    for d in DOMAINES.values():
+        assert set(d.extraction.reading_labels) <= set(union.reading_labels)
+        assert set(d.lists) <= set(union.list_keys)
+    assert {k: union.reading_labels[k] for k in immo.LABELS} == immo.LABELS
+    assert {k: union.written_forms[k] for k in immo.VOCABULARY} == immo.VOCABULARY
 
 
 def test_verdict_audit_reads_the_domains() -> None:

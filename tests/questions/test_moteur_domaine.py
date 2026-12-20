@@ -143,15 +143,15 @@ def test_guard_scope_check_uses_the_view_given() -> None:
 
 def test_dictionary_reads_columns_and_view_of_the_domain(session: Session) -> None:
     session.execute(
-        text("CREATE TABLE v_factures (fournisseur TEXT, date_facture TEXT, montant REAL)")
+        text("CREATE TABLE v_essai (fournisseur TEXT, date_facture TEXT, montant REAL)")
     )
     session.execute(
         text(
-            "INSERT INTO v_factures VALUES ('Papeterie Sud', '2026-01-03', 10),"
+            "INSERT INTO v_essai VALUES ('Papeterie Sud', '2026-01-03', 10),"
             " ('Atelier Nord', '2026-02-01', 20), (NULL, '2026-03-01', 5)"
         )
     )
-    dico = build_value_dictionary(session, questions=FACTURES, view="v_factures")
+    dico = build_value_dictionary(session, questions=FACTURES, view="v_essai")
     assert dico["valeurs"] == {"fournisseur": ["Atelier Nord", "Papeterie Sud"]}
     assert dico["dates"] == {"date_facture_min": "2026-01-03", "date_facture_max": "2026-03-01"}
     assert dico["nb_diagnostics"] == 3

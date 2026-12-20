@@ -20,15 +20,28 @@ from pathlib import Path
 import docx
 from docx.document import Document as DocxDocument
 
-from diagbase.domaines.immobilier.extraction import LABELS
 from diagbase.extraction.pdftext import extract_text
 
-_LABELS = sorted((lab for labs in LABELS.values() for lab in labs), key=len, reverse=True)
 _DOTS = re.compile(r"\s*\.{3,}\s*")
 
 
-def _label_value(line: str) -> tuple[str, str] | None:
-    for lab in _LABELS:
+def reading_labels() -> list[str]:
+    """Reading labels of every domain, longest first (issue #186). Read from the registry at
+    rendering time, never when this module is loaded (the registry imports the domains'
+    generators, which import this module)."""
+    from diagbase.domaines import DOMAINES
+
+    labels = {
+        lab
+        for d in DOMAINES.values()
+        for labs in d.extraction.reading_labels.values()
+        for lab in labs
+    }
+    return sorted(labels, key=len, reverse=True)
+
+
+def _label_value(line: str, labels: list[str]) -> tuple[str, str] | None:
+    for lab in labels:
         rest = line[len(lab) :]
         if line.startswith(lab) and rest.startswith(" ") and rest.strip():
             return lab, rest.strip()
@@ -80,6 +93,7 @@ def docx_from_text(texte: str, layout: str) -> bytes:
     for ln in footer[:1]:
         section.footer.paragraphs[0].text = ln
 
+    labels = reading_labels()
     grid: list[list[str]] = []
     pairs: list[list[str]] = []
     paragraph: list[str] = []
@@ -96,7 +110,7 @@ def docx_from_text(texte: str, layout: str) -> bytes:
             grid.append(line.split(" | "))
             continue
         _flush_table(doc, grid, header=True)
-        if layout == "tableau" and (lv := _label_value(line)) is not None:
+        if layout == "tableau" and (lv := _label_value(line, labels)) is not None:
             flush_paragraph()
             pairs.append(list(lv))
             continue
