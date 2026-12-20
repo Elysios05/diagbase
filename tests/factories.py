@@ -106,7 +106,14 @@ class FakeExtraction:
     def queue(self, marker: str, *outputs: Any) -> None:
         self.outputs[marker] = list(outputs)
 
-    def __call__(self, path: Any, settings: Any, tentative: int = 0) -> ExtractionOutcome:
+    def __call__(
+        self,
+        path: Any,
+        settings: Any,
+        tentative: int = 0,
+        type_force: str | None = None,
+        domaine: str | None = None,
+    ) -> ExtractionOutcome:
         self.calls += 1
         content = path.read_bytes().decode("latin-1")
         marker = content.split("marker=")[1].split("\n")[0]

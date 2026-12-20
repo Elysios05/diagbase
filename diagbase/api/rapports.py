@@ -5,7 +5,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select
@@ -35,7 +45,7 @@ from diagbase.config import get_settings
 from diagbase.db import get_session
 from diagbase.domaines import all_types
 from diagbase.historique import lister_historique
-from diagbase.pipeline.depot import ACCEPTED_FORMATS, MAX_SIZE, DepotRefuse, deposit
+from diagbase.pipeline.depot import ACCEPTED_FORMATS, MAX_SIZE, DepotRefuse, check_domain, deposit
 from diagbase.pipeline.reclassement import ReclassementRefuse, reclassify
 from diagbase.pipeline.relance import RelanceRefusee, restart_from_error
 from diagbase.quality import explication as ex
@@ -163,9 +173,18 @@ def _too_large(name: str) -> str:
 @router.post("")
 async def deposer(
     fichiers: list[UploadFile] = File(...),
+    # Optional (P2-0b, docs/domaines.md §5): fixes the domain of every file sent and limits the
+    # type detection to it; without it the domain is detected.
+    domaine: str | None = Form(
+        None, description="Code du domaine des documents (facultatif ; sinon détecté)."
+    ),
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(relecteur),
 ) -> ReponseDepot:
+    try:
+        check_domain(domaine)
+    except DepotRefuse as exc:
+        raise HTTPException(400, str(exc)) from exc
     settings = get_settings()
     resultats = []
     for f in fichiers:
@@ -176,7 +195,7 @@ async def deposer(
             continue
         content = await f.read()
         try:
-            res = deposit(session, name, content, user.login, settings)
+            res = deposit(session, name, content, user.login, settings, domaine)
             session.commit()
         except DepotRefuse as exc:
             session.rollback()

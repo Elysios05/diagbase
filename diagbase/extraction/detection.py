@@ -7,7 +7,8 @@ most specific to the most general, after removing the excluded phrases (a DPE me
 enumeration (:func:`type_member`) for the tests that compare members.
 
 The domain registry is read at each call (a few dozen patterns), never when this module is
-loaded.
+loaded. ``domaine`` (a domain code, chosen at deposit) limits the patterns and excluded phrases
+to that domain's; ``None`` uses every domain.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from diagbase.extraction.domaine import DetectionRule
 from diagbase.normalisation import strip_accents
 
 if TYPE_CHECKING:
+    from diagbase.domaines.contrat import Domain
     from diagbase.domaines.immobilier.types import TypeDiagnostic
 
 MIN_SCORE = 4
@@ -26,50 +28,53 @@ MIN_SCORE = 4
 TITLE_WEIGHT = 10
 
 
-def _rules() -> tuple[DetectionRule, ...]:
+def _domains(domaine: str | None) -> list[Domain]:
+    """The domain ``domaine`` alone (``KeyError`` if unknown), or every domain."""
+    from diagbase.domaines import DOMAINES
+
+    return list(DOMAINES.values()) if domaine is None else [DOMAINES[domaine]]
+
+
+def _rules(domaine: str | None = None) -> tuple[DetectionRule, ...]:
     """Patterns of every domain, in registry order (ties go to the first type matched)."""
-    from diagbase.domaines import DOMAINES
-
-    return tuple(rule for d in DOMAINES.values() for rule in d.extraction.rules)
+    return tuple(rule for d in _domains(domaine) for rule in d.extraction.rules)
 
 
-def _excluded() -> tuple[str, ...]:
-    from diagbase.domaines import DOMAINES
-
-    return tuple(pattern for d in DOMAINES.values() for pattern in d.extraction.excluded)
+def _excluded(domaine: str | None = None) -> tuple[str, ...]:
+    return tuple(pattern for d in _domains(domaine) for pattern in d.extraction.excluded)
 
 
-def _fold(texte: str) -> str:
+def _fold(texte: str, domaine: str | None = None) -> str:
     folded = strip_accents(texte).lower()
-    for pattern in _excluded():
+    for pattern in _excluded(domaine):
         folded = re.sub(pattern, " ", folded)
     return folded
 
 
-def code_scores(texte: str) -> dict[str, int]:
+def code_scores(texte: str, domaine: str | None = None) -> dict[str, int]:
     """Score of each type code found in ``texte`` (types without any match are absent)."""
-    folded = _fold(texte)
+    folded = _fold(texte, domaine)
     scores: dict[str, int] = {}
-    for rule in _rules():
+    for rule in _rules(domaine):
         hits = len(re.findall(rule.pattern, folded))
         if hits:
             scores[rule.type_code] = scores.get(rule.type_code, 0) + rule.weight * min(hits, 3)
     return scores
 
 
-def title_codes(texte: str) -> set[str]:
+def title_codes(texte: str, domaine: str | None = None) -> set[str]:
     """Type codes whose title (a rule of weight >= ``TITLE_WEIGHT``) appears in ``texte``."""
-    folded = _fold(texte)
+    folded = _fold(texte, domaine)
     return {
         rule.type_code
-        for rule in _rules()
+        for rule in _rules(domaine)
         if rule.weight >= TITLE_WEIGHT and re.search(rule.pattern, folded)
     }
 
 
-def detect_code(texte: str) -> str | None:
+def detect_code(texte: str, domaine: str | None = None) -> str | None:
     """Code of the type with the best score, if it reaches ``MIN_SCORE``."""
-    scores = code_scores(texte)
+    scores = code_scores(texte, domaine)
     if not scores:
         return None
     best, score = max(scores.items(), key=lambda kv: kv[1])
