@@ -70,6 +70,16 @@ def cached_text(pdf_path: Path, settings: Settings) -> PdfText:
     return pdf
 
 
+def _provider_type(code: str) -> str:
+    """What the provider receives: the member of the real estate enumeration for a real
+    estate type (fake providers of the tests read ``.value``), the code itself for a type of
+    another domain (issue #190)."""
+    try:
+        return type_member(code)
+    except ValueError:
+        return code
+
+
 def run_extraction(
     pdf_path: Path,
     settings: Settings,
@@ -101,8 +111,7 @@ def run_extraction(
         )
         return ExtractionOutcome(pdf.texte, pdf.ocr_utilise, None, raw)
     provider = get_provider(settings, ocr=pdf.ocr_utilise)
-    # The member of the enumeration, not the code: fake providers of the tests read ``.value``.
-    out = provider.extract(pdf.texte, type_member(code), tentative)
+    out = provider.extract(pdf.texte, _provider_type(code), tentative)
     # The mock rebuilds its own OCR alerts; a Word document's alerts (checkbox, revisions)
     # exist only here, so they are passed on whatever the provider.
     pass_pdf_alerts = bool(pdf.alertes) and (provider.name == "litellm" or is_docx(pdf_path))
