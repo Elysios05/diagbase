@@ -27,7 +27,12 @@ from diagbase.quality.libelles import LIBELLE_VERDICT_ILLISIBLE, libelle_champ
 ALERTE_PREFIX = "verdict illisible : "
 
 # Item key of each result list whose items carry a verdict (same keys as the extraction).
-CLES_LISTES = {"points_controle": "code", "materiaux": "materiau", "risques": "code"}
+CLES_LISTES = {
+    "points_controle": "code",
+    "materiaux": "materiau",
+    "risques": "code",
+    "defaillances": "code",  # vehicle roadworthiness tests (#194)
+}
 
 _ALERTE = re.compile(r"^verdict illisible : (?P<champ>.+?)(?: \(lu « (?P<lu>.*) »\))?$")
 _ITEM = re.compile(r"^resultat\.(?P<liste>\w+)\[(?P<cle>[^\]]*)\]\.(?P<verdict>\w+)$")
