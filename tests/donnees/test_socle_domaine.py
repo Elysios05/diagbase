@@ -243,10 +243,11 @@ def test_role_lecture_sur_les_vues_de_plusieurs_domaines(
                 text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": views.READONLY_ROLE}
             ).scalar():
                 pytest.skip("rôle lecture seule absent (privilèges insuffisants)")
-            # The invoices' view (migration 0012) is registered and exists at head.
-            assert views.registered_views(conn) == [views.VIEW_NAME, "v_factures"]
+            # The showcases' views (migrations 0012, 0013) are registered and exist at head.
+            showcases = ["v_factures", "v_controles_techniques"]
+            assert views.registered_views(conn) == [views.VIEW_NAME, *showcases]
             conn.execute(text("CREATE VIEW v_exemple AS SELECT id FROM rapports"))
-            assert views.registered_views(conn) == [views.VIEW_NAME, "v_factures", "v_exemple"]
+            assert views.registered_views(conn) == [views.VIEW_NAME, *showcases, "v_exemple"]
             views.create_readonly_role(conn, "lecture")
             for name in (views.VIEW_NAME, "v_exemple"):
                 assert conn.execute(text(can), {"r": views.READONLY_ROLE, "t": name}).scalar()

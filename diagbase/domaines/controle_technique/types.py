@@ -98,10 +98,10 @@ MOIS_CONTRE_VISITE = 2
 VALIDITE = ValidityRule(
     months=MOIS_FAVORABLE,
     months_if_positive=MOIS_CONTRE_VISITE,
+    # At most 200 characters (types_diagnostic.regle_validite).
     description=(
-        "Favorable : prochain contrôle dans 24 mois (contre-visite : 24 mois après le contrôle "
-        "initial). Défavorable pour défaillance majeure : contre-visite dans les 2 mois. "
-        "Défavorable pour défaillance critique : circulation le jour du contrôle seulement."
+        "Favorable : 24 mois (contre-visite : 24 mois après le contrôle initial) ; défavorable "
+        "majeure : contre-visite sous 2 mois ; défavorable critique : jour du contrôle."
     ),
 )
 

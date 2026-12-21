@@ -68,6 +68,8 @@ def test_types_composites_et_champs_obligatoires():
     assert DOMAIN.lists["defaillances"].key == "code"
     assert DOMAIN.lists["defaillances"].verdict == "gravite"
     assert DOMAIN.verdicts == ("verdict",)
+    for t in DOMAIN.types:
+        assert t.validite is not None and len(t.validite.description) <= 200  # column size
 
 
 @pytest.mark.parametrize("module", MODULES)
