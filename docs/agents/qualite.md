@@ -137,3 +137,12 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   n'est pas enregistré, s'active seul). Reste en phase 2 : `LIST_KEYS`, `values_match` en import de haut
   niveau, `mesure_lecture` / `mesure_reelle` / `audit_directory` (Extraction) appellent encore l'immobilier ;
   format multi-domaine de `docs/resultats.md` à confirmer avec Alexandre quand la 1re vitrine arrive.
+- **20 déc — issue #192 (listes du benchmark par le registre)** : `benchmark.LIST_KEYS` (copie figée des listes
+  immobilières) disparaît. `compare()` apparie les lignes d'une liste par `ListSpec.key` du domaine du type
+  attendu (`list_keys_of(expected)`, registre lu dans la fonction ; type absent ou inconnu : tous les domaines,
+  le premier l'emporte, comme la localisation). Aucun champ ajouté au contrat : `Domain.lists` suffit, une
+  vitrine (contrôle technique `defaillances[]`, baux `locataires[]`) n'a rien à faire de plus. Test du chef
+  `test_lists_match_every_existing_copy` adapté d'une ligne (`list_keys_of({"type_diagnostic": "DPE"})`) ;
+  `docs/domaines.md` §2.2 et §3.1 mis à jour. Immobilier identique à main ; factures `--n 30` : `lignes.*`
+  passent de 0 % à 96,6 %. Tests : `tests/qualite/test_benchmark_listes.py`. Reste : `values_match` en import
+  de haut niveau, mesures d'extraction encore immobilières.

@@ -14,6 +14,7 @@ import re
 import shutil
 import time
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -28,9 +29,6 @@ from diagbase.domaines import get_domain
 from diagbase.domaines.immobilier.benchmark import values_match
 from diagbase.normalisation import normalize_key
 from diagbase.unites import unit_key
-
-LIST_KEYS = {"points_controle": "code", "materiaux": "materiau", "risques": "code"}
-
 
 SOURCES = ("texte", "scanné (OCR)", "Word")
 
@@ -57,23 +55,41 @@ def _same(a: Any, b: Any) -> bool:
     return bool(a == b)
 
 
+def list_keys_of(expected: Mapping[str, Any]) -> dict[str, str]:
+    """Pairing key of each list (``Domain.lists``) of the domain of the expected document's
+    type; of every domain (the first one wins on a clash) when the type is missing or
+    unknown. Read from the registry at call time, so a new domain needs no change here."""
+    from diagbase.domaines import DOMAINES, domain_of_type
+
+    try:
+        domains = [domain_of_type(str(expected.get("type_diagnostic")))]
+    except KeyError:
+        domains = list(DOMAINES.values())
+    return {k: s.key for d in reversed(domains) for k, s in d.lists.items()}
+
+
 def compare(
-    expected: dict[str, Any], got: dict[str, Any], prefix: str = ""
+    expected: dict[str, Any],
+    got: dict[str, Any],
+    prefix: str = "",
+    list_keys: Mapping[str, str] | None = None,
 ) -> list[tuple[str, bool]]:
-    """Flatten and compare; lists are paired by their natural key (code, material)."""
+    """Flatten and compare; lists are paired by the key their domain declares (code,
+    material). ``list_keys`` defaults to ``list_keys_of(expected)``."""
+    keys = list_keys_of(expected) if list_keys is None else list_keys
     out: list[tuple[str, bool]] = []
     for key, exp in expected.items():
         path = f"{prefix}{key}"
         val = got.get(key) if isinstance(got, dict) else None
         if isinstance(exp, dict) and "valeur" not in exp:
-            out += compare(exp, val if isinstance(val, dict) else {}, f"{path}.")
+            out += compare(exp, val if isinstance(val, dict) else {}, f"{path}.", keys)
         elif isinstance(exp, list):
-            pk = LIST_KEYS.get(key)
+            pk = keys.get(key)
             got_list = val if isinstance(val, list) else []
             index = {normalize_key(str(x.get(pk))): x for x in got_list if isinstance(x, dict)}
             for item in exp:
                 match = index.get(normalize_key(str(item.get(pk)))) if pk else None
-                out += compare(item, match or {}, f"{path}[].")
+                out += compare(item, match or {}, f"{path}[].", keys)
             out.append((f"{path}.nombre", len(got_list) == len(exp)))
         else:
             out.append((path, _same(val, exp)))

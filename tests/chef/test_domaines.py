@@ -269,7 +269,7 @@ def test_lists_match_every_existing_copy() -> None:
     # (#194: the defects of the roadworthiness tests); the real estate lists come first.
     with_verdict = {name: s for d in DOMAINES.values() for name, s in d.lists.items() if s.verdict}
     assert {name: s.key for name, s in with_verdict.items()} == quality_verdicts.CLES_LISTES
-    assert keys == benchmark.LIST_KEYS
+    assert keys == benchmark.list_keys_of({"type_diagnostic": "DPE"})
     assert {
         name: (s.key, s.verdict) for name, s in with_verdict.items() if s.verdict is not None
     } == extraction_verdicts.list_verdicts()

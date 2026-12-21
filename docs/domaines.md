@@ -272,7 +272,9 @@ class QuestionSpec:
 
 `DemoSpec` (Données) : `generate(out_dir, n, seed, **options)` écrit les documents, `verite.json` (valeurs
 **écrites** et **canoniques**) et les CSV de référence avec leurs fautes volontaires. `BenchmarkSpec` (Qualité) :
-`field_kinds` et `check_committed(session, by_file)`.
+`field_kinds` et `check_committed(session, by_file)`. Le benchmark apparie les lignes d'une liste par la clé
+déclarée dans `Domain.lists` (`ListSpec.key`) du domaine du type attendu, lue au moment de la comparaison : une
+vitrine n'a rien à ajouter au `BenchmarkSpec` pour ses listes (#192, mandat du chef).
 
 Décisions de forme (chef) :
 - la clé JSON **`type_diagnostic`** reste pour tous les domaines (stockée dans `json_extrait` et les sorties
@@ -411,8 +413,9 @@ Couplages du cœur à l'immobilier qui restent, à traiter en phase 2 (aucun n'e
   règles, colonnes et la vue immobilières (`questions=`, `view=`), comme prévu en P3-2 ;
 - `benchmark.py` et les mesures d'extraction (`mesure_lecture`, `mesure_reelle`, `extraction/verdicts.audit_directory`)
   appellent directement le générateur immobilier ;
-- deux copies de `Domain.lists` restent écrites dans le cœur, testées égales au domaine
-  (`tests/chef/test_domaines.py`) : `quality.verdicts.CLES_LISTES` et `benchmark.LIST_KEYS` ; les libellés des
+- une copie de `Domain.lists` reste écrite dans le cœur, testée égale au domaine
+  (`tests/chef/test_domaines.py`) : `quality.verdicts.CLES_LISTES` (~~`benchmark.LIST_KEYS`~~ : le benchmark lit
+  `Domain.lists` par le registre, #192) ; les libellés des
   verdicts de listes (`quality.libelles.LIBELLES_VERDICTS_LISTES`) sont encore dans le cœur.
 
 ### 3.2 Phase 2 : les trois domaines vitrines
