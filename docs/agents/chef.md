@@ -287,7 +287,8 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   écart bloquant, kilométrage comparé à tous les contrôles versés du véhicule et refusé au versement, validité
   par la règle écrite jamais devinée, clé de contrôle fictive du VIN contre les VIN mal lus à l'OCR). PostgreSQL
   a révélé une description de règle de validité trop longue pour `regle_validite` (200) : corrigée et gardée par
-  un test. Vérifié : empreintes, benchmark immobilier identique à main, benchmark contrôles techniques (base
-  finale 100 %, 18/30 versés sans humain, 4 interventions économisées par les alias), web, e2e, PostgreSQL.
-  Reste : #192 (appariement des listes dans le benchmark, `defaillances.*` à 0 %), `simulate_review` codé pour
-  l'immobilier. Prochaine étape : relecture et fusion, puis P2-3 (baux).
+  un test. Fusionné avec main après #196 (#192). Vérifié : empreintes, benchmark immobilier identique à main,
+  benchmark contrôles techniques (champs exacts 100 % en texte et Word, 96,7 % en scan, défaillances
+  comprises ; base finale 100 % ; 18/30 versés sans humain ; 4 interventions économisées par les alias), web,
+  e2e, PostgreSQL. Reste : `simulate_review` codé pour l'immobilier (les écarts restent en revue). Prochaine
+  étape : relecture et fusion (rechaîner 0013/0014 avec les baux), puis P2-3.
