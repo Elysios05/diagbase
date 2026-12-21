@@ -275,3 +275,19 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   (base finale 100 % exacte, 13/30 versés sans humain, 5 interventions économisées par les alias), 1669 tests,
   couverture cœur 98,1 %, web, e2e, PostgreSQL. Issue #192 (Qualité) : le benchmark n'apparie pas les lignes
   (`LIST_KEYS` figé), d'où `lignes.*` à 0 % dans le rapport. Prochaine étape : relecture et fusion, puis P2-2.
+- 21 déc : **P2-2 vitrine contrôles techniques** (#194, branche `chef/issue-194-vitrine-controle-technique`).
+  Domaine `diagbase/domaines/controle_technique/` complet (types CT_PERIODIQUE / CT_CONTRE_VISITE composites,
+  verdict écrit et défaillances sous `resultat`, tables `vehicules`, `centres_controle`, `ref_centres_controle`,
+  `controles_techniques`, `defaillances`, vue `v_controles_techniques` avec `date_validite`, `est_valide`,
+  `expire_dans_jours`, migration `0013_controle_technique` après 0012 — la vitrine baux (0014) est à rechaîner à la
+  fusion —, démo de 30 documents en 2 mises en page avec Word et 15 % de scans, 5 centres et 5 marques fictifs,
+  nomenclature D01–D18 écrite par nous), enregistré après les factures. Points d'accroche : clé `defaillances`
+  de `quality.verdicts.CLES_LISTES` et libellé « gravité de la défaillance {cle} » (empreinte
+  `libelles/verdicts_listes` régénérée, seule différence). Choix tranchés dans `docs/domaines.md` §5 (tout
+  écart bloquant, kilométrage comparé à tous les contrôles versés du véhicule et refusé au versement, validité
+  par la règle écrite jamais devinée, clé de contrôle fictive du VIN contre les VIN mal lus à l'OCR). PostgreSQL
+  a révélé une description de règle de validité trop longue pour `regle_validite` (200) : corrigée et gardée par
+  un test. Vérifié : empreintes, benchmark immobilier identique à main, benchmark contrôles techniques (base
+  finale 100 %, 18/30 versés sans humain, 4 interventions économisées par les alias), web, e2e, PostgreSQL.
+  Reste : #192 (appariement des listes dans le benchmark, `defaillances.*` à 0 %), `simulate_review` codé pour
+  l'immobilier. Prochaine étape : relecture et fusion, puis P2-3 (baux).

@@ -471,6 +471,11 @@ Questions : `questions` ; Interface : `colonnes` ; Qualité : `benchmark`), test
 - Nomenclature des défaillances simplifiée et écrite par nous ; marques fictives ; immatriculations contenant I, O
   ou U (lettres exclues du système réel).
 - **Taille** : ~1 300 lignes de code, ~700 de tests.
+- **Livré (#194)** : `domaines/controle_technique/` complet, migration `0013_controle_technique`, 2 mises en page
+  (`tableau`, `formulaire`), 30 documents par défaut (historique par véhicule : contrôles périodiques, contre-visite
+  après chaque résultat défavorable ; exactement 15 % scannés ; un véhicule sur sept importé, compteur en miles ; ~20 %
+  d'écarts plantés), 5 centres fictifs dont un absent de la référence et un dont l'agrément expire au 31/03/2026,
+  5 marques fictives ; choix tranchés listés en §5.
 
 #### P2-3 Baux de location (`baux`)
 
@@ -553,3 +558,39 @@ Tranché par le chef pour les factures (#190, option la plus simple et prudente 
 - montants stockés en euros avec leur signe (unités reconnues : €, EUR, euro(s), k€, kEUR) ;
 - identifiants fictifs : 9 chiffres qui échouent au contrôle de Luhn, n° de TVA à clé décalée d'un ;
 - la vue `v_factures` nomme le type `type_document` (la clé JSON reste `type_diagnostic`).
+
+Tranché par le chef pour les contrôles techniques (#194, option la plus simple et prudente ; à revoir avec
+Alexandre) :
+- **verdict et défaillances sous `resultat`** : `resultat.verdict` (résultat écrit) et `resultat.defaillances[]`
+  (`ListSpec("code", "gravite")`), comme tous les verdicts et listes du cœur : l'audit des verdicts et le blocage
+  des verdicts illisibles s'appliquent sans changer le cœur. Deux points d'accroche dans `quality/` : la clé
+  `defaillances` de `CLES_LISTES` (une gravité illisible cesse de bloquer quand le relecteur la saisit) et le
+  libellé « gravité de la défaillance {cle} » (empreinte `libelles/verdicts_listes` régénérée) ;
+- **tout écart est bloquant** (revue), rien n'est corrigé : verdict écrit ≠ défaillance la plus grave (aucune ou
+  mineures → favorable ; majeure → défavorable majeure ; critique → défavorable critique), gravité illisible,
+  première immatriculation après le contrôle, date limite de contre-visite avant le contrôle, contrôle initial
+  après la contre-visite, code hors nomenclature, n° d'agrément mal formé (centre `Z56C014`, contrôleur
+  `Z56T0231`), agrément du centre expiré à la date du contrôle, VIN mal formé (17 caractères sans I ni O : l'OCR
+  lit O pour 0 ou Q), clé de contrôle du VIN fausse (9e caractère, règle fictive écrite par nous : poids impairs
+  modulo 34, tout caractère mal lu change la clé ; l'OCR lit S pour 5, B pour 8) ou immatriculation hors
+  `AA-123-AA`, verdict absent ;
+- **kilométrage** : comparé à tous les contrôles versés du même véhicule (VIN normalisé) : un contrôle antérieur
+  avec plus de km ou postérieur avec moins est bloquant. Le versement refuse toujours (rapport en erreur), même
+  après une validation forcée ou quand les deux contrôles passent dans le même lot ;
+- **validité calculée au versement** par la règle écrite (`types.date_validite`) : favorable → 24 mois ;
+  contre-visite favorable → 24 mois après le contrôle initial (inconnue si sa date n'est pas imprimée) ;
+  défavorable majeure → 2 mois ; défavorable critique → le jour du contrôle ; verdict absent ou illisible →
+  inconnue (`NULL`), jamais devinée. La vue expose `date_validite`, `est_valide` et `expire_dans_jours`, ce qui
+  réutilise le détecteur de validité générique des questions ;
+- identité : véhicule = VIN normalisé ; centre = n° d'agrément normalisé ; contrôle = (véhicule, type, date) ;
+  le même contrôle versé à nouveau est mis à jour. Centre absent de la référence : contrôle échoué, non
+  bloquant. Champs d'alias : raison sociale, n° d'agrément, ville du centre ; référence `ref_centres_controle`
+  (avec `agrement_fin`) chargée depuis `centres_controle.csv` ;
+- lecteur mock des défaillances **par motif** dans la section « Défaillances constatées » : cellules de grille
+  (les en-têtes `Code | Libellé | Localisation` sont déjà dans `pdftext.GRID_HEADERS`, la gravité finit la
+  dernière cellule), séparateurs « - », ou ligne d'un seul tenant sur un scan (la localisation n'est séparée que
+  si elle est l'une de celles que nos documents écrivent). Verdict et gravité acceptés seulement s'ils sont
+  exactement une forme écrite, sinon vides avec alerte « verdict illisible » ; code illisible → vide avec
+  alerte, jamais deviné ;
+- kilométrage stocké en km (unités : km, mi, miles) ; marques, centres et contrôleurs fictifs ; immatriculations
+  avec I, O ou U ; VIN commençant par « ZQ » avec notre clé ; nomenclature `D01`–`D18` écrite par nous.
