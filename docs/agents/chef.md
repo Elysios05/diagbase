@@ -275,3 +275,19 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   (base finale 100 % exacte, 13/30 versés sans humain, 5 interventions économisées par les alias), 1669 tests,
   couverture cœur 98,1 %, web, e2e, PostgreSQL. Issue #192 (Qualité) : le benchmark n'apparie pas les lignes
   (`LIST_KEYS` figé), d'où `lignes.*` à 0 % dans le rapport. Prochaine étape : relecture et fusion, puis P2-2.
+- 21 déc : **P2-3 vitrine baux** (#195 ; branche `chef/issue-195-vitrine-baux`). Domaine
+  `diagbase/domaines/baux/` complet (types BAIL_VIDE / BAIL_MEUBLE, schémas sur `CommonExtraction` avec loyer
+  et durée recopiés tels qu'écrits, tables `bailleurs`, `ref_bailleurs`, `baux`, `locataires_bail`, vue `v_baux`
+  avec `date_fin`, `expire_dans_jours`, `loyer_m2`, migration `0014_baux` avec `down_revision` = 0012 à
+  enchaîner sur la 0013 du contrôle technique à la fusion, démo de 30 baux en 2 mises en page avec Word, scans
+  et annexes DPE / ERP / CREP citées, alias des noms de SCI, adresse du bailleur appariée par
+  `normalize_address` puis `similarity` à numéros égaux, loyer ramené au mois et fin de bail calculés au
+  versement, contrôles signalés jamais corrigés, questions, colonnes, benchmark), enregistré en dernier. Titre du
+  bail de poids 50 (au-dessus du maximum 48 d'un type immobilier) : le cas « bail qui cite DPE et ERP » du
+  corpus de non-confusion s'active et passe. Choix tranchés dans `docs/domaines.md` §5 (tout écart d'un bail est
+  bloquant, règles légales simplifiées sans cas particuliers, identité (bailleur, logement, date d'effet)…).
+  Vérifié : empreintes identiques, benchmark immobilier identique à main, benchmark baux (base finale 100 %
+  exacte sur 22 baux versés, 10/30 versés sans humain, 9 interventions économisées par les alias), 1797 tests,
+  couverture cœur 98,1 %, web, e2e, PostgreSQL 12/12. Points ouverts : `locataires.nom` à 0 % dans le benchmark
+  (#192 / #196), localisation de `charges` (#197). Prochaine étape : relecture et fusion après P2-2 (chaîner
+  0014 sur 0013).

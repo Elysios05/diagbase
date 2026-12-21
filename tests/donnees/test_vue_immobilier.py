@@ -28,7 +28,7 @@ def test_the_spec_describes_the_frozen_view() -> None:
 
 def test_the_registry_exposes_the_view() -> None:
     assert get_domain("immobilier").view is VIEW
-    # The real estate view comes first; each domain has its own (#190: v_factures).
+    # The real estate view comes first; each domain has its own (#190: v_factures, #195: v_baux).
     names = [d.view.name for d in DOMAINES.values()]
     assert names[0] == views.VIEW_NAME and len(set(names)) == len(names)
 
@@ -100,8 +100,8 @@ def test_role_reads_the_views_it_is_given(base_pg: str) -> None:
             ).scalar()
             if not exists:
                 pytest.skip("rôle lecture seule absent (privilèges insuffisants)")
-            # Since #190, the invoices' view exists at head too.
-            assert views.registered_views(conn) == [views.VIEW_NAME, "v_factures"]
+            # Since #190 and #195, the showcases' views exist at head too.
+            assert views.registered_views(conn) == [views.VIEW_NAME, "v_factures", "v_baux"]
             assert _can_read_view(conn)
 
             views.create_readonly_role(conn, "lecture", views=[])
@@ -122,13 +122,13 @@ def test_role_reads_the_views_it_is_given(base_pg: str) -> None:
                 event.remove(eng, "before_cursor_execute", keep_grants)
             assert grants == [
                 f"GRANT SELECT ON {name} TO {views.READONLY_ROLE}"
-                for name in (views.VIEW_NAME, "v_factures")
+                for name in (views.VIEW_NAME, "v_factures", "v_baux")
             ]
             assert _can_read_view(conn)
 
             # A view of the registry that does not exist (yet) is left out.
             views.drop_views(conn)
-            assert views.registered_views(conn) == ["v_factures"]
+            assert views.registered_views(conn) == ["v_factures", "v_baux"]
             views.create_readonly_role(conn, "lecture")
             conn.rollback()
     finally:
