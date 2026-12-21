@@ -1,4 +1,4 @@
-"""View ``v_controles_techniques`` and migration 0013 (up / down / up, SQLite; PostgreSQL when
+"""View ``v_controles_techniques`` and migration 0015 (up / down / up, SQLite; PostgreSQL when
 available)."""
 
 from __future__ import annotations
@@ -109,12 +109,12 @@ def _montee_descente(url: str) -> None:
             assert conn.execute(text(f"SELECT * FROM {VIEW_NAME}")).all() == []
             uniques = {u["name"] for u in insp.get_unique_constraints("controles_techniques")}
             assert "uq_controles_identite" in uniques
-        _alembic(url, "downgrade", "0012")
+        _alembic(url, "downgrade", "0014")
         with eng.connect() as conn:
             insp = inspect(conn)
             assert not TABLES & set(insp.get_table_names())
             assert VIEW_NAME not in insp.get_view_names()
-            assert {"v_factures", "v_diagnostics_complets"} <= set(insp.get_view_names())
+            assert {"v_factures", "v_baux", "v_diagnostics_complets"} <= set(insp.get_view_names())
         _alembic(url, "upgrade", "head")
         with eng.connect() as conn:
             assert VIEW_NAME in inspect(conn).get_view_names()
@@ -122,7 +122,7 @@ def _montee_descente(url: str) -> None:
         eng.dispose()
 
 
-def test_migration_0013_sqlite(tmp_path: Path):
+def test_migration_0015_sqlite(tmp_path: Path):
     _montee_descente(f"sqlite:///{tmp_path / 'mig.db'}")
 
 
@@ -144,7 +144,7 @@ def base_pg() -> Iterator[str]:
 
 
 @pytest.mark.postgres
-def test_migration_0013_postgres_et_droit_de_lecture(base_pg: str):
+def test_migration_0015_postgres_et_droit_de_lecture(base_pg: str):
     from diagbase.views import READONLY_ROLE
 
     _montee_descente(base_pg)
@@ -156,7 +156,7 @@ def test_migration_0013_postgres_et_droit_de_lecture(base_pg: str):
                 text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": READONLY_ROLE}
             ).scalar():
                 pytest.skip("rôle lecture seule absent (privilèges insuffisants)")
-            for view in (VIEW_NAME, "v_factures", "v_diagnostics_complets"):
+            for view in (VIEW_NAME, "v_factures", "v_baux", "v_diagnostics_complets"):
                 assert conn.execute(text(can), {"r": READONLY_ROLE, "t": view}).scalar(), view
             assert not conn.execute(
                 text(can), {"r": READONLY_ROLE, "t": "controles_techniques"}

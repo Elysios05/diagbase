@@ -474,7 +474,7 @@ Questions : `questions` ; Interface : `colonnes` ; Qualité : `benchmark`), test
 - Nomenclature des défaillances simplifiée et écrite par nous ; marques fictives ; immatriculations contenant I, O
   ou U (lettres exclues du système réel).
 - **Taille** : ~1 300 lignes de code, ~700 de tests.
-- **Livré (#194)** : `domaines/controle_technique/` complet, migration `0013_controle_technique`, 2 mises en page
+- **Livré (#194)** : `domaines/controle_technique/` complet, migration `0015_controle_technique` (après `0014_baux`), 2 mises en page
   (`tableau`, `formulaire`), 30 documents par défaut (historique par véhicule : contrôles périodiques, contre-visite
   après chaque résultat défavorable ; exactement 15 % scannés ; un véhicule sur sept importé, compteur en miles ; ~20 %
   d'écarts plantés), 5 centres fictifs dont un absent de la référence et un dont l'agrément expire au 31/03/2026,
@@ -502,6 +502,12 @@ Questions : `questions` ; Interface : `colonnes` ; Qualité : `benchmark`), test
 - **Piège** : un bail cite le DPE et l'ERP annexés ; le titre du bail a le poids le plus fort ; test de
   non-confusion.
 - **Taille** : ~1 100 lignes de code, ~600 de tests.
+- **Livré (#195)** : `domaines/baux/` complet, migration `0014_baux` (`down_revision` = 0012 en attendant la
+  0013 du contrôle technique, enchaînement réglé à la fusion), 2 mises en page (`tableau`, `formulaire`),
+  30 documents par défaut (~40 % meublés, ~15 % scannés, un quart des loyers écrits en « €/an », durées en
+  « ans » ou en « mois », ~25 % d'écarts plantés), 6 bailleurs fictifs (SCI et foncière) dont un absent de la
+  référence ; chaque bail cite en annexe le DPE, l'ERP et le CREP. Le cas « bail qui cite DPE et ERP » du
+  corpus de non-confusion s'active et passe ; benchmark immobilier identique. Choix tranchés listés en §5.
 
 ### 3.3 Phase 3 : interface, questions, benchmark, vitrine GitHub
 
@@ -561,6 +567,35 @@ Tranché par le chef pour les factures (#190, option la plus simple et prudente 
 - montants stockés en euros avec leur signe (unités reconnues : €, EUR, euro(s), k€, kEUR) ;
 - identifiants fictifs : 9 chiffres qui échouent au contrôle de Luhn, n° de TVA à clé décalée d'un ;
 - la vue `v_factures` nomme le type `type_document` (la clé JSON reste `type_diagnostic`).
+
+Tranché par le chef pour les baux (#195, option la plus simple et prudente ; à revoir avec Alexandre) :
+- **tout écart d'un bail est bloquant** (revue), comme pour les factures : dépôt de garantie au-dessus de 1 mois
+  de loyer hors charges (vide) ou 2 mois (meublé), durée inférieure à 36 mois (vide) ou 12 mois (meublé),
+  forfait de charges dans un bail vide, prise d'effet antérieure à la signature, signature dans le futur, loyer
+  au m² hors de 3 à 60 €/m²/mois (le contrôle figure dans la plausibilité, l'écart part en revue). Tolérance :
+  un centime. Rien n'est corrigé. Règles simplifiées, **sans cas particuliers** (bail de 6 ans d'une personne
+  morale, bail étudiant de 9 mois, forfait en colocation) : un tel bail part en revue, un humain tranche ;
+- le schéma recopie le loyer et la durée **tels qu'écrits** (« 7 800 €/an », « 3 ans ») ; le versement les
+  ramène au mois (`loyer_hc` en €/mois, `duree_mois`) et calcule `date_fin` = date d'effet + durée, au sens
+  littéral (01/03/2026 + 3 ans = 01/03/2029 ; un 31 janvier + 1 mois = le dernier jour de février). Une durée qui
+  ne fait pas un nombre entier de mois est refusée au versement ;
+- identité d'un bailleur = son identifiant normalisé (obligatoire, bloquant s'il manque : les bailleurs de la
+  démo sont tous des sociétés) ; champs d'alias : nom, identifiant, adresse ; référence `ref_bailleurs` chargée
+  depuis `bailleurs.csv` ; bailleur absent de la référence : contrôle échoué, non bloquant ;
+- adresse du bailleur : identique une fois passée par `normalize_address` (« bd » = « boulevard »), sinon
+  `similarity` ≥ 0,8 **avec les mêmes numéros** (« 12 » et « 14 » ne sont jamais la même adresse) ; sinon
+  désaccord à arbitrer ;
+- identité d'un bail = (bailleur, logement, date d'effet), le logement étant `cle_identite_bien` (adresse
+  normalisée, code postal, lot) : le même bail versé à nouveau est mis à jour (locataires réécrits), jamais
+  dupliqué, même avec un autre loyer (une relecture du même bail, pas un autre document) ;
+- les locataires sont une liste appariée par `nom` (`ListSpec("nom", None)`), imprimés sur une ligne séparés
+  par « ; » ; la modalité des charges est un vocabulaire `PROVISION | FORFAIT` (« AUTRE: … » accepté) ;
+- détection : le titre du bail (ligne qui commence par « Contrat de location » ou « Bail d'habitation »)
+  pèse 50, plus que le score maximal d'un type immobilier (3 × 12 + 3 × 4 = 48), pour qu'aucune citation des
+  annexes ne l'emporte ; « meublé » est lu sur la même ligne que le titre ;
+- unités propres au domaine (`loyer_bail` en €/mois, `montant_bail` en €, `duree_bail` en mois,
+  `surface_bail` en m²) pour ne jamais heurter celles des autres domaines ; la vue nomme le type
+  `type_document` et calcule `expire_dans_jours` et `loyer_m2`.
 
 Tranché par le chef pour les contrôles techniques (#194, option la plus simple et prudente ; à revoir avec
 Alexandre) :

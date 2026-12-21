@@ -8,12 +8,12 @@ never loads the domains.
 
 from __future__ import annotations
 
-from diagbase.domaines import controle_technique, factures, immobilier
+from diagbase.domaines import baux, controle_technique, factures, immobilier
 from diagbase.domaines.contrat import DocumentType, Domain
 
 # Real estate first: it is the flagship domain and the first section of every listing.
 DOMAINES: dict[str, Domain] = {
-    d.code: d for d in (immobilier.DOMAIN, factures.DOMAIN, controle_technique.DOMAIN)
+    d.code: d for d in (immobilier.DOMAIN, factures.DOMAIN, baux.DOMAIN, controle_technique.DOMAIN)
 }
 
 

@@ -9,7 +9,7 @@
 - ``defaillances``: the defects listed by a filed test.
 
 The mileage is stored in kilometres (canonical unit); the validity date is computed when the
-test is filed (``types.date_validite``). The migration ``0013_controle_technique`` creates
+test is filed (``types.date_validite``). The migration ``0015_controle_technique`` creates
 exactly these tables.
 """
 

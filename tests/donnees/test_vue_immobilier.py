@@ -28,7 +28,7 @@ def test_the_spec_describes_the_frozen_view() -> None:
 
 def test_the_registry_exposes_the_view() -> None:
     assert get_domain("immobilier").view is VIEW
-    # The real estate view comes first; each domain has its own (#190: v_factures).
+    # The real estate view comes first; each domain has its own (#190: v_factures, #195: v_baux).
     names = [d.view.name for d in DOMAINES.values()]
     assert names[0] == views.VIEW_NAME and len(set(names)) == len(names)
 
@@ -100,8 +100,8 @@ def test_role_reads_the_views_it_is_given(base_pg: str) -> None:
             ).scalar()
             if not exists:
                 pytest.skip("rôle lecture seule absent (privilèges insuffisants)")
-            # Since #190 and #194, the showcases' views exist at head too.
-            showcases = ["v_factures", "v_controles_techniques"]
+            # Since #190, #195 and #194, the showcases' views exist at head too.
+            showcases = ["v_factures", "v_baux", "v_controles_techniques"]
             assert views.registered_views(conn) == [views.VIEW_NAME, *showcases]
             assert _can_read_view(conn)
 

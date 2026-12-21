@@ -52,8 +52,9 @@ MODULES = [
 ]
 
 
-def test_le_domaine_est_enregistre_apres_les_factures():
-    assert list(DOMAINES)[:3] == ["immobilier", "factures", "controle_technique"]
+def test_le_domaine_est_enregistre_apres_les_autres():
+    assert list(DOMAINES)[:2] == ["immobilier", "factures"]
+    assert list(DOMAINES)[-1] == "controle_technique"
     assert get_domain("controle_technique") is DOMAIN
     assert domain_of_type("CT_PERIODIQUE") is DOMAIN
     assert domain_of_type("CT_CONTRE_VISITE") is DOMAIN

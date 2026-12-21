@@ -275,20 +275,35 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   (base finale 100 % exacte, 13/30 versés sans humain, 5 interventions économisées par les alias), 1669 tests,
   couverture cœur 98,1 %, web, e2e, PostgreSQL. Issue #192 (Qualité) : le benchmark n'apparie pas les lignes
   (`LIST_KEYS` figé), d'où `lignes.*` à 0 % dans le rapport. Prochaine étape : relecture et fusion, puis P2-2.
+- 21 déc : **P2-3 vitrine baux** (#195 ; branche `chef/issue-195-vitrine-baux`). Domaine
+  `diagbase/domaines/baux/` complet (types BAIL_VIDE / BAIL_MEUBLE, schémas sur `CommonExtraction` avec loyer
+  et durée recopiés tels qu'écrits, tables `bailleurs`, `ref_bailleurs`, `baux`, `locataires_bail`, vue `v_baux`
+  avec `date_fin`, `expire_dans_jours`, `loyer_m2`, migration `0014_baux` avec `down_revision` = 0012 à
+  enchaîner sur la 0013 du contrôle technique à la fusion, démo de 30 baux en 2 mises en page avec Word, scans
+  et annexes DPE / ERP / CREP citées, alias des noms de SCI, adresse du bailleur appariée par
+  `normalize_address` puis `similarity` à numéros égaux, loyer ramené au mois et fin de bail calculés au
+  versement, contrôles signalés jamais corrigés, questions, colonnes, benchmark), enregistré en dernier. Titre du
+  bail de poids 50 (au-dessus du maximum 48 d'un type immobilier) : le cas « bail qui cite DPE et ERP » du
+  corpus de non-confusion s'active et passe. Choix tranchés dans `docs/domaines.md` §5 (tout écart d'un bail est
+  bloquant, règles légales simplifiées sans cas particuliers, identité (bailleur, logement, date d'effet)…).
+  Vérifié : empreintes identiques, benchmark immobilier identique à main, benchmark baux (base finale 100 %
+  exacte sur 22 baux versés, 10/30 versés sans humain, 9 interventions économisées par les alias), 1797 tests,
+  couverture cœur 98,1 %, web, e2e, PostgreSQL 12/12. Points ouverts : `locataires.nom` à 0 % dans le benchmark
+  (#192 / #196), localisation de `charges` (#197). Prochaine étape : relecture et fusion après P2-2 (chaîner
+  0014 sur 0013).
 - 21 déc : **P2-2 vitrine contrôles techniques** (#194, branche `chef/issue-194-vitrine-controle-technique`).
   Domaine `diagbase/domaines/controle_technique/` complet (types CT_PERIODIQUE / CT_CONTRE_VISITE composites,
   verdict écrit et défaillances sous `resultat`, tables `vehicules`, `centres_controle`, `ref_centres_controle`,
   `controles_techniques`, `defaillances`, vue `v_controles_techniques` avec `date_validite`, `est_valide`,
-  `expire_dans_jours`, migration `0013_controle_technique` après 0012 — la vitrine baux (0014) est à rechaîner à la
-  fusion —, démo de 30 documents en 2 mises en page avec Word et 15 % de scans, 5 centres et 5 marques fictifs,
-  nomenclature D01–D18 écrite par nous), enregistré après les factures. Points d'accroche : clé `defaillances`
+  `expire_dans_jours`, migration `0015_controle_technique` après `0014_baux` (une seule tête), démo de 30 documents en 2 mises en page avec Word et 15 % de scans, 5 centres et 5 marques fictifs,
+  nomenclature D01–D18 écrite par nous), enregistré en dernier (après les baux, ordre de main gardé). Points d'accroche : clé `defaillances`
   de `quality.verdicts.CLES_LISTES` et libellé « gravité de la défaillance {cle} » (empreinte
   `libelles/verdicts_listes` régénérée, seule différence). Choix tranchés dans `docs/domaines.md` §5 (tout
   écart bloquant, kilométrage comparé à tous les contrôles versés du véhicule et refusé au versement, validité
   par la règle écrite jamais devinée, clé de contrôle fictive du VIN contre les VIN mal lus à l'OCR). PostgreSQL
   a révélé une description de règle de validité trop longue pour `regle_validite` (200) : corrigée et gardée par
-  un test. Fusionné avec main après #196 (#192). Vérifié : empreintes, benchmark immobilier identique à main,
+  un test. Fusionné avec main après #196 (#192) et #198 (baux). Vérifié : empreintes, benchmark immobilier identique à main,
   benchmark contrôles techniques (champs exacts 100 % en texte et Word, 96,7 % en scan, défaillances
   comprises ; base finale 100 % ; 18/30 versés sans humain ; 4 interventions économisées par les alias), web,
   e2e, PostgreSQL. Reste : `simulate_review` codé pour l'immobilier (les écarts restent en revue). Prochaine
-  étape : relecture et fusion (rechaîner 0013/0014 avec les baux), puis P2-3.
+  étape : relecture et fusion ; la phase 2 des vitrines est alors complète.

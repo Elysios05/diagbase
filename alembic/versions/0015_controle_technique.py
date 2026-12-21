@@ -1,8 +1,8 @@
 """contrôles techniques automobiles : tables, vue v_controles_techniques et droit de lecture
 (issue #194, P2-2)
 
-Revision ID: 0013
-Revises: 0012
+Revision ID: 0015
+Revises: 0014
 
 No existing table is rebuilt (only new tables), so the existing views are left alone. The
 read-only role is refreshed without a list of views: it reads every view of the registry that
@@ -18,8 +18,8 @@ from diagbase.config import get_settings
 from diagbase.domaines.controle_technique.vue import VIEW_NAME, view_sql
 from diagbase.views import create_readonly_role
 
-revision: str = "0013"
-down_revision: str | None = "0012"
+revision: str = "0015"
+down_revision: str | None = "0014"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

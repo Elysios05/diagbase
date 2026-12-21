@@ -2,7 +2,7 @@
 
 ``v_controles_techniques`` is the only relation the questions about tests may read: one row
 per filed test, with its vehicle, its centre, the defect counts and the validity. Each version
-of the SQL is frozen once a migration has shipped it (``0013_controle_technique`` creates
+of the SQL is frozen once a migration has shipped it (``0015_controle_technique`` creates
 version 1).
 """
 

@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from diagbase import benchmark
 from diagbase.domaines import DOMAINES, all_types, domain_of_type, get_domain
+from diagbase.domaines.baux import DOMAIN as BAUX
 from diagbase.domaines.contrat import Domain
 from diagbase.domaines.factures import DOMAIN as FACTURES
 from diagbase.domaines.immobilier import DOMAIN as IMMOBILIER
@@ -32,14 +33,18 @@ PACKAGE = ROOT / "diagbase"
 
 
 def test_registry_lists_the_domains_real_estate_first() -> None:
-    assert list(DOMAINES) == ["immobilier", "factures", "controle_technique"]
+    assert list(DOMAINES) == ["immobilier", "factures", "baux", "controle_technique"]
     assert get_domain("immobilier") is IMMOBILIER
     assert domain_of_type("DPE") is IMMOBILIER
     assert get_domain("factures") is FACTURES
     assert domain_of_type("AVOIR") is FACTURES
+    assert get_domain("baux") is BAUX
+    assert domain_of_type("BAIL_MEUBLE") is BAUX
     assert set(all_types()) == {code.value for code in TYPES} | {
         "FACTURE",
         "AVOIR",
+        "BAIL_VIDE",
+        "BAIL_MEUBLE",
         "CT_PERIODIQUE",
         "CT_CONTRE_VISITE",
     }
