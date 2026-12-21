@@ -32,12 +32,17 @@ PACKAGE = ROOT / "diagbase"
 
 
 def test_registry_lists_the_domains_real_estate_first() -> None:
-    assert list(DOMAINES) == ["immobilier", "factures"]
+    assert list(DOMAINES) == ["immobilier", "factures", "controle_technique"]
     assert get_domain("immobilier") is IMMOBILIER
     assert domain_of_type("DPE") is IMMOBILIER
     assert get_domain("factures") is FACTURES
     assert domain_of_type("AVOIR") is FACTURES
-    assert set(all_types()) == {code.value for code in TYPES} | {"FACTURE", "AVOIR"}
+    assert set(all_types()) == {code.value for code in TYPES} | {
+        "FACTURE",
+        "AVOIR",
+        "CT_PERIODIQUE",
+        "CT_CONTRE_VISITE",
+    }
 
 
 def test_unknown_codes_raise_key_error() -> None:
@@ -260,11 +265,15 @@ def test_lists_match_every_existing_copy() -> None:
     # Without a type, localisation merges the lists of every domain.
     every = {name: s.key for d in DOMAINES.values() for name, s in d.lists.items()}
     assert localisation._tables({}).list_keys == every
-    assert keys == quality_verdicts.CLES_LISTES
+    # Review and verdict audit: every list of every domain whose rows carry a verdict
+    # (#194: the defects of the roadworthiness tests); the real estate lists come first.
+    with_verdict = {name: s for d in DOMAINES.values() for name, s in d.lists.items() if s.verdict}
+    assert {name: s.key for name, s in with_verdict.items()} == quality_verdicts.CLES_LISTES
     assert keys == benchmark.LIST_KEYS
     assert {
-        name: (spec.key, spec.verdict) for name, spec in IMMOBILIER.lists.items()
+        name: (s.key, s.verdict) for name, s in with_verdict.items() if s.verdict is not None
     } == extraction_verdicts.list_verdicts()
+    assert list(extraction_verdicts.list_verdicts())[: len(keys)] == list(keys)
 
 
 def test_scalar_verdicts_are_audited() -> None:

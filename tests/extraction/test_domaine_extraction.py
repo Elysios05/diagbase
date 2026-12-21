@@ -101,7 +101,8 @@ def test_mock_provider_uses_the_domain_reader() -> None:
 
 def test_audited_levels_complete_the_domain_verdicts() -> None:
     audites = IMMOBILIER.verdicts + IMMOBILIER.extraction.audited_levels
-    assert audites == extraction_verdicts.scalar_verdicts()
+    # The real estate verdicts first, then those of the showcases (#194: « verdict »).
+    assert extraction_verdicts.scalar_verdicts() == (*audites, "verdict")
 
 
 CORE = (

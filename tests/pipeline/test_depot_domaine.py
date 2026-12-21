@@ -342,8 +342,8 @@ def test_api_deposit_without_a_domain(client, session) -> None:  # type: ignore[
 def test_api_refuses_an_unknown_domain(client, session) -> None:  # type: ignore[no-untyped-def]
     r = _post(client, {"domaine": "autre"})
     assert r.status_code == 400
-    assert (
-        r.json()["detail"] == "domaine inconnu : « autre » (domaines connus : immobilier, factures)"
+    assert r.json()["detail"] == (
+        "domaine inconnu : « autre » (domaines connus : immobilier, factures, controle_technique)"
     )
     assert session.scalar(select(m.Rapport.id)) is None
 

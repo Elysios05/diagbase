@@ -28,7 +28,7 @@ def fictif(monkeypatch: pytest.MonkeyPatch) -> str:
 
 
 def test_ordered_domains_follow_the_registry(fictif: str) -> None:
-    assert ordered_domains() == ["immobilier", "factures", "fictif"]
+    assert ordered_domains() == ["immobilier", "factures", "controle_technique", "fictif"]
     assert ordered_domains(["fictif", "immobilier"]) == ["immobilier", "fictif"]
     assert ordered_domains(["fictif"]) == ["fictif"]
     with pytest.raises(KeyError):
@@ -47,7 +47,12 @@ def test_optional_measures_only_go_to_the_domains_that_declare_them(
     monkeypatch.setattr(benchmark, "run", fake_run)
     rapports = run_domaines(tmp_path, None, n=5, seed=1, liasses=3, scans_abimes=2)
 
-    assert [r.domaine for r in rapports] == ["immobilier", "factures", "fictif"]
+    assert [r.domaine for r in rapports] == [
+        "immobilier",
+        "factures",
+        "controle_technique",
+        "fictif",
+    ]
     assert calls[0] == {
         "work": tmp_path / "immobilier",
         "domaine": "immobilier",
@@ -56,7 +61,7 @@ def test_optional_measures_only_go_to_the_domains_that_declare_them(
         "liasses": 3,
         "scans_abimes": 2,
     }
-    for call, code in zip(calls[1:], ("factures", "fictif"), strict=True):
+    for call, code in zip(calls[1:], ("factures", "controle_technique", "fictif"), strict=True):
         assert call == {"work": tmp_path / code, "domaine": code, "n": 5, "seed": 1}
 
 
