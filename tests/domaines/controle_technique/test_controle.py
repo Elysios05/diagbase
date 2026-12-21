@@ -57,6 +57,7 @@ def test_controle_coherent_sans_ecart():
         "résultat cohérent avec la défaillance la plus grave",
         "codes de défaillance connus",
         "VIN au format (17 caractères, sans I ni O)",
+        "clé de contrôle du VIN",
         "immatriculation au format AA-123-AA",
     }
 
@@ -157,6 +158,10 @@ def test_format_des_agrements(centre: dict[str, Any], message: str):
     [
         (with_vehicle(vin="ZOWKAH7TT7YW91JAH"), "VIN du véhicule mal formé : ZOWKAH7TT7YW91JAH"),
         (with_vehicle(vin="ZQ3FPCV"), "VIN du véhicule mal formé : ZQ3FPCV"),
+        (
+            with_vehicle(vin="ZQ3FPCV3DLA0MGK1B"),
+            "clé de contrôle du VIN fausse : ZQ3FPCV3DLA0MGK1B (caractère mal lu ?)",
+        ),
         (
             with_vehicle(immatriculation="GQ9-153-U0"),
             "immatriculation du véhicule mal formé : GQ9-153-U0",
@@ -311,7 +316,7 @@ def test_kilometrage_coherent_avec_les_controles_verses(registre: Session):
     # Same document filed again, another vehicle, miles converted: no conflict.
     assert evaluate(registre, extraction(), today=TODAY).erreurs_bloquantes == []
     other = favorable(
-        vehicule=with_vehicle(vin="ZQ2MWW7CSMREANCWL", kilometrage={"valeur": 10, "unite": "km"})
+        vehicule=with_vehicle(vin="ZQ2MWW7CTMREANCWL", kilometrage={"valeur": 10, "unite": "km"})
     )
     assert evaluate(registre, as_extraction(other), today=TODAY).erreurs_bloquantes == []
     miles = plus | {"vehicule": with_vehicle(kilometrage={"valeur": 52800, "unite": "mi"})}

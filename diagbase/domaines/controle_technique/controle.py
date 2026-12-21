@@ -33,7 +33,9 @@ from diagbase.domaines.controle_technique.types import (
     NOMENCLATURE,
     VERDICT_ATTENDU,
     VERDICTS_ECRITS,
+    VIN_KEY_INDEX,
     gravite_max,
+    vin_key,
 )
 from diagbase.extraction.champs import Mesure
 from diagbase.normalisation import normalize_key
@@ -241,6 +243,16 @@ def _check_identifiers(ex: ExtractionControleBase, crit: Critere, bloquantes: li
             Check(label, ok, "" if ok else value, champs=[champ]),
             f"{LIBELLES_CHAMPS[champ]} mal formé : {value}",
         )
+        if champ == "vehicule.vin" and ok:
+            # The VIN is the identity of the vehicle: a misread character must not file the
+            # test under another vehicle (OCR reads S for 5, B for 8).
+            key_ok = vin_key(value) == value[VIN_KEY_INDEX]
+            _add(
+                crit,
+                bloquantes,
+                Check("clé de contrôle du VIN", key_ok, "" if key_ok else value, champs=[champ]),
+                f"clé de contrôle du VIN fausse : {value} (caractère mal lu ?)",
+            )
 
 
 def _check_verdict(ex: ExtractionControleBase, crit: Critere, bloquantes: list[str]) -> None:

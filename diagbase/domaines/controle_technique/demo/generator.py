@@ -52,8 +52,10 @@ from diagbase.domaines.controle_technique.types import (
     LOCALISATIONS,
     NOMENCLATURE,
     VERDICT_ATTENDU,
+    VIN_KEY_INDEX,
     date_validite,
     gravite_max,
+    vin_key,
 )
 from diagbase.referentiel import add_months
 
@@ -186,8 +188,12 @@ def fictitious_plate(rng: random.Random) -> str:
 
 
 def fictitious_vin(rng: random.Random) -> str:
-    """17 characters starting with « ZQ »: a Q is never in a real VIN."""
-    return "ZQ" + "".join(rng.choice(VIN_CHARS) for _ in range(15))
+    """17 characters starting with « ZQ » (a Q is never in a real VIN), with our own check
+    character at position 9 (:func:`types.vin_key`)."""
+    draft = "ZQ" + "".join(rng.choice(VIN_CHARS) for _ in range(15))
+    key = vin_key(draft)
+    assert key is not None
+    return draft[:VIN_KEY_INDEX] + key + draft[VIN_KEY_INDEX + 1 :]
 
 
 def _vehicle(rng: random.Random, imported: bool) -> Vehicule:
@@ -354,8 +360,9 @@ def plan_documents(n: int, seed: int, docx_ratio: float) -> list[DocSpec]:
                 continue
             if _plant(specs[idx], ERREURS_PLANTEES[planted % len(ERREURS_PLANTEES)], rng):
                 planted += 1
-    for spec in specs:
-        spec.scanne = rng.random() < SCAN_SHARE
+    # Exactly a share of scans (at least one from 4 documents), whatever the draw.
+    for spec in rng.sample(specs, round(n * SCAN_SHARE)):
+        spec.scanne = True
     if docx_ratio > 0:
         eligible = [s for s in specs if not s.scanne]
         for spec in rng.sample(eligible, min(round(n * docx_ratio), len(eligible))):

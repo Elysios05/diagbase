@@ -21,8 +21,10 @@ from diagbase.domaines.controle_technique.demo.generator import (
 from diagbase.domaines.controle_technique.types import (
     LOCALISATIONS,
     NOMENCLATURE,
+    VIN_ALPHABET,
     date_validite,
     gravite_max,
+    vin_key,
 )
 from diagbase.extraction.champs import COMMON_FIELDS, StructureError
 from diagbase.extraction.prompts import build_messages
@@ -134,6 +136,19 @@ def test_regle_de_validite_ecrite_jamais_devinee():
     assert date_validite("CT_CONTRE_VISITE", "FAVORABLE", d, None) is None
 
 
+def test_cle_du_vin_detecte_tout_caractere_mal_lu():
+    vin = "ZQ3FPCV3DLA0MGK18"
+    assert vin_key(vin) == vin[8]
+    for i in range(17):
+        if i == 8:
+            continue
+        for c in VIN_ALPHABET:
+            if c != vin[i]:
+                misread = vin[:i] + c + vin[i + 1 :]
+                assert vin_key(misread) != misread[8], misread
+    assert vin_key("ZQ3") is None and vin_key("ZO3FPCV3DLA0MGK18") is None
+
+
 def test_gravite_la_plus_grave():
     assert gravite_max([]) is None
     assert gravite_max(["MINEURE", "CRITIQUE", "MAJEURE"]) == "CRITIQUE"
@@ -158,6 +173,7 @@ def test_identifiants_fictifs_jamais_reels():
         assert set(letters) & set("IOU"), plate
         vin = fictitious_vin(rng)
         assert len(vin) == 17 and "Q" in vin and not set(vin) & set("IO")
+        assert vin_key(vin) == vin[8]
     for c in CENTRES:
         assert c.numero_agrement.startswith("Z")
     # Brands invented for the demo, nothing else.

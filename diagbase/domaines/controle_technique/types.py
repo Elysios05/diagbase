@@ -137,6 +137,23 @@ LISTS: dict[str, ListSpec] = {"defaillances": ListSpec(key="code", verdict="grav
 VERDICTS: tuple[str, ...] = ("verdict",)
 
 
+# Check character of our fictitious VINs (our own rule, not a real one): the 9th character is
+# VIN_ALPHABET[sum(weight * index of each other character) % 34]. The weights are odd and never
+# 17, hence prime with 34: any single misread character changes the key.
+VIN_ALPHABET = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"  # no I, no O
+VIN_WEIGHTS = (1, 3, 5, 7, 9, 11, 13, 15, 19, 21, 23, 25, 27, 29, 31, 33)
+VIN_KEY_INDEX = 8
+
+
+def vin_key(vin: str) -> str | None:
+    """The check character our rule gives ``vin`` (17 characters), ``None`` if it cannot."""
+    if len(vin) != 17 or any(c not in VIN_ALPHABET for c in vin):
+        return None
+    others = vin[:VIN_KEY_INDEX] + vin[VIN_KEY_INDEX + 1 :]
+    total = sum(w * VIN_ALPHABET.index(c) for w, c in zip(VIN_WEIGHTS, others, strict=True))
+    return VIN_ALPHABET[total % len(VIN_ALPHABET)]
+
+
 def gravite_max(gravites: list[str | None]) -> str | None:
     """The most serious gravity of a list (``None`` when the list is empty)."""
     known = [g for g in gravites if g in GRAVITES]
