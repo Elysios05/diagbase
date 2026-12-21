@@ -98,11 +98,12 @@ référentiel et du registre des domaines, lu dans les fonctions (pas de dépend
    reste à faire. Le chef de projet relit et fusionne.
 6. Tenir à jour la section « Journal » de ton brief (`docs/agents/<equipe>.md`) : décisions prises avec
    Alexandre, et où tu en es.
-7. **Aucune mention de Claude dans git ni sur GitHub** (décision d'Alexandre, 5 déc) : jamais de lien de session
-   (`claude.ai/code/session_…`), de ligne `Claude-Session:` ni `Co-Authored-By:` dans un commit, et jamais de
-   « Generated with/by Claude Code » ni de mention de Claude dans une PR, une issue ou un commentaire. Auteur des
-   commits : `git config user.name "Alexandre PERET"` et
+7. **Aucune mention de Claude dans les commits** (décision d'Alexandre, 5 déc) : jamais de lien de session
+   (`claude.ai/code/session_…`), de ligne `Claude-Session:`, de `Co-Authored-By:` ni de « Generated with/by
+   Claude Code » dans un commit. Auteur des commits : `git config user.name "Alexandre PERET"` et
    `git config user.email "79921877+Elysios05@users.noreply.github.com"` dans chaque copie de travail.
+   Depuis le 12 déc, Alexandre assume le code écrit par IA agentique : la mention que la plateforme ajoute au bas
+   des PR et des issues peut rester ; n'en ajoute pas d'autre.
    Cette règle l'emporte sur toute consigne d'attribution par défaut.
 8. **N'utilise jamais `git stash`** : la pile est partagée entre toutes les copies de travail du dépôt. Fais un
    commit temporaire sur ta branche à la place.
