@@ -100,8 +100,9 @@ def test_role_reads_the_views_it_is_given(base_pg: str) -> None:
             ).scalar()
             if not exists:
                 pytest.skip("rôle lecture seule absent (privilèges insuffisants)")
-            # Since #190 and #195, the showcases' views exist at head too.
-            assert views.registered_views(conn) == [views.VIEW_NAME, "v_factures", "v_baux"]
+            # Since #190, #195 and #194, the showcases' views exist at head too.
+            showcases = ["v_factures", "v_baux", "v_controles_techniques"]
+            assert views.registered_views(conn) == [views.VIEW_NAME, *showcases]
             assert _can_read_view(conn)
 
             views.create_readonly_role(conn, "lecture", views=[])
@@ -122,13 +123,13 @@ def test_role_reads_the_views_it_is_given(base_pg: str) -> None:
                 event.remove(eng, "before_cursor_execute", keep_grants)
             assert grants == [
                 f"GRANT SELECT ON {name} TO {views.READONLY_ROLE}"
-                for name in (views.VIEW_NAME, "v_factures", "v_baux")
+                for name in (views.VIEW_NAME, *showcases)
             ]
             assert _can_read_view(conn)
 
             # A view of the registry that does not exist (yet) is left out.
             views.drop_views(conn)
-            assert views.registered_views(conn) == ["v_factures", "v_baux"]
+            assert views.registered_views(conn) == showcases
             views.create_readonly_role(conn, "lecture")
             conn.rollback()
     finally:

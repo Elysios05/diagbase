@@ -291,3 +291,19 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   couverture cœur 98,1 %, web, e2e, PostgreSQL 12/12. Points ouverts : `locataires.nom` à 0 % dans le benchmark
   (#192 / #196), localisation de `charges` (#197). Prochaine étape : relecture et fusion après P2-2 (chaîner
   0014 sur 0013).
+- 21 déc : **P2-2 vitrine contrôles techniques** (#194, branche `chef/issue-194-vitrine-controle-technique`).
+  Domaine `diagbase/domaines/controle_technique/` complet (types CT_PERIODIQUE / CT_CONTRE_VISITE composites,
+  verdict écrit et défaillances sous `resultat`, tables `vehicules`, `centres_controle`, `ref_centres_controle`,
+  `controles_techniques`, `defaillances`, vue `v_controles_techniques` avec `date_validite`, `est_valide`,
+  `expire_dans_jours`, migration `0015_controle_technique` après `0014_baux` (une seule tête), démo de 30 documents en 2 mises en page avec Word et 15 % de scans, 5 centres et 5 marques fictifs,
+  nomenclature D01–D18 écrite par nous), enregistré en dernier (après les baux, ordre de main gardé). Points d'accroche : clé `defaillances`
+  de `quality.verdicts.CLES_LISTES` et libellé « gravité de la défaillance {cle} » (empreinte
+  `libelles/verdicts_listes` régénérée, seule différence). Choix tranchés dans `docs/domaines.md` §5 (tout
+  écart bloquant, kilométrage comparé à tous les contrôles versés du véhicule et refusé au versement, validité
+  par la règle écrite jamais devinée, clé de contrôle fictive du VIN contre les VIN mal lus à l'OCR). PostgreSQL
+  a révélé une description de règle de validité trop longue pour `regle_validite` (200) : corrigée et gardée par
+  un test. Fusionné avec main après #196 (#192) et #198 (baux). Vérifié : empreintes, benchmark immobilier identique à main,
+  benchmark contrôles techniques (champs exacts 100 % en texte et Word, 96,7 % en scan, défaillances
+  comprises ; base finale 100 % ; 18/30 versés sans humain ; 4 interventions économisées par les alias), web,
+  e2e, PostgreSQL. Reste : `simulate_review` codé pour l'immobilier (les écarts restent en revue). Prochaine
+  étape : relecture et fusion ; la phase 2 des vitrines est alors complète.

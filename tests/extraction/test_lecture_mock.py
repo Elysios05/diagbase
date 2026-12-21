@@ -135,11 +135,13 @@ def test_verdict_audit_reads_the_domains() -> None:
         "presence_termites",
         "zone_sismicite",
         "potentiel_radon",
+        "verdict",  # roadworthiness tests (#194)
     )
     assert extraction_verdicts.list_verdicts() == {
         "points_controle": ("code", "resultat"),
         "materiaux": ("materiau", "resultat"),
         "risques": ("code", "exposition"),
+        "defaillances": ("code", "gravite"),
     }
 
 

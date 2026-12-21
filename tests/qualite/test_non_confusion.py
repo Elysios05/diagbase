@@ -89,6 +89,21 @@ HARD_CASES = (
         "Annexes : diagnostic de performance énergétique (DPE) ; état des risques et "
         "pollutions (ERP) ; constat de risque d'exposition au plomb.\n",
     ),
+    HardCase(
+        "factures",
+        "facture de garage qui cite le contrôle technique et la contre-visite",
+        "Garage des Ormeaux (fictif)\nFACTURE\nN° de facture GO-F2026-0042\n"
+        "L01 Préparation au contrôle technique périodique 1 45,00 € 20 % 45,00 €\n"
+        "L02 Remplacement feu stop avant contre-visite 1 30,00 € 20 % 30,00 €\n"
+        "Total HT 75,00 €\nTotal TVA 15,00 €\nTotal TTC 90,00 €\n",
+    ),
+    HardCase(
+        "controle_technique",
+        "contre-visite qui cite la facture de réparation",
+        "Centre fictif\nCONTRE-VISITE\nDate du contrôle initial 15/01/2026\n"
+        "Réparations justifiées par la facture du garage (total TTC 90,00 €).\n"
+        "Résultat du contrôle Favorable\n",
+    ),
 )
 
 

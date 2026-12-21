@@ -37,8 +37,8 @@ MODULES = [
 ]
 
 
-def test_le_domaine_est_enregistre_en_dernier():
-    assert list(DOMAINES) == ["immobilier", "factures", "baux"]
+def test_le_domaine_est_enregistre_apres_les_factures():
+    assert list(DOMAINES)[:3] == ["immobilier", "factures", "baux"]  # #194 comes after
     assert get_domain("baux") is DOMAIN
     assert domain_of_type("BAIL_VIDE") is DOMAIN
     assert domain_of_type("BAIL_MEUBLE") is DOMAIN

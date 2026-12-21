@@ -42,6 +42,7 @@ LIBELLES_VERDICTS_LISTES: dict[tuple[str, str], str] = {
     ("points_controle", "resultat"): "résultat du point de contrôle {cle}",
     ("materiaux", "resultat"): "résultat du matériau « {cle} »",
     ("risques", "exposition"): "exposition au risque {cle}",
+    ("defaillances", "gravite"): "gravité de la défaillance {cle}",
 }
 _LIST_ITEM = r"resultat\.(?P<liste>\w+)\[(?P<cle>[^\]]*)\]\.(?P<verdict>\w+)"
 _LIST_ITEM_PATH = re.compile(rf"^{_LIST_ITEM}$")
