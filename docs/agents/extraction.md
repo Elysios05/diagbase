@@ -494,3 +494,15 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Tests : `tests/extraction/test_tables_domaine.py`.
   - Prochaine étape : relecture de la PR ; attention au conflit possible avec #183 (lecteur de lignes codées
     remonté dans `lecture_mock.py`).
+
+### #197 — Mesure courte dont l'unité commence par un symbole
+- 22 déc — branche `extraction/issue-197-localisation-symbole`, option 1 de l'issue. Dans `_search_for`, une
+  mesure courte (au plus 2 chiffres) n'était cherchée qu'avec `nombre\s*unité` ; le motif de l'unité ne garde
+  que lettres et chiffres (« €/mois » → « mois »), donc « 40,00 €/mois » n'était jamais trouvé. Le séparateur
+  est désormais `SEP` (tout sauf lettres et chiffres), comme entre les mots d'un texte.
+  - Mesures (seed 42) : baux n=30, `charges` 0 % → 100 % (26 valeurs), localisation globale 95,0 % → 100 %
+    (texte) et 95,2 % → 100 % (scans) ; factures n=30, contrôle technique n=30 et immobilier n=200 (+10 liasses,
+    20 scans abîmés) identiques (`scripts/compare_resultats.py`). Empreintes identiques.
+  - Tests : `tests/extraction/test_localisation.py` (mesure à symbole encadrée ; « 40 » sans unité toujours
+    non localisé).
+  - Prochaine étape : relecture de la PR.
