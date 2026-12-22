@@ -16,10 +16,21 @@ from typing import Any
 from sqlglot import exp
 
 from diagbase.nlsql import moteur
-from diagbase.nlsql.domaine import Analysis, QuestionSpec
+from diagbase.nlsql.domaine import Analysis, QuestionSpec, Wording
 from diagbase.nlsql.moteur import eq_or_in, ou
 
 SUBJECT = "des diagnostics immobiliers"
+
+# Words of the engine's reformulation, and the order of a list when the question gives none.
+WORDING = Wording(
+    noun="diagnostics",
+    latest="diagnostics les plus récents",
+    only_latest="le plus récent uniquement",
+    hint=(
+        "Précisez par exemple un type de diagnostic, une ville, une classe énergie ou une échéance."
+    ),
+)
+DEFAULT_ORDER: tuple[tuple[str, bool], ...] = (("date_visite", True),)
 
 # Columns whose distinct values are listed in the dictionary, in prompt order.
 DICTIONARY_COLUMNS: tuple[str, ...] = (
@@ -128,6 +139,11 @@ PRESENCE_RE = re.compile(
     r"\b(?:presence|presente?s?|reperee?s?|detectee?s?|positifs?|positives?|contenant"
     r"|contient|contiennent|avec\s+(?:de\s+l'\s*)?(?:amiante|plomb|termites?))\b"
 )
+CONSTRUCTION_RE = re.compile(
+    r"\b(?:construit\w*|construction|bati\w*|edifie\w*)\s+(?P<op>avant|apres|en|depuis)\s+"
+    r"(?:l'annee\s+)?(?P<y>\d{4})\b"
+)
+OLDEST_RE = r"\bplus\s+ancien(?:ne)?s?\b|\bpremiers?\s+diagnostics?\b"
 NO_ANOMALY_RE = re.compile(r"\bsans\s+anomalies?\b|\baucune\s+anomalie\b|\bconformes?\b")
 ANOMALY_RE = re.compile(r"\banomalies?\b|\bnon[\s-]+conformes?\b|\bdefauts?\b")
 
@@ -172,11 +188,16 @@ def detect_classes(a: Analysis, dictionary: dict[str, Any]) -> None:
 
 
 def detect_cities(a: Analysis, dictionary: dict[str, Any]) -> None:
-    moteur.detect_cities(a, dictionary, TYPE_PATTERNS)
+    moteur.detect_cities(a, dictionary, TYPE_PATTERNS, column="ville")
 
 
 def detect_place(a: Analysis, dictionary: dict[str, Any]) -> None:
-    moteur.detect_place(a, dictionary, TYPE_BIEN_PATTERNS)
+    """Postcode or department, kind of property, diagnostician, lot and partial address."""
+    moteur.detect_postcode(a, "code_postal")
+    moteur.detect_patterns(a, TYPE_BIEN_PATTERNS, "type_bien", "pour des")
+    moteur.detect_named(a, dictionary, "diagnostiqueur", "réalisés par")
+    moteur.detect_lot(a, "lot")
+    moteur.detect_address(a, "adresse")
 
 
 def detect_validity(a: Analysis, dictionary: dict[str, Any]) -> None:
@@ -199,11 +220,29 @@ def detect_results(a: Analysis, dictionary: dict[str, Any]) -> None:
 
 
 def detect_years(a: Analysis, dictionary: dict[str, Any]) -> None:
-    moteur.detect_years(a)
+    """Year of construction (« construits avant 1949 »), then year of the visit."""
+    used: list[tuple[int, int]] = []
+    m = CONSTRUCTION_RE.search(a.folded)
+    if m:
+        used.append(m.span())
+        y = int(m.group("y"))
+        col, year = exp.column("annee_construction"), exp.Literal.number(y)
+        op = m.group("op")
+        cond: exp.Expression
+        if op == "avant":
+            cond, label = exp.LT(this=col, expression=year), f"construits avant {y}"
+        elif op == "apres":
+            cond, label = exp.GT(this=col, expression=year), f"construits après {y}"
+        elif op == "depuis":
+            cond, label = exp.GTE(this=col, expression=year), f"construits depuis {y}"
+        else:
+            cond, label = col.eq(year), f"construits en {y}"
+        a.add(cond, label)
+    moteur.detect_date_year(a, "date_visite", "visités", skip=used)
 
 
 def detect_shape(a: Analysis, dictionary: dict[str, Any]) -> None:
-    moteur.detect_shape(a, GROUP_PATTERNS)
+    moteur.detect_shape(a, GROUP_PATTERNS, date_column="date_visite", oldest=OLDEST_RE)
 
 
 def columns_for(types: list[str]) -> list[str]:
@@ -246,4 +285,7 @@ QUESTIONS = QuestionSpec(
     ),
     columns_for=columns_for,
     variant_columns=VARIANT_COLUMNS,
+    default_order=DEFAULT_ORDER,
+    wording=WORDING,
+    city_column="ville",
 )

@@ -37,7 +37,9 @@ def _detect_supplier(a: Analysis, dictionary: dict[str, Any]) -> None:
 
 
 def _detect_shape(a: Analysis, dictionary: dict[str, Any]) -> None:
-    moteur.detect_shape(a, [(r"par\s+fournisseurs?", "fournisseur", "fournisseur")])
+    moteur.detect_shape(
+        a, [(r"par\s+fournisseurs?", "fournisseur", "fournisseur")], date_column="date_facture"
+    )
 
 
 FACTURES = QuestionSpec(
@@ -49,6 +51,7 @@ FACTURES = QuestionSpec(
     detectors=(_detect_supplier, _detect_shape),
     columns_for=lambda types: ["facture_id", "fournisseur", "montant"],
     variant_columns=("fournisseur",),
+    city_column="ville",
 )
 VUE_FACTURES = ViewSpec(
     name="v_factures",
@@ -78,7 +81,8 @@ def test_engine_runs_the_detectors_of_the_domain() -> None:
 def test_engine_groups_with_the_patterns_of_the_domain() -> None:
     t = moteur.translate_with("Combien par fournisseur ?", {}, "sqlite", FACTURES, "v_factures")
     assert "GROUP BY fournisseur" in t.sql
-    assert t.reformulation.startswith("J'ai compris : Nombre de diagnostics par fournisseur")
+    # No wording given: the engine's neutral words, never « diagnostics » (P3-2).
+    assert t.reformulation.startswith("J'ai compris : Nombre de documents par fournisseur")
 
 
 def test_default_domain_is_real_estate() -> None:

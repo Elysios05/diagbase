@@ -16,7 +16,8 @@ from sqlalchemy.orm import Session
 from diagbase.domaines.immobilier.questions import (
     QUESTIONS,
 )
-from diagbase.models import AliasDictionnaire
+from diagbase.models import AliasDictionnaire, RequeteJournal
+from diagbase.nlsql.choix import DOMAINE_PAR_DEFAUT, du_domaine
 from diagbase.nlsql.domaine import QuestionSpec
 from diagbase.views import VIEW_NAME
 
@@ -36,11 +37,14 @@ def build_value_dictionary(
     *,
     questions: QuestionSpec = QUESTIONS,
     view: str = VIEW_NAME,
+    domaine: str = DOMAINE_PAR_DEFAUT,
 ) -> dict[str, Any]:
     """Return ``{"valeurs": {col: [...]}, "dates": {...}, "tronque": [cols]}``.
 
     Column names are constants of the domain (``questions``, never user input); values are
-    read from the domain's ``view`` only (real estate by default).
+    read from the domain's ``view`` only (real estate by default), and the validated aliases
+    are those of the domain ``domaine``. The key ``nb_diagnostics`` is the number of rows of
+    the view, whatever the domain (name kept: it is part of the prompt given to the AI).
     """
     valeurs: dict[str, list[str]] = {}
     tronque: list[str] = []
@@ -64,7 +68,7 @@ def build_value_dictionary(
     total = session.execute(text(f"SELECT COUNT(*) FROM {view}")).scalar_one()
     return {
         "valeurs": valeurs,
-        "alias": validated_aliases(session),
+        "alias": validated_aliases(session, domaine),
         "dates": dates,
         "nb_diagnostics": int(total),
         "tronque": tronque,
@@ -72,11 +76,19 @@ def build_value_dictionary(
     }
 
 
-def validated_aliases(session: Session) -> dict[str, dict[str, str]]:
-    """Aliases accepted by an administrator: ``{column: {normalised term: real value}}``."""
+def validated_aliases(
+    session: Session, domaine: str = DOMAINE_PAR_DEFAUT
+) -> dict[str, dict[str, str]]:
+    """Aliases accepted by an administrator for the domain ``domaine``:
+    ``{column: {normalised term: real value}}``.
+
+    The domain of an alias is the one of the query it was proposed with (``NULL``, or no
+    query, = real estate).
+    """
     rows = session.scalars(
         select(AliasDictionnaire)
-        .where(AliasDictionnaire.statut == "valide")
+        .outerjoin(RequeteJournal, RequeteJournal.id == AliasDictionnaire.requete_id)
+        .where(AliasDictionnaire.statut == "valide", du_domaine(RequeteJournal.domaine, domaine))
         .order_by(AliasDictionnaire.id)
     )
     out: dict[str, dict[str, str]] = {}

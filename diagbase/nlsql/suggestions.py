@@ -13,6 +13,7 @@ from typing import Any, TypedDict
 from sqlalchemy.orm import Session
 
 from diagbase.domaines.immobilier.questions import QUESTIONS
+from diagbase.nlsql.choix import domaine_questions
 from diagbase.nlsql.dictionary import build_value_dictionary
 from diagbase.nlsql.domaine import QuestionSpec
 
@@ -56,6 +57,7 @@ def suggerer(
     dictionnaire: dict[str, Any] | None = None,
     *,
     questions: QuestionSpec = QUESTIONS,
+    domaine: str | None = None,
 ) -> list[Suggestion]:
     """Return at most ``limite`` suggestions for the text typed so far.
 
@@ -65,10 +67,17 @@ def suggerer(
       the question).
 
     Pass ``dictionnaire`` to avoid any database access (``session`` may then be ``None``).
-    ``questions`` gives the example questions (and dictionary columns) of the domain.
+    ``questions`` gives the example questions (and dictionary columns) of the domain;
+    ``domaine`` (a code of the registry) takes them, its view and its aliases from that domain
+    instead (:class:`~diagbase.nlsql.choix.DomaineInconnu` if unknown). The ``{ville}``
+    placeholder of an example is filled from the domain's ``city_column``.
     Returns ``[]`` for a fragment shorter than 2 characters. Order: values, aliases, questions,
     each best match first, then alphabetical.
     """
+    view, code = None, None
+    if domaine is not None:
+        dom = domaine_questions(domaine)
+        questions, view, code = dom.questions, dom.view.name, dom.code
     if limite <= 0:
         return []
     texte = debut.strip()
@@ -78,7 +87,12 @@ def suggerer(
     if dictionnaire is None:
         if session is None:
             raise ValueError("session ou dictionnaire requis")
-        dictionnaire = build_value_dictionary(session, questions=questions)
+        if view is not None and code is not None:
+            dictionnaire = build_value_dictionary(
+                session, questions=questions, view=view, domaine=code
+            )
+        else:
+            dictionnaire = build_value_dictionary(session, questions=questions)
 
     fragment = mots_saisis[-1]
     # Input without its last word, to build the replacement text.
@@ -100,7 +114,8 @@ def suggerer(
                 libelle = f"{terme} → {valeur}"
                 alias.append((rang, terme, _valeur("alias", libelle, colonne, prefixe, valeur)))
 
-    villes = dictionnaire.get("valeurs", {}).get("ville", [])
+    city = questions.city_column
+    villes = dictionnaire.get("valeurs", {}).get(city, []) if city else []
     ville_exemple = next((v for v in villes if normaliser(v).startswith(fragment)), None)
     exemples: list[tuple[int, str, Suggestion]] = []
     for modele in questions.examples:

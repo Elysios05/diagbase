@@ -485,6 +485,9 @@ class RequeteJournal(Base):
     accepte: Mapped[bool] = mapped_column(Boolean)
     motif_refus: Mapped[str | None] = mapped_column(Text)
     nb_lignes: Mapped[int | None] = mapped_column(Integer)
+    # Code of the domain asked (``Domain.code``); NULL for the rows written before the choice
+    # of a domain existed (migration 0016), read as the real estate domain.
+    domaine: Mapped[str | None] = mapped_column(String(32), index=True)
 
 
 class RetourRequete(Base):

@@ -1,10 +1,10 @@
 """Questions: rules of the mock translator, examples, dictionary and expert columns of the
 supplier invoices (view ``v_factures``).
 
-The detectors understand the document types, a supplier named in the question (known values
-of the dictionary), the due dates, an amount threshold, a year, counts and groupings. Every
-answer is ordered (by date of the invoice by default), so the engine's real estate default
-order is never used. Wiring the domain into the questions API is phase 3 (P3-2).
+The detectors understand the document types, a supplier, a client or a city named in the
+question (known values of the dictionary), a postcode, the due dates, an amount threshold, a
+year, totals (sum of the amounts), counts and groupings. A list is ordered by date of the
+invoice, newest first, unless the question asks otherwise.
 """
 
 from __future__ import annotations
@@ -15,10 +15,18 @@ from typing import Any
 from sqlglot import exp
 
 from diagbase.nlsql import moteur
-from diagbase.nlsql.domaine import Analysis, QuestionSpec
-from diagbase.nlsql.moteur import eq_or_in, key, ou, values_of
+from diagbase.nlsql.domaine import Analysis, QuestionSpec, Wording
+from diagbase.nlsql.moteur import eq_or_in, ou
 
 SUBJECT = "des factures et avoirs de fournisseurs"
+
+WORDING = Wording(
+    noun="factures",
+    latest="factures les plus récentes",
+    only_latest="la plus récente uniquement",
+    hint=("Précisez par exemple un fournisseur, une échéance, un montant, une ville ou une année."),
+)
+DEFAULT_ORDER: tuple[tuple[str, bool], ...] = (("date_facture", True),)
 
 DICTIONARY_COLUMNS: tuple[str, ...] = ("type_document", "fournisseur", "ville", "client", "devise")
 DATE_COLUMNS: tuple[str, ...] = ("date_facture", "date_echeance")
@@ -35,15 +43,23 @@ DEFAULT_COLUMNS: tuple[str, ...] = (
 )
 VARIANT_COLUMNS: tuple[str, ...] = ("fournisseur", "ville", "client")
 
+# Example questions (suggestions); ``{ville}`` is filled with a real city of a supplier.
 EXAMPLES: tuple[str, ...] = (
     "Combien de factures sont enregistrées ?",
     "Quels avoirs ont été reçus ?",
     "Quelles factures ont une échéance dépassée ?",
     "Quelles factures arrivent à échéance dans les 30 prochains jours ?",
     "Quelles factures de plus de 500 € ?",
+    "Quelles factures de moins de 100 € ?",
     "Quel est le total TTC par fournisseur ?",
+    "Quel est le montant total des avoirs ?",
     "Combien de factures par fournisseur ?",
+    "Combien d'avoirs par fournisseur ?",
+    "Combien de factures par ville ?",
     "Quelles factures de 2026 ?",
+    "Quelles sont les plus grosses factures ?",
+    "Quelle est la dernière facture reçue ?",
+    "Quelles factures de fournisseurs à {ville} ?",
 )
 
 TYPE_PATTERNS: list[tuple[str, str, str]] = [
@@ -67,8 +83,12 @@ AMOUNT_RE = re.compile(
     r"\b(?P<op>plus\s+de|superieure?s?\s+a|au-dessus\s+de|moins\s+de|inferieure?s?\s+a)\s+"
     r"(?P<n>\d[\d\s]*?)\s*(?:€|euros?\b|eur\b)"
 )
-YEAR_RE = re.compile(r"\b(?:de|en|depuis)\s+(?P<y>(?:19|20)\d{2})\b")
-TOTAL_RE = re.compile(r"\b(?:total|somme|montant\s+total)\b")
+YEAR_RE = re.compile(r"\b(?P<op>de|en|depuis|avant|apres)\s+(?P<y>(?:19|20)\d{2})\b")
+# « le total TTC », « le montant total », « la somme » (not « un total de plus de 500 € »).
+TOTAL_RE = re.compile(
+    r"\b(?:total|somme|montant\s+total|montant\s+cumule)\b"
+    r"(?!\s+(?:\w+\s+)?(?:de\s+)?(?:plus|moins|superieur|inferieur|au-dessus))"
+)
 
 
 def detect_types(a: Analysis, dictionary: dict[str, Any]) -> None:
@@ -82,15 +102,20 @@ def detect_types(a: Analysis, dictionary: dict[str, Any]) -> None:
         a.add(eq_or_in("type_document", a.types), ou(labels))
 
 
-def detect_suppliers(a: Analysis, dictionary: dict[str, Any]) -> None:
-    space = f" {key(a.question)} "
-    found = [
-        str(v)
-        for v in sorted(values_of(dictionary, "fournisseur"), key=lambda v: -len(key(str(v))))
-        if key(str(v)) and f" {key(str(v))} " in space
-    ]
-    if found:
-        a.add(eq_or_in("fournisseur", found), f"du fournisseur {ou(found)}")
+def detect_names(a: Analysis, dictionary: dict[str, Any]) -> None:
+    """A supplier or a client named in the question (known values only)."""
+    for column, label in (("fournisseur", "du fournisseur"), ("client", "pour le client")):
+        found = moteur.named_values(a, dictionary, column)
+        if found:
+            a.add(eq_or_in(column, found), f"{label} {ou(found)}")
+
+
+def detect_place(a: Analysis, dictionary: dict[str, Any]) -> None:
+    """City and postcode of the supplier."""
+    names = moteur.named_values(a, dictionary, "fournisseur")
+    names += moteur.named_values(a, dictionary, "client")
+    moteur.detect_cities(a, dictionary, TYPE_PATTERNS, column="ville", ignore=names)
+    moteur.detect_postcode(a, "code_postal")
 
 
 def detect_due_dates(a: Analysis, dictionary: dict[str, Any]) -> None:
@@ -127,29 +152,30 @@ def detect_years(a: Analysis, dictionary: dict[str, Any]) -> None:
     m = YEAR_RE.search(a.folded)
     if m:
         y = int(m.group("y"))
-        a.add(
-            exp.Between(
-                this=exp.column("date_facture"),
-                low=exp.Literal.string(f"{y}-01-01"),
-                high=exp.Literal.string(f"{y}-12-31"),
-            ),
-            f"datées de {y}",
-        )
+        op = "en" if m.group("op") == "de" else m.group("op")
+        word = {"en": "de", "apres": "d'après"}.get(op, op)
+        a.add(moteur.year_condition(op, y, "date_facture"), f"datées {word} {y}")
+
+
+def detect_total(a: Analysis, dictionary: dict[str, Any]) -> None:
+    """« total TTC / HT / TVA », « montant total » → sum of the amounts."""
+    if not TOTAL_RE.search(a.folded):
+        return
+    if re.search(r"\bht\b|hors\s+taxes?", a.folded):
+        a.measure = ("SUM", "total_ht", "Total HT")
+    elif re.search(r"\btva\b", a.folded):
+        a.measure = ("SUM", "total_tva", "Total de TVA")
+    else:
+        a.measure = ("SUM", "total_ttc", "Total TTC")
 
 
 def detect_shape(a: Analysis, dictionary: dict[str, Any]) -> None:
-    a.count = bool(moteur.COUNT_RE.search(a.folded))
-    for pattern, column, label in GROUP_PATTERNS:
-        if re.search(r"\b" + pattern + r"\b", a.folded):
-            a.group = (column, label)
-            break
-    if re.search(r"\b(?:la|le)\s+(?:derniere?|plus\s+recente?)\b", a.folded):
-        a.order.insert(0, ("date_facture", True))
-        a.limit = 1
-    elif re.search(r"\b(?:plus\s+(?:grosses?|elevee?s?|importante?s?))\b", a.folded):
-        a.order.insert(0, ("total_ttc", True))
-    # Always ordered: the engine's default order is a real estate column.
-    a.order.append(("date_facture", True))
+    moteur.detect_shape(a, GROUP_PATTERNS, date_column="date_facture")
+    a.order_asked = bool(a.order)
+    if re.search(r"\bplus\s+(?:grosses?|elevee?s?|importante?s?)\b", a.folded):
+        a.order[:0] = [("total_ttc", True), ("date_facture", True)]
+        a.phrases.append("de la plus grosse à la plus petite (TTC)")
+        a.order_asked = True
 
 
 def columns_for(types: list[str]) -> list[str]:
@@ -167,12 +193,17 @@ QUESTIONS = QuestionSpec(
     expert_columns=DEFAULT_COLUMNS,
     detectors=(
         detect_types,
-        detect_suppliers,
+        detect_names,
+        detect_place,
         detect_due_dates,
         detect_amounts,
         detect_years,
+        detect_total,
         detect_shape,
     ),
     columns_for=columns_for,
     variant_columns=VARIANT_COLUMNS,
+    default_order=DEFAULT_ORDER,
+    wording=WORDING,
+    city_column="ville",
 )

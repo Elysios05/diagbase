@@ -3,10 +3,9 @@ roadworthiness tests (view ``v_controles_techniques``).
 
 The detectors understand the document types, the written result, the validity (the engine's
 generic detector: the view has ``est_valide`` and ``expire_dans_jours``), a brand or a centre
-named in the question (known values of the dictionary), a registration plate, a mileage
-threshold, a year, counts and groupings. Every answer is ordered (by test date by default),
-so the engine's real estate default order is never used. Wiring the domain into the questions
-API is phase 3 (P3-2).
+or the city of a centre named in the question (known values of the dictionary), a
+registration plate, a mileage threshold, a year, the average mileage, counts and groupings. A
+list is ordered by test date, newest first, unless the question asks otherwise.
 """
 
 from __future__ import annotations
@@ -17,10 +16,21 @@ from typing import Any
 from sqlglot import exp
 
 from diagbase.nlsql import moteur
-from diagbase.nlsql.domaine import Analysis, QuestionSpec
-from diagbase.nlsql.moteur import eq_or_in, key, ou, values_of
+from diagbase.nlsql.domaine import Analysis, QuestionSpec, Wording
+from diagbase.nlsql.moteur import eq_or_in, ou
 
 SUBJECT = "des contrôles techniques de véhicules"
+
+WORDING = Wording(
+    noun="contrôles techniques",
+    latest="contrôles techniques les plus récents",
+    only_latest="le plus récent uniquement",
+    hint=(
+        "Précisez par exemple un résultat, une défaillance, une marque, un centre, un "
+        "kilométrage ou une échéance."
+    ),
+)
+DEFAULT_ORDER: tuple[tuple[str, bool], ...] = (("date_controle", True),)
 
 DICTIONARY_COLUMNS: tuple[str, ...] = (
     "type_document",
@@ -51,15 +61,23 @@ DEFAULT_COLUMNS: tuple[str, ...] = (
 )
 VARIANT_COLUMNS: tuple[str, ...] = ("marque", "centre", "ville_centre")
 
+# Example questions (suggestions); ``{ville}`` is filled with a real city of a centre.
 EXAMPLES: tuple[str, ...] = (
     "Combien de contrôles techniques sont enregistrés ?",
     "Quelles contre-visites ont été passées ?",
     "Quels contrôles sont défavorables ?",
+    "Quels contrôles sont favorables ?",
     "Quels contrôles ont une défaillance critique ?",
+    "Quels contrôles ont une défaillance majeure ?",
     "Quels contrôles techniques expirent dans les 3 prochains mois ?",
+    "Quels contrôles sont encore valides ?",
     "Quels véhicules de plus de 150 000 km ?",
+    "Quel est le kilométrage moyen par marque ?",
     "Combien de contrôles par centre ?",
     "Combien de contrôles par résultat ?",
+    "Combien de contrôles par énergie ?",
+    "Quel est le dernier contrôle technique ?",
+    "Quels contrôles à {ville} ?",
 )
 
 TYPE_PATTERNS: list[tuple[str, str, str]] = [
@@ -89,7 +107,10 @@ KM_RE = re.compile(
     r"\b(?P<op>plus\s+de|au-dessus\s+de|moins\s+de|au-dessous\s+de)\s+"
     r"(?P<n>\d[\d\s]*?)\s*(?:km|kilometres?)\b"
 )
-YEAR_RE = re.compile(r"\b(?:de|en|depuis)\s+(?P<y>(?:19|20)\d{2})\b")
+YEAR_RE = re.compile(r"\b(?P<op>de|en|depuis|avant|apres)\s+(?P<y>(?:19|20)\d{2})\b")
+MEAN_KM_RE = re.compile(
+    r"\b(?:kilometrage|km)\s+moyens?\b|\bmoyenne\s+(?:des\s+)?(?:kilometrages?|km)\b"
+)
 
 
 def detect_types(a: Analysis, dictionary: dict[str, Any]) -> None:
@@ -122,20 +143,17 @@ def detect_results(a: Analysis, dictionary: dict[str, Any]) -> None:
             return
 
 
-def _named(a: Analysis, dictionary: dict[str, Any], column: str) -> list[str]:
-    space = f" {key(a.question)} "
-    return [
-        str(v)
-        for v in sorted(values_of(dictionary, column), key=lambda v: -len(key(str(v))))
-        if key(str(v)) and f" {key(str(v))} " in space
-    ]
-
-
 def detect_names(a: Analysis, dictionary: dict[str, Any]) -> None:
     for column, label in (("marque", "de marque"), ("centre", "passés au centre")):
-        found = _named(a, dictionary, column)
+        found = moteur.named_values(a, dictionary, column)
         if found:
             a.add(eq_or_in(column, found), f"{label} {ou(found)}")
+
+
+def detect_cities(a: Analysis, dictionary: dict[str, Any]) -> None:
+    """City of the centre (« contrôles à Valbrune »)."""
+    centres = moteur.named_values(a, dictionary, "centre")
+    moteur.detect_cities(a, dictionary, TYPE_PATTERNS, column="ville_centre", ignore=centres)
 
 
 def detect_plate(a: Analysis, dictionary: dict[str, Any]) -> None:
@@ -165,27 +183,19 @@ def detect_years(a: Analysis, dictionary: dict[str, Any]) -> None:
     m = YEAR_RE.search(a.folded)
     if m:
         y = int(m.group("y"))
-        a.add(
-            exp.Between(
-                this=exp.column("date_controle"),
-                low=exp.Literal.string(f"{y}-01-01"),
-                high=exp.Literal.string(f"{y}-12-31"),
-            ),
-            f"passés en {y}",
-        )
+        op = "en" if m.group("op") == "de" else m.group("op")
+        word = "après" if op == "apres" else op
+        a.add(moteur.year_condition(op, y, "date_controle"), f"passés {word} {y}")
+
+
+def detect_mean(a: Analysis, dictionary: dict[str, Any]) -> None:
+    if MEAN_KM_RE.search(a.folded):
+        a.measure = ("AVG", "kilometrage", "Kilométrage moyen")
 
 
 def detect_shape(a: Analysis, dictionary: dict[str, Any]) -> None:
-    a.count = bool(moteur.COUNT_RE.search(a.folded))
-    for pattern, column, label in GROUP_PATTERNS:
-        if re.search(r"\b" + pattern + r"\b", a.folded):
-            a.group = (column, label)
-            break
-    if re.search(r"\b(?:le|la)\s+(?:dernier|derniere|plus\s+recente?)\b", a.folded):
-        a.order.insert(0, ("date_controle", True))
-        a.limit = 1
-    # Always ordered: the engine's default order is a real estate column.
-    a.order.append(("date_controle", True))
+    moteur.detect_shape(a, GROUP_PATTERNS, date_column="date_controle")
+    a.order_asked = bool(a.order)
 
 
 def columns_for(types: list[str]) -> list[str]:
@@ -205,12 +215,17 @@ QUESTIONS = QuestionSpec(
         detect_types,
         detect_results,
         detect_names,
+        detect_cities,
         detect_plate,
         detect_mileage,
         detect_validity,
         detect_years,
+        detect_mean,
         detect_shape,
     ),
     columns_for=columns_for,
     variant_columns=VARIANT_COLUMNS,
+    default_order=DEFAULT_ORDER,
+    wording=WORDING,
+    city_column="ville_centre",
 )

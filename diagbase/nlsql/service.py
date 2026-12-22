@@ -1,6 +1,9 @@
 """Orchestration of a query: translation → guard → read-only execution → audit log (SPEC §7).
 
-Every attempt, accepted or refused, is written to the ``requetes`` table with its reason.
+Every attempt, accepted or refused, is written to the ``requetes`` table with its reason and
+the domain asked. A question is asked about **one** domain (``domaine=``, real estate by
+default): its view is the only one the guard allows, and its rules, value dictionary and
+spelling variants are used (P3-2).
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from sqlglot import exp
 
 from diagbase.config import Settings
 from diagbase.models import RequeteJournal
+from diagbase.nlsql.choix import DOMAINE_PAR_DEFAUT, domaine_questions, du_domaine
 from diagbase.nlsql.dictionary import build_value_dictionary
 from diagbase.nlsql.executor import ExecutionError, Resultat, run_query
 from diagbase.nlsql.expert import ExpertError, Filtre, Tri, build_sql
@@ -28,7 +32,7 @@ from diagbase.nlsql.variantes import (
     text_filters,
     widen,
 )
-from diagbase.views import VIEW_NAME
+from diagbase.views import VIEW_NAME  # expert mode: real estate view only
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +54,7 @@ class Reponse:
     dictionnaire_genere_le: str | None = None
     requete_id: int | None = None
     execute_le: str | None = None
+    domaine: str = DOMAINE_PAR_DEFAUT
 
     def as_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -70,6 +75,7 @@ class Reponse:
             dictionnaire_genere_le=self.dictionnaire_genere_le,
             requete_id=self.requete_id,
             execute_le=self.execute_le,
+            domaine=self.domaine,
         )
         return out
 
@@ -97,6 +103,7 @@ def _journaliser(
             accepte=rep.ok,
             motif_refus=rep.motif,
             nb_lignes=rep.resultat.nb_lignes if rep.resultat else None,
+            domaine=rep.domaine,
         )
         session.add(row)
         session.commit()
@@ -113,8 +120,9 @@ def _guard_and_run(
     engine: Engine,
     settings: Settings,
     allow_main_connection_for_tests: bool,
+    view: str,
 ) -> Reponse:
-    garde = check_sql(sql, _dialect(engine), settings.sql_max_rows)
+    garde = check_sql(sql, _dialect(engine), settings.sql_max_rows, view=view)
     if not garde.ok:
         return Reponse(
             ok=False,
@@ -149,26 +157,35 @@ def ask(
     *,
     variantes_retenues: list[FiltreTexte] | None = None,
     journaliser: bool = True,
+    domaine: str | None = None,
     allow_main_connection_for_tests: bool = False,
 ) -> Reponse:
     """Answer a French question; refusals are returned (not raised) and logged.
+
+    ``domaine``: code of the domain asked (``None`` = real estate); its view, rules, value
+    dictionary and variant columns are used. An unknown code raises
+    :class:`~diagbase.nlsql.choix.DomaineInconnu` (nothing is logged).
 
     ``variantes_retenues``: ``None`` = nothing widened, close spellings are *proposed*;
     ``[]`` = exactly what was written (no proposal); a list = widen to those spellings.
     ``journaliser=False``: nothing is written to the query log (``requete_id`` is ``None``).
     """
+    dom = domaine_questions(domaine)
+    view = dom.view.name
     question = (question or "").strip()
     source = (settings.ai_provider or "mock").lower()
     dialect = _dialect(engine)
     dictionary: dict[str, Any] = {}
     try:
-        dictionary = build_value_dictionary(session)
-        traduction = translate(question, dictionary, settings, dialect=dialect)
+        dictionary = build_value_dictionary(session, questions=dom.questions, view=view)
+        traduction = translate(
+            question, dictionary, settings, dialect=dialect, questions=dom.questions, view=dom.view
+        )
     except TraductionError as e:
         rep = Reponse(ok=False, sql=None, reformulation=None, source=source, motif=str(e))
     else:
         sql = traduction.sql
-        filtres = text_filters(sql, dialect)
+        filtres = text_filters(sql, dialect, dom.questions.variant_columns)
         if variantes_retenues:
             sql = widen(sql, dialect, variantes_retenues)
         rep = _guard_and_run(
@@ -178,13 +195,14 @@ def ask(
             engine,
             settings,
             allow_main_connection_for_tests,
+            view,
         )
         rep.variantes_appliquees = [
             {"colonne": v.colonne, "valeur": v.valeur} for v in variantes_retenues or []
         ]
         if rep.ok and variantes_retenues is None:
             rep.variantes = _propose(
-                filtres, dictionary, engine, settings, allow_main_connection_for_tests
+                filtres, dictionary, engine, settings, allow_main_connection_for_tests, view
             )
         if rep.ok and rep.resultat is not None and rep.resultat.nb_lignes == 0:
             rep.valeurs_proches = [
@@ -194,6 +212,7 @@ def ask(
             ]
     rep.dictionnaire_genere_le = dictionary.get("genere_le")
     rep.question = question
+    rep.domaine = dom.code
     _journaliser(session, user_login, question, rep, journaliser)
     return rep
 
@@ -204,17 +223,18 @@ def _propose(
     engine: Engine,
     settings: Settings,
     allow_main: bool,
+    view: str,
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for f in filtres:
         for v in close_values(dictionary, f):
             count_sql = (
                 exp.select(exp.Count(this=exp.Star()).as_("n"))
-                .from_(VIEW_NAME)
+                .from_(view)
                 .where(exp.column(f.colonne).eq(exp.Literal.string(v)))
                 .sql(dialect=_dialect(engine))
             )
-            garde = check_sql(count_sql, _dialect(engine), settings.sql_max_rows)
+            garde = check_sql(count_sql, _dialect(engine), settings.sql_max_rows, view=view)
             n = None
             if garde.ok:
                 try:
@@ -251,12 +271,19 @@ def rejouer(
     journaliser: bool = True,
     allow_main_connection_for_tests: bool = False,
 ) -> Reponse:
-    """Re-run the *stored* SQL of an earlier query, without the AI: comparable results."""
+    """Re-run the *stored* SQL of an earlier query, without the AI: comparable results.
+
+    The guard allows the view of the domain the query was asked about (``NULL`` = real estate).
+    """
     row = session.get(RequeteJournal, requete_id)
     if row is None or (row.utilisateur != user_login and not is_admin):
         raise RejeuError(f"requête n° {requete_id} introuvable")
     if not row.accepte or not row.sql:
         raise RejeuError("seule une requête acceptée peut être rejouée")
+    try:
+        dom = domaine_questions(row.domaine)
+    except ValueError as e:  # a domain removed from the registry since
+        raise RejeuError(str(e)) from None
     rep = _guard_and_run(
         row.sql,
         f"Rejeu du SQL conservé de la requête n° {row.id}",
@@ -264,18 +291,31 @@ def rejouer(
         engine,
         settings,
         allow_main_connection_for_tests,
+        dom.view.name,
     )
     rep.question = row.question
+    rep.domaine = dom.code
     _journaliser(session, user_login, f"[rejeu n° {row.id}] {row.question or ''}", rep, journaliser)
     return rep
 
 
 def historique(
-    session: Session, user_login: str, is_admin: bool, limite: int = 50
+    session: Session,
+    user_login: str,
+    is_admin: bool,
+    limite: int = 50,
+    *,
+    domaine: str | None = None,
 ) -> list[dict[str, Any]]:
+    """Logged queries, newest first; ``domaine`` keeps those of one domain (``None`` = all).
+
+    Each entry has its ``domaine`` (rows written before the choice existed: real estate).
+    """
     q = select(RequeteJournal).order_by(RequeteJournal.id.desc()).limit(min(limite, 500))
     if not is_admin:
         q = q.where(RequeteJournal.utilisateur == user_login)
+    if domaine is not None:
+        q = q.where(du_domaine(RequeteJournal.domaine, domaine))
     return [
         {
             "id": r.id,
@@ -286,6 +326,7 @@ def historique(
             "accepte": r.accepte,
             "motif_refus": r.motif_refus,
             "nb_lignes": r.nb_lignes,
+            "domaine": r.domaine or DOMAINE_PAR_DEFAUT,
         }
         for r in session.scalars(q).all()
     ]
@@ -316,7 +357,13 @@ def run_expert(
         )
     else:
         rep = _guard_and_run(
-            sql, EXPERT_REFORMULATION, "expert", engine, settings, allow_main_connection_for_tests
+            sql,
+            EXPERT_REFORMULATION,
+            "expert",
+            engine,
+            settings,
+            allow_main_connection_for_tests,
+            VIEW_NAME,
         )
     rep.question = description
     _journaliser(session, user_login, description, rep, journaliser)

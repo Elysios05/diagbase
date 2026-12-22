@@ -6,6 +6,12 @@ assembly of the SQL query and of its French reformulation. The domain gives its 
 (type patterns, classes, results...) and the order of the detectors in a
 :class:`~diagbase.nlsql.domaine.QuestionSpec`; :func:`translate_with` runs them.
 
+No column or word of a domain is written here (P3-2): the generic detectors receive the
+column they read (city, postcode, date...), and the words of the reformulation, the default
+order and the hint of the « nothing understood » message come from ``QuestionSpec.wording``
+and ``QuestionSpec.default_order``. The only columns named are the validity conventions
+``expire_dans_jours`` and ``est_valide``, shared by every view that has a validity.
+
 Leaf module: it imports nothing from the project but the contract
 :mod:`diagbase.nlsql.domaine`, so a domain can import it without an import cycle.
 """
@@ -126,11 +132,7 @@ COUNT_RE = re.compile(r"\bcombien\b|\bnombre\s+(?:de|d')|\bcompter\b|\bdenombrer
 CP_RE = re.compile(r"(?<!\d)(\d{5})(?!\d)")
 DEPT_RE = re.compile(r"\b(?:departement|dept\.?)\s+(?:du\s+|de\s+l'\s*|de\s+la\s+)?(\d{2}|2a|2b)\b")
 LOT_RE = re.compile(r"\blot\s+(?:n\s*[°o]?\s*)?([a-z0-9]+)\b")
-CONSTRUCTION_RE = re.compile(
-    r"\b(?:construit\w*|construction|bati\w*|edifie\w*)\s+(?P<op>avant|apres|en|depuis)\s+"
-    r"(?:l'annee\s+)?(?P<y>\d{4})\b"
-)
-VISIT_YEAR_RE = re.compile(r"\b(?P<op>en|depuis|avant|apres)\s+(?P<y>(?:19|20)\d{2})\b")
+DATE_YEAR_RE = re.compile(r"\b(?P<op>en|depuis|avant|apres)\s+(?P<y>(?:19|20)\d{2})\b")
 ADDRESS_RE = re.compile(
     r"(?P<num>\b\d+\s*(?:bis|ter)?\s*,?\s+)?"
     r"(?P<voie>\b(?:rue|avenue|av|boulevard|bd|allee|place|chemin|impasse|route|quai|cours"
@@ -159,14 +161,36 @@ def unit(token: str) -> str:
     return "an"
 
 
-def detect_cities(a: Analysis, dictionary: dict[str, Any], type_patterns: Patterns) -> None:
-    """Known cities (and validated aliases); else a capitalised name after « à ».
+def blank_out(a: Analysis, values: list[str]) -> str:
+    """The question with every occurrence of ``values`` (accents and case ignored) blanked."""
+    question = a.question
+    for value in values:
+        folded_value = fold(value)
+        if not folded_value:
+            continue
+        for m in re.finditer(re.escape(folded_value), a.folded):
+            question = question[: m.start()] + " " * len(value) + question[m.end() :]
+    return question
+
+
+def detect_cities(
+    a: Analysis,
+    dictionary: dict[str, Any],
+    type_patterns: Patterns,
+    *,
+    column: str,
+    ignore: list[str] | None = None,
+) -> None:
+    """Known cities of ``column`` (and its validated aliases); else a capitalised name after
+    « à ».
 
     A capitalised name matching one of ``type_patterns`` (the domain's document types) or a
-    lone class letter is not taken for a city.
+    lone class letter is not taken for a city. ``ignore``: names already understood (a
+    landlord « Foncière de Brisemarre »), whose words are not read as a city.
     """
-    villes = [str(v) for v in values_of(dictionary, "ville")]
-    space = f" {key(a.question)} "
+    question = blank_out(a, ignore) if ignore else a.question
+    villes = [str(v) for v in values_of(dictionary, column)]
+    space = f" {key(question)} "
     found: list[str] = []
     for ville in sorted(villes, key=lambda v: -len(key(v))):
         k = key(ville)
@@ -174,57 +198,82 @@ def detect_cities(a: Analysis, dictionary: dict[str, Any], type_patterns: Patter
             found.append(ville)
             space = space.replace(f" {k} ", " ")
     # Aliases validated by an administrator (learned from user feedback).
-    aliases = dictionary.get("alias", {}).get("ville", {}) if isinstance(dictionary, dict) else {}
+    aliases = dictionary.get("alias", {}).get(column, {}) if isinstance(dictionary, dict) else {}
     for terme, valeur in aliases.items():
         if f" {terme} " in space and valeur not in found:
             found.append(valeur)
             space = space.replace(f" {terme} ", " ")
     if found:
-        a.add(eq_or_in("ville", found), f"à {ou(found)}")
+        a.add(eq_or_in(column, found), f"à {ou(found)}")
         return
     # A capitalised name after "à" that is not a known city: filter anyway (honest empty
     # result) and say so.
-    for m in UNKNOWN_CITY_RE.finditer(a.question):
+    for m in UNKNOWN_CITY_RE.finditer(question):
         name = m.group(1).strip()
         if re.fullmatch(r"[A-G]", name) or any(
             re.search(pattern, fold(name)) for _, pattern, _ in type_patterns
         ):
             continue
-        a.add(eq_or_in("ville", [name]), f"à {name}")
+        a.add(eq_or_in(column, [name]), f"à {name}")
         a.notes.append(f"aucune ville « {name} » n'est connue dans la base")
         return
 
 
-def detect_place(a: Analysis, dictionary: dict[str, Any], property_patterns: Patterns) -> None:
-    """Postcode or department, kind of property (``property_patterns``), diagnostician, lot
-    and partial address."""
+def named_values(a: Analysis, dictionary: dict[str, Any], column: str) -> list[str]:
+    """Known values of ``column`` written as whole words in the question, longest first."""
+    space = f" {key(a.question)} "
+    return [
+        str(v)
+        for v in sorted(values_of(dictionary, column), key=lambda v: -len(key(str(v))))
+        if key(str(v)) and f" {key(str(v))} " in space
+    ]
+
+
+def detect_named(a: Analysis, dictionary: dict[str, Any], column: str, label: str) -> None:
+    """Filter on the known values of ``column`` named in the question (``label`` + values),
+    in dictionary order."""
+    space = f" {key(a.question)} "
+    noms = [str(n) for n in values_of(dictionary, column) if f" {key(str(n))} " in space]
+    if noms:
+        a.add(eq_or_in(column, noms), f"{label} {ou(noms)}")
+
+
+def detect_postcode(a: Analysis, column: str) -> None:
+    """A five-digit postcode, else « département 35 » (prefix of the postcode)."""
     cps = list(dict.fromkeys(CP_RE.findall(a.folded)))
     if cps:
-        a.add(eq_or_in("code_postal", cps), f"code postal {ou(cps)}")
-    else:
-        m = DEPT_RE.search(a.folded)
-        if m:
-            dept = m.group(1).upper()
-            a.add(
-                exp.column("code_postal").like(exp.Literal.string(f"{dept}%")),
-                f"dans le département {dept}",
-            )
+        a.add(eq_or_in(column, cps), f"code postal {ou(cps)}")
+        return
+    m = DEPT_RE.search(a.folded)
+    if m:
+        dept = m.group(1).upper()
+        a.add(
+            exp.column(column).like(exp.Literal.string(f"{dept}%")),
+            f"dans le département {dept}",
+        )
+
+
+def detect_patterns(a: Analysis, patterns: Patterns, column: str, label: str) -> None:
+    """Every ``(code, regex, label)`` of ``patterns`` found → ``column IN (codes)``."""
+    codes = []
     labels = []
-    biens = []
-    for code, pattern, label in property_patterns:
+    for code, pattern, text in patterns:
         if re.search(pattern, a.folded):
-            biens.append(code)
-            labels.append(label)
-    if biens:
-        a.add(eq_or_in("type_bien", biens), f"pour des {ou(labels)}")
-    space = f" {key(a.question)} "
-    noms = [str(n) for n in values_of(dictionary, "diagnostiqueur") if f" {key(str(n))} " in space]
-    if noms:
-        a.add(eq_or_in("diagnostiqueur", noms), f"réalisés par {ou(noms)}")
+            codes.append(code)
+            labels.append(text)
+    if codes:
+        a.add(eq_or_in(column, codes), f"{label} {ou(labels)}")
+
+
+def detect_lot(a: Analysis, column: str) -> None:
     lot = LOT_RE.search(a.folded)
     if lot:
         value = a.question[lot.start(1) : lot.end(1)]
-        a.add(eq_or_in("lot", [value]), f"lot {value}")
+        a.add(eq_or_in(column, [value]), f"lot {value}")
+
+
+def detect_address(a: Analysis, column: str) -> None:
+    """A partial street address (« 12 rue des Lilas ») → ``LOWER(column) LIKE``."""
     addr = ADDRESS_RE.search(a.folded)
     if addr:
         original = a.question.lower()
@@ -236,7 +285,7 @@ def detect_place(a: Analysis, dictionary: dict[str, Any], property_patterns: Pat
         pattern = "%" + "%".join(like_escape(p) for p in pieces) + "%"
         cond = exp.Escape(
             this=exp.Like(
-                this=exp.Lower(this=exp.column("adresse")), expression=exp.Literal.string(pattern)
+                this=exp.Lower(this=exp.column(column)), expression=exp.Literal.string(pattern)
             ),
             expression=exp.Literal.string(LIKE_ESCAPE),
         )
@@ -244,6 +293,8 @@ def detect_place(a: Analysis, dictionary: dict[str, Any], property_patterns: Pat
 
 
 def detect_validity(a: Analysis) -> None:
+    """Expiry window and validity, on the view conventions ``expire_dans_jours`` and
+    ``est_valide`` (the same in every view that has a validity)."""
     m = EXPIRY_RE.search(a.folded)
     if m:
         n = number(m.group("n1"))
@@ -268,77 +319,57 @@ def detect_validity(a: Analysis) -> None:
         a.add(exp.column("est_valide").eq(exp.true()), "encore valides")
 
 
-def detect_years(a: Analysis) -> None:
-    used: list[tuple[int, int]] = []
-    m = CONSTRUCTION_RE.search(a.folded)
-    if m:
-        used.append(m.span())
-        y = int(m.group("y"))
-        col = exp.column("annee_construction")
-        op = m.group("op")
-        cond: exp.Expression
-        if op == "avant":
-            cond, label = (
-                exp.LT(this=col, expression=exp.Literal.number(y)),
-                f"construits avant {y}",
-            )
-        elif op == "apres":
-            cond, label = (
-                exp.GT(this=col, expression=exp.Literal.number(y)),
-                f"construits après {y}",
-            )
-        elif op == "depuis":
-            cond, label = (
-                exp.GTE(this=col, expression=exp.Literal.number(y)),
-                f"construits depuis {y}",
-            )
-        else:
-            cond, label = col.eq(exp.Literal.number(y)), f"construits en {y}"
-        a.add(cond, label)
-    for m in VISIT_YEAR_RE.finditer(a.folded):
-        if any(s <= m.start() < e for s, e in used):
+def year_condition(op: str, year: int, column: str) -> exp.Expression:
+    """``op`` (en / depuis / avant / après) ``year`` on a date ``column``."""
+    col = exp.column(column)
+    if op == "en":
+        return exp.Between(
+            this=col,
+            low=exp.Literal.string(f"{year}-01-01"),
+            high=exp.Literal.string(f"{year}-12-31"),
+        )
+    if op == "depuis":
+        return exp.GTE(this=col, expression=exp.Literal.string(f"{year}-01-01"))
+    if op == "avant":
+        return exp.LT(this=col, expression=exp.Literal.string(f"{year}-01-01"))
+    return exp.GT(this=col, expression=exp.Literal.string(f"{year}-12-31"))
+
+
+def detect_date_year(
+    a: Analysis, column: str, participle: str, skip: list[tuple[int, int]] | None = None
+) -> None:
+    """« en 2024 », « depuis 2022 », « avant / après 2020 » on the date ``column``, the label
+    starting with ``participle`` (« passés », « datées »). Matches inside the ``skip`` spans
+    of the folded question (already used by another detector) are ignored."""
+    for m in DATE_YEAR_RE.finditer(a.folded):
+        if any(s <= m.start() < e for s, e in skip or []):
             continue
         y = int(m.group("y"))
-        col = exp.column("date_visite")
         op = m.group("op")
-        if op == "en":
-            cond = exp.Between(
-                this=col,
-                low=exp.Literal.string(f"{y}-01-01"),
-                high=exp.Literal.string(f"{y}-12-31"),
-            )
-            label = f"visités en {y}"
-        elif op == "depuis":
-            cond, label = (
-                exp.GTE(this=col, expression=exp.Literal.string(f"{y}-01-01")),
-                f"visités depuis {y}",
-            )
-        elif op == "avant":
-            cond, label = (
-                exp.LT(this=col, expression=exp.Literal.string(f"{y}-01-01")),
-                f"visités avant {y}",
-            )
-        else:
-            cond, label = (
-                exp.GT(this=col, expression=exp.Literal.string(f"{y}-12-31")),
-                f"visités après {y}",
-            )
-        a.add(cond, label)
+        word = "après" if op == "apres" else op
+        a.add(year_condition(op, y, column), f"{participle} {word} {y}")
         break
 
 
-def detect_shape(a: Analysis, group_patterns: Patterns) -> None:
-    """Count, group by (``group_patterns``: regex, column, label) and order."""
+LATEST_RE = r"\b(?:le|la)\s+(?:dernier|derniere|plus\s+recente?)\b"
+OLDEST_RE = r"\bplus\s+ancien(?:ne)?s?\b"
+
+
+def detect_shape(
+    a: Analysis, group_patterns: Patterns, *, date_column: str, oldest: str = OLDEST_RE
+) -> None:
+    """Count, group by (``group_patterns``: regex, column, label) and order on the domain's
+    main ``date_column`` (« le dernier » = newest only, ``oldest`` = oldest first)."""
     a.count = bool(COUNT_RE.search(a.folded))
     for pattern, column, label in group_patterns:
         if re.search(r"\b" + pattern + r"\b", a.folded):
             a.group = (column, label)
             break
-    if re.search(r"\b(?:le|la)\s+(?:dernier|derniere|plus\s+recente?)\b", a.folded):
-        a.order.insert(0, ("date_visite", True))
+    if re.search(LATEST_RE, a.folded):
+        a.order.insert(0, (date_column, True))
         a.limit = 1
-    elif re.search(r"\bplus\s+ancien(?:ne)?s?\b|\bpremiers?\s+diagnostics?\b", a.folded):
-        a.order.insert(0, ("date_visite", False))
+    elif re.search(oldest, a.folded):
+        a.order.insert(0, (date_column, False))
 
 
 # ======================================================================================
@@ -354,13 +385,37 @@ def translate_with(
 ) -> Traduction:
     """Deterministic rule-based translation (no network) with the rules of ``spec``."""
     a = Analysis(question=question.strip(), folded=fold(question.strip()))
+    w = spec.wording
     for detector in spec.detectors:
         detector(a, dictionary)
 
     where = exp.and_(*a.conditions) if a.conditions else None
-    understood = bool(a.conditions or a.group or a.count)
+    understood = bool(a.conditions or a.group or a.count or a.measure or a.order_asked)
     query: exp.Select
-    if a.group:
+    if a.measure:
+        function, measured, label = a.measure
+        agg: exp.Expression = (
+            exp.Avg(this=exp.column(measured))
+            if function == "AVG"
+            else exp.Sum(this=exp.column(measured))
+        )
+        name = "moyenne" if function == "AVG" else "total"
+        if a.group:
+            column, group_label = a.group
+            query = exp.select(exp.column(column), exp.alias_(agg, name)).from_(view_name)
+            if where is not None:
+                query = query.where(where)
+            query = query.group_by(exp.column(column)).order_by(
+                exp.Ordered(this=exp.column(name), desc=True),
+                exp.Ordered(this=exp.column(column), desc=False),
+            )
+            head = f"{label} par {group_label}"
+        else:
+            query = exp.select(exp.alias_(agg, name)).from_(view_name)
+            if where is not None:
+                query = query.where(where)
+            head = label
+    elif a.group:
         column, label = a.group
         query = exp.select(
             exp.column(column), exp.alias_(exp.Count(this=exp.Star()), "nombre")
@@ -371,17 +426,17 @@ def translate_with(
             exp.Ordered(this=exp.column("nombre"), desc=True),
             exp.Ordered(this=exp.column(column), desc=False),
         )
-        head = f"Nombre de diagnostics par {label}"
+        head = f"Nombre de {w.noun} par {label}"
     elif a.count:
         query = exp.select(exp.alias_(exp.Count(this=exp.Star()), "nombre")).from_(view_name)
         if where is not None:
             query = query.where(where)
-        head = "Nombre de diagnostics"
+        head = f"Nombre de {w.noun}"
     else:
         query = exp.select(*[exp.column(c) for c in spec.columns_for(a.types)]).from_(view_name)
         if where is not None:
             query = query.where(where)
-        order = a.order or [("date_visite", True)]
+        order = a.order or list(spec.default_order)
         seen: set[str] = set()
         for col, desc in order:
             if col not in seen:
@@ -391,21 +446,19 @@ def translate_with(
             query = query.limit(GENERAL_LIMIT)
         elif a.limit:
             query = query.limit(a.limit)
-        head = "Diagnostics"
+        head = w.noun[:1].upper() + w.noun[1:]
 
     if not understood:
         reformulation = (
             "Je n'ai reconnu aucun critère précis dans votre question : voici, à titre "
-            f"indicatif, les {GENERAL_LIMIT} diagnostics les plus récents (requête générale "
-            "bornée). Précisez par exemple un type de diagnostic, une ville, une classe "
-            "énergie ou une échéance."
+            f"indicatif, les {GENERAL_LIMIT} {w.latest} (requête générale bornée). {w.hint}"
         )
     else:
         reformulation = f"J'ai compris : {head}"
         if a.phrases:
             reformulation += " — " + ", ".join(a.phrases)
-        if a.limit == 1 and not (a.group or a.count):
-            reformulation += " (le plus récent uniquement)"
+        if a.limit == 1 and not (a.group or a.count or a.measure):
+            reformulation += f" ({w.only_latest})"
         reformulation += "."
         if a.notes:
             reformulation += " Attention : " + " ; ".join(a.notes) + "."
