@@ -113,6 +113,26 @@ def test_nombre_virgule_ou_point_et_unite():
     assert "resultat.concentration_max" in zones
 
 
+def test_mesure_courte_dont_l_unite_commence_par_un_symbole():
+    # #197: « €/ » separates the number from the letters of the unit (« mois »).
+    line = "Charges mensuelles 40,00 €/mois"
+    pages = [page("Loyer hors charges 850,00 €/mois", line)]
+    zones = localiser(pages, {"bail": {"charges": {"valeur": 40, "unite": "€/mois"}}})
+    assert box(zones["bail.charges"][0]) == (
+        40.0 + 6 * len("Charges mensuelles "),
+        line_top(1),
+        40.0 + 6 * len(line),
+        line_top(1) + 9,
+    )
+
+
+def test_mesure_courte_sans_son_unite_reste_non_localisee():
+    # A short number is still only placed with its unit: « 40 » alone stays ambiguous.
+    pages = [page("Charges mensuelles 40,00", "Durée 40 jours")]
+    zones = localiser(pages, {"bail": {"charges": {"valeur": 40, "unite": "€/mois"}}})
+    assert "bail.charges" not in zones
+
+
 def test_date_ecrite_autrement():
     pages = [page("Date de visite 06.09.2022", "Rapport rédigé le 1er octobre 2023")]
     zones = localiser(pages, {"date_visite": "2022-09-06", "date_rapport": "2023-10-01"})

@@ -292,7 +292,9 @@ def _search_for(key: str, value: Any, tables: _Tables) -> _Search | None:
         measure = _number_pattern(float(number))
         short = _alnum_count(f"{number:g}") <= SHORT
         if unit and short:  # « 88 » alone is ambiguous, « 88 kWh/m²/an » is not
-            return _Search([rf"{measure}\s*{unit}"], needs_context=False)
+            # SEP, not \s*: the unit's pattern keeps only letters and digits, so a unit that
+            # starts with a symbol (« €/mois » → « mois ») is separated from the number by it.
+            return _Search([rf"{measure}{SEP}{unit}"], needs_context=False)
         if unit:
             measure += rf"(?:\s*{unit})?"
         return _Search([measure], needs_context=short)
