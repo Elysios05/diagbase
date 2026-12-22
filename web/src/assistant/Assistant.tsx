@@ -11,6 +11,7 @@ import {
   type SourceAssistant,
 } from "../api/client";
 import { RefusAffiche, ResultatRequete } from "../components/ResultatRequete";
+import { useDomaine } from "../domaine";
 import { typeLabel } from "../labels";
 
 export const ROUTES: { route: RouteAssistant; libelle: string; lieu: string }[] = [
@@ -36,9 +37,11 @@ export function Assistant({ compact = false }: Props) {
   const prefixe = useId();
   const [question, setQuestion] = useState("");
   const [echanges, setEchanges] = useState<Echange[]>([]);
+  // Figures are counted in the domain chosen in the header (« Tous »: real estate).
+  const { domaine } = useDomaine();
   const demande = useMutation({
     mutationFn: (v: { cle: number; question: string; route?: RouteAssistant }) =>
-      api.assistant(v.question, v.route),
+      api.assistant(v.question, v.route, domaine),
     onSuccess: (reponse, v) => mettreAJour(v.cle, { reponse }),
     onError: (erreur, v) => mettreAJour(v.cle, { erreur: erreur.message }),
   });

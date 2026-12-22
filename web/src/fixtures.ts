@@ -1,6 +1,8 @@
 // Synthetic API answers shared by the tests (fictitious data only).
 import type {
+  DomaineInfo,
   EcranRevue,
+  ListeDomaines,
   EntreeRevue,
   RapportDetail,
   RapportResume,
@@ -269,4 +271,33 @@ export const TRIAGE: Triage = {
   verdicts_illisibles: [],
   structure_inexploitable: [9],
   autres_causes: [],
+};
+
+/** The four domains of the demo (`GET /api/domaines`), counters at zero. */
+function domaine(code: string, libelle: string, types: [string, string][]): DomaineInfo {
+  return {
+    code,
+    libelle,
+    types: types.map(([c, court]) => ({
+      code: c,
+      libelle: court,
+      libelle_court: court,
+      archetype: "valeur",
+    })),
+    nb_rapports: 0,
+    compteurs: {},
+  };
+}
+
+export const DOMAINES: ListeDomaines = {
+  domaines: [
+    domaine("immobilier", "Diagnostics immobiliers", [["DPE", "DPE"], ["AMIANTE", "Amiante"]]),
+    domaine("factures", "Factures fournisseurs", [["FACTURE", "Facture"], ["AVOIR", "Avoir"]]),
+    domaine("baux", "Baux de location", [["BAIL_VIDE", "Bail vide"]]),
+    domaine("controle_technique", "Contrôles techniques automobiles", [
+      ["CT_PERIODIQUE", "Contrôle périodique"],
+    ]),
+  ],
+  nb_rapports: 0,
+  sans_domaine: 0,
 };

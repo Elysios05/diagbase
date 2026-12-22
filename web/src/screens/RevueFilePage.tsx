@@ -2,7 +2,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 import { api, type EntreeRevue } from "../api/client";
 import { CausesFrequentes } from "../components/CausesFrequentes";
-import { frDate, typeLabel } from "../labels";
+import { useDomaine, useLibelleType } from "../domaine";
+import { frDate } from "../labels";
 import { useMoi } from "../useMoi";
 
 const REFRESH_MS = 10000;
@@ -10,14 +11,15 @@ const REFRESH_MS = 10000;
 /** The review queue, in the order chosen by the server (impact, then age). Relecteur only. */
 export function RevueFilePage() {
   const navigate = useNavigate();
+  const { domaine } = useDomaine();
   const query = useQuery({
-    queryKey: ["revue"],
-    queryFn: api.fileRevue,
+    queryKey: ["revue", "file", domaine],
+    queryFn: () => api.fileRevue(domaine),
     refetchInterval: REFRESH_MS,
   });
   // "Start": ask the server which report comes next (it skips those a colleague has open).
   const commencer = useMutation({
-    mutationFn: () => api.suivant(null),
+    mutationFn: () => api.suivant(null, domaine),
     onSuccess: ({ rapport_id }) => {
       if (rapport_id !== null) navigate(`/revue/${rapport_id}`);
     },
@@ -71,6 +73,7 @@ export function RevueFilePage() {
 }
 
 function TableFile({ rapports }: { rapports: EntreeRevue[] }) {
+  const typeLabel = useLibelleType();
   const moi = useMoi();
   return (
     <div className="table-scroll" data-aide="revue-file">

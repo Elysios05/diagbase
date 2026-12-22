@@ -1778,3 +1778,20 @@ progress {
     max-height: none;
   }
 }
+
+/* Domain selector of the header (P3-1b): label and select on one line, light on the dark bar. */
+.selecteur-domaine {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+.selecteur-domaine select {
+  padding: 0.2rem 0.4rem;
+  max-width: 14rem;
+  background: #fff;
+  color: var(--ink);
+}
+.choix-domaine {
+  margin-top: 0.75rem;
+}

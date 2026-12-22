@@ -3,12 +3,14 @@ import { useCallback, useRef, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { BoutonAide, PanneauAide, useRaccourciAide } from "../aide/Aide";
 import { api } from "../api/client";
+import { DomaineProvider } from "../domaine";
 import { MOI_KEY, useMoi } from "../useMoi";
 import { VisiteProvider } from "../visite/Visite";
 import { CompteurRevue } from "./CompteurRevue";
+import { SelecteurDomaine } from "./SelecteurDomaine";
 
-/** Page frame: header with navigation, account and help button, then the current screen
- *  (<Outlet />), and the help panel of that screen (issue #129). */
+/** Page frame: header with navigation, domain selector, account and help button, then the
+ *  current screen (<Outlet />), and the help panel of that screen (issue #129). */
 export function Layout() {
   const [aideOuverte, setAideOuverte] = useState(false);
   const boutonAide = useRef<HTMLButtonElement>(null);
@@ -26,31 +28,34 @@ export function Layout() {
   useRaccourciAide(basculerAide);
 
   return (
-    <VisiteProvider>
-      {/* With the panel open, the frame makes room for it so that nothing is hidden. */}
-      <div className={aideOuverte ? "cadre aide-ouverte" : "cadre"}>
-        <header className="topbar">
-          <Link to="/" className="brand">
-            DiagBase
-          </Link>
-          <nav aria-label="Navigation principale" data-aide="navigation">
-            <NavLink to="/tableau-de-bord">Tableau de bord</NavLink>
-            <NavLink to="/questions">Interroger</NavLink>
-            <NavLink to="/assistant">Assistant</NavLink>
-            <NavLink to="/suivi">Suivi</NavLink>
-            <LiensRelecteur />
-          </nav>
-          <div className="topbar-droite">
-            <Compte />
-            <BoutonAide ref={boutonAide} ouvert={aideOuverte} onClick={basculerAide} />
-          </div>
-        </header>
-        <main className="page">
-          <EcranOuMotDePasse />
-        </main>
-      </div>
-      <PanneauAide ouvert={aideOuverte} onFermer={fermerAide} />
-    </VisiteProvider>
+    <DomaineProvider>
+      <VisiteProvider>
+        {/* With the panel open, the frame makes room for it so that nothing is hidden. */}
+        <div className={aideOuverte ? "cadre aide-ouverte" : "cadre"}>
+          <header className="topbar">
+            <Link to="/" className="brand">
+              DiagBase
+            </Link>
+            <nav aria-label="Navigation principale" data-aide="navigation">
+              <NavLink to="/tableau-de-bord">Tableau de bord</NavLink>
+              <NavLink to="/questions">Interroger</NavLink>
+              <NavLink to="/assistant">Assistant</NavLink>
+              <NavLink to="/suivi">Suivi</NavLink>
+              <LiensRelecteur />
+            </nav>
+            <div className="topbar-droite">
+              <SelecteurDomaine />
+              <Compte />
+              <BoutonAide ref={boutonAide} ouvert={aideOuverte} onClick={basculerAide} />
+            </div>
+          </header>
+          <main className="page">
+            <EcranOuMotDePasse />
+          </main>
+        </div>
+        <PanneauAide ouvert={aideOuverte} onFermer={fermerAide} />
+      </VisiteProvider>
+    </DomaineProvider>
   );
 }
 

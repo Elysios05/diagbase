@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import { api, type ListeRapports, type RapportResume, type Statut } from "../api/client";
-import { STATUT_LABELS, STATUTS, frDate, statutTone, typeLabel } from "../labels";
+import { useDomaine, useLibelleType } from "../domaine";
+import { STATUT_LABELS, STATUTS, frDate, statutTone } from "../labels";
 
 const REFRESH_MS = 5000; // the queue moves while workers run: refresh like the HTMX page
 
@@ -10,10 +11,11 @@ export function SuiviPage() {
   // The filter lives in the URL so that a filtered list can be bookmarked or shared.
   const [searchParams, setSearchParams] = useSearchParams();
   const statut = parseStatut(searchParams.get("statut"));
+  const { domaine } = useDomaine();
 
   const query = useQuery({
-    queryKey: ["rapports", statut],
-    queryFn: () => api.rapports(statut),
+    queryKey: ["rapports", statut, domaine],
+    queryFn: () => api.rapports(statut, domaine),
     refetchInterval: REFRESH_MS,
   });
 
@@ -84,6 +86,7 @@ function FiltresStatut({ compteurs, actif, onChoisir }: FiltresProps) {
 }
 
 function TableRapports({ rapports, total }: { rapports: RapportResume[]; total: number }) {
+  const typeLabel = useLibelleType();
   // The server sends the most recently updated reports only: say so when some are left out.
   const resume =
     rapports.length < total

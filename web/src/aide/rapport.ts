@@ -31,6 +31,12 @@ export const aideRapport: AideEcran = {
     },
     {
       texte:
+        "Pour une facture, un bail ou un contrôle technique, « Ce qui a été lu dans le document » liste chaque champ et ses lignes (lignes de facture, locataires, défaillances) ; « non lu » signale un champ que l'IA n'a pas trouvé.",
+      cible: "rapport-champs",
+      siAbsente: "Visible pour un document d'un autre domaine que l'immobilier.",
+    },
+    {
+      texte:
         "« Document » affiche la page et encadre l'endroit où chaque valeur est écrite ; les champs les plus douteux viennent en premier.",
       cible: "rapport-document",
       siAbsente: "Visible pour un document PDF déjà extrait.",

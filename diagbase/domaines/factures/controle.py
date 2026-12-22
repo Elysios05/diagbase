@@ -60,6 +60,13 @@ LIBELLES_CHAMPS: dict[str, str] = {
     "devise": "devise",
     "facture_origine": "facture d'origine de l'avoir",
     "lignes": "lignes de la facture",
+    # Columns of a line (generic detail of the interface, P3-1b).
+    "lignes.code": "code",
+    "lignes.designation": "désignation",
+    "lignes.quantite": "quantité",
+    "lignes.prix_unitaire": "prix unitaire",
+    "lignes.taux_tva": "taux de TVA",
+    "lignes.montant_ht": "montant HT",
     "total_ht": "total HT",
     "total_tva": "total TVA",
     "total_ttc": "total TTC",

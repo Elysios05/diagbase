@@ -379,8 +379,8 @@ def test_tableau_de_bord_derives_par_domaine(client: TestClient, session: Sessio
 
 
 def test_questions_acceptent_le_domaine(client: TestClient) -> None:
-    """The questions engine takes no domain yet (#201): the code is checked, the real estate
-    view still answers, exactly as without it."""
+    """The code is checked; « immobilier » answers exactly as without a domain (the other
+    domains: ``test_api_questions_domaines.py``)."""
     lect = login(client, "lecteur")
     sans = client.get("/api/requetes/schema", headers=lect).json()
     avec = client.get("/api/requetes/schema?domaine=immobilier", headers=lect).json()

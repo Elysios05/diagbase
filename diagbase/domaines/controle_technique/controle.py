@@ -86,6 +86,11 @@ LIBELLES_CHAMPS: dict[str, str] = {
     "controle_initial": "date du contrôle initial",
     "resultat.verdict": "résultat du contrôle",
     "resultat.defaillances": "défaillances relevées",
+    # Columns of a defect (generic detail of the interface, P3-1b).
+    "resultat.defaillances.code": "code",
+    "resultat.defaillances.libelle": "libellé",
+    "resultat.defaillances.gravite": "gravité",
+    "resultat.defaillances.localisation": "localisation",
 }
 
 REVIEW_FIELDS: tuple[str, ...] = (

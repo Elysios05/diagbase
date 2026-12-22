@@ -19,10 +19,15 @@ _LIBELLES_CALCULES: dict[str, str] = {
 }
 
 
-def libelle_colonne(nom: str) -> str:
-    """French heading of a result column: hand-written for the view, readable otherwise."""
+def libelle_colonne(nom: str, domaine: str | None = None) -> str:
+    """French heading of a result column: hand-written for the view, readable otherwise.
+
+    ``domaine``: the domain whose headings are read first (the same column name, « numero »,
+    has another meaning in another domain); then every domain in registry order."""
     from diagbase.domaines import DOMAINES
 
+    if domaine is not None and domaine in DOMAINES and nom in DOMAINES[domaine].column_labels:
+        return DOMAINES[domaine].column_labels[nom]
     for domain in DOMAINES.values():
         if nom in domain.column_labels:
             return domain.column_labels[nom]

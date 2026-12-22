@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   api,
+  champDomaine,
   refusDe,
   type DemandeExport,
   type EntreeHistorique,
@@ -13,10 +14,12 @@ import {
 import { ChampQuestion } from "../components/ChampQuestion";
 import { FiltresExpert } from "../components/FiltresExpert";
 import { RefusAffiche, ResultatRequete } from "../components/ResultatRequete";
+import { IMMOBILIER, useDomaine } from "../domaine";
 import { frDate } from "../labels";
 import { useMoi } from "../useMoi";
 
-// Same examples as the HTMX page.
+// Real estate examples (« Tous » and Immobilier), same as the HTMX page. The other domains
+// show the examples given by the server (`/api/requetes/schema?domaine=`).
 const EXEMPLES = [
   "Quels DPE sont classés F ou G ?",
   "Diagnostics électricité avec anomalies à Valbrune",
@@ -30,12 +33,12 @@ type Demande =
   | { genre: "expert"; filtres: Filtre[] }
   | { genre: "rejeu"; requeteId: number };
 
-function executer(d: Demande): Promise<ReponseRequete> {
+function executer(d: Demande, domaine: string | null): Promise<ReponseRequete> {
   switch (d.genre) {
     case "question":
-      return api.question(d.question, d.variantes);
+      return api.question(d.question, d.variantes, domaine);
     case "expert":
-      return api.expert(d.filtres);
+      return api.expert(d.filtres, domaine);
     case "rejeu":
       return api.rejouer(d.requeteId);
   }
@@ -43,20 +46,32 @@ function executer(d: Demande): Promise<ReponseRequete> {
 
 /** The export of a query the server did not keep (a visitor's): the same question or filters
  *  are run again. A replay always has its number, so it needs nothing here. */
-function exportDe(d: Demande | undefined): DemandeExport | undefined {
+function exportDe(d: Demande | undefined, domaine: string | null): DemandeExport | undefined {
   if (d?.genre === "question") {
-    return { question: d.question, variantes_retenues: d.variantes ?? null };
+    return {
+      question: d.question,
+      variantes_retenues: d.variantes ?? null,
+      ...champDomaine(domaine),
+    };
   }
-  if (d?.genre === "expert") return { filtres: d.filtres };
+  if (d?.genre === "expert") return { filtres: d.filtres, ...champDomaine(domaine) };
   return undefined;
 }
 
 /** Questions screen: ask in French (or with filters), see what was understood and the rows. */
 export function QuestionsPage() {
+  const { domaine } = useDomaine();
+  // key: another domain starts a fresh screen (no answer of the previous domain left shown).
+  return <Questions key={domaine ?? ""} domaine={domaine} />;
+}
+
+function Questions({ domaine }: { domaine: string | null }) {
   const queryClient = useQueryClient();
+  // Expert filters are built on the real estate view only (server rule): hidden elsewhere.
+  const immobilier = domaine === null || domaine === IMMOBILIER;
   // Every kind of query goes through one mutation: the screen shows its last answer.
   const requete = useMutation({
-    mutationFn: executer,
+    mutationFn: (d: Demande) => executer(d, domaine),
     // Accepted or refused, every query is journaled: the history changes.
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["requetes", "historique"] }),
   });
@@ -82,6 +97,7 @@ export function QuestionsPage() {
     if (question.trim()) requete.mutate({ genre: "question", question: question.trim() });
   }
 
+  const exemples = useExemples(domaine, immobilier);
   const refus = refusDe(requete.error);
   return (
     <>
@@ -99,7 +115,7 @@ export function QuestionsPage() {
             </div>
             <p className="hint">
               Exemples :{" "}
-              {EXEMPLES.map((e) => (
+              {exemples.map((e) => (
                 <button key={e} type="button" className="chip" onClick={() => setQuestion(e)}>
                   {e}
                 </button>
@@ -107,13 +123,15 @@ export function QuestionsPage() {
             </p>
           </form>
 
-          <details className="panel" data-aide="questions-expert">
-            <summary>Mode expert : filtres sans IA</summary>
-            <FiltresExpert
-              occupe={requete.isPending}
-              onFiltrer={(filtres) => requete.mutate({ genre: "expert", filtres })}
-            />
-          </details>
+          {immobilier && (
+            <details className="panel" data-aide="questions-expert">
+              <summary>Mode expert : filtres sans IA</summary>
+              <FiltresExpert
+                occupe={requete.isPending}
+                onFiltrer={(filtres) => requete.mutate({ genre: "expert", filtres })}
+              />
+            </details>
+          )}
 
           <div aria-live="polite">
             {requete.data && (
@@ -127,7 +145,7 @@ export function QuestionsPage() {
                   })
                 }
                 onReformuler={setQuestion}
-                exportSansNumero={exportDe(requete.variables)}
+                exportSansNumero={exportDe(requete.variables, domaine)}
               />
             )}
             {refus && <RefusAffiche refus={refus} />}
@@ -140,6 +158,7 @@ export function QuestionsPage() {
         </div>
 
         <HistoriqueRequetes
+          domaine={domaine}
           occupe={requete.isPending}
           onRejouer={(id) => requete.mutate({ genre: "rejeu", requeteId: id })}
         />
@@ -148,16 +167,32 @@ export function QuestionsPage() {
   );
 }
 
-type HistoriqueProps = { occupe: boolean; onRejouer: (requeteId: number) => void };
+/** Example questions: the fixed real estate ones, or those the server gives for the domain. */
+function useExemples(domaine: string | null, immobilier: boolean): string[] {
+  const schema = useQuery({
+    queryKey: ["requetes", "schema", domaine],
+    queryFn: () => api.schemaRequetes(domaine),
+    enabled: !immobilier,
+  });
+  if (immobilier) return EXEMPLES;
+  return schema.data?.exemples ?? [];
+}
 
-/** The user's last queries; an accepted one can be replayed with the very same SQL. */
-function HistoriqueRequetes({ occupe, onRejouer }: HistoriqueProps) {
+type HistoriqueProps = {
+  domaine: string | null;
+  occupe: boolean;
+  onRejouer: (requeteId: number) => void;
+};
+
+/** The user's last queries (of the chosen domain); an accepted one can be replayed with the
+ *  very same SQL. */
+function HistoriqueRequetes({ domaine, occupe, onRejouer }: HistoriqueProps) {
   const moi = useMoi();
   const connecte = moi.data?.authentifie === true;
   // A visitor has no history (issue #135): nothing to ask the server.
   const historique = useQuery({
-    queryKey: ["requetes", "historique"],
-    queryFn: api.historique,
+    queryKey: ["requetes", "historique", domaine],
+    queryFn: () => api.historique(domaine),
     enabled: connecte,
   });
   if (moi.data && !connecte) {

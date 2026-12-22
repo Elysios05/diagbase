@@ -148,9 +148,9 @@ def test_suggestions_dictionnaire_en_cache(
     appels: list[int] = []
     vrai = requetes.build_value_dictionary
 
-    def compte(session: Any) -> dict[str, Any]:
+    def compte(session: Any, **kwargs: Any) -> dict[str, Any]:
         appels.append(1)
-        return vrai(session)
+        return vrai(session, **kwargs)
 
     monkeypatch.setattr(requetes, "build_value_dictionary", compte)
     for q in ("val", "valb", "valbr"):

@@ -86,6 +86,7 @@ const SCHEMA: SchemaRequetes = {
     tronque: [],
     genere_le: "2026-12-06T09:00:00",
   },
+  exemples: ["Combien de diagnostics sont enregistrés ?"],
 };
 
 type Handler = Parameters<typeof mockFetch>[0];
@@ -506,7 +507,8 @@ describe("Suggestions pendant la frappe", () => {
     expect(await screen.findByRole("listbox")).toBeInTheDocument();
     expect(champ).toHaveAttribute("aria-expanded", "true");
     fireEvent.keyDown(champ, { key: "ArrowDown" });
-    expect(screen.getAllByRole("option")[0]).toHaveAttribute(
+    // Inside the list: the domain selector of the header has options too.
+    expect(within(screen.getByRole("listbox")).getAllByRole("option")[0]).toHaveAttribute(
       "aria-selected",
       "true",
     );
