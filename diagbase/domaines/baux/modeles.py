@@ -15,11 +15,21 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from diagbase.db import Base
-from diagbase.models import utcnow
+from diagbase.models import CHECK_CONFIANCE, utcnow
 
 
 class Bailleur(Base):
@@ -49,6 +59,11 @@ class Bail(Base):
     __table_args__ = (
         # Identity key: one lease per landlord, dwelling and effective date.
         UniqueConstraint("bailleur_id", "cle_logement", "date_effet", name="uq_baux_identite"),
+        # Filing refuses a term that is not a whole positive number of months, and computes
+        # the end as effective date + term.
+        CheckConstraint("duree_mois > 0", name="duree_mois"),
+        CheckConstraint("date_fin > date_effet", name="date_fin"),
+        CheckConstraint(CHECK_CONFIANCE, name="niveau_confiance"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -86,6 +101,8 @@ class Bail(Base):
 
 class LocataireBail(Base):
     __tablename__ = "locataires_bail"
+    # Tenants are numbered from 1 in the order of the document (versement).
+    __table_args__ = (CheckConstraint("position >= 1", name="position"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     bail_id: Mapped[int] = mapped_column(ForeignKey("baux.id", ondelete="CASCADE"), index=True)
