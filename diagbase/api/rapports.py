@@ -22,6 +22,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
+from diagbase.api.detail_generique import ChampDocument, ListeDocument, detail_generique
 from diagbase.api.documents import (
     ACCEPT,
     MEDIA_TYPES,
@@ -29,6 +30,7 @@ from diagbase.api.documents import (
     format_document,
     nom_telechargement,
 )
+from diagbase.api.domaines import FiltreDomaine
 from diagbase.api.pages import (
     LARGEUR_DEFAUT,
     LARGEUR_MAX,
@@ -62,6 +64,7 @@ def rapport_summary(r: m.Rapport) -> dict[str, Any]:
         "format": format_document(r),
         "statut": r.statut,
         "type": r.type_detecte,
+        "domaine": r.domaine,
         "score": r.score_qualite,
         "retry_structure": r.retry_structure,
         "retry_donnees": r.retry_donnees,
@@ -85,6 +88,7 @@ class RapportResume(BaseModel):
     format: FormatDocument  # "pdf" or "docx" (Word): a .docx has no preview, its text is shown
     statut: m.Statut
     type: str | None
+    domaine: str | None  # code of the report's domain; None until it is known (P3-1a)
     score: int | None
     retry_structure: int
     retry_donnees: int
@@ -253,17 +257,20 @@ def types_diagnostic(_u: CurrentUser = Depends(lecteur)) -> list[TypeDiagnosticO
 
 @router.get("")
 def lister(
+    domaine: FiltreDomaine,
     statut: str | None = None,
     limite: int = 100,
     session: Session = Depends(get_session),
     _u: CurrentUser = Depends(lecteur),
 ) -> ListeRapports:
     q = select(m.Rapport).order_by(m.Rapport.maj_le.desc()).limit(min(limite, 1000))
+    compter = select(m.Rapport.statut, func.count()).group_by(m.Rapport.statut)
     if statut:
         q = q.where(m.Rapport.statut == statut)
-    counts = dict(
-        session.execute(select(m.Rapport.statut, func.count()).group_by(m.Rapport.statut)).all()
-    )
+    if domaine:  # counters and list of this domain only (P3-1a)
+        q = q.where(m.Rapport.domaine == domaine)
+        compter = compter.where(m.Rapport.domaine == domaine)
+    counts = dict(session.execute(compter).all())
     return ListeRapports(
         compteurs={s: counts.get(s.value, 0) for s in m.Statut},
         rapports=[RapportResume(**rapport_summary(r)) for r in session.scalars(q).all()],
@@ -349,6 +356,9 @@ class RapportDetail(RapportResume):
     # Where each value is written, by field path (#105); None = values not located.
     positions: dict[str, list[Zone]] | None
     confiances: dict[str, ConfianceChamp]  # confidence of each non-null field (#104)
+    # Every domain (P3-1a): extracted values read from the type's schema and labels.
+    champs: list[ChampDocument]
+    listes: list[ListeDocument]
 
 
 def _statut(value: str | None) -> m.Statut | None:
@@ -421,6 +431,7 @@ def detail(
     ).all()
     payload = r.json_extrait
     liasse = r.liasse
+    champs, listes = detail_generique(payload)
     return RapportDetail(
         **rapport_summary(r),
         liasse=None
@@ -454,6 +465,8 @@ def detail(
         nb_pages=pages_du_rapport(r),
         positions=positions_de(r),
         confiances=confiances_de(session, r),
+        champs=champs,
+        listes=listes,
     )
 
 

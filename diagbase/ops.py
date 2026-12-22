@@ -26,54 +26,71 @@ from diagbase.quality.engine import WEIGHTS, check_weights
 # --- Dashboard ----------------------------------------------------------------------
 
 
-def dashboard(session: Session) -> dict[str, Any]:
+def dashboard(session: Session, domaine: str | None = None) -> dict[str, Any]:
+    """Dashboard figures; with ``domaine`` (a registered code), those of that domain only."""
+    # Reports of the domain only; no condition at all without a domain (figures unchanged).
+    du_domaine = [m.Rapport.domaine == domaine] if domaine else []
     counts = dict(
-        session.execute(select(m.Rapport.statut, func.count()).group_by(m.Rapport.statut)).all()
+        session.execute(
+            select(m.Rapport.statut, func.count()).where(*du_domaine).group_by(m.Rapport.statut)
+        ).all()
     )
     volumes = {s.value: int(counts.get(s.value, 0)) for s in Statut}
     done = session.scalars(
         select(m.Rapport).where(
-            m.Rapport.statut.in_([Statut.COMMITTED.value, Statut.ARCHIVED.value])
+            m.Rapport.statut.in_([Statut.COMMITTED.value, Statut.ARCHIVED.value]), *du_domaine
         )
     ).all()
     auto = sum(1 for r in done if not r.revu_par_humain)
-    total_cost = float(session.scalar(select(func.sum(m.Rapport.cout_ia_estime))) or 0)
+    total_cost = float(
+        session.scalar(select(func.sum(m.Rapport.cout_ia_estime)).where(*du_domaine)) or 0
+    )
     nb_rapports = sum(volumes.values())
     since = utcnow() - timedelta(days=30)
-    history = session.execute(
-        select(
-            m.ScoreHistorique.calcule_le, m.ScoreHistorique.score, m.ScoreHistorique.type_diagnostic
-        ).where(m.ScoreHistorique.calcule_le >= since)
-    ).all()
+    scores = select(
+        m.ScoreHistorique.calcule_le, m.ScoreHistorique.score, m.ScoreHistorique.type_diagnostic
+    ).where(m.ScoreHistorique.calcule_le >= since)
+    if domaine:
+        scores = scores.join(m.Rapport, m.Rapport.id == m.ScoreHistorique.rapport_id).where(
+            *du_domaine
+        )
+    history = session.execute(scores).all()
     per_day: dict[str, list[int]] = defaultdict(list)
     per_type: dict[str, list[int]] = defaultdict(list)
     for when, score, typ in history:
         per_day[when.date().isoformat()].append(score)
         per_type[typ or "?"].append(score)
-    by_type = dict(
-        session.execute(
-            select(m.Diagnostic.type_diagnostic, func.count())
-            .where(m.Diagnostic.statut == "actif")
-            .group_by(m.Diagnostic.type_diagnostic)
-        ).all()
-    )
-    today = date.today()
-    expiring = session.scalar(
-        select(func.count())
-        .select_from(m.Diagnostic)
-        .where(
-            m.Diagnostic.statut == "actif",
-            m.Diagnostic.date_validite >= today,
-            m.Diagnostic.date_validite <= today + timedelta(days=90),
+    expiring: int | None
+    if domaine and domaine != REAL_ESTATE:
+        by_type, expiring = _documents_of_view(session, domaine)
+    else:
+        by_type = dict(
+            session.execute(
+                select(m.Diagnostic.type_diagnostic, func.count())
+                .where(m.Diagnostic.statut == "actif")
+                .group_by(m.Diagnostic.type_diagnostic)
+            ).all()
         )
-    )
-    alias_rows = session.execute(
-        select(func.count(), func.coalesce(func.sum(m.Alias.nb_utilisations), 0)).select_from(
-            m.Alias
+        today = date.today()
+        expiring = session.scalar(
+            select(func.count())
+            .select_from(m.Diagnostic)
+            .where(
+                m.Diagnostic.statut == "actif",
+                m.Diagnostic.date_validite >= today,
+                m.Diagnostic.date_validite <= today + timedelta(days=90),
+            )
         )
-    ).one()
+    aliases = select(func.count(), func.coalesce(func.sum(m.Alias.nb_utilisations), 0)).select_from(
+        m.Alias
+    )
+    if domaine:
+        aliases = aliases.where(m.Alias.champ.in_(_alias_fields(domaine)))
+    alias_rows = session.execute(aliases).one()
     oldest = session.scalar(
-        select(func.min(m.Rapport.maj_le)).where(m.Rapport.statut == Statut.REVIEW_REQUIRED.value)
+        select(func.min(m.Rapport.maj_le)).where(
+            m.Rapport.statut == Statut.REVIEW_REQUIRED.value, *du_domaine
+        )
     )
     beat = session.get(m.Parametre, "worker_battement")
     beat_age = (
@@ -109,6 +126,45 @@ def dashboard(session: Session) -> dict[str, Any]:
         "expirent_sous_90_jours": int(expiring or 0),
         "alias": {"nombre": int(alias_rows[0]), "utilisations": int(alias_rows[1])},
     }
+
+
+# The domain whose documents are the ``diagnostics`` table (the other domains have their own
+# tables, read through their view).
+REAL_ESTATE = "immobilier"
+
+
+def _alias_fields(domaine: str) -> tuple[str, ...]:
+    from diagbase.domaines import get_domain
+
+    return get_domain(domaine).quality.alias_fields
+
+
+def _documents_of_view(session: Session, domaine: str) -> tuple[dict[str, int], int]:
+    """Documents of a showcase domain by type, and those expiring within 90 days, read from
+    the domain's view (``type_document``; ``expire_dans_jours`` when the view has one, else
+    nothing expires: an invoice has no validity)."""
+    from diagbase.domaines import get_domain
+
+    view = get_domain(domaine).view
+    type_col = "type_document" if "type_document" in view.columns else "type_diagnostic"
+    by_type = {
+        str(t): int(n)
+        for t, n in session.execute(
+            text(f"SELECT {type_col}, COUNT(*) FROM {view.name} GROUP BY {type_col}")
+        ).all()
+    }
+    expiring = 0
+    if "expire_dans_jours" in view.columns:
+        expiring = int(
+            session.scalar(
+                text(
+                    f"SELECT COUNT(*) FROM {view.name} "
+                    "WHERE expire_dans_jours >= 0 AND expire_dans_jours <= 90"
+                )
+            )
+            or 0
+        )
+    return by_type, expiring
 
 
 def score_drift(

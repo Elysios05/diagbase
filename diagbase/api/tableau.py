@@ -22,9 +22,11 @@ from sqlalchemy.orm import Session
 
 from diagbase import models as m
 from diagbase import ops
+from diagbase.api.domaines import FiltreDomaine
 from diagbase.auth import CurrentUser, admin, lecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session
+from diagbase.domaines import get_domain
 from diagbase.pipeline.alerte import alert_delay_minutes, silent_workers
 from diagbase.pipeline.arriere import debit_max, progression
 from diagbase.pipeline.workers import effective_settings
@@ -99,11 +101,20 @@ class TableauDeBord(BaseModel):
 
 @router.get("/tableau-de-bord")
 def tableau_de_bord(
-    session: Session = Depends(get_session), _u: CurrentUser = Depends(lecteur)
+    domaine: FiltreDomaine,
+    session: Session = Depends(get_session),
+    _u: CurrentUser = Depends(lecteur),
 ) -> TableauDeBord:
-    data = ops.dashboard(session)
+    """Dashboard of every domain, or of ``domaine`` only (reports, scores, aliases, drift).
+
+    Workers and thresholds are shared by every domain: always the same."""
+    data = ops.dashboard(session, domaine)
     data["seuil_qualite"] = effective_settings(session, get_settings()).quality_threshold
-    data["alertes_derive"] = [a.to_dict() for a in detecter_derives(points_depuis_base(session))]
+    points = points_depuis_base(session)
+    if domaine:
+        types = {t.code for t in get_domain(domaine).types}
+        points = [p for p in points if p.type_diagnostic in types]
+    data["alertes_derive"] = [a.to_dict() for a in detecter_derives(points)]
     data["seuil_derive_points"] = SEUIL_POINTS
     data["alertes_workers"] = [
         AlerteWorker(
