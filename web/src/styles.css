@@ -1778,3 +1778,38 @@ progress {
     max-height: none;
   }
 }
+
+/* Domain selector of the header (P3-1b): label and select on one line, light on the dark bar. */
+.selecteur-domaine {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+.selecteur-domaine select {
+  padding: 0.2rem 0.4rem;
+  max-width: 14rem;
+  background: #fff;
+  color: var(--ink);
+}
+.choix-domaine {
+  margin-top: 0.75rem;
+}
+@media (max-width: 600px) {
+  .selecteur-domaine select {
+    max-width: 9.5rem;
+  }
+}
+/* Generic detail (P3-1b): long labels; on a phone, the label above its value. */
+.kv-champs dd {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .kv-champs {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+  .kv-champs dd {
+    margin-bottom: 0.5rem;
+  }
+}

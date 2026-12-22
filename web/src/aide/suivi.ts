@@ -6,6 +6,11 @@ export const aideSuivi: AideEcran = {
   etapes: [
     {
       texte:
+        "Choisissez un domaine dans l'en-tête (Immobilier, Factures…) pour ne voir que ses documents ; « Tous » les montre tous. Le choix vaut pour tous les écrans et reste mémorisé dans ce navigateur.",
+      cible: "domaine",
+    },
+    {
+      texte:
         "Choisissez un état pour ne voir que ses rapports ; le nombre entre parenthèses compte les rapports de cet état. « Tous » enlève le filtre.",
       cible: "suivi-filtres",
     },

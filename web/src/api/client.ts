@@ -88,6 +88,11 @@ export type SourceAssistant = Schemas["SourceOut"];
 export type RouteAssistant = ReponseAssistant["route"];
 export type PassageRapport = Schemas["PassageRapport"];
 export type ChangementValeur = Schemas["ChangementValeur"];
+export type ListeDomaines = Schemas["ListeDomaines"];
+export type DomaineInfo = Schemas["DomaineInfo"];
+export type ChampDocument = Schemas["ChampDocument"];
+export type ListeDocument = Schemas["ListeDocument"];
+export type CelluleListe = Schemas["CelluleListe"];
 export type SourceChangement = ChangementValeur["source"];
 
 /** An API error, with the French message written by the server (`detail`).
@@ -194,6 +199,19 @@ function putJson<T>(path: string, body: unknown): Promise<T> {
   });
 }
 
+/** `path` with `domaine=<code>` added; unchanged for « Tous » (null): every domain. */
+function avecDomaine(path: string, domaine: string | null): string {
+  if (!domaine) return path;
+  const separateur = path.includes("?") ? "&" : "?";
+  return `${path}${separateur}domaine=${encodeURIComponent(domaine)}`;
+}
+
+/** `{ domaine }` to spread in a request body, or nothing for « Tous » (null): the body is
+ *  then exactly the one sent before domains existed. */
+export function champDomaine(domaine: string | null): { domaine?: string } {
+  return domaine ? { domaine } : {};
+}
+
 /** Address of the JSON backup: a plain link, the browser downloads it with the session cookie. */
 export const SAUVEGARDE_URL = "/api/admin/sauvegarde";
 
@@ -205,9 +223,12 @@ export const api = {
   deconnexion: () => postJson<{ statut: string }>("/api/deconnexion", {}),
   changerMotDePasse: (body: ChangementMdp) =>
     postJson<{ statut: string }>("/api/moi/mot-de-passe", body),
-  rapports: (statut: Statut | null) => {
+  /** The domains and their document types (labels of the header selector and of badges). */
+  domaines: () => request<ListeDomaines>("/api/domaines"),
+  rapports: (statut: Statut | null, domaine: string | null = null) => {
     const params = new URLSearchParams({ limite: "300" });
     if (statut) params.set("statut", statut);
+    if (domaine) params.set("domaine", domaine);
     return request<ListeRapports>(`/api/rapports?${params}`);
   },
   rapport: (id: number) => request<RapportDetail>(`/api/rapports/${id}`),
@@ -229,10 +250,12 @@ export const api = {
 
   // Deposit (role "relecteur", checked by the server).
   limitesDepot: () => request<LimitesDepot>("/api/rapports/limites-depot"),
-  /** Sends PDF and Word files as a multipart form; the browser sets the Content-Type itself. */
-  deposer: (fichiers: File[]) => {
+  /** Sends PDF and Word files as a multipart form; the browser sets the Content-Type itself.
+   *  `domaine`: the domain of every file; null = detected by the server. */
+  deposer: (fichiers: File[], domaine: string | null = null) => {
     const form = new FormData();
     for (const f of fichiers) form.append("fichiers", f);
+    if (domaine) form.append("domaine", domaine);
     return request<ReponseDepot>("/api/rapports", {
       method: "POST",
       body: form,
@@ -240,7 +263,8 @@ export const api = {
   },
 
   // Review (role "relecteur", checked by the server).
-  fileRevue: () => request<FileRevue>("/api/revue"),
+  fileRevue: (domaine: string | null = null) =>
+    request<FileRevue>(avecDomaine("/api/revue", domaine)),
   /** The counter of the header: reports in review, how many a colleague has open. */
   attenteRelecteur: () => request<AttenteRelecteur>("/api/relecteur/attente"),
   ecranRevue: (id: number) => request<EcranRevue>(`/api/revue/${id}`),
@@ -266,7 +290,8 @@ export const api = {
   rejeter: (id: number, motif: string) =>
     postJson<RapportResume>(`/api/revue/${id}/rejeter`, { motif }),
   /** The queue grouped by cause (field, document value, reference value). */
-  triage: () => request<Triage>("/api/revue/triage"),
+  triage: (domaine: string | null = null) =>
+    request<Triage>(avecDomaine("/api/revue/triage", domaine)),
   /** One decision for every report of a cause (reports a colleague has open are skipped). */
   decisionLot: (cause: GroupeCause, choix: Choix) =>
     postJson<ResultatLot>("/api/revue/lot", {
@@ -277,24 +302,27 @@ export const api = {
     }),
   // Questions (role "lecteur": everybody).
   /** `variantes`: undefined = let the server propose other spellings; [] = exactly what I wrote. */
-  question: (question: string, variantes?: VarianteIn[]) =>
+  question: (question: string, variantes?: VarianteIn[], domaine: string | null = null) =>
     postJson<ReponseRequete>("/api/requetes/question", {
       question,
       variantes_retenues: variantes ?? null,
+      ...champDomaine(domaine),
     }),
-  /** Expert mode: filters without AI, same guard on the server. */
-  expert: (filtres: Filtre[]) =>
-    postJson<ReponseRequete>("/api/requetes/expert", { filtres }),
+  /** Expert mode: filters without AI, same guard on the server (real estate only). */
+  expert: (filtres: Filtre[], domaine: string | null = null) =>
+    postJson<ReponseRequete>("/api/requetes/expert", { filtres, ...champDomaine(domaine) }),
   /** Runs again the SQL stored for an earlier query (no AI: comparable results). */
   rejouer: (requeteId: number) =>
     postJson<ReponseRequete>(`/api/requetes/${requeteId}/rejouer`, {}),
-  historique: () => request<Historique>("/api/requetes/historique?limite=15"),
+  historique: (domaine: string | null = null) =>
+    request<Historique>(avecDomaine("/api/requetes/historique?limite=15", domaine)),
   /** Live suggestions for the text typed so far (empty under 2 letters). */
-  suggestions: (debut: string) =>
+  suggestions: (debut: string, domaine: string | null = null) =>
     request<Schemas["Suggestions"]>(
-      `/api/requetes/suggestions?q=${encodeURIComponent(debut)}`,
+      avecDomaine(`/api/requetes/suggestions?q=${encodeURIComponent(debut)}`, domaine),
     ),
-  schemaRequetes: () => request<SchemaRequetes>("/api/requetes/schema"),
+  schemaRequetes: (domaine: string | null = null) =>
+    request<SchemaRequetes>(avecDomaine("/api/requetes/schema", domaine)),
   /** Downloads the rows of a query as a CSV or XLSX file: the stored SQL of a query number is
    *  run again, or the question / filters for a visitor (who has no history, issue #135). */
   exporter: async (demande: DemandeExport, format: FormatExport) => {
@@ -312,7 +340,8 @@ export const api = {
   },
 
   // Dashboard (role "lecteur": everybody; the self-test and the journal are for administrators).
-  tableauDeBord: () => request<TableauDeBord>("/api/tableau-de-bord"),
+  tableauDeBord: (domaine: string | null = null) =>
+    request<TableauDeBord>(avecDomaine("/api/tableau-de-bord", domaine)),
   progression: () => request<ProgressionPipeline>("/api/pipeline/progression"),
   sante: () => request<Sante>("/api/health"),
   autotest: () => request<Autotest>("/api/admin/autotest"),
@@ -419,16 +448,20 @@ export const api = {
   archiver: () => postJson<{ archives: number }>("/api/admin/archiver", {}),
 
   /** Next report to review after `apres` (null: the queue is empty). */
-  suivant: (apres: number | null) => {
+  suivant: (apres: number | null, domaine: string | null = null) => {
     const params = apres === null ? "" : `?apres=${apres}`;
     return request<{ rapport_id: number | null }>(
-      `/api/revue/suivant${params}`,
+      avecDomaine(`/api/revue/suivant${params}`, domaine),
     );
   },
 
   /** The assistant (#133): `route` forces the guide, the documents or SQL. */
-  assistant: (question: string, route?: RouteAssistant) =>
-    postJson<ReponseAssistant>("/api/assistant", { question, route: route ?? null }),
+  assistant: (question: string, route?: RouteAssistant, domaine: string | null = null) =>
+    postJson<ReponseAssistant>("/api/assistant", {
+      question,
+      route: route ?? null,
+      ...champDomaine(domaine),
+    }),
   /** A passage cited by the assistant: its page and zones, to frame it on the report. */
   passage: (rapportId: number, passageId: number) =>
     request<PassageRapport>(`/api/rapports/${rapportId}/passages/${passageId}`),

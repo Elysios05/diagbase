@@ -5,6 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type KeyboardEvent } from "react";
 import { api, type Suggestion } from "../api/client";
+import { useDomaine } from "../domaine";
 import { useTemporise } from "../useTemporise";
 
 const DELAI_MS = 150;
@@ -26,10 +27,11 @@ export function ChampQuestion({ valeur, onChange }: Props) {
   const [ouvert, setOuvert] = useState(false);
   const [actif, setActif] = useState(-1);
   const debut = useTemporise(valeur, DELAI_MS);
+  const { domaine } = useDomaine();
 
   const requete = useQuery({
-    queryKey: ["suggestions", debut],
-    queryFn: () => api.suggestions(debut),
+    queryKey: ["suggestions", debut, domaine],
+    queryFn: () => api.suggestions(debut, domaine),
     enabled: debut.trim().length >= 2,
     staleTime: 60_000,
   });

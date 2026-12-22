@@ -14,6 +14,7 @@ import { ApercuDocument, LienDocument } from "../components/Document";
 import { ListeConfiance, PageDocument, champChoisi, useZoneChoisie } from "../components/PageZones";
 import { BandeauPassage, usePassageCite } from "../components/PassageCite";
 import { ScoreExplique } from "../components/ScoreExplique";
+import { useDomaine } from "../domaine";
 import { DECISIONS, champLabel, typeLabel, valeurTexte } from "../labels";
 
 /** Review of one report: one decision per disagreement, under the review lock. */
@@ -354,8 +355,9 @@ function DesaccordChoix({ desaccord: d, index, choix, desactive, onChoisir }: De
  * stage 2). The screen stays on the report; "Rapport suivant" moves on. */
 function Resultat({ issue, rapportId }: { issue: Issue; rapportId: number }) {
   const navigate = useNavigate();
+  const { domaine } = useDomaine();
   const suivant = useMutation({
-    mutationFn: () => api.suivant(rapportId),
+    mutationFn: () => api.suivant(rapportId, domaine),
     onSuccess: ({ rapport_id }) => {
       if (rapport_id !== null) navigate(`/revue/${rapport_id}`);
     },

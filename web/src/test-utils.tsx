@@ -5,6 +5,7 @@ import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import { App } from "./App";
+import { DOMAINES } from "./fixtures";
 
 /** Renders the whole app at `url` (path inside /app/). */
 export function renderApp(url: string) {
@@ -24,11 +25,13 @@ type Route = (
   init?: RequestInit,
 ) => { status?: number; body?: unknown; texte?: string };
 
-/** Replaces fetch() by `handler`; returns the mock to inspect the calls. */
+/** Replaces fetch() by `handler`; returns the mock to inspect the calls. The list of domains
+ *  (`/api/domaines`, asked by the header selector on every screen) is answered here. */
 export function mockFetch(handler: Route) {
   const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
     const url = new URL(String(input), "http://localhost");
-    const { status = 200, body, texte } = handler(url, init);
+    const { status = 200, body, texte } =
+      url.pathname === "/api/domaines" ? { body: DOMAINES } : handler(url, init);
     if (texte !== undefined) {
       return new Response(texte, { status, headers: { "Content-Type": "text/plain" } });
     }

@@ -7,6 +7,7 @@ import { Autotest, Journal } from "../components/tableau/Exploitation";
 import { Progression } from "../components/tableau/Progression";
 import { Sante } from "../components/tableau/Sante";
 import { STATUT_LABELS, STATUTS, frNombre, statutTone } from "../labels";
+import { useDomaine } from "../domaine";
 import { useMoi } from "../useMoi";
 
 const REFRESH_MS = 30_000;
@@ -15,9 +16,10 @@ const REFRESH_MS = 30_000;
  *  the extraction cap are shown to administrators only (the server checks it anyway). */
 export function TableauPage() {
   const moi = useMoi();
+  const { domaine } = useDomaine();
   const tableau = useQuery({
-    queryKey: ["tableau"],
-    queryFn: api.tableauDeBord,
+    queryKey: ["tableau", domaine],
+    queryFn: () => api.tableauDeBord(domaine),
     refetchInterval: REFRESH_MS,
   });
   const d = tableau.data;

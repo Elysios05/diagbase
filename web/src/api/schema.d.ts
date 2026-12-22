@@ -2389,6 +2389,11 @@ export interface components {
             question: string;
             /** Route */
             route?: ("aide" | "documents" | "sql") | null;
+            /**
+             * Domaine
+             * @description Code du domaine (facultatif ; sans lui, tous les domaines).
+             */
+            domaine?: string | null;
         };
         /** QuestionIn */
         QuestionIn: {
@@ -2800,6 +2805,8 @@ export interface components {
             /** Limite Max */
             limite_max: number;
             dictionnaire: components["schemas"]["Dictionnaire"];
+            /** Exemples */
+            exemples: string[];
         };
         /**
          * ScoreExplique
@@ -4349,6 +4356,8 @@ export interface operations {
         parameters: {
             query?: {
                 limite?: number;
+                /** @description Code du domaine (facultatif ; sans lui, tous les domaines). */
+                domaine?: string | null;
             };
             header?: never;
             path?: never;

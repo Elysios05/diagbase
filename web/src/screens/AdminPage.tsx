@@ -6,6 +6,7 @@ import { DoublonsDiagnostiqueurs } from "../components/admin/DoublonsDiagnostiqu
 import { HistoriqueFusions } from "../components/admin/HistoriqueFusions";
 import { Maintenance, Reglages } from "../components/admin/Reglages";
 import { Standardisation } from "../components/admin/Standardisation";
+import { IMMOBILIER, useDomaine } from "../domaine";
 import { useMoi } from "../useMoi";
 
 /** Administration (SPEC §9): duplicates and merge, standardisation, aliases, accounts,
@@ -13,6 +14,10 @@ import { useMoi } from "../useMoi";
  *  test below only avoids showing a page of refusals to other people. */
 export function AdminPage() {
   const moi = useMoi();
+  // Duplicates and merges exist for real estate only (properties, diagnosticians): shown for
+  // « Tous » and Immobilier, hidden when another domain is chosen in the header.
+  const { domaine } = useDomaine();
+  const doublons = domaine === null || domaine === IMMOBILIER;
   if (!moi.data) return null;
   if (moi.data.role !== "admin") {
     return (
@@ -30,18 +35,31 @@ export function AdminPage() {
     <>
       <h1>Administration</h1>
       <nav className="toc" aria-label="Sections">
-        <a href="#doublons">Doublons</a>
-        <a href="#diagnostiqueurs">Diagnostiqueurs</a>
-        <a href="#fusions">Fusions</a>
+        {doublons && (
+          <>
+            <a href="#doublons">Doublons</a>
+            <a href="#diagnostiqueurs">Diagnostiqueurs</a>
+            <a href="#fusions">Fusions</a>
+          </>
+        )}
         <a href="#standardisation">Standardisation</a>
         <a href="#alias">Alias</a>
         <a href="#comptes">Comptes</a>
         <a href="#reglages">Réglages</a>
         <a href="#maintenance">Maintenance</a>
       </nav>
-      <Doublons />
-      <DoublonsDiagnostiqueurs />
-      <HistoriqueFusions />
+      {doublons ? (
+        <>
+          <Doublons />
+          <DoublonsDiagnostiqueurs />
+          <HistoriqueFusions />
+        </>
+      ) : (
+        <p className="hint">
+          Doublons et fusions : immobilier seulement. Choisissez « Tous » ou « Diagnostics
+          immobiliers » dans l'en-tête pour les voir.
+        </p>
+      )}
       <div className="grid-2">
         <Standardisation />
         <Reglages />

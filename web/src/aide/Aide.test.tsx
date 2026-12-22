@@ -6,11 +6,12 @@ import { AIDES, aidePour } from "./index";
 
 /** "Who am I" answers as an anonymous visitor; the follow-up list is empty. */
 function serveur() {
-  mockFetch((url) =>
-    url.pathname === "/api/moi"
-      ? { body: ANONYME }
-      : { body: { compteurs: {}, rapports: [] } },
-  );
+  mockFetch((url) => {
+    if (url.pathname === "/api/moi") return { body: ANONYME };
+    if (url.pathname === "/api/rapports") return { body: { compteurs: {}, rapports: [] } };
+    // The other screens' data are not the subject here: simply unavailable.
+    return { status: 503, body: { detail: "—" } };
+  });
 }
 
 const bouton = () => screen.getByRole("button", { name: "Aide sur cet écran" });

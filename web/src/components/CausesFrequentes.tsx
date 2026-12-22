@@ -7,6 +7,7 @@ import {
   type GroupeCause,
   type GroupeIllisible,
 } from "../api/client";
+import { useDomaine } from "../domaine";
 import { DECISIONS, champLabel } from "../labels";
 
 const REFRESH_MS = 10000;
@@ -15,9 +16,10 @@ const MAX_CAUSES = 12; // same as the HTMX queue: the rest are decided report by
 /** The queue grouped by cause, with one decision for every report of a cause. */
 export function CausesFrequentes() {
   const queryClient = useQueryClient();
+  const { domaine } = useDomaine();
   const triage = useQuery({
-    queryKey: ["revue", "triage"],
-    queryFn: api.triage,
+    queryKey: ["revue", "triage", domaine],
+    queryFn: () => api.triage(domaine),
     refetchInterval: REFRESH_MS,
   });
   const lot = useMutation({

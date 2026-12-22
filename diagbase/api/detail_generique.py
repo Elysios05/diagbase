@@ -3,7 +3,7 @@
 The detail screen of a report shows the immobilier fields it has always shown (``bien``,
 committed diagnostics). For every domain it also gets the extracted values in a generic form:
 - ``champs``: every scalar field of the type's Pydantic schema, in schema order, with its
-  French label (``quality.libelles.libelle_champ``), its value and its unit (a ``Mesure`` is a
+  French label (``quality.libelles.field_labels``), its value and its unit (a ``Mesure`` is a
   ``{valeur, unite}`` pair). Fields the AI left empty are kept (value ``None``): the screen says
   « non lu » rather than hiding them;
 - ``listes``: every list of rows (invoice lines, defects…), with its pairing key and verdict
@@ -22,7 +22,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from diagbase.extraction.champs import COMMON_FIELDS, Mesure
-from diagbase.quality.libelles import libelle_champ
+from diagbase.quality.libelles import field_labels
 
 Cellule = str | int | float | bool | None
 
@@ -80,9 +80,10 @@ def _model_in(annotation: Any) -> tuple[type[BaseModel] | None, bool]:
 
 
 def _label(path: str, name: str) -> str:
-    """The domain's label of ``path``; without one, the field name in words (never hidden)."""
-    label = libelle_champ(path)
-    return label if label != path else name.replace("_", " ")
+    """The domain's label of ``path``; without one, the field name in words (never hidden).
+
+    Looked up by key: a label may be the path itself (« devise », « charges »)."""
+    return field_labels().get(path) or name.replace(".", " ").replace("_", " ")
 
 
 def _cell(value: Any, is_measure: bool) -> tuple[Cellule, str | None]:
@@ -155,9 +156,9 @@ def detail_generique(
                         cle=spec.key if spec else None,
                         verdict=spec.verdict if spec else None,
                         colonnes=[
-                            # Domains label whole paths, not the columns of a row: the field
-                            # name in words until they do (open point for P3-1b).
-                            ColonneListe(nom=c, libelle=c.replace(".", " ").replace("_", " "))
+                            # A column is labelled by the path « <list>.<field of a row> »
+                            # (« lignes.designation »).
+                            ColonneListe(nom=c, libelle=_label(f"{path}.{c}", c))
                             for c, _ in cols
                         ],
                         lignes=[[_cellule(row, c, m) for c, m in cols] for row in rows],

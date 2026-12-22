@@ -24,7 +24,7 @@ type Props = { occupe: boolean; onFiltrer: (filtres: Filtre[]) => void };
 export function FiltresExpert({ occupe, onFiltrer }: Props) {
   const schema = useQuery({
     queryKey: ["requetes", "schema"],
-    queryFn: api.schemaRequetes,
+    queryFn: () => api.schemaRequetes(),
   });
   if (schema.isError) {
     return (

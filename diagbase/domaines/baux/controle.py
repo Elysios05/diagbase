@@ -59,6 +59,7 @@ LIBELLES_CHAMPS: dict[str, str] = {
     "bailleur.identifiant": "identifiant du bailleur",
     "bailleur.adresse": "adresse du bailleur",
     "locataires": "locataires",
+    "locataires.nom": "nom",  # column of the tenants list (generic detail, P3-1b)
     "logement.adresse": "adresse du logement",
     "logement.code_postal": "code postal du logement",
     "logement.ville": "ville du logement",

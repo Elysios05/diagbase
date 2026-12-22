@@ -7,6 +7,7 @@ interface shows must follow the registry, not a hard-coded list of the real esta
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -70,6 +71,14 @@ def test_questions_schema_reads_the_domain_view(
 
     assert QUESTIONS_DOMAIN == "immobilier"
     monkeypatch.setattr(requetes, "QUESTIONS_DOMAIN", two_domains.code)
+    vues: list[str] = []
+
+    def dictionnaire(session: Any, **kwargs: Any) -> dict[str, Any]:
+        # The fictitious view is not in the database: only check which view is read.
+        vues.append(kwargs["view"])
+        return {"valeurs": {}, "dates": {}, "nb_diagnostics": 0, "tronque": [], "genere_le": ""}
+
+    monkeypatch.setattr(requetes, "build_value_dictionary", dictionnaire)
     r = client.get("/api/requetes/schema", headers=login(client, "lecteur"))
     assert r.status_code == 200
     body = r.json()
@@ -77,6 +86,7 @@ def test_questions_schema_reads_the_domain_view(
     assert [(c["nom"], c["libelle"], c["description"]) for c in body["colonnes"]] == [
         ("montant_essai", "Montant de l'essai", "Montant")
     ]
+    assert vues == ["v_essai"]
 
 
 def test_self_test_checks_every_domain_view(

@@ -10,6 +10,7 @@ import {
   type RapportDetail,
 } from "../api/client";
 import { ActionsRapport } from "../components/ActionsRapport";
+import { DetailGenerique } from "../components/DetailGenerique";
 import { LienDocument, TexteExtrait } from "../components/Document";
 import { HistoriqueValeurs } from "../components/HistoriqueValeurs";
 import { DocumentConfiance } from "../components/PageZones";
@@ -25,6 +26,7 @@ import {
   statutTone,
   typeLabel,
 } from "../labels";
+import { IMMOBILIER, useLibelleType } from "../domaine";
 import { useMoi } from "../useMoi";
 
 const REFRESH_MS = 5000; // the report may still be moving through the pipeline
@@ -74,6 +76,10 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
   const moi = useMoi();
   const peutReviser = moi.data?.role === "relecteur" || moi.data?.role === "admin";
   const cite = usePassageCite(r.id); // opened from the assistant on a passage (#156)
+  const libelleType = useLibelleType();
+  // Real estate (or a domain not known yet) keeps its own detail; the other domains get the
+  // generic one, read from the type's schema by the server (`champs`, `listes`).
+  const generique = r.domaine !== null && r.domaine !== IMMOBILIER;
 
   return (
     <>
@@ -83,7 +89,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       <h1>{r.fichier}</h1>
       <div className="facts" data-aide="rapport-resume">
         <span className={`badge tone-${statutTone(r.statut)}`}>{STATUT_LABELS[r.statut]}</span>
-        <span>{typeLabel(r.type)}</span>
+        <span>{libelleType(r.type)}</span>
         <span>Score {r.score ?? "—"}/100</span>
         {r.ocr && <span className="tag">texte obtenu par OCR</span>}
         <span>
@@ -106,30 +112,30 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       )}
       <ActionsRapport rapport={r} />
 
-      <div className="grid-2">
-        <section className="panel" data-aide="rapport-bien">
-          <h2>Le bien, d'après le document</h2>
-          {r.bien ? <Bien bien={r.bien} /> : <p className="hint">Pas encore extrait.</p>}
-          {r.extrait_justificatif && (
-            <>
-              <h3>Extrait justificatif</h3>
-              <blockquote className="excerpt">{r.extrait_justificatif}</blockquote>
-            </>
-          )}
-          {r.alertes.length > 0 && (
-            <p className="hint">Alertes de l'extraction : {r.alertes.join(" ; ")}</p>
-          )}
+      {generique ? (
+        <section className="panel" data-aide="rapport-champs">
+          <h2>Ce qui a été lu dans le document</h2>
+          <DetailGenerique champs={r.champs} listes={r.listes} />
+          <ExtraitEtAlertes rapport={r} />
         </section>
+      ) : (
+        <div className="grid-2">
+          <section className="panel" data-aide="rapport-bien">
+            <h2>Le bien, d'après le document</h2>
+            {r.bien ? <Bien bien={r.bien} /> : <p className="hint">Pas encore extrait.</p>}
+            <ExtraitEtAlertes rapport={r} />
+          </section>
 
-        <section className="panel" data-aide="rapport-diagnostics">
-          <h2>Diagnostics versés</h2>
-          {r.diagnostics.length === 0 ? (
-            <p className="hint">Rien n'est encore versé pour ce rapport.</p>
-          ) : (
-            r.diagnostics.map((d) => <Diagnostic key={d.id} diagnostic={d} />)
-          )}
-        </section>
-      </div>
+          <section className="panel" data-aide="rapport-diagnostics">
+            <h2>Diagnostics versés</h2>
+            {r.diagnostics.length === 0 ? (
+              <p className="hint">Rien n'est encore versé pour ce rapport.</p>
+            ) : (
+              r.diagnostics.map((d) => <Diagnostic key={d.id} diagnostic={d} />)
+            )}
+          </section>
+        </div>
+      )}
 
       {r.nb_pages !== null && (
         <section className="panel" data-aide="rapport-document">
@@ -175,6 +181,23 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
           <summary>Données extraites (JSON)</summary>
           <pre>{JSON.stringify(r.json_extrait, null, 2)}</pre>
         </details>
+      )}
+    </>
+  );
+}
+
+/** The excerpt the AI quoted as evidence, and its warnings (every domain). */
+function ExtraitEtAlertes({ rapport: r }: { rapport: RapportDetail }) {
+  return (
+    <>
+      {r.extrait_justificatif && (
+        <>
+          <h3>Extrait justificatif</h3>
+          <blockquote className="excerpt">{r.extrait_justificatif}</blockquote>
+        </>
+      )}
+      {r.alertes.length > 0 && (
+        <p className="hint">Alertes de l'extraction : {r.alertes.join(" ; ")}</p>
       )}
     </>
   );

@@ -10,6 +10,11 @@ export const aideDepot: AideEcran = {
       cible: "depot-envoi",
     },
     {
+      texte:
+        "Laissez « Détection automatique » : le domaine de chaque document (immobilier, facture, bail, contrôle technique) est reconnu tout seul. Choisissez un domaine pour l'imposer à tous les fichiers envoyés.",
+      cible: "depot-domaine",
+    },
+    {
       texte: "Cliquez sur « Déposer » : les fichiers partent un par un.",
       cible: "depot-deposer",
       siAbsente: "Apparaît quand au moins un fichier est choisi.",

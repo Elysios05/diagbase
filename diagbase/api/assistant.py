@@ -9,12 +9,19 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from diagbase.api.requetes import RefusRequete, ReponseRequete, _engine, _payload
+from diagbase.api.domaines import DESCRIPTION_FILTRE
+from diagbase.api.requetes import (
+    RefusRequete,
+    ReponseRequete,
+    _engine,
+    _payload,
+    domaine_des_questions,
+)
 from diagbase.assistant.guide import Section, charger_guide
 from diagbase.assistant.passages import RecherchePassages, RecherchePassagesBase
 from diagbase.assistant.redaction import Redacteur, redacteur_configure
@@ -23,6 +30,7 @@ from diagbase.auth import CurrentUser, lecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session
 from diagbase.models import Rapport, Role
+from diagbase.nlsql.choix import DomaineInconnu
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
@@ -33,6 +41,9 @@ class QuestionAssistant(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     # Forces a route when the user says the assistant chose the wrong one.
     route: RouteNom | None = None
+    # Domain chosen in the header: database questions are answered on its view (passages and
+    # the guide are searched in every domain).
+    domaine: str | None = Field(default=None, description=DESCRIPTION_FILTRE)
 
 
 class SourceOut(BaseModel):
@@ -99,18 +110,23 @@ def poser_question(
     sections: list[Section] = Depends(get_sections_guide),
     redacteur: Redacteur | None = Depends(get_redacteur),
 ) -> ReponseAssistantOut:
-    rep = repondre(
-        session,
-        _engine(session),
-        body.question,
-        utilisateur=user.login,
-        peut_reviser=user.has(Role.RELECTEUR),
-        settings=get_settings(),
-        recherche=recherche,
-        sections=sections,
-        redacteur=redacteur,
-        route=body.route,
-    )
+    domaine = domaine_des_questions(body.domaine)
+    try:
+        rep = repondre(
+            session,
+            _engine(session),
+            body.question,
+            utilisateur=user.login,
+            peut_reviser=user.has(Role.RELECTEUR),
+            settings=get_settings(),
+            recherche=recherche,
+            sections=sections,
+            redacteur=redacteur,
+            route=body.route,
+            domaine=domaine,
+        )
+    except DomaineInconnu as exc:
+        raise HTTPException(400, str(exc)) from exc
     requete = refus = None
     if rep.requete is not None:
         if rep.requete.ok:

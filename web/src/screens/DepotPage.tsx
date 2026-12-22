@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, type DragEvent, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api, type LimitesDepot, type ResultatDepot } from "../api/client";
-import { formatTaille, pagesLabel, typeLabel } from "../labels";
+import { useDomaines, useLibelleType } from "../domaine";
+import { formatTaille, pagesLabel } from "../labels";
 
 /** A file chosen by the user; `cle` is a stable React key (two files may share a name). */
 type Choisi = { cle: number; fichier: File };
@@ -41,6 +42,8 @@ function Depot({ limites }: { limites: LimitesDepot }) {
   const [choisis, setChoisis] = useState<Choisi[]>([]);
   const [envois, setEnvois] = useState<Envoi[]>([]);
   const [enCours, setEnCours] = useState(false);
+  // null = « Détection automatique » (decision of 11 Dec): the server finds each file's domain.
+  const [domaine, setDomaine] = useState<string | null>(null);
   // Only a warning before sending: the server checks the size again and has the last word.
   const tailleMax = limites.taille_max_mo * 1024 * 1024;
   const tropGros = choisis.filter((c) => c.fichier.size > tailleMax).length;
@@ -65,7 +68,7 @@ function Depot({ limites }: { limites: LimitesDepot }) {
     for (const ligne of lot) {
       let maj: Partial<Envoi>;
       try {
-        const reponse = await api.deposer([ligne.fichier]);
+        const reponse = await api.deposer([ligne.fichier], domaine);
         maj = { resultat: reponse.resultats[0] };
       } catch (error) {
         maj = { erreur: error instanceof Error ? error.message : "Envoi impossible." };
@@ -85,6 +88,7 @@ function Depot({ limites }: { limites: LimitesDepot }) {
         <section className="panel" data-aide="depot-envoi">
           <h2>Envoyer des documents</h2>
           <ZoneDepot limites={limites} desactive={enCours} onFichiers={ajouter} />
+          <ChoixDomaine valeur={domaine} desactive={enCours} onChange={setDomaine} />
           {choisis.length > 0 && (
             <>
               <ul className="fichiers" aria-label="Fichiers choisis">
@@ -149,6 +153,34 @@ function Depot({ limites }: { limites: LimitesDepot }) {
         </section>
       </div>
     </>
+  );
+}
+
+type ChoixProps = {
+  valeur: string | null;
+  desactive: boolean;
+  onChange: (domaine: string | null) => void;
+};
+
+/** The domain of the files sent: detected by the server by default, or forced by the user. */
+function ChoixDomaine({ valeur, desactive, onChange }: ChoixProps) {
+  const domaines = useDomaines();
+  return (
+    <label className="stack choix-domaine" data-aide="depot-domaine">
+      Domaine des documents
+      <select
+        value={valeur ?? ""}
+        disabled={desactive}
+        onChange={(e) => onChange(e.target.value || null)}
+      >
+        <option value="">Détection automatique</option>
+        {domaines.data?.domaines.map((d) => (
+          <option key={d.code} value={d.code}>
+            {d.libelle}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -275,6 +307,7 @@ function LigneResultat({ envoi }: { envoi: Envoi }) {
 
 /** A bundle (« liasse ») split at deposit: one link per report made from it, in page order. */
 function RapportsDeLaLiasse({ resultat }: { resultat: ResultatDepot }) {
+  const typeLabel = useLibelleType();
   return (
     <div className="liasse-rapports">
       <p>Rapports créés :</p>
