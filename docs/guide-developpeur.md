@@ -23,7 +23,7 @@ diagbase init
 ```
 
 ```bash
-diagbase demo --n 200
+diagbase demo --domaine tous
 ```
 
 ```bash
@@ -40,8 +40,27 @@ modifier les écrans avec rechargement à chaque sauvegarde : `cd web && npm run
 
 `diagbase init` applique les migrations Alembic, synchronise le référentiel des types, crée
 les comptes de démonstration et charge la base de référence (`data/reference/*.csv`).
-`diagbase demo` génère les PDF fictifs, dépose tout et fait tourner la pipeline. Le worker
-peut aussi tourner à part : `diagbase worker` (boucle) ou `diagbase worker --once`.
+`diagbase demo` génère les documents fictifs, charge la base de référence du domaine, dépose tout et fait
+tourner la pipeline. Le worker peut aussi tourner à part : `diagbase worker` (boucle) ou
+`diagbase worker --once`.
+
+### Démo par domaine
+
+| Option de `diagbase demo` | Effet |
+|---|---|
+| `--domaine CODE` | démo de ce domaine : `immobilier`, `factures`, `baux`, `controle_technique` ; répétable ; `tous` = tous les domaines, dans l'ordre du registre ; sans l'option : immobilier seul |
+| `--n N` | nombre de diagnostics immobiliers (défaut 200) |
+| `--n-vitrine N` | nombre de documents de chaque vitrine (défaut 30) |
+| `--source DOSSIER` | documents déjà générés (une vitrine reprend ceux de `DOSSIER/<code>/` s'ils existent, sinon les génère) |
+| `--sans-pipeline` | déposer seulement, sans faire tourner les workers |
+
+Une vitrine qui a déjà des documents n'est pas rechargée ; l'immobilier ne l'est pas dès que la base
+contient un document (d'où l'ordre du registre, immobilier en tête, avec `--domaine tous`).
+
+```bash
+diagbase demo --domaine factures --domaine baux --n-vitrine 10
+```
+
 L'index plein texte des documents (passages) se reconstruit avec `diagbase passages --reconstruire`.
 
 ## Configuration (variables d'environnement)
@@ -99,7 +118,13 @@ cd web && npm run lint && npm run build && npm test -- --run
   vrai serveur et pilote Chromium sur l'interface React : dépôt → extraction →
   revue avec alias → propagation → question → export ; captures dans `test-results/`.
 
-## Ajouter un type de diagnostic
+## Ajouter un domaine
+
+Un dossier `diagbase/domaines/<code>/`, une migration, une ligne dans le registre
+(`diagbase/domaines/__init__.py`) et des tests dans `tests/domaines/<code>/` : pas-à-pas avec l'exemple des
+factures dans [domaines.md](domaines.md#6-ajouter-un-domaine).
+
+## Ajouter un type de document
 
 Un type appartient à un domaine (`diagbase/domaines/<code>/`, voir [domaines.md](domaines.md)) ;
 pour l'immobilier :
@@ -143,11 +168,32 @@ seule (`create_readonly_role`).
 ## Benchmark et captures
 
 ```bash
-python scripts/benchmark.py --n 200
+python scripts/benchmark.py --n 200 --seed 42 --liasses 10 --scans-abimes 20
 ```
 
-Écrit `docs/resultats.md` (ajoutez `--reel` pour mesurer un vrai modèle si une clé est
-présente).
+Écrit `docs/resultats.md` : un tableau de synthèse (une ligne par domaine), puis une section par domaine,
+l'immobilier en tête. Options :
+
+| Option | Effet |
+|---|---|
+| `--domaine CODE` | ne mesure que ce domaine (répétable ; défaut : tous) |
+| `--n N` | diagnostics immobiliers (défaut 200) |
+| `--n-vitrine N` | documents de chaque vitrine (défaut 30) |
+| `--liasses N`, `--scans-abimes N` | liasses et scans abîmés mesurés à part, immobilier (défaut 10 et 20 ; 0 = aucun) |
+| `--reel` | mesure aussi un vrai modèle, si une clé est présente |
+
+```bash
+python scripts/benchmark.py --domaine factures --sortie /tmp/factures.md
+```
+
+Comparer deux rapports en ignorant la date et les durées (code de sortie 1 et différence s'ils
+diffèrent) ; `--domaine` ne compare que la section d'un domaine, par exemple pour vérifier que
+l'immobilier n'a pas bougé :
+
+```bash
+python scripts/compare_resultats.py --domaine immobilier avant.md docs/resultats.md
+```
+
 
 Les captures d'écran de `docs/captures/react/` sont produites par les scripts `web/scripts/captures*.py`
 (serveur lancé, Chrome ou Chromium installé) ; voir `web/README.md`.
@@ -155,5 +201,7 @@ Les captures d'écran de `docs/captures/react/` sont produites par les scripts `
 ## Données de démonstration
 
 `scripts/generer_demo.py` (graine fixe) produit les PDF fictifs de quatre cabinets
-imaginaires, la base de référence CSV (avec fautes volontaires) et la vérité terrain. Toutes
-les villes, rues, sociétés, personnes et numéros sont inventés.
+imaginaires, la base de référence CSV (avec fautes volontaires) et la vérité terrain. Chaque vitrine a son
+générateur dans `diagbase/domaines/<code>/demo/` (deux mises en page, Word et scans, écarts plantés, base de
+référence et vérité terrain), appelé par `diagbase demo` et le benchmark. Toutes les villes, rues, sociétés,
+personnes et numéros sont inventés ; les identifiants des vitrines sont invalides par construction.

@@ -1,26 +1,64 @@
 # DiagBase — Spécification
 
-> Base interrogeable des **diagnostics immobiliers** (DPE, amiante, plomb, électricité, gaz,
-> termites, ERP…) extraite automatiquement de PDF (ou de documents Word) par IA, avec contrôle qualité, revue humaine
-> qui *apprend*, et questions en langage naturel traduites en SQL sécurisé.
+> **Moteur d'extraction fiable de documents normés** : des PDF, des scans ou des documents Word deviennent des
+> données validées par IA, avec contrôle qualité, revue humaine qui *apprend*, et questions en langage
+> naturel traduites en SQL sécurisé. Domaine phare : les **diagnostics immobiliers** (DPE, amiante, plomb,
+> électricité, gaz, termites, ERP, Carrez). Domaines vitrines : factures fournisseurs, baux de location,
+> contrôles techniques automobiles.
 
-## 1. Problème
+## 1. Problème et périmètre
 
 Agences, notaires, syndics et bailleurs reçoivent des milliers de rapports de diagnostic en PDF,
 de formats hétérogènes selon le diagnostiqueur. Répondre à « quels lots de cet immeuble ont un
 DPE F ou G ? », « l'amiante a-t-elle déjà été repérée dans ce bâtiment ? », « quels diagnostics
-expirent dans 3 mois ? » demande de rouvrir les PDF un par un.
+expirent dans 3 mois ? » demande de rouvrir les PDF un par un. Le même problème se pose pour tout document
+**normé** — dont la forme varie d'un émetteur à l'autre mais dont le contenu suit une règle : une facture,
+un bail, un procès-verbal de contrôle technique.
 
 **Objectif produit :** répondre en 30 secondes à « ce bien a-t-il déjà été diagnostiqué pour X,
-avec quel résultat, et est-ce encore valide ? ».
+avec quel résultat, et est-ce encore valide ? », et aux questions équivalentes des autres domaines
+(« quelles factures de ce fournisseur ont un total incohérent ? », « quels baux expirent cette année ? »,
+« quels véhicules doivent repasser en contre-visite ? »).
 
 **Principe directeur :** la donnée est réglementaire. La **fiabilité prime sur la vitesse** :
-l'IA ne doit jamais inventer ni déduire un résultat absent du document.
+l'IA ne doit jamais inventer ni déduire un résultat absent du document. Un écart écrit dans le document
+(total faux, verdict contraire aux défaillances) est signalé et part en revue, jamais corrigé.
+
+### Domaines
+
+Ce qui fait la valeur du projet ne dépend pas du domaine : machine à états, reprises, OCR, découpage, localisation
+des valeurs, score pondéré, revue qui apprend, garde-fou SQL. Un **domaine** n'apporte que des données (types,
+champs, libellés, motifs de détection) et quelques fonctions courtes (règles de cohérence, versement, lecteur
+mock), réunies dans un dossier `diagbase/domaines/<code>/` et déclarées dans un registre écrit à la main.
+Conception, contrat et décisions : [domaines.md](domaines.md).
+
+| Domaine (`code`) | Types | Rôle |
+|---|---|---|
+| Diagnostics immobiliers (`immobilier`) | 8 : DPE, amiante, plomb, électricité, gaz, termites, ERP, Carrez | domaine phare, complet (liasses, fusions de doublons, administration des diagnostiqueurs) |
+| Factures fournisseurs (`factures`) | facture, avoir | vitrine : totaux et lignes vérifiés, alias des raisons sociales |
+| Baux de location (`baux`) | bail vide, bail meublé | vitrine : loyer et durée tels qu'écrits, fin de bail calculée, règles simplifiées |
+| Contrôles techniques automobiles (`controle_technique`) | contrôle périodique, contre-visite | vitrine : verdict ↔ défaillances, kilométrage, validité par la règle écrite |
+
+Les vitrines sont démontrables sans clé d'API (mode mock), avec 30 documents synthétiques chacune. Hors
+périmètre : tout domaine industriel ou chimique, toute donnée réelle.
 
 ## 2. Modèle de données (PostgreSQL ; SQLite accepté en dev/tests)
 
-Une table pivot `diagnostics`, des vues plutôt que des copies (une donnée se corrige à un seul
-endroit).
+Des **tables communes** à tous les domaines (`rapports`, `liasses`, `journal`, `alias`, `decisions_revue`,
+`scores_historique`, `requetes`, `utilisateurs`…), puis des **tables propres à chaque domaine** avec **une vue
+par domaine** que les questions interrogent. Des vues plutôt que des copies : une donnée se corrige à un seul
+endroit. `rapports.domaine` dit à quel domaine appartient un document (choisi au dépôt, sinon déduit du type
+détecté) ; la table `types_diagnostic` liste les types de tous les domaines, avec leur domaine.
+
+| Domaine | Tables | Vue | Clé d'identité (anti-doublon au versement) |
+|---|---|---|---|
+| immobilier | `biens`, `diagnostiqueurs`, `diagnostics`, `points_controle`, `mesures`, `ref_biens`, `ref_diagnostiqueurs` | `v_diagnostics_complets` | (bien, type, date de visite, diagnostiqueur) |
+| factures | `fournisseurs`, `ref_fournisseurs`, `factures`, `lignes_facture` | `v_factures` | (fournisseur, numéro) |
+| baux | `bailleurs`, `ref_bailleurs`, `baux`, `locataires_bail` | `v_baux` | (bailleur, logement, date d'effet) |
+| controle_technique | `vehicules`, `centres_controle`, `ref_centres_controle`, `controles_techniques`, `defaillances` | `v_controles_techniques` | (véhicule, type, date du contrôle) |
+
+Le détail des vitrines est dans [domaines.md](domaines.md) §3.2. La suite de cette section décrit le domaine
+phare : une table pivot `diagnostics`.
 
 - `biens` (1 ligne / bien) : id, adresse normalisée, code postal, ville, type (appartement,
   maison, local…), année de construction, surface, lot, référence cadastrale, `cle_identite`

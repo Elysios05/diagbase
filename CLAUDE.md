@@ -1,8 +1,10 @@
 # DiagBase — règles du projet
 
-Base interrogeable des **diagnostics immobiliers** (DPE, amiante, plomb, électricité, gaz, termites, ERP,
-Carrez) extraite automatiquement de PDF par IA : pipeline à états, moteur qualité, revue humaine qui
-**apprend**, questions en français traduites en SQL en lecture seule.
+**Moteur d'extraction fiable de documents normés** (PDF, scans, Word → données validées par IA) : pipeline à
+états, moteur qualité, revue humaine qui **apprend**, questions en français traduites en SQL en lecture seule.
+Le projet est organisé en **domaines** (`diagbase/domaines/`, conception dans `docs/domaines.md`) : les
+**diagnostics immobiliers** (DPE, amiante, plomb, électricité, gaz, termites, ERP, Carrez), domaine phare, et
+trois vitrines — factures fournisseurs, baux de location, contrôles techniques automobiles.
 
 **La spécification de référence est `docs/SPEC.md`. Lis-la avant de coder.** L'état du code est dans
 `docs/ETAT.md`, l'architecture dans `docs/architecture.md`, les compromis dans `docs/choix-techniques.md`.

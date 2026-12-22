@@ -1,6 +1,7 @@
 # Architecture en domaines — conception
 
-> Statut : conception validée (11 déc 2026). Décisions d'Alexandre en section 5.
+> Statut : conception validée (11 déc 2026), phases 1 et 2 livrées, phase 3 en cours (22 déc). Décisions
+> d'Alexandre en section 5 ; guide « Ajouter un domaine » en section 6.
 > Décision d'Alexandre du 11 déc : DiagBase devient un **moteur d'extraction fiable de documents normés** (rien
 > d'inventé, chaque valeur a sa zone dans la page, confiance par champ, revue qui apprend par alias, questions en
 > français traduites en SQL en lecture seule). L'immobilier reste le domaine phare, complet. Trois domaines
@@ -638,3 +639,101 @@ Alexandre) :
   alerte, jamais deviné ;
 - kilométrage stocké en km (unités : km, mi, miles) ; marques, centres et contrôleurs fictifs ; immatriculations
   avec I, O ou U ; VIN commençant par « ZQ » avec notre clé ; nomenclature `D01`–`D18` écrite par nous.
+
+## 6. Ajouter un domaine
+
+Exemple suivi : les **factures fournisseurs** (#190), le premier domaine vitrine. Les baux (#195) ont suivi
+la même recette sans toucher au cœur : un dossier, une migration, une ligne dans le registre, des tests.
+Ordre de grandeur pour un domaine de deux types : 2 300 à 2 700 lignes de code, générateur de démo compris,
+et 1 000 à 1 400 lignes de tests.
+
+### 6.1 Le dossier du domaine
+
+`diagbase/domaines/factures/` (chaque fichier appartient à une équipe, voir §2.1 et `CLAUDE.md`) :
+
+| Fichier | Équipe | Contenu (factures) |
+|---|---|---|
+| `types.py` | Données | `TYPES_DOCUMENT` (`FACTURE`, `AVOIR` : `DocumentType` avec schéma, champs obligatoires, champ date, unité, règle de validité éventuelle), `LISTS` (`{"lignes": ListSpec("code", None)}`), `VERDICTS` (aucun), taux de TVA connus |
+| `schemas.py` | Extraction | modèles Pydantic de la sortie de l'IA (`ExtractionFacture`, `ExtractionAvoir`), sur la base commune `CommonExtraction` (synthèse, confiance, extrait justificatif, alertes) et les briques de `extraction/champs.py` (`Nombre`, `DateFr`, `Mesure`, vocabulaires) |
+| `extraction.py` | Extraction | `EXTRACTION` (`ExtractionSpec`) : phrase d'introduction et consignes du prompt, motifs de détection (le titre pèse ≥ 10), lecteur mock déterministe, libellés de lecture et formes écrites réutilisés par la localisation |
+| `controle.py` | Contrôle | `QUALITY` (`QualitySpec`) : champs d'alias et de revue, libellés des champs, unités propres au domaine, erreurs bloquantes, cohérence (somme des lignes, HT + TVA, taux, échéance, signe, même numéro), concordance avec `ref_fournisseurs`, plausibilité |
+| `versement.py` | Pipeline | `COMMIT` (`CommitSpec`) : écrit une extraction validée dans les tables, avec la clé d'identité (fournisseur, numéro) ; un second versement met à jour, ne duplique jamais ; rend la ligne du journal |
+| `modeles.py` | Données | tables SQLAlchemy 2 (`Mapped[...]`) : `fournisseurs`, `ref_fournisseurs`, `factures`, `lignes_facture` |
+| `vue.py` | Données | `VIEW` (`ViewSpec`) : SQL versionné de `v_factures` pour SQLite et PostgreSQL, description de chaque colonne donnée à l'IA |
+| `colonnes.py` | Interface | `COLUMN_LABELS` : intitulé français de chaque colonne de la vue |
+| `questions.py` | Questions | `QUESTIONS` (`QuestionSpec`) : sujet, ~15 exemples, colonnes du dictionnaire, du mode expert et des dates, détecteurs du traducteur mock |
+| `reference.py` | Données | `REFERENCE` (`ReferenceSpec`) : charge `fournisseurs.csv` dans `ref_fournisseurs`, dit si la référence est chargée (sinon le contrôle échoue, fermé par défaut) |
+| `benchmark.py` | Qualité | `BENCHMARK` (`BenchmarkSpec`) : tolérance de comparaison, contrôles des lignes versées, textes du rapport |
+| `demo/` | Données | `DEMO` (`DemoSpec`) : générateur à graine fixe, deux mises en page (`layouts.py`), Word et scans, vérité terrain `verite.json` (valeurs écrites et canoniques), `reference/fournisseurs.csv` avec fautes volontaires |
+| `__init__.py` | Chef | assemblage seul : `DOMAIN = Domain(code="factures", libelle="Factures fournisseurs", ...)` |
+
+Règle d'import (testée par `tests/chef/test_domaines.py`) : un module de domaine n'importe que des modules
+feuilles (`*/domaine.py`, `extraction/champs.py`, `normalisation`, `unites`, `models`, `db`), jamais un
+service. Les données restent synthétiques : noms, villes et marques inventés, identifiants invalides par
+construction (identifiant fournisseur de 9 chiffres qui échoue au contrôle de Luhn, clé de TVA décalée d'un).
+
+### 6.2 La migration
+
+Une migration par domaine, prise à la suite de la tête Alembic au moment de lancer l'issue
+(`alembic/versions/0012_factures.py`) : création des tables et index, `CREATE VIEW` par
+`view_sql(dialecte, 1)` importé de `vue.py` (la version 1 de la vue est figée dans la migration), puis
+`create_readonly_role(...)` pour que le rôle en lecture seule lise la nouvelle vue. `downgrade()` supprime la
+vue puis les tables. Une migration fusionnée ne change jamais ; une nouvelle version de la vue passe par une
+nouvelle migration.
+
+### 6.3 L'enregistrement
+
+Une ligne dans `diagbase/domaines/__init__.py` :
+
+```python
+DOMAINES: dict[str, Domain] = {
+    d.code: d for d in (immobilier.DOMAIN, factures.DOMAIN, baux.DOMAIN, controle_technique.DOMAIN)
+}
+```
+
+L'ordre du registre est celui des listes, du sélecteur et du benchmark (l'immobilier en tête). Dès cette
+ligne, le cœur prend le domaine en compte : détection et découpage, prompt et schéma JSON, lecteur mock,
+localisation, moteur qualité, alias et revue, versement, `diagbase init` (types et référence), dépôt avec
+`domaine=factures` ou dans `inbox/factures/`, `GET /api/domaines` et le sélecteur de l'interface, le détail
+générique d'un document, les questions sur `v_factures`, `diagbase demo --domaine factures`, le benchmark.
+
+### 6.4 Les tests
+
+- `tests/domaines/factures/` : contrat (enregistrement, schémas, chaque module importable seul,
+  identifiants fictifs), extraction mock, contrôles, versement (clé d'identité, mise à jour), vue, questions,
+  démo ;
+- les tests du registre (`tests/chef/test_domaines.py`) vérifient pour tous les domaines : codes de type
+  uniques, un schéma, une consigne et un motif de titre par type, un libellé pour tout chemin cité, une
+  description et un intitulé pour toute colonne de vue, des champs d'alias sans chevauchement entre domaines,
+  la règle d'import ;
+- quelques tests existants listent les domaines ou les vues à la tête Alembic et s'ajustent d'une ligne
+  (`tests/chef/test_domaines.py`, `tests/donnees/test_socle_domaine.py`, `tests/donnees/test_vue_immobilier.py`,
+  `tests/pipeline/test_depot_domaine.py`, `tests/qualite/test_benchmark_domaines.py`) ;
+- les empreintes de non-régression de l'immobilier (`tests/qualite/empreintes.json`) ne bougent pas.
+
+### 6.5 Le corpus de non-confusion
+
+`tests/qualite/test_non_confusion.py` génère quelques documents de chaque domaine enregistré (texte, scans,
+Word) et vérifie que la détection range chacun dans son domaine, ou nulle part (un type non reconnu part en
+revue : ce n'est pas une confusion). Un nouveau domaine est couvert sans rien écrire. S'y ajoutent des cas
+difficiles écrits à la main, actifs dès que leur domaine est enregistré : un DPE qui cite le bail et les
+factures, un bail qui cite le DPE et l'ERP annexés (titre du bail de poids 50, au-dessus du score maximal 48
+d'un type immobilier). Un domaine dont les documents citent ceux d'un autre y ajoute son cas.
+
+### 6.6 Le benchmark
+
+```bash
+python scripts/benchmark.py --domaine factures --n-vitrine 30
+```
+
+Le domaine a sa section dans `docs/resultats.md` et sa ligne dans le tableau de synthèse : champs exacts par
+source et par type, localisation, validation automatique, revue simulée avec alias, exactitude de la base
+finale, coût. Les lignes d'une liste sont appariées par la clé déclarée dans `Domain.lists`. Vérifier que
+l'immobilier n'a pas bougé :
+
+```bash
+python scripts/compare_resultats.py --domaine immobilier avant.md docs/resultats.md
+```
+
+Enfin : une ligne dans le tableau du README et la section du domaine dans ce document (§3.2) avec ses choix
+tranchés (§5).

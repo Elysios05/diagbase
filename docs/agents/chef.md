@@ -307,3 +307,17 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   comprises ; base finale 100 % ; 18/30 versés sans humain ; 4 interventions économisées par les alias), web,
   e2e, PostgreSQL. Reste : `simulate_review` codé pour l'immobilier (les écarts restent en revue). Prochaine
   étape : relecture et fusion ; la phase 2 des vitrines est alors complète.
+- 22 déc : **P3-4 README et documentation des 4 domaines** (#209, branche `chef/issue-209-readme-domaines`).
+  README réécrit : accroche « moteur d'extraction fiable de documents normés », l'immobilier comme domaine
+  phare et 3 vitrines, tableau des 4 domaines (types, contrôles, chiffres de la synthèse de `docs/resultats.md`,
+  en mode mock déterministe), captures du sélecteur, du détail d'une facture et du suivi filtré, démarrage
+  rapide avec `diagbase demo --domaine tous`, « Ajouter un domaine » (dix fichiers d'équipe + tables, démo,
+  assemblage, une migration, une ligne au registre), limites des vitrines, badge 2 079 tests Python + 160
+  Vitest. `SPEC.md` §1–2 (périmètre multi-domaines, tables et vue par domaine), `architecture.md` (section
+  « Domaines » : registre, contrat, specs par équipe, règle d'import, sélecteur), `ETAT.md` (photographie du
+  22 déc, CI verte), guide développeur (`demo --domaine`, `--n-vitrine`, `benchmark --domaine`,
+  `compare_resultats --domaine`), guide « Ajouter un domaine » en §6 de `docs/domaines.md` (exemple des
+  factures ; constat : l'ajout des baux n'a touché au cœur que par le registre et la migration), intro de
+  `CLAUDE.md` (règles inchangées). Vérifié : liens relatifs, ruff, `tests/interface/test_api_aide.py` et
+  `tests/chef`. Prochaine étape : relecture et fusion ; restent #132, #134, #136, #45 et la revue avec
+  Alexandre des choix tranchés des vitrines (§5).

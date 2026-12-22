@@ -1,53 +1,64 @@
 # État du projet
 
-Photographie au 12 décembre 2026. Pour lancer la démo, voir le [README](../README.md#lancer-la-démo).
+Photographie au 22 décembre 2026. Pour lancer la démo, voir le [README](../README.md#lancer-la-démo).
+
+DiagBase est un moteur d'extraction de documents normés organisé en **domaines** : les diagnostics
+immobiliers (domaine phare) et trois vitrines — factures fournisseurs, baux de location, contrôles techniques
+automobiles. Conception et décisions : [domaines.md](domaines.md).
 
 ## Ce qui marche
 
-| Domaine | Ce qui est livré | Où |
+| Partie | Ce qui est livré | Où |
 |---|---|---|
-| Dépôt | interface, API, dossier surveillé ; PDF texte, scans, Word ; doublons par empreinte ; 50 Mo au plus | `diagbase/pipeline/depot.py` |
+| Domaines | contrat (`Domain`, `DocumentType`, `ListSpec`, `ViewSpec`, `ReferenceSpec`) et registre écrit à la main (`DOMAINES`, `get_domain`, `domain_of_type`, `all_types`) ; ce qu'un domaine fournit à chaque équipe est décrit dans le dossier de l'équipe (`ExtractionSpec`, `QualitySpec`, `CommitSpec`, `QuestionSpec`, `DemoSpec`, `BenchmarkSpec`) ; règle d'import testée | `diagbase/domaines/` |
+| Immobilier | 8 types (DPE, amiante, plomb, électricité, gaz, termites, ERP, Carrez), liasses, fusions de doublons, administration des diagnostiqueurs | `diagbase/domaines/immobilier/` |
+| Vitrines | factures (facture, avoir), baux (vide, meublé), contrôles techniques (périodique, contre-visite) : schémas, lecteur mock, contrôles, versement, tables et vue, questions, démo de 30 documents avec Word et scans | `diagbase/domaines/{factures,baux,controle_technique}/` |
+| Dépôt | interface, API, dossier surveillé ; domaine détecté, ou choisi (paramètre `domaine`, sous-dossier `inbox/<domaine>/`) ; PDF texte, scans, Word ; doublons par empreinte ; 50 Mo au plus | `diagbase/pipeline/depot.py` |
 | Dossiers multi-diagnostics | découpage au dépôt (texte et scan, haut de page redressé) ; un rapport par diagnostic, rattaché à sa liasse et à ses pages | `diagbase/extraction/decoupage.py` |
-| Pipeline | machine à états, deux compteurs de reprise, workers en base, watchdog, alerte si un worker se tait, relance, reclassement | `diagbase/pipeline/` |
-| Extraction | schéma par type (8 types), mock déterministe ou litellm, OCR tesseract en repli avec redressement, verdict illisible → revue ; Docling en option | `diagbase/extraction/` |
+| Pipeline | machine à états, deux compteurs de reprise, workers en base, watchdog, alerte si un worker se tait, relance, reclassement, versement par le registre | `diagbase/pipeline/` |
+| Extraction | schéma par type (14 types dans 4 domaines), mock déterministe ou litellm, OCR tesseract en repli avec redressement, verdict illisible → revue ; Docling en option | `diagbase/extraction/` |
 | Localisation et confiance | position de chaque valeur dans la page (`Rapport.positions`) ; confiance par champ (sûre, à vérifier, douteuse) calculée à la demande | `extraction/localisation.py`, `quality/confiance.py` |
-| Moteur qualité | score pondéré expliqué, base de référence, erreurs bloquantes, dérive des scores | `diagbase/quality/` |
+| Moteur qualité | score pondéré expliqué, contrôles du domaine appelés par un moteur générique, base de référence, erreurs bloquantes, dérive des scores | `diagbase/quality/` |
 | Revue | désaccords à arbitrer, alias et propagation, file par impact, verrou, brouillon, validation forcée motivée, rejet | `diagbase/review/` |
 | Historique des valeurs | une ligne par changement de valeur, jamais modifiée ni supprimée | `diagbase/historique.py` |
-| Questions | français → SQL sur une vue, garde-fou sqlglot, rôle lecture seule, export CSV / Excel, mode expert, suggestions, retours | `diagbase/nlsql/` |
+| Questions | français → SQL sur la vue du domaine, garde-fou sqlglot (une seule vue), rôle lecture seule, export CSV / Excel, mode expert, suggestions et retours par domaine (`requetes.domaine`) | `diagbase/nlsql/` |
 | Assistant | aiguillage aide / documents / SQL, réponses uniquement sourcées, phrases sans citation retirées | `diagbase/assistant/` |
 | Recherche plein texte | passages des documents indexés à chaque extraction (PostgreSQL ou SQLite FTS5) | `diagbase/passages.py` |
-| Interface | React 19 + TypeScript : tableau de bord, dépôt, suivi, fiche, revue, questions, assistant, administration, compte, aide « ? », visite guidée | `web/` |
-| Administration | comptes et mots de passe, rôles vérifiés côté serveur, alias, fusions annulables, réglages, sauvegarde / restauration, purge du journal | `diagbase/api/`, `comptes.py`, `fusions.py`, `sauvegarde.py` |
-| Exploitation | Docker Compose (application + worker + PostgreSQL 16), démo chargée au démarrage | `docker-compose.yml`, `docker/` |
+| API par domaine | `GET /api/domaines` (domaines, types, comptes) ; paramètre `domaine` sur les rapports, la revue, le tableau de bord et les questions ; détail générique d'après le schéma et les libellés | `diagbase/api/` |
+| Interface | React 19 + TypeScript : sélecteur de domaine mémorisé dans l'en-tête, tableau de bord, dépôt, suivi, fiche, revue, questions, assistant, administration, compte, aide « ? », visite guidée | `web/` |
+| Administration | comptes et mots de passe, rôles vérifiés côté serveur, alias, fusions annulables (immobilier), réglages, sauvegarde / restauration, purge du journal | `diagbase/api/`, `comptes.py`, `fusions.py`, `sauvegarde.py` |
+| Exploitation | Docker Compose (application + worker + PostgreSQL 16), démo des 4 domaines chargée au démarrage | `docker-compose.yml`, `docker/` |
 
-Vérifications (12 déc., copie de travail de la branche de publication) :
+Vérifications (22 déc., `main` après #208) :
 
-- `pytest` : 1 322 tests passés, 11 sautés (PostgreSQL ou Docling absents), 3 parcours navigateur
-  exclus par défaut (`pytest -m e2e tests/e2e`) ; 1 336 tests Python au total.
-- Interface : 151 tests Vitest passés (20 fichiers).
-- Benchmark (mode mock, 200 documents) : voir [résultats](resultats.md) et le résumé du README.
-- Empreintes de non-régression (`tests/qualite/empreintes.json`) : messages envoyés à l'IA, schémas, vue,
+- 2 079 tests Python (dont 3 parcours navigateur exclus par défaut, `pytest -m e2e tests/e2e` ; les tests
+  PostgreSQL sont sautés sans base) ; 160 tests Vitest (22 fichiers).
+- Benchmark (mode mock déterministe, 200 diagnostics et 30 documents par vitrine) : voir
+  [résultats](resultats.md), tableau de synthèse en tête.
+- Corpus de non-confusion (`tests/qualite/test_non_confusion.py`) : aucun document d'un domaine détecté dans
+  un autre, cas difficiles compris (un bail qui cite le DPE et l'ERP annexés).
+- Empreintes de non-régression (`tests/qualite/empreintes.json`) : messages envoyés à l'IA, schémas, vues,
   OpenAPI, sorties mock et traduction des questions sont figés par des tests.
+- CI GitHub (`ci.yml`, `docker.yml`) : verte sur `main`.
 
 ## Ce qui n'est pas vérifié
 
 - **Mode IA réel** : aucune mesure publiée avec un vrai modèle (`python scripts/benchmark.py --reel`).
 - **Docling** : branché en option (extra `.[layout]`), jamais mesuré.
-- **CI GitHub** : les workflows (`ci.yml`, `docker.yml`) existent, mais les dernières exécutions n'ont pas
-  démarré (blocage de facturation du compte) ; les vérifications ont été faites en local.
-- **Docker sur un poste personnel** : validé par le workflow `docker.yml` quand il tournait, pas encore sur le
-  poste de l'auteur.
+- **Docker sur un poste personnel** : validé par le workflow `docker.yml`, pas encore sur le poste de l'auteur
+  (#45).
 
 ## Ce qui reste
 
-- **Architecture en domaines** ([conception](domaines.md)) : phase 1 « rangement » (l'immobilier derrière un
-  contrat de domaine, sans changement de comportement), puis trois domaines vitrines (factures fournisseurs,
-  contrôles techniques automobiles, baux de location).
+- **Choix des vitrines à revoir avec l'auteur** : les règles tranchées par le chef pour les factures, les baux
+  et les contrôles techniques (tout écart bloquant, règles simplifiées sans cas particuliers) sont listées dans
+  [domaines.md](domaines.md) §5.
+- **Benchmark** : le relecteur simulé ne tranche jamais un écart écrit, les documents concernés restent en
+  revue (ils sont comptés à part dans la synthèse).
 - **Extraction** : alerter aussi quand un verdict simple manque sur un scan ; mieux lire les scans très bruités
-  (46,3 % de champs exacts).
-- **Données** : contraintes de cohérence et index mesurés ; recherche par le sens en option.
-- **Questions** : ne pas journaliser les questions d'un visiteur anonyme.
+  (46,3 % de champs exacts en immobilier).
+- **Données** : contraintes de cohérence et index mesurés (#132) ; recherche par le sens en option (#134).
+- **Publication** : nettoyage du dépôt (#136).
 - **Limites connues** : données 100 % synthétiques ; pas de SSO (l'en-tête `X-Utilisateur` de confiance est
   prévu pour un proxy authentifiant) ; aucune notification hors de l'application (le compteur « à relire »
   seulement) ; le relecteur simulé du benchmark ne se trompe jamais.
@@ -55,5 +66,6 @@ Vérifications (12 déc., copie de travail de la branche de publication) :
 ## Organisation du travail
 
 Le projet est mené par un chef de projet et sept équipes d'agents (Claude Code), une issue GitHub par tâche et
-une pull request par issue, relue et fusionnée par le chef. Règles : [`CLAUDE.md`](../CLAUDE.md) ; briefs et
-journaux : [`docs/agents/`](agents/) ; décisions de l'auteur : [`docs/agents/chef.md`](agents/chef.md).
+une pull request par issue, relue et fusionnée par le chef. Dans chaque dossier de domaine, chaque fichier
+appartient à une équipe. Règles : [`CLAUDE.md`](../CLAUDE.md) ; briefs et journaux : [`docs/agents/`](agents/) ;
+décisions de l'auteur : [`docs/agents/chef.md`](agents/chef.md).
