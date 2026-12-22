@@ -274,7 +274,13 @@ class QuestionSpec:
 **écrites** et **canoniques**) et les CSV de référence avec leurs fautes volontaires. `BenchmarkSpec` (Qualité) :
 `field_kinds` et `check_committed(session, by_file)`. Le benchmark apparie les lignes d'une liste par la clé
 déclarée dans `Domain.lists` (`ListSpec.key`) du domaine du type attendu, lue au moment de la comparaison : une
-vitrine n'a rien à ajouter au `BenchmarkSpec` pour ses listes (#192, mandat du chef).
+vitrine n'a rien à ajouter au `BenchmarkSpec` pour ses listes (#192, mandat du chef). Champs facultatifs (#206, mandat du chef) :
+`values_match` (comparaison du relecteur simulé, à la tolérance du domaine ; défaut : texte normalisé, nombres
+exacts), `manual_fields` (champs obligatoires que le relecteur simulé lit sur le document et saisit quand une
+erreur bloquante les nomme ; immobilier : lot, n° de certification, année de construction ; vitrines : aucun) et
+`report` (`ReportTexts` : mots du rapport `docs/resultats.md`, type de document, appariement des listes, raisons
+de la revue, vérité canonique, tolérance, limites ; défauts génériques). Le relecteur simulé ne tranche jamais
+un écart écrit dans le document : le rapport reste en revue, compté dans la synthèse.
 
 Décisions de forme (chef) :
 - la clé JSON **`type_diagnostic`** reste pour tous les domaines (stockée dans `json_extrait` et les sorties

@@ -32,7 +32,8 @@ Laisse le terminal ouvert : il affiche les journaux des trois services (`db`, `a
 2. `db` : « database system is ready to accept connections ».
 3. `app` : les migrations s'appliquent, puis `Uvicorn running on http://0.0.0.0:8000`.
 4. `worker` démarre **seulement quand `app` est « healthy »** (un peu moins d'une minute) : il dépose les
-   200 documents et les 5 liasses (« démo » ; chaque liasse est découpée en un rapport par diagnostic) puis écrit `worker démarré (fournisseur IA : mock)`, puis des lignes « traités : … ».
+   200 documents et les 5 liasses (« démo » ; chaque liasse est découpée en un rapport par diagnostic), puis
+   30 documents par vitrine (factures, baux, contrôles techniques, générés au démarrage), puis écrit `worker démarré (fournisseur IA : mock)`, puis des lignes « traités : … ».
 5. Dans un autre terminal, `docker compose ps` doit montrer `db` et `app` en `healthy`, et `worker` en `running`.
 
 ## 4. Vérifier dans le navigateur
