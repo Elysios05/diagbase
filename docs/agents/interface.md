@@ -466,3 +466,28 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   (`devise`, `charges`, `locataires`) absents des domaines (repli : nom du champ, sans accents) ; décision
   par lot sur une cause qui toucherait deux domaines ; `/api/pipeline/progression` non filtré.
   Prochaine étape : retours sur la PR.
+- **22 déc — #205 P3-1b (écrans par domaine)** : sélecteur global dans l'en-tête (`SelecteurDomaine`,
+  `web/src/domaine.tsx` : `DomaineProvider` dans `Layout`, `useDomaine`, `useDomaines`, `useLibelleType`) :
+  « Tous » + libellés de `/api/domaines`, mémorisé (`localStorage` « diagbase.domaine », try/catch ; code
+  inconnu du serveur = « Tous »). Le domaine fait partie des clés de requête et part en `?domaine=` (suivi,
+  file de revue, triage, suivant, tableau de bord, schéma, suggestions, historique) ou dans le corps
+  (question, expert, export, assistant) ; « Tous » = requêtes et corps identiques à avant (`champDomaine`).
+  Libellés de types tirés de l'API (suivi, file, fiche, dépôt). Dépôt : « Domaine des documents »,
+  « Détection automatique » par défaut (indépendant du sélecteur). Fiche : détail générique
+  (`DetailGenerique`, champs puis listes, « non lu », dates et nombres à la française) pour un domaine autre
+  que l'immobilier ; l'immobilier garde son détail. Administration : doublons et fusions masqués hors
+  « Tous »/Immobilier. Questions : autre domaine = exemples de `/schema` (`exemples`, nouveau champ), pas de
+  mode expert ; écran remis à zéro au changement de domaine (`key`). API : `domaine` branché sur
+  `ask`, `historique` (nouveau `?domaine=`), `suggerer` (cache du dictionnaire par domaine), `schema`
+  (vue, libellés et dictionnaire du domaine), `repondre` (`QuestionAssistant.domaine`) ; 400 sur
+  `DomaineInconnu` ; mode expert et export par filtres d'une vitrine → 400 « Le mode expert ne couvre pour
+  l'instant que les diagnostics immobiliers. » ; `libelle_colonne(nom, domaine)` lit d'abord le domaine.
+  `lister_alias` / `statistiques_retours` (nlsql) : aucune route ne les expose, rien à brancher. Détail
+  générique : libellé cherché par clé (« devise », « charges », « locataires » étaient pris pour absents),
+  colonnes de listes libellées par « <liste>.<champ> » ; libellés ajoutés dans `domaines/*/controle.py`
+  (mandat du chef). Empreintes : seul `openapi` régénéré (historique, `QuestionAssistant`,
+  `SchemaRequetes`). Tests : `tests/interface/test_api_questions_domaines.py`, Vitest
+  `SelecteurDomaine.test.tsx`, `DetailGenerique.test.tsx` ; `mockFetch` répond lui-même à `/api/domaines`.
+  Captures `domaine-*` (`web/scripts/captures_domaines.py`). Choix provisoires (issue #1) : expert
+  immobilier seulement, dépôt en détection automatique quel que soit le sélecteur, « Tous » répond aux
+  questions sur l'immobilier. Prochaine étape : retours sur la PR.

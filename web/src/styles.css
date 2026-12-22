@@ -1795,3 +1795,21 @@ progress {
 .choix-domaine {
   margin-top: 0.75rem;
 }
+@media (max-width: 600px) {
+  .selecteur-domaine select {
+    max-width: 9.5rem;
+  }
+}
+/* Generic detail (P3-1b): long labels; on a phone, the label above its value. */
+.kv-champs dd {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .kv-champs {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+  .kv-champs dd {
+    margin-bottom: 0.5rem;
+  }
+}

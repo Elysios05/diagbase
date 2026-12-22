@@ -37,7 +37,7 @@ export function DetailGenerique({ champs, listes }: Props) {
   }
   return (
     <>
-      <dl className="kv">
+      <dl className="kv kv-champs">
         {champs.map((c) => (
           // Fragment: the grid of .kv needs <dt> and <dd> as direct children.
           <Fragment key={c.chemin}>
