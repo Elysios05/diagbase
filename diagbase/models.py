@@ -7,12 +7,14 @@ One pivot table ``diagnostics``; views rather than copies (``v_diagnostics_compl
 from __future__ import annotations
 
 import enum
+from collections.abc import Iterable
 from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     Float,
@@ -30,6 +32,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from diagbase.db import Base
+from diagbase.referentiel import Archetype
 from diagbase.views import create_fulltext, drop_fulltext
 
 JsonType = JSON().with_variant(JSONB(), "postgresql")
@@ -54,6 +57,18 @@ class Role(enum.StrEnum):
     ADMIN = "admin"
 
 
+def sql_in(column: str, values: Iterable[str]) -> str:
+    """SQL of a CHECK that ``column`` holds one of ``values``: ``statut IN ('A', 'B')``.
+
+    The values are the code's own constants (enums), never user input."""
+    quoted = ", ".join("'" + str(v).replace("'", "''") + "'" for v in values)
+    return f"{column} IN ({quoted})"
+
+
+# Reading confidence given by the AI: a share between 0 and 1 (``CommonExtraction``).
+CHECK_CONFIANCE = "niveau_confiance IS NULL OR (niveau_confiance >= 0 AND niveau_confiance <= 1)"
+
+
 def utcnow() -> datetime:
     """Current UTC time as a naive datetime (the columns store no time zone)."""
     return datetime.now(UTC).replace(tzinfo=None)
@@ -61,6 +76,7 @@ def utcnow() -> datetime:
 
 class TypeDiagnosticRow(Base):
     __tablename__ = "types_diagnostic"
+    __table_args__ = (CheckConstraint(sql_in("archetype", Archetype), name="archetype"),)
 
     code: Mapped[str] = mapped_column(String(32), primary_key=True)
     libelle: Mapped[str] = mapped_column(String(200))
@@ -112,6 +128,8 @@ class Liasse(Base):
     """
 
     __tablename__ = "liasses"
+    # A stored bundle has at least one page (deposit counts them before splitting).
+    __table_args__ = (CheckConstraint("nb_pages >= 1", name="nb_pages"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     fichier_source: Mapped[str] = mapped_column(String(300))
@@ -126,6 +144,30 @@ class Liasse(Base):
 
 class Rapport(Base):
     __tablename__ = "rapports"
+    # Rules the code already keeps (docs/modele.md, « Contraintes »): the database refuses a row
+    # that breaks one, whatever wrote it.
+    __table_args__ = (
+        CheckConstraint(sql_in("statut", Statut), name="statut"),
+        CheckConstraint(
+            "retry_structure >= 0 AND retry_donnees >= 0 AND tokens_entree >= 0"
+            " AND tokens_sortie >= 0 AND cout_ia_estime >= 0",
+            name="compteurs",
+        ),
+        # Pages of a bundle: both or neither, only for a report cut out of a bundle, and a
+        # range 1 <= debut <= fin. ``IS NOT NULL`` spelled out: a CHECK lets NULL (unknown) pass.
+        CheckConstraint(
+            "(pages_liasse_debut IS NULL AND pages_liasse_fin IS NULL)"
+            " OR (liasse_id IS NOT NULL AND pages_liasse_debut IS NOT NULL"
+            " AND pages_liasse_fin IS NOT NULL AND pages_liasse_debut >= 1"
+            " AND pages_liasse_fin >= pages_liasse_debut)",
+            name="pages_liasse",
+        ),
+        # Measured on PostgreSQL 16 (docs/choix-techniques.md): the Suivi list (latest first,
+        # all domains or one), its counters per domain and the dashboard's oldest report.
+        Index("ix_rapports_maj_le", "maj_le"),
+        Index("ix_rapports_domaine_maj_le", "domaine", "maj_le"),
+        Index("ix_rapports_domaine_statut", "domaine", "statut"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     fichier_source: Mapped[str] = mapped_column(String(300))
@@ -210,6 +252,10 @@ event.listen(Passage.__table__, "after_create", lambda _t, conn, **_kw: create_f
 event.listen(Passage.__table__, "before_drop", lambda _t, conn, **_kw: drop_fulltext(conn))
 
 
+# ``diagnostics.statut``: the current diagnostic, or one superseded by a newer filing.
+STATUTS_DIAGNOSTIC = ("actif", "remplace")
+
+
 class Diagnostic(Base):
     __tablename__ = "diagnostics"
     __table_args__ = (
@@ -221,6 +267,17 @@ class Diagnostic(Base):
             "diagnostiqueur_id",
             name="uq_diagnostics_identite",
         ),
+        # "remplace": superseded by a newer diagnostic of the same report (versement).
+        CheckConstraint(sql_in("statut", STATUTS_DIAGNOSTIC), name="statut"),
+        # The validity date is computed from the visit date (ValidityRule.compute, months > 0)
+        # and unlimited validity has no date.
+        CheckConstraint(
+            "date_validite IS NULL OR date_validite >= date_visite", name="date_validite"
+        ),
+        CheckConstraint(
+            "NOT validite_illimitee OR date_validite IS NULL", name="validite_illimitee"
+        ),
+        CheckConstraint(CHECK_CONFIANCE, name="niveau_confiance"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -319,6 +376,9 @@ class Journal(Base):
         return f"{self.etat_avant or '∅'} → {self.etat_apres or '∅'}"
 
 
+ENTITES_FUSION = ("bien", "diagnostiqueur")
+
+
 class Fusion(Base):
     """History of a merge of two entities (property or diagnostician), so it can be undone.
 
@@ -328,6 +388,11 @@ class Fusion(Base):
     """
 
     __tablename__ = "fusions"
+    __table_args__ = (
+        CheckConstraint(sql_in("entite", ENTITES_FUSION), name="entite"),
+        # Undone = both the date and the author; not undone = neither.
+        CheckConstraint("(annulee_le IS NULL) = (annulee_par IS NULL)", name="annulation"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     entite: Mapped[str] = mapped_column(String(20))  # "bien" or "diagnostiqueur"
@@ -344,6 +409,10 @@ class Fusion(Base):
 
 class ScoreHistorique(Base):
     __tablename__ = "scores_historique"
+    __table_args__ = (
+        CheckConstraint("score >= 0 AND score <= 100", name="score"),
+        CheckConstraint("nb_erreurs_bloquantes >= 0", name="nb_erreurs_bloquantes"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     rapport_id: Mapped[int] = mapped_column(ForeignKey("rapports.id"), index=True)
@@ -404,6 +473,7 @@ class HistoriqueValeur(Base):
     """
 
     __tablename__ = "historique_valeurs"
+    __table_args__ = (CheckConstraint(sql_in("source", SourceChangement), name="source"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     rapport_id: Mapped[int] = mapped_column(
@@ -461,6 +531,7 @@ class RefDiagnostiqueur(Base):
 
 class Utilisateur(Base):
     __tablename__ = "utilisateurs"
+    __table_args__ = (CheckConstraint(sql_in("role", Role), name="role"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     login: Mapped[str] = mapped_column(String(80), unique=True)
@@ -490,11 +561,17 @@ class RequeteJournal(Base):
     domaine: Mapped[str | None] = mapped_column(String(32), index=True)
 
 
+VERDICTS_RETOUR = ("juste", "faux")
+
+
 class RetourRequete(Base):
     """User feedback ("juste" / "faux") on one logged query (one per user and query)."""
 
     __tablename__ = "retours_requetes"
-    __table_args__ = (UniqueConstraint("requete_id", "utilisateur", name="uq_retour_requete_user"),)
+    __table_args__ = (
+        UniqueConstraint("requete_id", "utilisateur", name="uq_retour_requete_user"),
+        CheckConstraint(sql_in("verdict", VERDICTS_RETOUR), name="verdict"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     requete_id: Mapped[int] = mapped_column(ForeignKey("requetes.id"), index=True)
@@ -502,6 +579,9 @@ class RetourRequete(Base):
     verdict: Mapped[str] = mapped_column(String(10))  # "juste" | "faux"
     commentaire: Mapped[str | None] = mapped_column(Text)
     cree_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+STATUTS_ALIAS_DICTIONNAIRE = ("propose", "valide", "refuse")
 
 
 class AliasDictionnaire(Base):
@@ -512,7 +592,10 @@ class AliasDictionnaire(Base):
     """
 
     __tablename__ = "dictionnaire_alias"
-    __table_args__ = (UniqueConstraint("colonne", "terme", name="uq_alias_colonne_terme"),)
+    __table_args__ = (
+        UniqueConstraint("colonne", "terme", name="uq_alias_colonne_terme"),
+        CheckConstraint(sql_in("statut", STATUTS_ALIAS_DICTIONNAIRE), name="statut"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     colonne: Mapped[str] = mapped_column(String(40))

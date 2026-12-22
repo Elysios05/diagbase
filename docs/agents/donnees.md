@@ -250,3 +250,27 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
     première vitrine. Faire appeler le générique par le lecteur immobilier = tâche Extraction (facultatif).
   - Vérifié : empreintes identiques, benchmark identique à `main`, chaque module s'importe seul.
   - PR #188 ouverte (CI à vérifier, non fusionnée).
+- 22 déc : **issue #132, contraintes de cohérence et index mesurés** (branche
+  `donnees/issue-132-contraintes-index`). Décision d'Alexandre du 11 déc (sur l'issue).
+  - Migration `0017_contraintes` (réversible, une seule tête) : 25 `CHECK` sur 16 tables des quatre
+    domaines (liste dans `docs/modele.md` §7.1), seulement des règles que le code garantit ; listes de
+    valeurs figées dans la migration, un test vérifie qu'elles égalent les `CheckConstraint` des modèles
+    et les énumérations. Trois index sur `rapports` : `maj_le`, `(domaine, maj_le)`, `(domaine, statut)`.
+  - Index : 184 requêtes réelles capturées par l'API (Suivi, détail, revue, tableau de bord, journal,
+    doublons, exemples de questions des 4 domaines) sur PostgreSQL 16, démo `--domaine tous --n 1000
+    --n-vitrine 100` (1 319 rapports) et copie ×10 ; `EXPLAIN ANALYZE` alterné avec / sans l'index (créé
+    dans une transaction annulée), 20 tours. Suivi : 4,5 → 1,4 ms (×10 : 32,7 → 3,8) ; le reste inchangé.
+    Écartés : deux index sur `journal`, un sur `scores_historique`, `(statut, domaine)`, rien pour les
+    vues. Tableau et règle de choix dans `docs/choix-techniques.md`.
+  - Sous SQLite, `batch_alter_table` reconstruit les tables : la migration coupe les clés étrangères
+    (sinon `DROP TABLE rapports` échoue sur le journal, ou efface en cascade passages et historique),
+    supprime puis recrée les 4 vues. Garde-fou : si une transaction d'écriture est ouverte (le PRAGMA est
+    alors ignoré) et qu'une table parente a des lignes, erreur claire. Vérifié : démo SQLite et démo
+    PostgreSQL (1 319 rapports) montées, descendues, remontées sans perte de ligne.
+  - **En attente** (commentaire sur #132, recommandation A) : `rapports.score_qualite` 0–100 et
+    `diagnostics.archetype` — des tests de l'Interface écrivent des valeurs hors règle (`+= 7` sur le
+    score, `archetype="classe"`). Pas dans la PR ; une `0018` les ajoutera si le chef autorise la retouche
+    des tests.
+  - À proposer plus tard : retirer `ix_rapports_domaine`, devenu le début de deux index.
+  - Vérifié : empreintes identiques, benchmark identique à `main`, `pytest -m postgres` (PostgreSQL 16
+    local) vert.

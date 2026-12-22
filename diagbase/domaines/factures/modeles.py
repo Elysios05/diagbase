@@ -14,11 +14,21 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from diagbase.db import Base
-from diagbase.models import utcnow
+from diagbase.models import CHECK_CONFIANCE, utcnow
 
 
 class Fournisseur(Base):
@@ -54,6 +64,7 @@ class Facture(Base):
     __table_args__ = (
         # Identity key: one document number per supplier.
         UniqueConstraint("fournisseur_id", "numero", name="uq_factures_identite"),
+        CheckConstraint(CHECK_CONFIANCE, name="niveau_confiance"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -83,6 +94,8 @@ class Facture(Base):
 
 class LigneFacture(Base):
     __tablename__ = "lignes_facture"
+    # Lines are numbered from 1 in the order of the document (versement).
+    __table_args__ = (CheckConstraint("position >= 1", name="position"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     facture_id: Mapped[int] = mapped_column(
