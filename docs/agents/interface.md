@@ -439,3 +439,30 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   types gardée mot pour mot (elle est dans l'OpenAPI). Empreintes identiques, `web/src` inchangé après
   `gen:api`. Tests : `tests/interface/test_registre.py` (domaine fictif ajouté au registre le temps d'un
   test). Prochaine étape : retours sur la PR.
+- **22 déc — #200 P3-1a (API par domaine)** : `GET /api/domaines` (lecteur, `api/domaines.py`) : domaines
+  dans l'ordre du registre (immobilier d'abord), code, libellé, types (code, libellé, libellé court,
+  archétype), `nb_rapports` et `compteurs` par état (zéros compris) ; `nb_rapports` total et `sans_domaine`
+  (rapports dont le domaine n'est pas encore connu : déposés sans domaine et pas encore extraits, visibles
+  seulement dans « Tous »). Filtre commun `FiltreDomaine` (`?domaine=`, vide = tous, code inconnu → 400
+  « Domaine inconnu : « x » (domaines connus : …). ») sur `GET /api/rapports` (liste + compteurs),
+  `/api/revue`, `/api/revue/triage`, `/api/revue/suivant`, `/api/tableau-de-bord`, `/api/requetes/schema`,
+  `/api/requetes/suggestions` ; champ `domaine` facultatif dans `QuestionIn`, `ExpertIn`, `ExportIn`.
+  Sans `domaine` : rien ne change (mêmes requêtes). `RapportResume.domaine` ajouté (hérité par la file de
+  revue et le détail). Détail générique (`api/detail_generique.py`) : `RapportDetail.champs` (feuilles du
+  schéma Pydantic du type, ordre du schéma, libellé `libelle_champ`, valeur, unité d'une `Mesure`, champs
+  vides gardés) et `listes` (clé et verdict de `Domain.lists`, colonnes, lignes de cellules) ; champs communs
+  et code du type exclus ; rien n'est calculé. Revue par domaine dans l'API (les services de Contrôle ne
+  prennent pas de domaine) : file = même ordre restreint au domaine, rangs renumérotés ; triage = causes
+  restreintes, `nb` et `verrouilles` recomptés ; suivant = même règle (verrou d'un collègue sauté, retour au
+  début) dans le domaine. Tableau de bord (`ops.dashboard(session, domaine)`) : rapports, scores, alias (champs
+  d'alias du domaine), dérives (types du domaine) filtrés ; documents par type et échéances sous 90 jours lus
+  dans la vue du domaine pour une vitrine (`type_document`, `expire_dans_jours` si la vue l'a, sinon 0), table
+  `diagnostics` pour l'immobilier ; workers et seuils communs. Questions : `domaine_des_questions` vérifie le
+  code mais répond toujours sur l'immobilier tant que `nlsql.service` ne prend pas `domaine=` (#201).
+  Empreintes : seul le groupe `openapi` régénéré (7 chemins, 7 nouveaux schémas, 6 modifiés, texte exact).
+  `schema.d.ts` régénéré ; web : seulement les fixtures de test (`domaine`, `champs`, `listes`).
+  Tests : `tests/interface/test_api_domaines.py`. Points ouverts pour P3-1b : brancher le paramètre
+  `domaine` des questions sur le service de #201 ; libellés des colonnes de listes et de quelques champs
+  (`devise`, `charges`, `locataires`) absents des domaines (repli : nom du champ, sans accents) ; décision
+  par lot sur une cause qui toucherait deux domaines ; `/api/pipeline/progression` non filtré.
+  Prochaine étape : retours sur la PR.

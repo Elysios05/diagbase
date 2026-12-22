@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from diagbase import models as m
 from diagbase.api.documents import FormatDocument, format_document
+from diagbase.api.domaines import FiltreDomaine
 from diagbase.api.pages import ConfianceChamp, Zone, confiances_de, positions_de
 from diagbase.api.rapports import RapportResume, pages_du_rapport, rapport_summary
 from diagbase.auth import CurrentUser, relecteur
@@ -227,11 +228,27 @@ class RefusAlias(BaseModel):
     code: str  # "alias_cadastre_a_confirmer": the screen offers « Confirmer quand même »
 
 
+def _ids_du_domaine(session: Session, domaine: str) -> set[int]:
+    """Reports under review that belong to ``domaine``."""
+    return set(
+        session.scalars(
+            select(m.Rapport.id).where(
+                m.Rapport.statut == m.Statut.REVIEW_REQUIRED.value, m.Rapport.domaine == domaine
+            )
+        )
+    )
+
+
 @router.get("")
 def file_de_revue(
-    session: Session = Depends(get_session), _u: CurrentUser = Depends(relecteur)
+    domaine: FiltreDomaine,
+    session: Session = Depends(get_session),
+    _u: CurrentUser = Depends(relecteur),
 ) -> FileRevue:
     entrees = priorite.file_de_revue(session)
+    if domaine:  # same order, restricted to the domain; ranks count what is shown
+        ids = _ids_du_domaine(session, domaine)
+        entrees = [e for e in entrees if e.rapport_id in ids]
     rapports = {
         r.id: r
         for r in session.scalars(
@@ -253,8 +270,47 @@ def file_de_revue(
 
 
 @router.get("/triage")
-def triage(session: Session = Depends(get_session), _u: CurrentUser = Depends(relecteur)) -> Triage:
-    return Triage.model_validate(rv.triage(session))
+def triage(
+    domaine: FiltreDomaine,
+    session: Session = Depends(get_session),
+    _u: CurrentUser = Depends(relecteur),
+) -> Triage:
+    data = rv.triage(session)
+    if domaine:
+        data = _triage_du_domaine(session, data, domaine)
+    return Triage.model_validate(data)
+
+
+def _triage_du_domaine(session: Session, data: dict[str, Any], domaine: str) -> dict[str, Any]:
+    """The causes of ``rv.triage`` kept to the reports of ``domaine``, same sort order.
+
+    Field paths belong to one domain (tested by the registry), so a cause practically never
+    spans two domains; when it does, the batch decision still applies to the whole cause."""
+    ids = _ids_du_domaine(session, domaine)
+    now = m.utcnow()
+    verrouilles = {
+        r.id
+        for r in session.scalars(select(m.Rapport).where(m.Rapport.id.in_(ids)))
+        if r.verrou_par and r.verrou_jusqua and r.verrou_jusqua > now
+    }
+
+    def garder(groupes: list[dict[str, Any]], avec_verrous: bool) -> list[dict[str, Any]]:
+        out = []
+        for g in groupes:
+            rapports = [rid for rid in g["rapports"] if rid in ids]
+            if rapports:
+                g = {**g, "rapports": rapports, "nb": len(rapports)}
+                if avec_verrous:
+                    g["verrouilles"] = sum(1 for rid in rapports if rid in verrouilles)
+                out.append(g)
+        return sorted(out, key=lambda g: (-g["nb"], g["champ"]))
+
+    return {
+        "groupes": garder(data["groupes"], True),
+        "verdicts_illisibles": garder(data["verdicts_illisibles"], False),
+        "structure_inexploitable": [r for r in data["structure_inexploitable"] if r in ids],
+        "autres_causes": [r for r in data["autres_causes"] if r in ids],
+    }
 
 
 @router.post("/lot")
@@ -279,11 +335,30 @@ def decision_par_lot(body: LotIn, user: CurrentUser = Depends(relecteur)) -> Res
 
 @router.get("/suivant")
 def suivant(
+    domaine: FiltreDomaine,
     apres: int | None = None,
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(relecteur),
 ) -> Suivant:
-    return Suivant(rapport_id=rv.next_report(session, user.login, apres))
+    if not domaine:
+        return Suivant(rapport_id=rv.next_report(session, user.login, apres))
+    return Suivant(rapport_id=_suivant_du_domaine(session, user.login, apres, domaine))
+
+
+def _suivant_du_domaine(session: Session, user: str, apres: int | None, domaine: str) -> int | None:
+    """``rv.next_report`` restricted to ``domaine``: same queue order, same lock rule (skip a
+    colleague's active lock), same wrap-around after ``apres``; never ``apres`` itself."""
+    ids_domaine = _ids_du_domaine(session, domaine)
+    ids = [
+        e.rapport_id
+        for e in priorite.file_de_revue(session)
+        if e.verrou_par in (None, user) and e.rapport_id in ids_domaine
+    ]
+    if apres is None or apres not in ids:
+        return ids[0] if ids else None
+    i = ids.index(apres)
+    suivants = ids[i + 1 :] + ids[:i]
+    return suivants[0] if suivants else None
 
 
 @router.get("/{rapport_id}")

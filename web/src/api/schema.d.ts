@@ -129,6 +129,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/domaines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Domaines */
+        get: operations["lister_domaines_api_domaines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rapports": {
         parameters: {
             query?: never;
@@ -1113,7 +1130,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tableau De Bord */
+        /**
+         * Tableau De Bord
+         * @description Dashboard of every domain, or of ``domaine`` only (reports, scores, aliases, drift).
+         *
+         *     Workers and thresholds are shared by every domain: always the same.
+         */
         get: operations["tableau_de_bord_api_tableau_de_bord_get"];
         put?: never;
         post?: never;
@@ -1351,6 +1373,27 @@ export interface components {
              */
             domaine?: string | null;
         };
+        /** CelluleListe */
+        CelluleListe: {
+            /** Valeur */
+            valeur: string | number | boolean | null;
+            /** Unite */
+            unite: string | null;
+        };
+        /**
+         * ChampDocument
+         * @description One scalar field of the extraction (``chemin`` is the same path as in ``positions``).
+         */
+        ChampDocument: {
+            /** Chemin */
+            chemin: string;
+            /** Libelle */
+            libelle: string;
+            /** Valeur */
+            valeur: string | number | boolean | null;
+            /** Unite */
+            unite: string | null;
+        };
         /** ChampExtrait */
         ChampExtrait: {
             /** Champ */
@@ -1404,6 +1447,13 @@ export interface components {
          * @enum {string}
          */
         Choix: "reference_alias" | "reference" | "ia_alias" | "ia" | "manuel";
+        /** ColonneListe */
+        ColonneListe: {
+            /** Nom */
+            nom: string;
+            /** Libelle */
+            libelle: string;
+        };
         /** ColonneVue */
         ColonneVue: {
             /** Nom */
@@ -1704,6 +1754,24 @@ export interface components {
             genere_le: string;
         };
         /**
+         * DomaineInfo
+         * @description One domain, its document types and its reports counted by status (zeros included).
+         */
+        DomaineInfo: {
+            /** Code */
+            code: string;
+            /** Libelle */
+            libelle: string;
+            /** Types */
+            types: components["schemas"]["TypeDocumentInfo"][];
+            /** Nb Rapports */
+            nb_rapports: number;
+            /** Compteurs */
+            compteurs: {
+                [key: string]: number;
+            };
+        };
+        /**
          * Doublons
          * @description Measure before correcting: how many properties look duplicated, grouped.
          */
@@ -1839,6 +1907,8 @@ export interface components {
             statut: components["schemas"]["Statut"];
             /** Type */
             type: string | null;
+            /** Domaine */
+            domaine: string | null;
             /** Score */
             score: number | null;
             /** Retry Structure */
@@ -1898,6 +1968,11 @@ export interface components {
             tri?: components["schemas"]["Tri"][] | null;
             /** Limite */
             limite?: number | null;
+            /**
+             * Domaine
+             * @description Code du domaine (facultatif ; sans lui, tous les domaines).
+             */
+            domaine?: string | null;
         };
         /** ExportIn */
         ExportIn: {
@@ -1915,6 +1990,11 @@ export interface components {
             tri?: components["schemas"]["Tri"][] | null;
             /** Limite */
             limite?: number | null;
+            /**
+             * Domaine
+             * @description Code du domaine (facultatif ; sans lui, tous les domaines).
+             */
+            domaine?: string | null;
         };
         /** FicheBien */
         FicheBien: {
@@ -2120,6 +2200,39 @@ export interface components {
             /** Alias */
             alias: components["schemas"]["AliasAppris"][];
         };
+        /**
+         * ListeDocument
+         * @description A list of rows of the extraction, one cell per column, in document order.
+         */
+        ListeDocument: {
+            /** Chemin */
+            chemin: string;
+            /** Libelle */
+            libelle: string;
+            /** Cle */
+            cle: string | null;
+            /** Verdict */
+            verdict: string | null;
+            /** Colonnes */
+            colonnes: components["schemas"]["ColonneListe"][];
+            /** Lignes */
+            lignes: components["schemas"]["CelluleListe"][][];
+        };
+        /**
+         * ListeDomaines
+         * @description Every domain in registry order (real estate first).
+         *
+         *     ``nb_rapports`` counts every report (« Tous ») ; ``sans_domaine`` those whose domain is not
+         *     known yet (deposited without a domain and not extracted yet): they only appear in « Tous ».
+         */
+        ListeDomaines: {
+            /** Domaines */
+            domaines: components["schemas"]["DomaineInfo"][];
+            /** Nb Rapports */
+            nb_rapports: number;
+            /** Sans Domaine */
+            sans_domaine: number;
+        };
         /** ListeFusions */
         ListeFusions: {
             /** Fusions */
@@ -2283,6 +2396,11 @@ export interface components {
             question: string;
             /** Variantes Retenues */
             variantes_retenues?: components["schemas"]["VarianteIn"][] | null;
+            /**
+             * Domaine
+             * @description Code du domaine (facultatif ; sans lui, tous les domaines).
+             */
+            domaine?: string | null;
         };
         /**
          * RapportDepose
@@ -2315,6 +2433,8 @@ export interface components {
             statut: components["schemas"]["Statut"];
             /** Type */
             type: string | null;
+            /** Domaine */
+            domaine: string | null;
             /** Score */
             score: number | null;
             /** Retry Structure */
@@ -2369,6 +2489,10 @@ export interface components {
             confiances: {
                 [key: string]: components["schemas"]["ConfianceChamp"];
             };
+            /** Champs */
+            champs: components["schemas"]["ChampDocument"][];
+            /** Listes */
+            listes: components["schemas"]["ListeDocument"][];
         };
         /**
          * RapportResume
@@ -2387,6 +2511,8 @@ export interface components {
             statut: components["schemas"]["Statut"];
             /** Type */
             type: string | null;
+            /** Domaine */
+            domaine: string | null;
             /** Score */
             score: number | null;
             /** Retry Structure */
@@ -2929,6 +3055,20 @@ export interface components {
             libelle: string;
         };
         /**
+         * TypeDocumentInfo
+         * @description A document type of a domain (labels used by badges, filters and reclassification).
+         */
+        TypeDocumentInfo: {
+            /** Code */
+            code: string;
+            /** Libelle */
+            libelle: string;
+            /** Libelle Court */
+            libelle_court: string;
+            /** Archetype */
+            archetype: string;
+        };
+        /**
          * ValeursProches
          * @description For an empty result: existing values close to what was written.
          */
@@ -3196,11 +3336,33 @@ export interface operations {
             };
         };
     };
+    lister_domaines_api_domaines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListeDomaines"];
+                };
+            };
+        };
+    };
     lister_api_rapports_get: {
         parameters: {
             query?: {
                 statut?: string | null;
                 limite?: number;
+                /** @description Code du domaine (facultatif ; sans lui, tous les domaines). */
+                domaine?: string | null;
             };
             header?: never;
             path?: never;
@@ -3663,7 +3825,10 @@ export interface operations {
     };
     file_de_revue_api_revue_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Code du domaine (facultatif ; sans lui, tous les domaines). */
+                domaine?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3679,11 +3844,23 @@ export interface operations {
                     "application/json": components["schemas"]["FileRevue"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     triage_api_revue_triage_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Code du domaine (facultatif ; sans lui, tous les domaines). */
+                domaine?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3697,6 +3874,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Triage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3738,6 +3924,8 @@ export interface operations {
         parameters: {
             query?: {
                 apres?: number | null;
+                /** @description Code du domaine (facultatif ; sans lui, tous les domaines). */
+                domaine?: string | null;
             };
             header?: never;
             path?: never;
@@ -4230,7 +4418,10 @@ export interface operations {
     };
     schema_api_requetes_schema_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Code du domaine (facultatif ; sans lui, tous les domaines). */
+                domaine?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4246,12 +4437,23 @@ export interface operations {
                     "application/json": components["schemas"]["SchemaRequetes"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     suggestions_api_requetes_suggestions_get: {
         parameters: {
             query?: {
                 q?: string;
+                /** @description Code du domaine (facultatif ; sans lui, tous les domaines). */
+                domaine?: string | null;
             };
             header?: never;
             path?: never;
@@ -4989,7 +5191,10 @@ export interface operations {
     };
     tableau_de_bord_api_tableau_de_bord_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Code du domaine (facultatif ; sans lui, tous les domaines). */
+                domaine?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5003,6 +5208,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TableauDeBord"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

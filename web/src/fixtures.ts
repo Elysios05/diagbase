@@ -46,6 +46,7 @@ export function resume(id: number, over: Partial<RapportResume> = {}): RapportRe
     format: "pdf",
     statut: "REVIEW_REQUIRED",
     type: "DPE",
+    domaine: "immobilier",
     score: 52,
     retry_structure: 0,
     retry_donnees: 1,
@@ -105,6 +106,8 @@ export function detail(id: number): RapportDetail {
     nb_pages: 2,
     positions: POSITIONS,
     confiances: CONFIANCES,
+    champs: [],
+    listes: [],
   };
 }
 

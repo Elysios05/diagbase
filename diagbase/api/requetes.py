@@ -19,6 +19,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from diagbase.api.colonnes import libelle_colonne
+from diagbase.api.domaines import DESCRIPTION_FILTRE, FiltreDomaine, domaine_connu
 from diagbase.auth import CurrentUser, lecteur
 from diagbase.config import get_settings
 from diagbase.db import get_engine, get_session
@@ -44,6 +45,7 @@ class QuestionIn(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     # None = propose close spellings; [] = exactly what I wrote; list = widen to these.
     variantes_retenues: list[VarianteIn] | None = None
+    domaine: str | None = Field(default=None, description=DESCRIPTION_FILTRE)
 
 
 def _retenues(items: list[VarianteIn] | None) -> list[FiltreTexte] | None:
@@ -57,6 +59,7 @@ class ExpertIn(BaseModel):
     colonnes: list[str] | None = None
     tri: list[Tri] | None = None
     limite: int | None = Field(default=None, ge=1)
+    domaine: str | None = Field(default=None, description=DESCRIPTION_FILTRE)
 
 
 class ExportIn(BaseModel):
@@ -67,6 +70,7 @@ class ExportIn(BaseModel):
     colonnes: list[str] | None = None
     tri: list[Tri] | None = None
     limite: int | None = Field(default=None, ge=1)
+    domaine: str | None = Field(default=None, description=DESCRIPTION_FILTRE)
 
 
 # --- Response models (typed for the React screen; the JSON is the one of ``Reponse``) ------
@@ -262,6 +266,7 @@ def poser_question(
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(lecteur),
 ) -> ReponseRequete | JSONResponse:
+    domaine_des_questions(body.domaine)
     rep = ask(
         session,
         _engine(session),
@@ -280,6 +285,7 @@ def requete_expert(
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(lecteur),
 ) -> ReponseRequete | JSONResponse:
+    domaine_des_questions(body.domaine)
     if refus := _trop_de_filtres(body.filtres):
         return refus
     rep = run_expert(
@@ -314,6 +320,7 @@ def exporter(
     user: CurrentUser = Depends(lecteur),
 ) -> Response:
     settings = get_settings()
+    domaine_des_questions(body.domaine)
     if body.requete_id is not None:
         if not user.authentifie:
             raise HTTPException(403, SANS_HISTORIQUE)
@@ -424,13 +431,25 @@ def rejouer_requete(
 QUESTIONS_DOMAIN = "immobilier"
 
 
+def domaine_des_questions(domaine: str | None) -> str:
+    """The domain the questions are answered on, for the ``domaine`` the screen sent.
+
+    The code is checked (unknown -> 400). The questions engine does not take a domain yet
+    (#201, P3-2): until it does, every question is answered on the real estate view, as
+    before. Once ``nlsql.service`` accepts ``domaine=``, return the checked code here and pass
+    it to the service calls below."""
+    domaine_connu(domaine)
+    return QUESTIONS_DOMAIN
+
+
 @router.get("/schema")
 def schema(
+    domaine: FiltreDomaine,
     session: Session = Depends(get_session),
     _u: CurrentUser = Depends(lecteur),
 ) -> SchemaRequetes:
     settings = get_settings()
-    view = get_domain(QUESTIONS_DOMAIN).view
+    view = get_domain(domaine_des_questions(domaine)).view
     return SchemaRequetes.model_validate(
         {
             "vue": view.name,
@@ -472,10 +491,12 @@ def vider_cache_dictionnaire() -> None:
 
 @router.get("/suggestions")
 def suggestions(
+    domaine: FiltreDomaine,
     q: str = Query("", max_length=2000),
     session: Session = Depends(get_session),
     _u: CurrentUser = Depends(lecteur),
 ) -> Suggestions:
     """Live suggestions for the text typed so far (nothing under 2 letters)."""
+    domaine_des_questions(domaine)
     trouvees: list[Suggestion] = suggerer(None, q, dictionnaire=_dictionnaire(session))
     return Suggestions.model_validate({"suggestions": trouvees})

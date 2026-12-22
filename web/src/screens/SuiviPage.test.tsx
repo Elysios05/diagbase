@@ -10,6 +10,7 @@ function rapport(id: number, statut: RapportResume["statut"]): RapportResume {
     format: "pdf",
     statut,
     type: "DPE",
+    domaine: "immobilier",
     score: statut === "COMMITTED" ? 96 : null,
     retry_structure: 0,
     retry_donnees: 1,
