@@ -178,10 +178,15 @@ def repondre(
     sections: list[Section],
     redacteur: Redacteur | None = None,
     route: Route | None = None,
+    domaine: str | None = None,
 ) -> ReponseAssistant:
-    """Answer ``question``; ``route`` forces a route (the user corrected the routing)."""
+    """Answer ``question``; ``route`` forces a route (the user corrected the routing).
+
+    ``domaine`` is the domain of a SQL answer (real estate by default); the documents route
+    searches the passages of every report, whatever its domain.
+    """
     question = (question or "").strip()
-    routage = router(question)
+    routage = router(question, domaine)
     if route is not None and route != routage.route:
         routage = Routage(route, "route choisie par l'utilisateur", routage.rapport_id)
     if not question:
@@ -190,7 +195,7 @@ def repondre(
         )
 
     if routage.route == "sql":
-        requete = ask(session, engine, question, utilisateur, settings)
+        requete = ask(session, engine, question, utilisateur, settings, domaine=domaine)
         message = (requete.reformulation if requete.ok else requete.motif) or ""
         return ReponseAssistant(
             question, "sql", routage.raison, "sql", requete.ok, message, requete=requete

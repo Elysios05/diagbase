@@ -11,7 +11,8 @@ answer (it is shown to the user):
    mode expert…) → **aide** ;
 4. it asks for a count or a list (« combien », « nombre de », « liste », « quels… »,
    « moyenne »…) → **sql** ;
-5. the SQL translator recognises a criterion (type, class, town, deadline…) → **sql** ;
+5. the SQL translator recognises a criterion (type, class, town, deadline…) with the rules of
+   the domain asked (real estate by default) → **sql** ;
 6. otherwise → **documents** (search in the text); if nothing is found there, the guide
    sections are tried, and the answer says that the documents had nothing.
 """
@@ -22,6 +23,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from diagbase.nlsql.choix import domaine_questions
 from diagbase.nlsql.moteur import fold
 from diagbase.nlsql.translator import translate_mock
 
@@ -71,8 +73,8 @@ class Routage:
     repli: bool = False
 
 
-def router(question: str) -> Routage:
-    """Apply the rules above (no AI, no database)."""
+def router(question: str, domaine: str | None = None) -> Routage:
+    """Apply the rules above (no AI, no database); ``domaine`` gives the rules of rule 5."""
     q = fold(question)
     m = RAPPORT_RE.search(q)
     rapport_id = int(m.group(1)) if m else None
@@ -84,7 +86,8 @@ def router(question: str) -> Routage:
         return Routage("aide", "la question porte sur l'utilisation de l'outil")
     if SQL_RE.search(q):
         return Routage("sql", "la question demande un nombre ou une liste")
-    if translate_mock(question, {}, "sqlite").comprise:
+    dom = domaine_questions(domaine)
+    if translate_mock(question, {}, "sqlite", questions=dom.questions, view=dom.view).comprise:
         return Routage("sql", "la question contient des critères de recherche (type, classe…)")
     return Routage(
         "documents", "aucune règle particulière : recherche dans le texte des documents", repli=True

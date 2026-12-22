@@ -111,3 +111,48 @@ Questions types pour les tests d'acceptation.
   Reste pour la phase 3 (P3-2) : le moteur garde encore des noms de colonnes et des textes immobiliers
   (`ville`, `code_postal`, `diagnostiqueur`, `date_visite`, « Nombre de diagnostics », message « rien
   compris ») ; `service.py` utilise toujours les valeurs par défaut (pas encore de choix du domaine).
+- 22 déc (issue #201, P3-2, questions par domaine) : une question porte sur **un** domaine.
+  `QuestionSpec` (`nlsql/domaine.py`) gagne trois champs à valeur par défaut : `wording`
+  (`Wording` : `noun`, `latest`, `only_latest`, `hint` = mots de la reformulation et du message
+  « aucun critère »), `default_order` (ordre d'une liste sans ordre demandé ; immobilier
+  `date_visite` desc) et `city_column` (colonne qui remplit `{ville}` des exemples). `Analysis`
+  gagne `measure` (`("SUM"|"AVG", colonne, libellé)` : somme ou moyenne, avec ou sans « par … »)
+  et `order_asked` (question qui ne demande qu'un ordre : « les plus grosses factures »).
+  `nlsql/moteur.py` ne contient plus aucune colonne ni aucun mot immobilier (test qui lit la
+  source) : les détecteurs génériques reçoivent leur colonne (`detect_cities(column=, ignore=)`,
+  `detect_postcode`, `detect_patterns`, `detect_named`, `named_values`, `detect_lot`,
+  `detect_address`, `detect_date_year`, `year_condition`, `detect_shape(date_column=, oldest=)`) ;
+  l'année de construction est passée dans les règles immobilier. Seules `expire_dans_jours` /
+  `est_valide` restent nommées (convention de toutes les vues à validité).
+  Vitrines : 15 exemples chacune, tous traduits juste (test exemple par exemple, garde-fou :
+  la vue du domaine acceptée, toutes les autres refusées ; exécutés sur SQLite et PostgreSQL 16).
+  Nouveaux : factures (client, ville / code postal du fournisseur, totaux TTC / HT / TVA,
+  « la dernière », « les plus grosses »), baux (code postal, lot, adresse, loyer au m², charges
+  au forfait / par provision, loyer moyen, « le plus récent », « les plus chers »), contrôle
+  technique (ville du centre, kilométrage moyen, « le dernier »). Un nom compris (bailleur
+  « Foncière de Brisemarre », centre, fournisseur) n'est plus relu comme une ville.
+  Textes choisis (à relire par Alexandre, voir la PR) : noms « factures » / « baux » /
+  « contrôles techniques », messages « aucun critère » propres à chaque domaine.
+  `nlsql/choix.py` : `DOMAINE_PAR_DEFAUT = "immobilier"`, `domaine_questions(code)` (registre lu
+  dans la fonction), `DomaineInconnu(ValueError)`, `du_domaine(colonne, code)` (NULL = immobilier).
+  `service.ask(..., domaine: str | None = None)` : vue, règles, dictionnaire, colonnes à variantes
+  du domaine ; domaine inconnu → `DomaineInconnu` levée (rien n'est journalisé) ; `Reponse.domaine`
+  (et clé `domaine` de `as_dict`). `rejouer` garde la vue du domaine de la requête ;
+  `historique(..., domaine=None)` filtre et rend `domaine` ; mode expert : immobilier seul (reste).
+  Migration **0016** `requetes.domaine` (nullable, indexée, ALTER simple sans reconstruction car
+  deux tables la référencent ; NULL = immobilier). Le test « une seule tête » de l'équipe Données
+  passe de 0015 à 0016.
+  Retours et alias : le domaine d'un retour ou d'un alias est celui de sa requête ; l'alias est
+  vérifié sur le dictionnaire du domaine et n'entre que dans ce domaine (`validated_aliases(session,
+  domaine)`, `build_value_dictionary(..., domaine=)`) ; un même mot déjà appris dans un autre
+  domaine pour la même colonne est refusé (contrainte unique (colonne, terme) inchangée).
+  `lister_alias(..., domaine=None)` et `statistiques_retours(..., domaine=None)` filtrent et
+  rendent `domaine`. `suggerer(..., domaine=None)` prend exemples, vue et alias du domaine.
+  Assistant : la recherche de passages couvrait déjà tous les rapports ; testé sur un rapport de
+  chaque domaine. `router(question, domaine=None)` (règle 5 avec les règles du domaine),
+  `repondre(..., domaine=None)` transmis à `ask` ; message système de la rédaction élargi aux 4
+  domaines. Empreintes identiques (aucune régénération).
+  Reste (Interface, #200) : passer `domaine` de l'API à `ask`, `historique`, `suggerer`,
+  `lister_alias`, `statistiques_retours`, `repondre`, et répondre 400/422 sur `DomaineInconnu` ;
+  mode expert des vitrines (types de colonnes) = nouvelle issue si voulu ; `docs/domaines.md`
+  §2.2 à mettre à jour (champs ajoutés à `QuestionSpec`, chef).
