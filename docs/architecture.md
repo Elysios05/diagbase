@@ -24,13 +24,17 @@ flowchart LR
         WK[Boucle des workers<br/>+ watchdog + rejeu des alias]
         WK --> X[Extraction<br/>texte · OCR · type · IA · localisation]
         WK --> Q[Moteur qualité<br/>score pondéré · référence · alias]
-        WK --> V[Versement<br/>clés d'identité]
+        WK --> V[Versement<br/>tables du domaine]
     end
+    REG[Registre des domaines<br/>diagbase/domaines] -.-> X
+    REG -.-> Q
+    REG -.-> V
+    REG -.-> S
     X -->|litellm| LLM[(Modèle d'IA<br/>ou mock déterministe)]
     S --> PG[(PostgreSQL<br/>tables + vue)]
     P --> PG
     WK --> PG
-    S -->|rôle lecture seule<br/>statement_timeout| VUE[[v_diagnostics_complets]]
+    S -->|rôle lecture seule<br/>statement_timeout| VUE[[une vue par domaine<br/>v_diagnostics_complets, v_factures…]]
     VUE --- PG
     classDef role fill:#fbefe0,stroke:#a85a06;
 ```
@@ -40,10 +44,58 @@ flowchart LR
   Docker Compose) ou, pour une démo locale, dans le processus web
   (`DIAGBASE_EMBEDDED_WORKER=true`). Il n'y a pas de Redis : la file est la table `rapports`
   elle-même, réclamée par `SELECT … FOR UPDATE SKIP LOCKED`.
-- Les **questions en langage naturel** ne lisent que la vue `v_diagnostics_complets`, via une
-  connexion distincte au rôle PostgreSQL `diagbase_lecture` (SELECT sur la vue seulement).
+- Les **questions en langage naturel** ne lisent que la vue du domaine choisi (`v_diagnostics_complets`,
+  `v_factures`, `v_baux`, `v_controles_techniques`), une seule par question, via une connexion distincte au
+  rôle PostgreSQL `diagbase_lecture` (SELECT sur les vues seulement).
+- Tout ce qui est propre à un domaine (types, schémas, motifs, contrôles, versement, vue, questions, démo) est
+  lu par le **registre des domaines** ; le reste du code ne connaît aucun domaine (section suivante).
 - L'**assistant** n'a pas de source propre : il choisit le guide, les passages des documents ou le
   module de questions, et ne répond qu'à partir de ce qu'il a trouvé (voir plus bas).
+
+## Domaines
+
+```mermaid
+flowchart LR
+    subgraph Registre["diagbase/domaines/__init__.py"]
+        DOM["DOMAINES<br/>immobilier · factures · baux · controle_technique"]
+    end
+    subgraph Dossier["diagbase/domaines/factures/ (un fichier, une équipe)"]
+        T[types.py<br/>Données] --- SC[schemas.py<br/>extraction.py<br/>Extraction]
+        SC --- C[controle.py<br/>Contrôle]
+        C --- VE[versement.py<br/>Pipeline]
+        VE --- VU[vue.py · modeles.py<br/>reference.py · demo/<br/>Données]
+        VU --- QU[questions.py<br/>Questions]
+        QU --- CO[colonnes.py<br/>Interface]
+        CO --- BE[benchmark.py<br/>Qualité]
+    end
+    Dossier -->|"DOMAIN = Domain(...)"| DOM
+    DOM --> CORE[Cœur générique<br/>détection · prompt · lecteur mock · localisation<br/>qualité · revue · versement · questions · API · CLI · benchmark]
+```
+
+- **Contrat** (`diagbase/domaines/contrat.py`) : un domaine est une dataclass figée `Domain` (code, libellé,
+  types `DocumentType`, listes `ListSpec`, verdicts, vue `ViewSpec`, référence `ReferenceSpec`, libellés des
+  colonnes), plus une partie par équipe, décrite **dans le dossier de cette équipe** : `ExtractionSpec`
+  (`extraction/domaine.py`), `QualitySpec` (`quality/domaine.py`), `CommitSpec` (`pipeline/domaine.py`),
+  `QuestionSpec` (`nlsql/domaine.py`), `DemoSpec` (`demo/domaine.py`), `BenchmarkSpec`
+  (`benchmark_domaine.py`). Détail des champs : [domaines.md](domaines.md) §2.2.
+- **Registre** (`diagbase/domaines/__init__.py`) : un dictionnaire écrit à la main, l'immobilier en tête ;
+  `get_domain(code)`, `domain_of_type(code_type)`, `all_types()`. Pas de plugin chargé dynamiquement, pas de
+  décorateur. Le cœur lit le registre **dans ses fonctions**, jamais au chargement d'un module.
+- **Règle d'import** (testée par `tests/chef/test_domaines.py`) : un module de domaine n'importe que des
+  modules feuilles (les `*/domaine.py`, `extraction/champs.py`, `normalisation`, `unites`, `models`, `db`),
+  jamais un service : pas d'import circulaire.
+- **Données** : tables communes (`rapports`, `journal`, `alias`…) et tables propres à chaque domaine, avec
+  une vue par domaine créée par la migration du domaine ; `rapports.domaine` et `types_diagnostic.domaine`
+  rattachent un document et un type à leur domaine.
+- **Dépôt** : le domaine est détecté avec le type (motifs de tous les domaines, le titre pèse le plus), ou
+  choisi au dépôt (paramètre `domaine`, sous-dossier `inbox/<domaine>/`), ce qui limite la détection à ce
+  domaine. Le corpus de non-confusion (`tests/qualite/test_non_confusion.py`) vérifie qu'aucun document n'est
+  rangé dans un autre domaine.
+- **Sélecteur** : l'en-tête de l'interface propose « Tous » et chaque domaine (`GET /api/domaines`, avec
+  types et comptes) ; le choix est mémorisé dans le navigateur et passé en paramètre `domaine` aux rapports,
+  à la revue, au tableau de bord et aux questions. Le détail d'un document est construit côté serveur
+  d'après le schéma et les libellés du domaine ; les vitrines n'ont aucun code propre dans `web/`.
+- Ajouter un domaine : [domaines.md](domaines.md) §6.
 
 ## Du dépôt à la revue
 
@@ -174,6 +226,9 @@ sequenceDiagram
 
 ## Modèle de données
 
+Tables du cœur et du domaine immobilier ci-dessous ; chaque vitrine a ses propres tables sur le même modèle
+(entité émettrice, référence, document, lignes, une vue), listées dans [SPEC.md](SPEC.md) §2.
+
 ```mermaid
 erDiagram
     rapports ||--o{ diagnostics : produit
@@ -221,7 +276,7 @@ des workers). Détail : [modèle de données](modele.md).
 
 | Dossier | Rôle |
 |---|---|
-| `diagbase/domaines/` | registre des domaines (`DOMAINES`, `all_types()`, `domain_of_type()`) et un dossier par domaine (`immobilier/` : types, schémas, lecteur mock, contrôles, versement, vue, questions, démo) ; voir [domaines.md](domaines.md) |
+| `diagbase/domaines/` | contrat et registre des domaines (`DOMAINES`, `all_types()`, `domain_of_type()`) et un dossier par domaine (`immobilier/`, `factures/`, `baux/`, `controle_technique/` : types, schémas, lecteur mock, contrôles, versement, tables, vue, questions, colonnes, référence, démo, benchmark) ; voir [domaines.md](domaines.md) |
 | `diagbase/pipeline/` | états, workers, dépôt, versement par le registre |
 | `diagbase/extraction/` | texte PDF et Word, OCR redressé, découpage des liasses, détection du type, prompts, routage vers le schéma du type, fournisseurs IA, outils du lecteur mock, localisation |
 | `diagbase/quality/` | moteur qualité générique (il appelle les contrôles du domaine), alias, confiance par champ, dérive |
@@ -233,6 +288,6 @@ des workers). Détail : [modèle de données](modele.md).
 | `diagbase/pdfium_verrou.py` | verrou unique autour de pdfium |
 | `diagbase/api/` | API JSON (rôles vérifiés ici) ; sert aussi l'interface construite sous `/app/` |
 | `web/` | interface React 19 + TypeScript + Vite (aucune règle métier ni contrôle de droits) ; aide « ? » par écran dans `web/src/aide/` |
-| `diagbase/demo/` | données synthétiques : aides PDF, assemblage, scans, rendu Word (le générateur de chaque domaine est dans `domaines/<code>/demo/`) |
-| `diagbase/benchmark.py` | mesure de bout en bout (`scripts/benchmark.py`) |
+| `diagbase/demo/` | données synthétiques : aides PDF, assemblage, scans, rendu Word, `DemoSpec` (le générateur de chaque domaine est dans `domaines/<code>/demo/`) |
+| `diagbase/benchmark.py`, `benchmark_domaine.py` | mesure de bout en bout par domaine (`scripts/benchmark.py --domaine`), `BenchmarkSpec` |
 | `alembic/` | migrations (dont la vue et le rôle lecture seule) |
