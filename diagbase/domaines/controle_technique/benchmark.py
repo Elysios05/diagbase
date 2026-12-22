@@ -9,7 +9,14 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from diagbase.benchmark_domaine import BenchmarkSpec, Score
+from diagbase.benchmark_domaine import (
+    LIMIT_DATA_RETRIES,
+    LIMIT_MOCK_RETRIES,
+    LIMIT_PERFECT_REVIEWER,
+    BenchmarkSpec,
+    ReportTexts,
+    Score,
+)
 from diagbase.normalisation import normalize_key
 
 FIELD_KINDS: dict[str, str] = {"kilometrage": "distance"}
@@ -59,4 +66,36 @@ def check_committed(session: Session, by_file: dict[str, dict[str, Any]]) -> dic
     return scores
 
 
-BENCHMARK = BenchmarkSpec(field_kinds=FIELD_KINDS, check_committed=check_committed)
+REPORT = ReportTexts(
+    committed_label="Contrôles",
+    committed_intro="Contrôles versés",
+    pairing="Les défaillances sont appariées par leur code (`D01`…).",
+    review_reasons=(
+        "Les contrôles en revue le sont pour une variante d'écriture d'un centre (désaccord avec "
+        "la base de référence) ou un écart écrit dans le procès-verbal (verdict et défaillances, "
+        "dates, n° d'agrément, VIN) : tout écart est bloquant, un humain tranche."
+    ),
+    canonical=(
+        "raison sociale du centre de la référence, validité calculée par la règle écrite, "
+        "inconnue si elle ne peut pas l'être"
+    ),
+    tolerance="Kilométrage à 0,5 km près.",
+    limits=(
+        "Le mode mock connaît les deux mises en page du générateur : sa précision sur les PDF "
+        "texte mesure surtout la chaîne (texte, routage, schéma, qualité), pas une IA.",
+        LIMIT_MOCK_RETRIES,
+        "Un écart écrit dans un procès-verbal (verdict incohérent avec les défaillances…) "
+        "n'est jamais corrigé : le relecteur simulé ne tranche pas à la place d'un humain, le "
+        "contrôle reste en revue. Un kilométrage incohérent avec un contrôle déjà versé du même "
+        "véhicule est refusé au versement (rapport en erreur).",
+        LIMIT_DATA_RETRIES,
+        LIMIT_PERFECT_REVIEWER,
+    ),
+)
+
+BENCHMARK = BenchmarkSpec(
+    field_kinds=FIELD_KINDS,
+    check_committed=check_committed,
+    values_match=values_match,
+    report=REPORT,
+)

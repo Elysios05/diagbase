@@ -26,7 +26,6 @@ from diagbase import models as m
 from diagbase.benchmark_domaine import Score
 from diagbase.config import Settings
 from diagbase.domaines import get_domain
-from diagbase.domaines.immobilier.benchmark import values_match
 from diagbase.normalisation import normalize_key
 from diagbase.unites import unit_key
 
@@ -190,12 +189,21 @@ def _canon_value(entry: dict[str, Any], champ: str) -> Any:
     return cur
 
 
-def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> dict[str, Any]:
+def simulate_review(
+    settings: Settings, by_file: dict[str, dict[str, Any]], domaine: str = "immobilier"
+) -> dict[str, Any]:
+    """A careful reviewer works through the queue in order, guided by the ground truth: for
+    each disagreement it keeps the value that matches the canonical one (``values_match`` of
+    the domain), and remembers the variant when the field takes aliases; it types the
+    ``manual_fields`` of the domain that a blocking error names. A gap written in the
+    document itself is never settled in its place: the report stays in review."""
     from diagbase.db import session_factory
     from diagbase.pipeline.workers import run_until_idle
     from diagbase.quality.aliases import all_alias_fields
     from diagbase.review import service as rv
 
+    spec = get_domain(domaine).benchmark
+    values_match = spec.values_match
     sf = session_factory()
     interventions = rejets = forcees = 0
     par_source: dict[str, int] = defaultdict(int)
@@ -243,7 +251,7 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
                 rv.Decision(d["champ"], choix, d.get("valeur_ia"), d.get("valeur_reference"))
             )
         # Required fields missing from the document: the reviewer reads the PDF and types them.
-        for champ in ("bien.lot", "diagnostiqueur.numero_certification", "bien.annee_construction"):
+        for champ in spec.manual_fields:
             if any(
                 champ.split(".")[-1] in b or champ in b for b in ev.get("erreurs_bloquantes", [])
             ):
@@ -269,6 +277,8 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
     with sf() as s:
         alias_uses = s.scalar(select(func.sum(m.Alias.nb_utilisations))) or 0
         nb_alias = s.scalar(select(func.count()).select_from(m.Alias)) or 0
+        final = s.execute(select(m.Rapport.statut, func.count()).group_by(m.Rapport.statut))
+        statuts_finaux = {str(k): int(v) for k, v in final.all()}
     return {
         "interventions": interventions,
         "interventions_par_source": dict(par_source),
@@ -279,6 +289,7 @@ def simulate_review(settings: Settings, by_file: dict[str, dict[str, Any]]) -> d
         "decisions": dict(decisions),
         "alias": int(nb_alias),
         "utilisations_alias": int(alias_uses),
+        "statuts_finaux": statuts_finaux,
     }
 
 
@@ -418,7 +429,7 @@ def run(
     res.pipeline = run_pipeline(work, work / "demo" / "reference", pdf_dir, settings, by_file)
     statuts = res.pipeline["statuts"]
     en_revue_sans_apprentissage = statuts.get("REVIEW_REQUIRED", 0)
-    res.revue = simulate_review(settings, by_file)
+    res.revue = simulate_review(settings, by_file, domaine)
     res.revue["en_revue_sans_apprentissage"] = en_revue_sans_apprentissage
     res.revue["economisees"] = en_revue_sans_apprentissage - res.revue["interventions"]
     res.base = measure_base(settings, by_file, domaine)
@@ -454,11 +465,19 @@ def run(
     return res
 
 
-# --- Several domains (issue #185) -----------------------------------------------------------
+# --- Several domains (issues #185, #206) ----------------------------------------------------
 
 TITRE = "Résultats du benchmark"
 # Options of ``run`` that a domain must declare in ``BenchmarkSpec.options``.
 OPTIONAL = ("liasses", "scans_abimes")
+# Documents of each showcase domain (Alexandre, 11 Dec: 200 real estate reports and 30
+# documents per showcase); ``n`` is for the flagship domain, the first of the registry.
+N_VITRINE = 30
+
+
+def flagship() -> str:
+    """The flagship domain: the first of the registry (real estate)."""
+    return ordered_domains()[0]
 
 
 def ordered_domains(codes: list[str] | None = None) -> list[str]:
@@ -473,46 +492,122 @@ def ordered_domains(codes: list[str] | None = None) -> list[str]:
     return [code for code in DOMAINES if code in codes]
 
 
-def run_domaines(work: Path, domaines: list[str] | None = None, **options: Any) -> list[Rapport]:
+def run_domaines(
+    work: Path,
+    domaines: list[str] | None = None,
+    n_vitrine: int = N_VITRINE,
+    **options: Any,
+) -> list[Rapport]:
     """``run`` for each domain (``ordered_domains``), each in ``work/<code>``. ``options`` are
-    those of ``run``; ``liasses`` and ``scans_abimes`` only go to the domains that declare
-    them (``BenchmarkSpec.options``)."""
+    those of ``run``: ``n`` is for the flagship domain, the showcases get ``n_vitrine``
+    documents; ``liasses`` and ``scans_abimes`` only go to the domains that declare them
+    (``BenchmarkSpec.options``)."""
     rapports = []
+    phare = flagship()
     for code in ordered_domains(domaines):
         supported = get_domain(code).benchmark.options
         kept = {k: v for k, v in options.items() if k not in OPTIONAL or k in supported}
+        if code != phare:
+            kept["n"] = n_vitrine
         rapports.append(run(work / code, domaine=code, **kept))
     return rapports
 
 
+def command_line(rapports: list[Rapport], restricted: bool = False) -> str:
+    """The ``scripts/benchmark.py`` command that gives these reports. ``restricted``: the run
+    did not cover every domain (``--domaine`` says which)."""
+    phare = flagship()
+    parts = ["python scripts/benchmark.py"]
+    if restricted:
+        parts += [f"--domaine {r.domaine}" for r in rapports]
+    flagships = [r for r in rapports if r.domaine == phare]
+    vitrines = [r for r in rapports if r.domaine != phare]
+    if flagships:
+        parts.append(f"--n {flagships[0].n}")
+    if vitrines and vitrines[0].n != N_VITRINE:
+        parts.append(f"--n-vitrine {vitrines[0].n}")
+    parts.append(f"--seed {rapports[0].seed}")
+    liasses = next((r.liasses["n"] for r in rapports if r.liasses), None)
+    abimes = next((r.scans_abimes["n"] for r in rapports if r.scans_abimes), None)
+    if liasses:
+        parts.append(f"--liasses {liasses}")
+    if abimes:
+        parts.append(f"--scans-abimes {abimes}")
+    return " ".join(parts)
+
+
+def _total(scores: Mapping[str, Score]) -> Score:
+    return Score(sum(s.ok for s in scores.values()), sum(s.total for s in scores.values()))
+
+
+def _synthese(rapports: list[Rapport]) -> list[str]:
+    """« Synthèse » table at the head of a report of several domains: one row per domain."""
+    lines = [
+        "## Synthèse",
+        "",
+        "Une ligne par domaine ; le détail suit, une section par domaine, le domaine phare en "
+        "tête. « Restés en revue » : écart écrit dans le document ou information obligatoire "
+        "absente, qu'un humain doit trancher (le relecteur simulé ne le fait pas à sa place) ; "
+        "« en erreur » : refusés au versement (même numéro avec un autre montant, kilométrage "
+        "incohérent…).",
+        "",
+        "| Domaine | Documents | Champs exacts | Versés sans humain | Interventions "
+        "économisées par les alias | Base finale exacte | Restés en revue | En erreur |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rapports:
+        verses = r.pipeline["statuts"].get("COMMITTED", 0)
+        final = r.revue.get("statuts_finaux", {})
+        lines.append(
+            f"| {get_domain(r.domaine).libelle} | {r.n} | {_pct(_total(r.par_source))} | "
+            f"{verses}/{r.n} ({100 * verses / r.n:.0f} %) | {r.revue['economisees']} | "
+            f"{_pct(_total(r.base))} | {final.get('REVIEW_REQUIRED', 0)} | "
+            f"{final.get('ERROR', 0)} |"
+        )
+    return lines
+
+
 def markdown_domaines(rapports: list[Rapport], restricted: bool = False) -> str:
     """docs/resultats.md: one domain gives exactly its report (``to_markdown``); several give
-    their reports one after the other, in the order given, each titled with its domain.
-    ``restricted``: the run did not cover every domain (the command line says which)."""
-    option = "".join(f" --domaine {r.domaine}" for r in rapports) if restricted else ""
+    a head (command line and « Synthèse » table) then their reports one after the other, in
+    the order given, each titled with its domain. ``restricted``: the run did not cover every
+    domain (the command line says which)."""
+    commande = command_line(rapports, restricted)
     if len(rapports) == 1:
-        return to_markdown(rapports[0], option_domaine=option)
-    parts = [to_markdown(r, f"{TITRE} — {get_domain(r.domaine).libelle}", option) for r in rapports]
-    return "\n".join(parts)
+        return to_markdown(rapports[0], commande=commande)
+    duree = sum(r.duree_s for r in rapports)
+    head = [
+        f"# {TITRE}",
+        "",
+        f"Généré le {datetime.now():%d/%m/%Y à %H:%M} par `{commande}` en {duree:.0f} s. "
+        "Données 100 % synthétiques (générateur du dépôt), fournisseur IA **mock** "
+        "(déterministe, sans réseau).",
+        "",
+        *_synthese(rapports),
+        "",
+    ]
+    parts = [
+        to_markdown(r, f"{TITRE} — {get_domain(r.domaine).libelle}", commande) for r in rapports
+    ]
+    return "\n".join([*head, *parts])
 
 
 def _pct(s: Score) -> str:
     return f"{s.pct:.1f} %" if s.total else "—"
 
 
-def to_markdown(res: Rapport, titre: str = TITRE, option_domaine: str = "") -> str:
-    """Report of one domain. ``option_domaine`` (`` --domaine x``) goes into the command line
-    when the run was restricted to some domains (see ``markdown_domaines``)."""
+def to_markdown(res: Rapport, titre: str = TITRE, commande: str | None = None) -> str:
+    """Report of one domain. ``commande``: the command line that gave it (default: the one
+    for this domain alone, see ``command_line``)."""
     st = res.pipeline["statuts"]
     termines = st.get("COMMITTED", 0)
+    domain = get_domain(res.domaine)
+    t = domain.benchmark.report
     lines = [
         f"# {titre}",
         "",
-        f"Généré le {datetime.now():%d/%m/%Y à %H:%M} par `python scripts/benchmark.py"
-        f"{option_domaine} --n {res.n} --seed {res.seed}"
-        + (f" --liasses {res.liasses['n']}" if res.liasses else "")
-        + (f" --scans-abimes {res.scans_abimes['n']}" if res.scans_abimes else "")
-        + f"` en {res.duree_s:.0f} s. Données 100 % synthétiques "
+        f"Généré le {datetime.now():%d/%m/%Y à %H:%M} par "
+        f"`{commande or command_line([res])}` en {res.duree_s:.0f} s. Données 100 % synthétiques "
         "(générateur du dépôt), fournisseur IA **mock** (déterministe, sans réseau) sauf section "
         "« mode réel ».",
         "",
@@ -545,8 +640,8 @@ def to_markdown(res: Rapport, titre: str = TITRE, option_domaine: str = "") -> s
         "",
         "Chaque valeur extraite est comparée à ce qui est **écrit** dans le PDF (vérité terrain "
         "`attendu`) : texte insensible à la casse et aux espaces, nombres à l'identique, unités "
-        "comparées après normalisation de l'écriture (pas de conversion). Les points de contrôle "
-        "et matériaux sont appariés par code / libellé.",
+        "comparées après normalisation de l'écriture (pas de conversion)."
+        + (f" {t.pairing}" if t.pairing else ""),
         "",
         "### Par source",
         "",
@@ -557,13 +652,13 @@ def to_markdown(res: Rapport, titre: str = TITRE, option_domaine: str = "") -> s
         lines.append(f"| {src} | {_pct(s)} | {s.total} |")
     lines += [
         "",
-        "### Par type de diagnostic",
+        f"### Par type de {t.type_label}",
         "",
         "| Type | Champs exacts | Total |",
         "|---|---|---|",
     ]
-    for t, s in sorted(res.par_type.items()):
-        lines.append(f"| {t} | {_pct(s)} | {s.total} |")
+    for type_code, s in sorted(res.par_type.items()):
+        lines.append(f"| {type_code} | {_pct(s)} | {s.total} |")
     lines += [
         "",
         "### Localisation des valeurs dans la page",
@@ -580,9 +675,7 @@ def to_markdown(res: Rapport, titre: str = TITRE, option_domaine: str = "") -> s
         lines.append(f"| {src} | {_pct(s)} | {s.total} |")
     lines += [
         "",
-        "Par champ (PDF texte et scannés ensemble), du moins au mieux localisé. Les valeurs "
-        "codées (`CONFORME`, `ABSENCE`…) sont cherchées sous leur forme écrite (« C », « Non », "
-        "« Non exposé », « il n'a pas été repéré »…), les dates sous leur format imprimé.",
+        f"Par champ (PDF texte et scannés ensemble), du moins au mieux localisé. {t.located_as}",
         "",
         "| Champ | Valeurs localisées | Total |",
         "|---|---|---|",
@@ -602,10 +695,7 @@ def to_markdown(res: Rapport, titre: str = TITRE, option_domaine: str = "") -> s
         + f" (en {res.pipeline['duree_s']} s ; reprises : {res.pipeline['reprises_structure']} "
         f"de structure, {res.pipeline['reprises_donnees']} de données).",
         "",
-        f"**Taux de validation automatique : {100 * termines / res.n:.1f} %.** Les rapports en "
-        "revue le sont surtout pour des désaccords d'identité avec la base de référence "
-        "(variantes d'écriture systématiques d'un cabinet ou d'une ville, faute dans la "
-        "référence) : la règle « fiabilité d'abord » les fait arbitrer par un humain.",
+        f"**Taux de validation automatique : {100 * termines / res.n:.1f} %.** {t.review_reasons}",
         "",
         "### Par type de fichier",
         "",
@@ -643,11 +733,10 @@ def to_markdown(res: Rapport, titre: str = TITRE, option_domaine: str = "") -> s
         "",
         "## 4. Exactitude de la base finale",
         "",
-        "Diagnostics versés (vue `v_diagnostics_complets`) comparés à la vérité **canonique** "
-        "(noms de la référence, unités canoniques, classe recalculée si le document se trompait). "
-        "Tolérance de 5 % sur les nombres.",
+        f"{t.committed_intro} (vue `{domain.view.name}`) comparés à la vérité "
+        f"**canonique** ({t.canonical}). {t.tolerance}",
         "",
-        "| Champ | Exact | Diagnostics |",
+        f"| Champ | Exact | {t.committed_label} |",
         "|---|---|---|",
     ]
     for f, s in sorted(res.base.items()):
@@ -689,24 +778,7 @@ def to_markdown(res: Rapport, titre: str = TITRE, option_domaine: str = "") -> s
         lines += [f"| {k} | {_pct(v)} |" for k, v in sorted(r["par_source"].items())]
     lines += _liasses_markdown(res.liasses)
     lines += _abimes_markdown(res.scans_abimes)
-    lines += [
-        "",
-        "## Limites",
-        "",
-        "- Le mode mock connaît le vocabulaire des quatre cabinets fictifs : sa précision sur les "
-        "PDF texte mesure surtout la chaîne (texte, routage, schéma, qualité), pas une IA.",
-        "- Les reprises du mode mock sont déterministes : relancer ne change pas le résultat. "
-        "Elles restent comptées dans le coût, comme elles le seraient avec un vrai modèle.",
-        "- Une classe énergie imprimée en contradiction avec la consommation (erreur volontaire "
-        "du générateur) est versée **telle qu'écrite** : l'IA ne corrige jamais un verdict. Le "
-        "moteur qualité la signale (critère de cohérence) ; c'est l'écart visible sur "
-        "`classe_energie` en section 4.",
-        "- Les reprises « données » (section 2) rejouent une extraction identique en mode mock ; "
-        "avec un vrai modèle, elles ont une chance de corriger une lecture.",
-        "- Le relecteur simulé ne se trompe jamais ; un humain réel peut créer un mauvais alias "
-        "(supprimable en administration).",
-        "",
-    ]
+    lines += ["", "## Limites", "", *(f"- {limit}" for limit in t.limits), ""]
     return "\n".join(lines)
 
 

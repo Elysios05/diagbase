@@ -1,9 +1,11 @@
 """Benchmark DiagBase on the synthetic demo PDFs and publish docs/resultats.md.
 
-Usage : python scripts/benchmark.py [--domaine CODE ...] [--n 200] [--seed 42] [--reel]
-                                [--n-reel 20] [--docx-ratio 0.15] [--liasses 10] [--scans-abimes 20]
+Usage : python scripts/benchmark.py [--domaine CODE ...] [--n 200] [--n-vitrine 30] [--seed 42]
+                                [--reel] [--n-reel 20] [--docx-ratio 0.15] [--liasses 10]
+                                [--scans-abimes 20]
 
-Sans --domaine, tous les domaines du registre sont mesurés (l'immobilier en premier) ; les
+Sans --domaine, tous les domaines du registre sont mesurés (l'immobilier en premier). --n est le
+nombre de documents du domaine phare (l'immobilier), --n-vitrine celui de chaque vitrine. Les
 liasses et les scans abîmés ne concernent que les domaines qui les déclarent.
 """
 
@@ -13,7 +15,7 @@ import argparse
 import logging
 from pathlib import Path
 
-from diagbase.benchmark import markdown_domaines, ordered_domains, run_domaines
+from diagbase.benchmark import N_VITRINE, markdown_domaines, ordered_domains, run_domaines
 from diagbase.domaines import DOMAINES
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +29,13 @@ def main() -> None:
         choices=list(DOMAINES),
         help="domaine à mesurer (répétable ; défaut : tous)",
     )
-    parser.add_argument("--n", type=int, default=200)
+    parser.add_argument("--n", type=int, default=200, help="documents de l'immobilier")
+    parser.add_argument(
+        "--n-vitrine",
+        type=int,
+        default=N_VITRINE,
+        help=f"documents de chaque vitrine (défaut : {N_VITRINE})",
+    )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--reel", action="store_true", help="mesurer aussi un vrai modèle")
     parser.add_argument("--n-reel", type=int, default=20)
@@ -51,6 +59,7 @@ def main() -> None:
     rapports = run_domaines(
         args.travail,
         domaines,
+        n_vitrine=args.n_vitrine,
         n=args.n,
         seed=args.seed,
         reel=args.reel,
