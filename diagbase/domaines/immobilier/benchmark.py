@@ -9,7 +9,14 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from diagbase.benchmark_domaine import BenchmarkSpec, Score
+from diagbase.benchmark_domaine import (
+    LIMIT_DATA_RETRIES,
+    LIMIT_MOCK_RETRIES,
+    LIMIT_PERFECT_REVIEWER,
+    BenchmarkSpec,
+    ReportTexts,
+    Score,
+)
 from diagbase.normalisation import normalize_key
 from diagbase.unites import UnknownUnit, to_canonical
 
@@ -70,8 +77,43 @@ def check_committed(session: Session, by_file: dict[str, dict[str, Any]]) -> dic
     return scores
 
 
+REPORT = ReportTexts(
+    type_label="diagnostic",
+    committed_label="Diagnostics",
+    committed_intro="Diagnostics versés",
+    pairing="Les points de contrôle et matériaux sont appariés par code / libellé.",
+    located_as=(
+        "Les valeurs codées (`CONFORME`, `ABSENCE`…) sont cherchées sous leur forme écrite "
+        "(« C », « Non », « Non exposé », « il n'a pas été repéré »…), les dates sous leur "
+        "format imprimé."
+    ),
+    review_reasons=(
+        "Les rapports en revue le sont surtout pour des désaccords d'identité avec la base de "
+        "référence (variantes d'écriture systématiques d'un cabinet ou d'une ville, faute dans "
+        "la référence) : la règle « fiabilité d'abord » les fait arbitrer par un humain."
+    ),
+    canonical=(
+        "noms de la référence, unités canoniques, classe recalculée si le document se trompait"
+    ),
+    limits=(
+        "Le mode mock connaît le vocabulaire des quatre cabinets fictifs : sa précision sur les "
+        "PDF texte mesure surtout la chaîne (texte, routage, schéma, qualité), pas une IA.",
+        LIMIT_MOCK_RETRIES,
+        "Une classe énergie imprimée en contradiction avec la consommation (erreur volontaire "
+        "du générateur) est versée **telle qu'écrite** : l'IA ne corrige jamais un verdict. Le "
+        "moteur qualité la signale (critère de cohérence) ; c'est l'écart visible sur "
+        "`classe_energie` en section 4.",
+        LIMIT_DATA_RETRIES,
+        LIMIT_PERFECT_REVIEWER,
+    ),
+)
+
 BENCHMARK = BenchmarkSpec(
     field_kinds=FIELD_KINDS,
     check_committed=check_committed,
     options=frozenset({"liasses", "scans_abimes"}),
+    values_match=values_match,
+    # Required fields a report may lack; the reviewer reads them on the PDF.
+    manual_fields=("bien.lot", "diagnostiqueur.numero_certification", "bien.annee_construction"),
+    report=REPORT,
 )

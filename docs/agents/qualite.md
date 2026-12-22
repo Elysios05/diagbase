@@ -146,3 +146,24 @@ Aucune en attente (seuil de couverture tranché : global 80 %).
   `docs/domaines.md` §2.2 et §3.1 mis à jour. Immobilier identique à main ; factures `--n 30` : `lignes.*`
   passent de 0 % à 96,6 %. Tests : `tests/qualite/test_benchmark_listes.py`. Reste : `values_match` en import
   de haut niveau, mesures d'extraction encore immobilières.
+- **22 déc — issue #206 (P3-3, benchmark et e2e par vitrine)**, branche `qualite/issue-206-benchmark-vitrines`.
+  `BenchmarkSpec` gagne trois champs facultatifs (mandat du chef, `docs/domaines.md` §2.2) : `values_match`
+  (comparaison du relecteur simulé, défaut `same_value`), `manual_fields` (champs que le relecteur saisit quand une
+  erreur bloquante les nomme : les trois champs immobiliers sortent de `simulate_review`) et `report`
+  (`ReportTexts` : mots du rapport par domaine, défauts génériques). `simulate_review(…, domaine)` et `to_markdown`
+  ne contiennent plus rien d'immobilier (hors sections liasses / scans abîmés, options de l'immobilier seul). Le
+  relecteur simulé ne tranche jamais un écart écrit dans le document (le rapport reste en revue) : comportement
+  inchangé, désormais compté (`statuts_finaux`). `docs/resultats.md` : en-tête (commande, tableau « Synthèse »
+  des 4 domaines) puis une section par domaine, l'immobilier en tête ; `--n` = immobilier, `--n-vitrine`
+  (défaut 30) = chaque vitrine. `scripts/compare_resultats.py --domaine CODE` compare une section. Vérifié : section
+  immobilier **identique à main** ; une ligne diffère du rapport commité le 11 déc (scans abîmés « bruit », verdicts
+  en revue 13 → 17), due à 9bd2512 (#128, alerte sur les verdicts illisibles des scans, fusionné le 17 déc ;
+  trouvé par bisection). Vitrines identiques aux mesures des PR du chef (factures 13/30 versés, 5 économisées ;
+  baux 10/30, 9 ; contrôles 18/30, 4). `diagbase demo --domaine CODE|tous` (`cli.demo`, `cli.seed_vitrine`,
+  mandat du chef ; défaut inchangé) ; le worker Docker charge `--domaine tous` (200 + 30 par vitrine, décision
+  d'Alexandre du 11 déc ; vérifié par le workflow `docker`). Parcours factures par l'API
+  (`tests/qualite/test_parcours_factures_api.py`, en processus, ≈ 4 s) : dépôt avec `domaine="factures"`, revue
+  avec alias de fournisseur, correction en chaîne de l'autre facture, question par `nlsql.service.ask` ; la même
+  question par `/api/requetes/question` est en `xfail(strict=True)` tant que #205 ne transmet pas `domaine`
+  (retirer le marqueur à la fusion de #205). Empreintes identiques. Reste : captures par domaine et e2e écran
+  (après #205) ; `diagbase demo --domaine` à citer dans le guide développeur / README (chef, P3-4).

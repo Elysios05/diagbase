@@ -8,7 +8,14 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from diagbase.benchmark_domaine import BenchmarkSpec, Score
+from diagbase.benchmark_domaine import (
+    LIMIT_DATA_RETRIES,
+    LIMIT_MOCK_RETRIES,
+    LIMIT_PERFECT_REVIEWER,
+    BenchmarkSpec,
+    ReportTexts,
+    Score,
+)
 from diagbase.normalisation import normalize_key
 
 FIELD_KINDS: dict[str, str] = {
@@ -58,4 +65,34 @@ def check_committed(session: Session, by_file: dict[str, dict[str, Any]]) -> dic
     return scores
 
 
-BENCHMARK = BenchmarkSpec(field_kinds=FIELD_KINDS, check_committed=check_committed)
+REPORT = ReportTexts(
+    committed_label="Baux",
+    committed_intro="Baux versés",
+    pairing="Les locataires sont appariés par leur nom.",
+    review_reasons=(
+        "Les baux en revue le sont pour une variante d'écriture d'un bailleur (désaccord avec la "
+        "base de référence) ou un écart écrit dans le bail (dépôt de garantie, durée, forfait de "
+        "charges, dates, loyer au m²) : tout écart est bloquant, un humain tranche."
+    ),
+    canonical=(
+        "nom du bailleur de la référence, loyer ramené au mois et fin de bail calculés au versement"
+    ),
+    tolerance="Montants au centime près.",
+    limits=(
+        "Le mode mock connaît les deux mises en page du générateur : sa précision sur les PDF "
+        "texte mesure surtout la chaîne (texte, routage, schéma, qualité), pas une IA.",
+        LIMIT_MOCK_RETRIES,
+        "Un écart écrit dans un bail (durée trop courte, dépôt trop élevé…) n'est jamais "
+        "corrigé : le relecteur simulé ne tranche pas à la place d'un humain, le bail reste en "
+        "revue. Les règles légales sont simplifiées, sans cas particuliers.",
+        LIMIT_DATA_RETRIES,
+        LIMIT_PERFECT_REVIEWER,
+    ),
+)
+
+BENCHMARK = BenchmarkSpec(
+    field_kinds=FIELD_KINDS,
+    check_committed=check_committed,
+    values_match=values_match,
+    report=REPORT,
+)

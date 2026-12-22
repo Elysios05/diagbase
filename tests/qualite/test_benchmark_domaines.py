@@ -62,10 +62,14 @@ def test_optional_measures_only_go_to_the_domains_that_declare_them(
         "liasses": 3,
         "scans_abimes": 2,
     }
+    # The showcases get their own count (30 by default, issue #206), not the flagship's.
     for call, code in zip(
         calls[1:], ("factures", "baux", "controle_technique", "fictif"), strict=True
     ):
-        assert call == {"work": tmp_path / code, "domaine": code, "n": 5, "seed": 1}
+        assert call == {"work": tmp_path / code, "domaine": code, "n": 30, "seed": 1}
+    calls.clear()
+    run_domaines(tmp_path, ["factures"], n_vitrine=7, n=5, seed=1)
+    assert calls == [{"work": tmp_path / "factures", "domaine": "factures", "n": 7, "seed": 1}]
 
 
 def test_run_refuses_an_undeclared_option(fictif: str, tmp_path: Path) -> None:
@@ -92,12 +96,40 @@ def test_markdown_of_one_or_several_domains(
         [res], restricted=True
     )
 
-    # Several domains: one report after the other, in the given order, titled by domain.
-    autre = dataclasses.replace(res, domaine=fictif)
+    # Several domains: a head with the command and one summary row per domain, then one
+    # report after the other, in the given order, titled by domain (issue #206).
+    autre = dataclasses.replace(res, domaine=fictif, n=2)
     md = markdown_domaines([res, autre])
     titles = [line for line in md.splitlines() if line.startswith("# ")]
     assert titles == [
+        "# Résultats du benchmark",
         "# Résultats du benchmark — Diagnostics immobiliers",
         "# Résultats du benchmark — Domaine fictif",
     ]
     assert md.count("## En bref") == 2
+    assert md.count("`python scripts/benchmark.py --n 4 --n-vitrine 2 --seed 3`") == 3
+    head = md.split("# Résultats du benchmark — ")[0]
+    assert "## Synthèse" in head
+    assert "| Diagnostics immobiliers | 4 |" in head
+    assert "| Domaine fictif | 2 |" in head
+
+
+def test_command_line() -> None:
+    def rapport(code: str, n: int, **kw: Any) -> Rapport:
+        return Rapport(domaine=code, n=n, seed=42, **kw)
+
+    immo = rapport("immobilier", 200, liasses={"n": 10}, scans_abimes={"n": 20})
+    factures, baux = rapport("factures", 30), rapport("baux", 30)
+    assert benchmark.command_line([immo, factures, baux]) == (
+        "python scripts/benchmark.py --n 200 --seed 42 --liasses 10 --scans-abimes 20"
+    )
+    assert benchmark.command_line([factures], restricted=True) == (
+        "python scripts/benchmark.py --domaine factures --seed 42"
+    )
+    assert benchmark.command_line([rapport("baux", 12)], restricted=True) == (
+        "python scripts/benchmark.py --domaine baux --n-vitrine 12 --seed 42"
+    )
+    assert benchmark.command_line([immo], restricted=True) == (
+        "python scripts/benchmark.py --domaine immobilier --n 200 --seed 42 --liasses 10 "
+        "--scans-abimes 20"
+    )
