@@ -147,15 +147,10 @@ def test_parcours_factures(
     assert {tuple(ligne) for ligne in rep.resultat.lignes} == {(canonique, 2)}
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="#205 : la route /api/requetes/question ne transmet pas encore `domaine` à ask()",
-)
 def test_question_factures_par_api(
     client: TestClient, settings: Settings, factures: tuple[Path, list[dict[str, Any]]]
 ) -> None:
-    """The same question through the API. Expected to fail until #205 wires ``domaine``;
-    strict, so the marker must go when it does."""
+    """The same question through the API, which forwards ``domaine`` since #205."""
     canonique = parcours(client, settings, factures)
     r = client.post(
         "/api/requetes/question",
