@@ -155,3 +155,80 @@ réseau. Sa précision mesure la chaîne, pas un modèle ; le benchmark sait mes
 Vérifiés côté serveur sur chaque route ; un test parcourt toutes les routes et échoue si l'une
 ne déclare pas son rôle. Un compte inconnu est Lecteur (règle de la spécification) ; un
 visiteur non connecté aussi. Le dernier administrateur ne peut pas être rétrogradé.
+
+## Contraintes en base et index mesurés (#132)
+
+Décision d'Alexandre (11 déc) : la base vérifie elle-même la cohérence, et on n'ajoute un index
+que s'il fait gagner nettement, mesures à l'appui.
+
+**Contraintes** (migration `0017`, liste dans `docs/modele.md` §7.1) : 25 `CHECK` sur 16 tables
+des quatre domaines, uniquement pour des règles que le code garantit déjà (statut connu, rôle
+connu, compteurs positifs, pages de liasse cohérentes, validité après la visite, confiance entre
+0 et 1, durée de bail positive…). Une contrainte ne remplace jamais un contrôle qui envoie en
+revue : ce qui vient du document et peut être faux (échéance avant la date de facture, montants,
+kilométrage, validité d'une contre-visite calculée depuis une date lue) reste un contrôle du
+moteur qualité, pas une contrainte — sinon une validation forcée planterait au versement.
+Écartés pour l'instant : les codes de domaine et de type (le registre grandit, chaque ajout
+demanderait une migration) ; les décisions de revue (vocabulaire de l'équipe Contrôle) ;
+`passages` (reconstruire la table sous SQLite toucherait l'index plein texte, pour une règle
+évidente du découpage). Deux règles prévues sont **en attente** car des tests d'autres équipes
+écrivent des valeurs hors règle : score du rapport entre 0 et 100 (un test le corrompt de +7) et
+archétype d'un diagnostic (des fixtures écrivent `"classe"`) — voir l'issue #132.
+
+Sous SQLite, ajouter un `CHECK` reconstruit la table (`batch_alter_table`) ; la migration coupe
+les clés étrangères pendant la reconstruction, sinon supprimer l'ancienne `rapports` échoue (lignes
+du journal qui la référencent) ou efface en cascade ses passages et son historique.
+
+**Index : méthode.** PostgreSQL 16 local, démo `diagbase demo --domaine tous --n 1000
+--n-vitrine 100` (1 319 rapports, 11 064 lignes de journal, 2 219 scores, 741 diagnostics). Les
+requêtes sont les **vraies** : 184 requêtes distinctes capturées en appelant l'API (écrans Suivi —
+tous domaines, par statut, par domaine —, détail d'un rapport, file de revue et tri, tableau de
+bord par domaine, journal, doublons) et les exemples de questions des quatre domaines (SQL
+produit et requêtes du dictionnaire sur les vues). Chaque requête passe en `EXPLAIN ANALYZE`,
+avec et sans l'index **en alternance** (index créé dans une transaction puis annulé, 20 tours,
+médiane) : la charge de la machine touche les deux côtés pareil. Même mesure sur une copie
+synthétique ×10 (rapports, journal et scores dupliqués : 13 190 rapports) pour voir la tendance.
+
+**Règle** : on garde un index s'il rend une requête d'écran au moins 4 fois plus rapide et lui fait
+gagner au moins 0,5 ms sur la démo, si le gain grandit avec le volume, et s'il ne ralentit aucun
+écran au-delà du bruit une fois les index retenus en place.
+
+Temps base de données par écran (somme des médianes, ms) :
+
+| Écran | Démo, sans | Démo, avec | ×10, sans | ×10, avec |
+|---|---:|---:|---:|---:|
+| Suivi (liste et compteurs) | 4,48 | 1,41 | 32,70 | 3,79 |
+| File de revue | 2,70 | 2,78 | 11,16 | 11,64 |
+| Tableau de bord | 9,77 | 9,65 | 68,09 | 58,73 |
+| Détail d'un rapport | 0,20 | 0,27 | 0,19 | 0,18 |
+| Questions (4 domaines, 97 requêtes) | 26,51 | 25,74 | 27,62 | 27,75 |
+
+Requêtes qui changent de plan (ms, démo puis ×10) :
+
+| Requête (écran) | Index utilisé | Démo | ×10 |
+|---|---|---|---|
+| 100 derniers rapports, tous domaines (Suivi) | `ix_rapports_maj_le` | 0,94 → 0,07 | 6,37 → 0,06 |
+| 100 derniers d'un statut (Suivi) | `ix_rapports_maj_le` | 1,00 → 0,13 | 7,04 → 0,11 |
+| 100 derniers de l'immobilier (Suivi) | `ix_rapports_domaine_maj_le` | 0,90 → 0,25 | 6,71 → 0,24 |
+| compteurs par statut de l'immobilier (Suivi) | `ix_rapports_domaine_statut` | 0,85 → 0,17 | 6,93 → 1,06 |
+| plus ancien rapport d'un statut (Tableau de bord) | `ix_rapports_maj_le` | 0,44 → 0,05 | 3,68 → 0,05 |
+| idem pour un domaine (Tableau de bord) | `ix_rapports_domaine_maj_le` | 0,50 → 0,05 | 4,67 → 0,05 |
+
+**Retenus** (sur `rapports`) : `ix_rapports_maj_le`, `ix_rapports_domaine_maj_le`,
+`ix_rapports_domaine_statut`. Le premier seul ralentissait les requêtes « statut + domaine » d'une
+vitrine (0,08 → 0,45 ms : le planificateur parcourait tout l'ordre chronologique) ; le deuxième
+corrige cela. Petit recul toléré : identifiants en revue de l'immobilier sur la copie ×10
+(4,7 → 5,3 ms, la quasi-totalité des lignes) ; sur la démo, la même requête passe de 0,44 à 0,18 ms.
+
+**Écartés** (aucun gain mesurable, ou dans le bruit) : `journal (rapport_id, horodatage)` (dernière
+action des rapports en revue), `journal (horodatage, etat_avant, etat_apres)` (débit du tableau de
+bord), `scores_historique (rapport_id, calcule_le)`, `rapports (statut, domaine)` (équivalent à
+`(domaine, statut)`, un peu moins bon). **Questions** : aucun index ; les requêtes sur les vues
+lisent toute la table (agrégats, valeurs distinctes) et prennent moins de 1,5 ms chacune à la
+démo ; un index ne change pas leur plan.
+
+Coût : chaque changement d'état met à jour `maj_le`, donc deux index de plus à tenir à chaque
+transition ; le benchmark (SQLite, 200 documents de l'immobilier) n'en montre pas le coût : 153 s,
+contre 154 s sur `main` sur la même machine. À noter pour plus
+tard : `ix_rapports_domaine` (migration 0011) est désormais le début de deux index et pourrait
+être retiré.
