@@ -327,6 +327,10 @@ def read_mock(texte: str, type_code: str, ocr: bool) -> dict[str, Any]:
     return payload
 
 
+# Double reading (#217): the result and the defects (their severity), read twice when it is on.
+CRITICAL_FIELDS: tuple[str, ...] = ("resultat.verdict", "resultat.defaillances")
+
+
 EXTRACTION = ExtractionSpec(
     intro=INTRO,
     deduction_examples=DEDUCTION_EXAMPLES,
@@ -339,4 +343,5 @@ EXTRACTION = ExtractionSpec(
     field_labels=FIELD_LABELS,
     written_forms=WRITTEN_FORMS,
     vocabulary_fields=frozenset({"verdict", "gravite"}),
+    critical_fields=CRITICAL_FIELDS,
 )

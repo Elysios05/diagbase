@@ -222,7 +222,20 @@ class ExtractionSpec:
     vocabulary_fields: frozenset[str]  # fields whose value is a controlled vocabulary
     negatable_values: frozenset[str]  # values never matched after « non » / « pas »
     glued_fields: dict[str, str]  # verdict audit: list -> field the OCR may glue to the row key
+    critical_fields: tuple[str, ...]  # double reading (#217): paths, or lists of Domain.lists
 ```
+
+**Champs critiques et double lecture (#217).** `critical_fields` (facultatif, vide par défaut) nomme les champs
+qu'une seconde lecture indépendante confirme quand `DIAGBASE_DOUBLE_LECTURE=true` : un chemin pointé
+(`resultat.classe_energie`, `total_ttc`) ou le chemin d'une liste de `Domain.lists` (`resultat.defaillances` :
+le verdict de chaque ligne, appariée par sa clé ; une liste sans verdict n'est pas relue). Un chemin absent du
+schéma d'un type est ignoré pour ce type. Déclarés : immobilier — verdicts et classes (`classe_energie`,
+`classe_ges`, `presence_*`, `points_controle`, `materiaux`, `risques`) ; factures — `total_ht`, `total_tva`,
+`total_ttc`, `date_echeance` ; contrôles techniques — `resultat.verdict`, `resultat.defaillances` ; baux —
+`loyer_hc`, `depot_garantie`, `duree`. Accord (comparaison normalisée) : rien ne change. Désaccord : le champ est
+vidé (jamais de choix entre les deux lectures) et l'alerte `lectures en désaccord : <champ> (1re lecture « … »,
+2de lecture « … »)` le bloque en revue comme un verdict illisible ; l'emplacement de chaque lecture est dans
+`Rapport.positions` sous `<champ>#1` et `<champ>#2`. Code : `diagbase/extraction/double_lecture.py`.
 
 ```python
 # diagbase/quality/domaine.py  (Contrôle)
