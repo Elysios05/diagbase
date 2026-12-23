@@ -619,6 +619,32 @@ class AliasDictionnaire(Base):
     decide_le: Mapped[datetime | None] = mapped_column(DateTime)
 
 
+class JetonMcp(Base):
+    """Personal token of the MCP server (issue #216), created by an administrator.
+
+    Only the SHA-256 of the token is stored (``empreinte``); the token itself is shown once, at
+    creation. The role is not stored: it is read from the account at every call, so a role
+    change or a deactivated account applies at once. ``prefixe`` (the first characters) lets an
+    administrator recognise a token in the list without being able to use it.
+    """
+
+    __tablename__ = "jetons_mcp"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    utilisateur_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"), index=True)
+    libelle: Mapped[str] = mapped_column(String(120))
+    empreinte: Mapped[str] = mapped_column(String(64), unique=True)
+    prefixe: Mapped[str] = mapped_column(String(16))
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    cree_par: Mapped[str] = mapped_column(String(80))
+    expire_le: Mapped[datetime | None] = mapped_column(DateTime)
+    revoque_le: Mapped[datetime | None] = mapped_column(DateTime)
+    revoque_par: Mapped[str | None] = mapped_column(String(80))
+    derniere_utilisation: Mapped[datetime | None] = mapped_column(DateTime)
+
+    utilisateur: Mapped[Utilisateur] = relationship()
+
+
 class Parametre(Base):
     """Runtime configuration editable by administrators (e.g. quality threshold)."""
 

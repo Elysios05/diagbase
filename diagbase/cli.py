@@ -1,4 +1,5 @@
-"""Command line: ``diagbase worker | init | demo | sauvegarde | restauration | purge-journal``."""
+"""Command line: ``diagbase worker | init | demo | sauvegarde | restauration | purge-journal |
+passages | mcp``."""
 
 from __future__ import annotations
 
@@ -168,6 +169,9 @@ def main() -> None:
     ps = sub.add_parser("passages", help="recherche plein texte : passages des documents")
     ps.add_argument("--reconstruire", action="store_true", help="recalcule tous les passages")
     ps.add_argument("--chercher", default=None, help="essaie une recherche (10 résultats)")
+    from diagbase.mcp import cli as mcp_cli
+
+    mcp_cli.ajouter_parser(sub)
     args = parser.parse_args()
     if args.cmd == "worker":
         worker(args.once)
@@ -188,6 +192,8 @@ def main() -> None:
         from diagbase import passages
 
         raise SystemExit(passages.run_cli(args))
+    elif args.cmd == "mcp":
+        raise SystemExit(mcp_cli.run_cli(args))
 
 
 if __name__ == "__main__":  # pragma: no cover
