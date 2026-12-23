@@ -3,12 +3,22 @@ import type { AideEcran } from "./types";
 export const aideTableau: AideEcran = {
   titre: "Tableau de bord",
   intro:
-    "La page d'accueil résume l'activité : volumes, rapports à revoir, avancement du traitement et santé du système.",
+    "La page d'accueil résume l'activité du domaine choisi en haut de l'écran : ce qui attend une décision, les chiffres clés, puis l'avancement du traitement et la santé du système. Sa couleur et son illustration changent avec le domaine.",
   etapes: [
     {
       texte:
-        "Les quatre chiffres du haut donnent l'essentiel. « À revoir » ouvre directement la liste des rapports qui attendent une personne.",
+        "Les quatre chiffres du haut donnent l'essentiel. « À revoir » ouvre directement la liste des rapports qui attendent une personne. Le quatrième dépend du domaine : documents qui expirent sous 90 jours, ou rapports rejetés pour les factures (qui n'ont pas de validité).",
       cible: "tableau-indicateurs",
+    },
+    {
+      texte:
+        "« À traiter en priorité » liste les premiers rapports de la file de revue, dans le même ordre que l'écran « Revue », avec ce qu'il reste à trancher.",
+      cible: "accueil-priorites",
+    },
+    {
+      texte:
+        "À côté, le bloc du domaine compte les documents versés par type ; pour les factures, il montre aussi les variantes de fournisseurs apprises par la revue.",
+      cible: "accueil-domaine",
     },
     {
       texte:
@@ -42,7 +52,7 @@ export const aideTableau: AideEcran = {
   ],
   fonctions: [
     "Les chiffres se mettent à jour tout seuls ; la progression est relue toutes les 5 secondes.",
-    "Le coût IA est une estimation du prix des appels au modèle d'IA.",
+    "Le coût IA (bloc « Coût IA estimé », en bas de page) est une estimation du prix des appels au modèle d'IA.",
   ],
   faq: [
     {

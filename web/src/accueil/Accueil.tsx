@@ -153,7 +153,11 @@ export function Priorites() {
   const rapports = priorites.data?.slice(0, NB_PRIORITES) ?? [];
 
   return (
-    <section className="carte bloc-priorites apparition" aria-labelledby="titre-priorites">
+    <section
+      className="carte bloc-priorites apparition"
+      aria-labelledby="titre-priorites"
+      data-aide="accueil-priorites"
+    >
       <div className="bloc-tete">
         <h2 id="titre-priorites">À traiter en priorité</h2>
         <Link to={relecteur ? "/revue" : "/suivi?statut=REVIEW_REQUIRED"}>Tout voir</Link>
@@ -224,7 +228,11 @@ export function BlocDomaine({ d }: { d: TableauDeBord }) {
   const titreTypes = domaine === IMMOBILIER || domaine === null ? "Diagnostics par type" : "Documents par type";
 
   return (
-    <section className="carte bloc-domaine apparition" aria-labelledby="titre-bloc-domaine">
+    <section
+      className="carte bloc-domaine apparition"
+      aria-labelledby="titre-bloc-domaine"
+      data-aide="accueil-domaine"
+    >
       {domaine === "factures" && (
         <div className="revue-apprend">
           <h2>La revue apprend</h2>
