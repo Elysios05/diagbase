@@ -27,6 +27,7 @@ from sqlalchemy import (
     event,
     false,
     func,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -652,6 +653,52 @@ class Parametre(Base):
     cle: Mapped[str] = mapped_column(String(80), primary_key=True)
     valeur: Mapped[str] = mapped_column(String(500))
     maj_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow, server_default=func.now())
+
+
+class Webhook(Base):
+    """An address told about report events (issue #215): body signed with ``secret``.
+
+    ``evenements``: list of event codes (``diagbase.webhooks.EVENEMENTS``); ``domaine``: only
+    reports of this domain (None = every domain).
+    """
+
+    __tablename__ = "webhooks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    url: Mapped[str] = mapped_column(String(500))
+    secret: Mapped[str] = mapped_column(String(200))
+    evenements: Mapped[list[str]] = mapped_column(JsonType, default=list)
+    domaine: Mapped[str | None] = mapped_column(String(40))
+    actif: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    cree_par: Mapped[str] = mapped_column(String(80))
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    envois: Mapped[list[EnvoiWebhook]] = relationship(
+        back_populates="webhook", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class EnvoiWebhook(Base):
+    """One delivery of an event to a webhook, retried with growing waits until it succeeds."""
+
+    __tablename__ = "webhook_envois"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    webhook_id: Mapped[int] = mapped_column(
+        ForeignKey("webhooks.id", ondelete="CASCADE"), index=True
+    )
+    evenement: Mapped[str] = mapped_column(String(40))
+    rapport_id: Mapped[int | None] = mapped_column(Integer)  # no FK: the log outlives reports
+    corps: Mapped[str] = mapped_column(Text)  # exact JSON body sent (and signed)
+    statut: Mapped[str] = mapped_column(String(20), default="en_attente")  # envoye | echec
+    tentatives: Mapped[int] = mapped_column(Integer, default=0)
+    prochain_essai: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    dernier_code: Mapped[int | None] = mapped_column(Integer)
+    derniere_erreur: Mapped[str | None] = mapped_column(Text)
+    cree_le: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+    envoye_le: Mapped[datetime | None] = mapped_column(DateTime)
+
+    webhook: Mapped[Webhook] = relationship(back_populates="envois")
 
 
 Index("ix_diagnostics_type_validite", Diagnostic.type_diagnostic, Diagnostic.date_validite)

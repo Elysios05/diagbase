@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
-import { api, type EntreeRevue } from "../api/client";
+import { api, exportRevueUrl, type EntreeRevue } from "../api/client";
 import { CausesFrequentes } from "../components/CausesFrequentes";
+import { LiensExport } from "../components/LiensExport";
 import { useDomaine, useLibelleType } from "../domaine";
 import { frDate } from "../labels";
 import { useMoi } from "../useMoi";
@@ -42,15 +43,18 @@ export function RevueFilePage() {
           File de revue <small>{rapports.length} rapport(s)</small>
         </h1>
         {rapports.length > 0 && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            data-aide="revue-commencer"
-            disabled={commencer.isPending}
-            onClick={() => commencer.mutate()}
-          >
-            Commencer la revue
-          </button>
+          <div className="headline-actions">
+            <LiensExport url={(format) => exportRevueUrl(format, domaine)} />
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-aide="revue-commencer"
+              disabled={commencer.isPending}
+              onClick={() => commencer.mutate()}
+            >
+              Commencer la revue
+            </button>
+          </div>
         )}
       </div>
       {commencer.data?.rapport_id === null && (

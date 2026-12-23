@@ -10,6 +10,8 @@ const LIMITES: LimitesDepot = {
   accept: "application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx",
   taille_max_mo: 50,
   dossier_surveille: "var/inbox",
+  taille_max_archive_mo: 200,
+  max_documents: 200,
 };
 
 /** A single file: one report, no bundle. */
@@ -72,6 +74,24 @@ const REPONSES: Record<string, ResultatDepot> = {
   },
 };
 
+/** A .zip archive: one result per document found in it. */
+const ARCHIVE: ResultatDepot[] = [
+  {
+    fichier: "lot.zip › dossier/a.pdf",
+    action: "cree",
+    rapport_id: 60,
+    message: "« a.pdf » déposé",
+    ...unSeul(60),
+  },
+  {
+    fichier: "lot.zip › ../piege.pdf",
+    action: "refuse",
+    rapport_id: null,
+    message: "« lot.zip › ../piege.pdf » : chemin refusé dans l'archive",
+    ...aucun,
+  },
+];
+
 function pdf(nom: string): File {
   return new File(["%PDF-1.4 fictif"], nom, { type: "application/pdf" });
 }
@@ -90,6 +110,7 @@ function serveur(moi: unknown = RELECTEUR) {
     if (url.pathname === "/api/rapports" && init?.method === "POST") {
       const nom = nomEnvoye(init);
       if (nom === "panne.pdf") return { status: 500, body: { detail: "Erreur interne." } };
+      if (nom === "lot.zip") return { body: { resultats: ARCHIVE } };
       return { body: { resultats: [REPONSES[nom]] } };
     }
     return { status: 404, body: { detail: "inconnu" } };
@@ -161,6 +182,33 @@ describe("DepotPage", () => {
     expect(screen.queryByRole("list", { name: "Fichiers choisis" })).not.toBeInTheDocument();
   });
 
+  it("annonce les archives et détaille le résultat de chaque document d'un .zip", async () => {
+    const fetchMock = serveur();
+    renderApp("/depot");
+
+    expect(
+      await screen.findByText(/Archive \.zip : 200 Mo et 200 documents au plus/),
+    ).toBeInTheDocument();
+    const zip = new File(["PK"], "lot.zip", { type: "application/zip" });
+    Object.defineProperty(zip, "size", { value: 120 * 1024 * 1024 }); // under the archive cap
+    await choisir(zip);
+    expect(screen.queryByText(/Trop volumineux/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Déposer le fichier" }));
+
+    const documents = await screen.findByRole("list", { name: "Documents de lot.zip" });
+    expect(screen.getByText("2 document(s) dans l'archive")).toBeInTheDocument();
+    const lignes = within(documents).getAllByRole("listitem") as HTMLElement[];
+    expect(lignes).toHaveLength(2);
+    expect(lignes[0]).toHaveTextContent("Déposé");
+    expect(within(lignes[0] as HTMLElement).getByRole("link")).toHaveAttribute(
+      "href",
+      "/rapports/60",
+    );
+    expect(lignes[1]).toHaveTextContent("Refusé");
+    expect(lignes[1]).toHaveTextContent("chemin refusé dans l'archive");
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+  });
+
   it("liste les rapports d'une liasse découpée, avec un lien vers chacun", async () => {
     serveur();
     renderApp("/depot");
@@ -200,7 +248,7 @@ describe("DepotPage", () => {
     );
     expect(within(petit as HTMLElement).queryByText(/Trop volumineux/)).not.toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Un fichier dépasse la taille maximale (50 Mo)",
+      "Un fichier dépasse la taille maximale (50 Mo par fichier, 200 Mo par archive)",
     );
 
     // Removing it clears the warning; nothing has been sent yet.
