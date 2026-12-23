@@ -64,6 +64,7 @@ Laisse le terminal ouvert : il affiche les journaux des trois services (`db`, `a
 | Construction très longue ou `Temporary failure resolving` pendant `apt-get` | Réseau lent, VPN, proxy | Relancer ; couper le VPN |
 | `no space left on device` | Disque plein | `docker system prune` (supprime les images inutilisées) puis relancer |
 | `app` reste « starting » puis `dependency failed to start: container app is unhealthy` | Migrations ou base en échec | `docker compose logs app` : lire les dernières lignes ; envoyer la sortie au chef de projet |
+| `collation version mismatch` dans les logs de `db` | Volume créé avec l'ancienne image `postgres:16`, avant pgvector | sans danger ; `docker compose exec db psql -U diagbase -d diagbase -c "REINDEX DATABASE diagbase;"`, puis la même commande avec `"ALTER DATABASE diagbase REFRESH COLLATION VERSION;"` |
 | Page de connexion refusée (« identifiants incorrects ») | Volume d'une ancienne version | `docker compose down -v` puis relancer |
 | `/app/` répond « Interface React non construite » | `web/dist` absent de l'image | `docker compose build --no-cache app`, puis relancer |
 | Le tableau de bord reste vide | Le worker n'a pas démarré ou a planté | `docker compose logs worker` |

@@ -44,7 +44,7 @@ Chaque personne (ou chaque poste) reçoit son propre jeton, créé par un admini
 **qu'une fois** ; la base n'en garde que l'empreinte SHA-256.
 
 ```bash
-diagbase mcp jeton creer --login marie --admin admin --libelle "Claude Desktop, poste de Marie" --jours 180
+diagbase mcp jeton creer --login marie --admin admin --libelle "Claude Desktop, poste de Marie"
 # Jeton n° 3 pour « marie » (Claude Desktop, poste de Marie).
 # Expire : 2027-06-21T10:12:03. Conservez-le : il ne sera plus affiché.
 # dbmcp_…
@@ -53,7 +53,8 @@ diagbase mcp jeton lister [--login marie]      # n°, compte, début du jeton, l
 diagbase mcp jeton revoquer 3 --admin admin    # effet immédiat
 ```
 
-Sans `--jours`, le jeton vaut jusqu'à sa révocation. Le jeton donne les droits **du compte** : un jeton créé
+Le jeton expire après **180 jours**. `--jours 30` change cette durée ; `--sans-expiration` crée un jeton valable
+jusqu'à sa révocation. Il est refusé tant que le mot de passe du compte est provisoire. Le jeton donne les droits **du compte** : un jeton créé
 pour un lecteur ne peut pas déposer.
 
 ## 3. Brancher un client

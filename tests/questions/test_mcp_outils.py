@@ -49,7 +49,10 @@ def test_token_created_hashed_and_resolved_with_the_current_role(session: Sessio
     assert row is not None
     # Only the SHA-256 is stored, never the token.
     assert row.empreinte == empreinte(jeton) and jeton not in (row.empreinte, row.prefixe)
-    assert info.prefixe == jeton[:12] and info.expire_le is None and info.cree_par == "admin"
+    assert info.prefixe == jeton[:12] and info.cree_par == "admin"
+
+    # Valid 180 days unless told otherwise.
+    assert row.expire_le == row.cree_le + timedelta(days=180)
 
     user = utilisateur_du_jeton(session, jeton)
     assert (user.login, user.role, user.authentifie) == ("lecteur", m.Role.LECTEUR, True)
@@ -86,6 +89,17 @@ def test_token_refusals(session: Session) -> None:
     assert revoquer_jeton(session, info.id, "admin").revoque_le == revoque.revoque_le
     with pytest.raises(JetonInvalide, match="révoqué"):
         utilisateur_du_jeton(session, jeton)
+
+
+def test_token_refused_while_the_password_is_provisional(session: Session) -> None:
+    jeton, _ = creer_jeton(session, "lecteur", "poste", "admin")
+    compte = session.scalar(select(m.Utilisateur).where(m.Utilisateur.login == "lecteur"))
+    assert compte is not None
+    compte.mdp_a_changer = True
+    with pytest.raises(JetonInvalide, match="provisoire"):
+        utilisateur_du_jeton(session, jeton)
+    compte.mdp_a_changer = False
+    assert utilisateur_du_jeton(session, jeton).login == "lecteur"
 
 
 def test_only_an_active_admin_manages_tokens(session: Session) -> None:
@@ -359,6 +373,16 @@ def test_cli_tokens(engine: Engine, capsys: pytest.CaptureFixture[str]) -> None:
     assert "révoqué" in capsys.readouterr().out
     assert _cli(["mcp", "jeton", "revoquer", "1", "--admin", "lecteur"]) == 1
     assert "administrateur" in capsys.readouterr().err
+
+
+def test_cli_token_validity(engine: Engine, session: Session) -> None:
+    creer = ["mcp", "jeton", "creer", "--login", "lecteur", "--admin", "admin", "--libelle"]
+    assert _cli([*creer, "defaut"]) == 0
+    assert _cli([*creer, "illimite", "--sans-expiration"]) == 0
+    echeances = {i.libelle: i.expire_le for i in lister_jetons(session)}
+    assert echeances["defaut"] is not None and echeances["illimite"] is None
+    with pytest.raises(SystemExit):  # one or the other
+        _cli([*creer, "x", "--jours", "30", "--sans-expiration"])
 
 
 def test_cli_stdio_needs_the_sdk_and_a_token(

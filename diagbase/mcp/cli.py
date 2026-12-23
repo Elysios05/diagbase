@@ -17,7 +17,13 @@ from typing import Any
 
 from diagbase.db import session_factory
 from diagbase.mcp import sdk_disponible
-from diagbase.mcp.jetons import JetonError, creer_jeton, lister_jetons, revoquer_jeton
+from diagbase.mcp.jetons import (
+    JOURS_DEFAUT,
+    JetonError,
+    creer_jeton,
+    lister_jetons,
+    revoquer_jeton,
+)
 
 VARIABLE_JETON = "DIAGBASE_MCP_JETON"
 SANS_SDK = (
@@ -35,7 +41,20 @@ def ajouter_parser(sub: Any) -> None:
     c.add_argument("--login", required=True, help="compte qui utilisera le jeton")
     c.add_argument("--admin", required=True, help="administrateur qui crée le jeton")
     c.add_argument("--libelle", required=True, help="ex. « Claude Desktop, poste de Marie »")
-    c.add_argument("--jours", type=int, default=None, help="durée de validité (défaut : illimitée)")
+    duree = c.add_mutually_exclusive_group()
+    duree.add_argument(
+        "--jours",
+        type=int,
+        default=JOURS_DEFAUT,
+        help=f"durée de validité (défaut : {JOURS_DEFAUT} jours)",
+    )
+    duree.add_argument(
+        "--sans-expiration",
+        dest="jours",
+        action="store_const",
+        const=None,
+        help="jeton valable jusqu'à sa révocation",
+    )
     li = jetons.add_parser("lister", help="liste les jetons (jamais le jeton lui-même)")
     li.add_argument("--login", default=None)
     r = jetons.add_parser("revoquer", help="révoque un jeton immédiatement")
