@@ -1,7 +1,7 @@
 """webhooks signés et journal de leurs envois (issue #215)
 
-Revision ID: 0020
-Revises: 0019
+Revision ID: 0021
+Revises: 0020
 
 Two new tables, nothing else changes: ``webhooks`` (address, secret, events, optional domain)
 and ``webhook_envois`` (one row per delivery: exact body, attempts, next try, last answer).
@@ -14,8 +14,8 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
-revision: str = "0020"
-down_revision: str | None = "0019"
+revision: str = "0021"
+down_revision: str | None = "0020"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

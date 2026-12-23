@@ -499,8 +499,8 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   10 000 lignes au plus (« tronqué » dans la provenance). L'export d'une réponse à une question existait
   déjà (`POST /api/requetes/export`). Écrans : liens « Exporter en CSV / en Excel » (`LiensExport`, liens
   simples avec le cookie) sur le suivi et la file de revue. **Webhooks** : tables `webhooks` et
-  `webhook_envois` (`models.py`, migration `0020_webhooks`, réversible, une tête ; mandat du chef ;
-  `tests/donnees/test_socle_domaine.py` attend maintenant la tête « 0020 »). Service `diagbase/webhooks.py`
+  `webhook_envois` (`models.py`, migration `0021_webhooks` (renumérotée après `0020_jetons_mcp` de #221), réversible, une tête ; mandat du chef ;
+  `tests/donnees/test_socle_domaine.py` attend maintenant la tête « 0021 »). Service `diagbase/webhooks.py`
   (nouveau fichier, à rattacher à Interface dans `CLAUDE.md`) : file d'envoi (« outbox ») remplie par
   `pipeline.states.transition` dans la même transaction (rapport versé / mis en revue / en erreur, filtre
   d'événement et de domaine, webhook actif), envoi par `run_once` du worker (`envoyer_en_attente`, `FOR

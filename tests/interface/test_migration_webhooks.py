@@ -1,4 +1,4 @@
-"""Migration 0020 (issue #215): the webhook tables come and go, one Alembic head; on
+"""Migration 0021 (issue #215): the webhook tables come and go, one Alembic head; on
 PostgreSQL, a delivery is queued by a transition and sent (rows claimed FOR UPDATE SKIP LOCKED)."""
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def _aller_retour(url: str) -> None:
         colonnes = {c["name"] for c in inspect(eng).get_columns("webhook_envois")}
         modele = {c.name for c in m.EnvoiWebhook.__table__.columns}
         assert colonnes == modele
-        _alembic(url, "downgrade", "0019")
+        _alembic(url, "downgrade", "0020")
         assert not TABLES & set(inspect(eng).get_table_names())
         _alembic(url, "upgrade", "head")
         assert set(inspect(eng).get_table_names()) >= TABLES
