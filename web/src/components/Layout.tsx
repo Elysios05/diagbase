@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { BoutonAide, PanneauAide, useRaccourciAide } from "../aide/Aide";
 import { api } from "../api/client";
-import { DomaineProvider } from "../domaine";
+import { DomaineProvider, useDomaine } from "../domaine";
+import { BoutonTheme, useTheme } from "../theme";
 import { MOI_KEY, useMoi } from "../useMoi";
 import { VisiteProvider } from "../visite/Visite";
 import { CompteurRevue } from "./CompteurRevue";
@@ -12,6 +13,7 @@ import { SelecteurDomaine } from "./SelecteurDomaine";
 /** Page frame: header with navigation, domain selector, account and help button, then the
  *  current screen (<Outlet />), and the help panel of that screen (issue #129). */
 export function Layout() {
+  const { theme, basculer: basculerTheme } = useTheme();
   const [aideOuverte, setAideOuverte] = useState(false);
   const boutonAide = useRef<HTMLButtonElement>(null);
 
@@ -29,33 +31,47 @@ export function Layout() {
 
   return (
     <DomaineProvider>
-      <VisiteProvider>
-        {/* With the panel open, the frame makes room for it so that nothing is hidden. */}
-        <div className={aideOuverte ? "cadre aide-ouverte" : "cadre"}>
-          <header className="topbar">
-            <Link to="/" className="brand">
-              DiagBase
-            </Link>
-            <nav aria-label="Navigation principale" data-aide="navigation">
-              <NavLink to="/tableau-de-bord">Tableau de bord</NavLink>
-              <NavLink to="/questions">Interroger</NavLink>
-              <NavLink to="/assistant">Assistant</NavLink>
-              <NavLink to="/suivi">Suivi</NavLink>
-              <LiensRelecteur />
-            </nav>
-            <div className="topbar-droite">
-              <SelecteurDomaine />
-              <Compte />
-              <BoutonAide ref={boutonAide} ouvert={aideOuverte} onClick={basculerAide} />
-            </div>
-          </header>
-          <main className="page">
-            <EcranOuMotDePasse />
-          </main>
-        </div>
-        <PanneauAide ouvert={aideOuverte} onFermer={fermerAide} />
-      </VisiteProvider>
+      <Theme theme={theme}>
+        <VisiteProvider>
+          {/* With the panel open, the frame makes room for it so that nothing is hidden. */}
+          <div className={aideOuverte ? "cadre aide-ouverte" : "cadre"}>
+            <header className="topbar">
+              <Link to="/" className="brand">
+                DiagBase
+              </Link>
+              <nav aria-label="Navigation principale" data-aide="navigation">
+                <NavLink to="/tableau-de-bord">Tableau de bord</NavLink>
+                <NavLink to="/questions">Interroger</NavLink>
+                <NavLink to="/assistant">Assistant</NavLink>
+                <NavLink to="/suivi">Suivi</NavLink>
+                <LiensRelecteur />
+              </nav>
+              <div className="topbar-droite">
+                <SelecteurDomaine />
+                <Compte />
+                <BoutonTheme theme={theme} onClick={basculerTheme} />
+                <BoutonAide ref={boutonAide} ouvert={aideOuverte} onClick={basculerAide} />
+              </div>
+            </header>
+            <main className="page">
+              <EcranOuMotDePasse />
+            </main>
+          </div>
+          <PanneauAide ouvert={aideOuverte} onFermer={fermerAide} />
+        </VisiteProvider>
+      </Theme>
     </DomaineProvider>
+  );
+}
+
+/** Wraps the whole app: `data-theme` picks the light or dark colours and `data-domaine` the
+ *  accent of the chosen domain (CSS variables in styles.css, issue #226). */
+function Theme({ theme, children }: { theme: string; children: ReactNode }) {
+  const { domaine } = useDomaine();
+  return (
+    <div className="app" data-theme={theme} data-domaine={domaine ?? "tous"}>
+      {children}
+    </div>
   );
 }
 

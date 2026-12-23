@@ -266,8 +266,9 @@ describe("TableauPage", () => {
   it("est la page d'accueil", async () => {
     serveur(LECTEUR);
     renderApp("/");
+    // The headline of the home page (#226): what waits for a person, in every domain.
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Tableau de bord" }),
+      await screen.findByRole("heading", { level: 1, name: "8 documents attendent une relecture" }),
     ).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "DiagBase" })).toHaveAttribute("href", "/");
   });

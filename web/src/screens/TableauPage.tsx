@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
+import { BandeauAssistant, BlocDomaine, Entete, Indicateurs, Priorites } from "../accueil/Accueil";
 import { api, type Statut, type TableauDeBord } from "../api/client";
 import { ErreurServeur } from "../components/ErreurServeur";
 import { Derives } from "../components/tableau/Derives";
@@ -12,8 +13,10 @@ import { useMoi } from "../useMoi";
 
 const REFRESH_MS = 30_000;
 
-/** Dashboard (SPEC §9, issues #23 and #56): for every role; the self-test, the journal and
- *  the extraction cap are shown to administrators only (the server checks it anyway). */
+/** Home page (SPEC §9, issues #23, #56 and #226): the domain's headline, business numbers,
+ *  what to handle first and the domain's own block, then the operations panels. The
+ *  self-test, the journal and the extraction cap are shown to administrators only (the server
+ *  checks it anyway). */
 export function TableauPage() {
   const moi = useMoi();
   const { domaine } = useDomaine();
@@ -26,10 +29,17 @@ export function TableauPage() {
 
   return (
     <>
-      <h1>Tableau de bord</h1>
+      <Entete d={d} />
       <ErreurServeur erreur={tableau.error} />
       {tableau.isPending && <p className="hint">Chargement…</p>}
       {d && <Indicateurs d={d} />}
+      <div className="accueil-blocs">
+        <Priorites />
+        {d && <BlocDomaine d={d} />}
+      </div>
+      <BandeauAssistant />
+
+      <h2 className="titre-section">Exploitation</h2>
       <div className="grid-2 grid-tableau">
         <Progression />
         {d && <Derives alertes={d.alertes_derive} seuilPoints={d.seuil_derive_points} />}
@@ -41,6 +51,7 @@ export function TableauPage() {
             delaiMinutes={d.alerte_worker_delai_minutes}
           />
         )}
+        {d && <CoutIa d={d} />}
       </div>
       {moi.data?.role === "admin" && (
         <div className="grid-2 grid-tableau">
@@ -52,46 +63,19 @@ export function TableauPage() {
   );
 }
 
-/** The four headline numbers, worded like the HTMX dashboard. */
-function Indicateurs({ d }: { d: TableauDeBord }) {
+/** Estimated cost of the AI calls (an operations figure, moved out of the headline numbers
+ *  with #226). */
+function CoutIa({ d }: { d: TableauDeBord }) {
   return (
-    <div className="kpis" data-aide="tableau-indicateurs">
-      <div className="kpi">
-        <span className="kpi-label">Rapports reçus</span>
-        <strong className="kpi-value">{frNombre(d.nb_rapports)}</strong>
-        <span className="kpi-ctx">{frNombre(d.en_cours)} en cours de traitement</span>
-      </div>
-      <div className="kpi">
-        <span className="kpi-label">Validés sans intervention</span>
-        <strong className="kpi-value">
-          {d.taux_validation_auto === null ? "—" : `${Math.round(d.taux_validation_auto * 100)} %`}
-        </strong>
-        <span className="kpi-ctx">
-          {d.valides_auto} sur {d.termines} rapports versés · seuil {d.seuil_qualite}/100
-        </span>
-      </div>
-      <Link
-        className={`kpi kpi-link${d.file_de_revue ? " kpi-signal" : ""}`}
-        to="/suivi?statut=REVIEW_REQUIRED"
-      >
-        <span className="kpi-label">À revoir</span>
-        <strong className="kpi-value">{frNombre(d.file_de_revue)}</strong>
-        <span className="kpi-ctx">
-          {d.plus_ancien_en_revue_jours === null
-            ? "file vide"
-            : `le plus ancien attend depuis ${d.plus_ancien_en_revue_jours} j`}
-        </span>
-      </Link>
-      <div className="kpi">
-        <span className="kpi-label">Coût IA estimé</span>
-        <strong className="kpi-value">{frNombre(d.cout_ia_total)} $</strong>
-        <span className="kpi-ctx">
-          {d.cout_ia_par_rapport === null
-            ? "—"
-            : `${frNombre(d.cout_ia_par_rapport * 100)} cents par rapport`}
-        </span>
-      </div>
-    </div>
+    <section className="panel" aria-labelledby="titre-cout">
+      <h2 id="titre-cout">Coût IA estimé</h2>
+      <p className="chiffre-fort">{frNombre(d.cout_ia_total)} $</p>
+      <p className="hint">
+        {d.cout_ia_par_rapport === null
+          ? "—"
+          : `${frNombre(d.cout_ia_par_rapport * 100)} cents par rapport`}
+      </p>
+    </section>
   );
 }
 

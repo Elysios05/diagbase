@@ -1,26 +1,120 @@
-/* Sober, readable style. Colours reuse the HTMX palette (diagbase/web/static/app.css)
-   until Alexandre picks a visual direction (issue #1). */
+/* DiagBase theme (issue #226, mock-ups validated by Alexandre on 23 Dec): Inter for the text,
+   Space Grotesk for the titles, one accent colour per domain, light and dark themes.
+   Every colour is a CSS variable: the screens use the variables, never a fixed colour.
+   Contrast checked at 4.5:1 at least for text in both themes. */
 :root {
-  --paper: #eef2f1;
-  --surface: #ffffff;
-  --ink: #142a2f;
-  --ink-soft: #4b5d62;
-  --line: #cfd9d8;
-  --petrol: #1d5c68;
-  --petrol-deep: #14444d;
-  --signal: #a85a06;
-  --signal-bg: #fbefe0;
-  --danger: #9d2b2b;
+  /* Common to every domain (light theme). */
+  --paper: #f4f6f7; /* page background */
+  --surface: #ffffff; /* cards and panels */
+  --ink: #15202b;
+  --ink-soft: #4a5866;
+  --line: #dfe4e8;
+  --glass: rgb(255 255 255 / 82%); /* sticky header, seen through */
+  --hero: #eef1f4; /* background of the home headline */
+  --grille: #e1e6ec; /* grid lines of the illustrations */
+  --feuille: #ffffff; /* sheets of paper drawn in the illustrations */
+  --feuille-trait: #c3ccd6;
+  --ombre: 0 4px 18px rgb(10 20 50 / 6%);
+  --ombre-survol: 0 12px 32px rgb(10 20 50 / 14%);
+  --signal: #8a4b00;
+  --signal-bg: #fdf0de;
+  --danger: #7d2020;
   --danger-bg: #f7e4e4;
-  --ok: #2c7349;
+  --ok: #1f5c37;
   --ok-bg: #e2f1e7;
   --doc-bg: #fff3d6; /* value read in the document */
   --ref-bg: #dcefe9; /* value of the reference list */
-  --radius: 6px;
-  font-family: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --radius: 10px;
+  --radius-carte: 14px;
+  --titres: "Space Grotesk", "Inter", system-ui, sans-serif;
+
+  /* Accent of « Tous » (no domain chosen): a neutral slate. Each domain replaces it below.
+     --accent: backgrounds with white text (buttons, the active filter);
+     --accent-deep: hover of those backgrounds; --accent-soft: light tint;
+     --accent-text: links and coloured text; --accent-line: borders and outlines. */
+  --accent: #44505c;
+  --accent-deep: #2f3943;
+  --accent-soft: #eef0f2;
+  --accent-text: var(--accent);
+  --accent-line: var(--accent);
+
+  font-family: "Inter", system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
   line-height: 1.5;
+}
+
+/* A variable that uses another one is computed where it is declared: --accent-text and
+   --accent-line are declared again on the app's frame, so that they follow its domain. */
+[data-domaine] {
+  --accent-text: var(--accent);
+  --accent-line: var(--accent);
+}
+/* One accent per domain (bar on top of the header, active tab, buttons, charts). */
+[data-domaine="immobilier"] {
+  --accent: #1d5c68;
+  --accent-deep: #14444d;
+  --accent-soft: #eef5f6;
+}
+[data-domaine="factures"] {
+  --accent: #3b4fb8;
+  --accent-deep: #2a3a8f;
+  --accent-soft: #eef1fb;
+}
+[data-domaine="baux"] {
+  --accent: #7a3e8f;
+  --accent-deep: #5c2d6c;
+  --accent-soft: #f5eef8;
+}
+[data-domaine="controle_technique"] {
+  --accent: #a35a00;
+  --accent-deep: #7c4400;
+  --accent-soft: #fbf1e4;
+}
+
+/* Dark theme: same structure, colours for a dark background. The buttons keep the accent
+   with white text; coloured text and borders take a lighter shade of it. */
+[data-theme="sombre"] {
+  --paper: #0e141b;
+  --surface: #161e27;
+  --ink: #e8edf2;
+  --ink-soft: #9aa7b4;
+  --line: #2a3643;
+  --glass: rgb(14 20 27 / 82%);
+  --hero: #111a24;
+  --grille: #1b2530;
+  --feuille: #1a2430;
+  --feuille-trait: #3a4a5c;
+  --ombre: 0 4px 18px rgb(0 0 0 / 30%);
+  --ombre-survol: 0 12px 32px rgb(0 0 0 / 45%);
+  --signal: #f3c27c;
+  --signal-bg: #3a2a14;
+  --danger: #f2a7a7;
+  --danger-bg: #3f2023;
+  --ok: #8fd6a8;
+  --ok-bg: #173a26;
+  --doc-bg: #4d3d14;
+  --ref-bg: #1b3b36;
+  --accent-soft: #1f2933;
+  --accent-text: #b4c0cc;
+  --accent-line: var(--accent-text);
+  color-scheme: dark; /* native controls (lists, scroll bars) in dark too */
+}
+[data-theme="sombre"][data-domaine="immobilier"] {
+  --accent-text: #7fc4cf;
+  --accent-soft: #15303a;
+}
+[data-theme="sombre"][data-domaine="factures"] {
+  --accent-text: #a9b6ff;
+  --accent-soft: #1e2547;
+}
+[data-theme="sombre"][data-domaine="baux"] {
+  --accent-text: #d7a9e6;
+  --accent-soft: #2e1e36;
+}
+[data-theme="sombre"][data-domaine="controle_technique"] {
+  --accent-text: #f2b66b;
+  --accent-soft: #36260f;
 }
 
 * {
@@ -31,12 +125,26 @@ body {
   margin: 0;
 }
 
+/* The whole app (Layout): carries the theme and the domain, so it paints the page. */
+.app {
+  min-height: 100vh;
+  color: var(--ink);
+  background: var(--paper);
+}
+
 a {
-  color: var(--petrol);
+  color: var(--accent-text);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--titres);
+  line-height: 1.2;
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   margin: 0 0 1rem;
 }
 
@@ -46,62 +154,85 @@ code {
   border-radius: 3px;
 }
 
-/* Header */
+/* Header: sticky, seen through (glass), the domain's colour as a bar on top. */
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.5rem;
-  padding: 0.75rem 1.25rem;
-  background: var(--petrol-deep);
-  color: #fff;
+  gap: 0.5rem 1.25rem;
+  padding: 0.6rem 1.5rem;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  border-top: 4px solid var(--accent);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
 }
 .topbar a {
-  color: #fff;
+  color: var(--ink-soft);
   text-decoration: none;
 }
 .brand {
+  font-family: var(--titres);
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
+}
+.topbar a.brand {
+  color: var(--ink);
 }
 .topbar nav {
   display: flex;
-  flex-wrap: wrap; /* five links for an administrator: they wrap on a phone */
-  gap: 0.25rem 1.25rem;
+  flex-wrap: wrap; /* the links wrap on a phone */
+  align-items: center;
+  gap: 0.25rem 1rem;
+  font-size: 0.92rem;
 }
 .topbar nav a {
-  padding: 0.25rem 0;
+  padding: 0.3rem 0;
   border-bottom: 2px solid transparent;
 }
+.topbar nav a:hover {
+  color: var(--ink);
+}
 .topbar nav a.active {
-  border-bottom-color: #fff;
+  color: var(--accent-text);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
 }
 .topbar nav a.compteur-revue {
-  border: 1px solid rgb(255 255 255 / 0.5);
+  border: 1px solid var(--line);
   border-radius: 999px;
   padding: 0.1rem 0.7rem;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 .topbar nav a.compteur-revue.a-traiter {
-  background: #fff;
-  color: var(--petrol-deep);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
   font-weight: 600;
 }
 .compteur-verrous {
   font-weight: 400;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 .compte {
-  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.9rem;
+}
+.topbar .compte a {
+  color: var(--ink);
 }
 .role {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   padding: 0.05rem 0.45rem;
-  border: 1px solid rgb(255 255 255 / 0.5);
+  border: 1px solid var(--line);
   border-radius: 999px;
+  color: var(--ink-soft);
 }
 .btn-link {
   background: none;
@@ -112,11 +243,50 @@ code {
   font: inherit;
   padding: 0;
 }
+/* Square icon button of the header (theme), 44 px: easy to touch. */
+.bouton-icone {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.bouton-icone:hover {
+  border-color: var(--accent-line);
+}
 
 .page {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 3rem;
+  padding: 1.75rem 1.5rem 3rem;
+}
+
+/* Phones (issue #222): the header wraps on several lines and stays inside the screen; it
+   scrolls away with the page instead of taking a third of the screen. */
+@media (max-width: 700px) {
+  .topbar {
+    position: static;
+    padding: 0.5rem 1rem;
+    gap: 0.4rem 1rem;
+  }
+  /* Selector and buttons on one line, the account on the next one. */
+  .topbar-droite {
+    width: 100%;
+    margin-left: 0;
+  }
+  .topbar-droite .compte {
+    order: 3;
+    width: 100%;
+  }
+  .page {
+    padding: 1.25rem 1rem 2.5rem;
+  }
 }
 
 /* Forms */
@@ -151,6 +321,8 @@ input {
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
 }
 input:focus-visible,
 button:focus-visible,
@@ -163,12 +335,23 @@ a:focus-visible {
   font-weight: 600;
   padding: 0.6rem 1rem;
   border-radius: var(--radius);
-  border: 1px solid var(--petrol);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
   cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--accent-line);
 }
 .btn-primary {
-  background: var(--petrol);
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
 }
 .btn:disabled {
   opacity: 0.6;
@@ -211,8 +394,8 @@ a:focus-visible {
   cursor: pointer;
 }
 .filtres button[aria-pressed="true"] {
-  background: var(--petrol);
-  border-color: var(--petrol);
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
 }
 .count {
@@ -226,7 +409,7 @@ a:focus-visible {
   overflow-x: auto;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-carte);
 }
 table.data {
   width: 100%;
@@ -242,8 +425,17 @@ table.data {
 }
 .data th {
   font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
   color: var(--ink-soft);
-  background: var(--paper);
+  background: var(--surface);
+}
+.data tbody tr {
+  transition: background 0.15s ease;
+}
+.data tbody tr:hover {
+  background: var(--accent-soft);
 }
 .data .num {
   text-align: right;
@@ -256,10 +448,12 @@ table.data {
 }
 .badge {
   display: inline-block;
-  padding: 0.05rem 0.5rem;
+  padding: 0.15rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
   background: var(--paper);
+  color: var(--ink-soft);
 }
 .badge.tone-signal {
   background: var(--signal-bg);
@@ -334,7 +528,7 @@ a.btn {
 .panel {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-carte);
   padding: 1.1rem 1.3rem;
   margin-bottom: 1.2rem;
 }
@@ -351,7 +545,7 @@ a.btn {
 details summary {
   cursor: pointer;
   font-weight: 700;
-  color: var(--petrol);
+  color: var(--accent-text);
 }
 pre {
   overflow-x: auto;
@@ -387,7 +581,7 @@ pre {
   margin: 0 0 0.7rem;
   padding: 0.4rem 0.7rem;
   border-left: 3px solid var(--doc-bg);
-  background: #fbfaf5;
+  background: var(--paper);
   font-size: 0.9rem;
   color: var(--ink-soft);
 }
@@ -473,7 +667,7 @@ tr.disagree td:first-child {
 }
 .jauge-remplie {
   height: 100%;
-  background: var(--petrol);
+  background: var(--accent);
   border-radius: 999px;
 }
 .jauge-seuil {
@@ -689,7 +883,7 @@ tr.disagree td:first-child {
 }
 .champ-confiance[aria-pressed="true"] {
   background: var(--paper);
-  outline: 2px solid var(--petrol);
+  outline: 2px solid var(--accent-line);
 }
 .champ-confiance .champ-valeur {
   grid-column: 2;
@@ -710,7 +904,7 @@ tr.disagree td:first-child {
   border-color: var(--ok);
 }
 .bord-petrol {
-  border-color: var(--petrol);
+  border-color: var(--accent-line);
 }
 .champ-confiance.bord-danger,
 .champ-confiance.bord-signal,
@@ -824,7 +1018,7 @@ mark.ref {
   cursor: pointer;
 }
 .choice:hover {
-  background: #f2f7f7;
+  background: var(--accent-soft);
 }
 .choice input {
   margin: 0.3rem 0 0;
@@ -838,7 +1032,8 @@ mark.ref {
   font-size: 0.82rem;
 }
 .choice:has(input:checked) {
-  background: #e3f0ee;
+  background: var(--accent-soft);
+  outline: 1px solid var(--accent-line);
 }
 .savebar {
   display: flex;
@@ -856,7 +1051,7 @@ mark.ref {
   padding-top: 0.5rem;
 }
 .btn-link {
-  color: var(--petrol);
+  color: var(--accent-text);
 }
 .topbar .btn-link {
   color: inherit;
@@ -889,7 +1084,8 @@ mark.ref {
 }
 .btn-danger:hover:not(:disabled) {
   background: var(--danger);
-  color: #fff;
+  border-color: var(--danger);
+  color: var(--surface);
 }
 .btn-small {
   padding: 0.3rem 0.6rem;
@@ -905,6 +1101,8 @@ select {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   max-width: 100%;
+  background: var(--surface);
+  color: var(--ink);
 }
 .sideactions details {
   margin: 0.6rem 0;
@@ -947,7 +1145,7 @@ form.inline {
   margin-top: 0.6rem;
   padding: 0.8rem 1rem;
   border: 1px solid var(--line);
-  border-left: 4px solid var(--petrol);
+  border-left: 4px solid var(--accent-line);
   border-radius: var(--radius);
 }
 .apercu-fusion h3 {
@@ -1064,7 +1262,7 @@ form.inline {
   background: var(--paper);
 }
 .dropzone.survol {
-  border-color: var(--petrol);
+  border-color: var(--accent-line);
   background: var(--ref-bg);
 }
 .dropzone p {
@@ -1072,7 +1270,7 @@ form.inline {
 }
 .dropzone label.btn {
   background: var(--surface);
-  color: var(--petrol);
+  color: var(--accent-text);
 }
 .dropzone label:focus-within {
   outline: 3px solid var(--signal);
@@ -1142,7 +1340,7 @@ form.inline {
 progress {
   vertical-align: middle;
   width: min(14rem, 100%);
-  accent-color: var(--petrol);
+  accent-color: var(--accent-line);
 }
 
 /* Triage: links to the reports whose verdict must be read on the document. */
@@ -1173,7 +1371,7 @@ progress {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
-  color: var(--petrol);
+  color: var(--accent-text);
   cursor: pointer;
 }
 .compris {
@@ -1250,9 +1448,10 @@ progress {
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  padding: 0.8rem 1rem;
-  border-radius: var(--radius);
+  padding: 1.1rem 1.3rem;
+  border-radius: var(--radius-carte);
   border: 1px solid var(--line);
+  box-shadow: var(--ombre);
   color: inherit;
   text-decoration: none;
 }
@@ -1261,7 +1460,8 @@ progress {
   color: var(--ink-soft);
 }
 .kpi-value {
-  font-size: clamp(1.6rem, 6vw, 2.1rem);
+  font-family: var(--titres);
+  font-size: clamp(1.7rem, 6vw, 2.15rem);
   line-height: 1.15;
   margin: 0.15rem 0;
   font-variant-numeric: tabular-nums;
@@ -1271,7 +1471,7 @@ progress {
   color: var(--ink-soft);
 }
 .kpi-link:hover {
-  border-color: var(--petrol);
+  border-color: var(--accent-line);
 }
 .kpi-signal {
   border-left: 4px solid var(--signal);
@@ -1313,7 +1513,7 @@ progress {
 }
 .completude-detail summary {
   cursor: pointer;
-  color: var(--petrol);
+  color: var(--accent-text);
 }
 .champ-suggestions {
   position: relative;
@@ -1331,7 +1531,7 @@ progress {
   list-style: none;
   max-height: 16rem;
   overflow-y: auto;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
@@ -1348,7 +1548,7 @@ progress {
   background: var(--ok-bg);
 }
 .suggestions .type {
-  color: var(--muted, #666);
+  color: var(--ink-soft);
   font-size: 0.85rem;
 }
 
@@ -1401,7 +1601,7 @@ progress {
 }
 .visite h2 {
   margin: 0 0 0.5rem;
-  color: var(--petrol-deep);
+  color: var(--accent-text);
 }
 .visite-compteur {
   margin: 0 0 0.25rem;
@@ -1432,24 +1632,27 @@ progress {
 .topbar-droite {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap; /* on a phone: selector, account and buttons on two lines (#222) */
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
 }
 .aide-bouton {
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
   flex: none;
-  border: 1px solid rgb(255 255 255 / 0.7);
-  border-radius: 999px;
-  background: transparent;
-  color: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 .aide-bouton[aria-expanded="true"] {
-  background: #fff;
-  color: var(--petrol-deep);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
 }
 /* The panel is fixed on the right; the frame makes room for it so the screen stays visible. */
 .cadre.aide-ouverte {
@@ -1482,13 +1685,13 @@ progress {
 .aide-entete h2 {
   margin: 0;
   font-size: 1.15rem;
-  color: var(--petrol-deep);
+  color: var(--accent-text);
 }
 .aide-entete h2:focus {
   outline: none;
 }
 .aide-entete h2:focus-visible {
-  outline: 2px solid var(--petrol);
+  outline: 2px solid var(--accent-line);
   outline-offset: 2px;
 }
 .aide-surtitre {
@@ -1589,7 +1792,7 @@ progress {
 }
 @keyframes aide-pulsation {
   50% {
-    box-shadow: 0 0 0 8px rgb(168 90 6 / 0.25);
+    box-shadow: 0 0 0 8px rgb(224 138 30 / 0.3);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1653,7 +1856,7 @@ progress {
   width: fit-content;
   padding: 0.45rem 0.75rem;
   border-radius: var(--radius);
-  background: var(--petrol);
+  background: var(--accent);
   color: #fff;
 }
 .assistant-route {
@@ -1672,8 +1875,8 @@ progress {
   padding: 0;
 }
 .chip[aria-pressed="true"] {
-  background: var(--petrol);
-  border-color: var(--petrol);
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
   cursor: default;
 }
@@ -1686,7 +1889,7 @@ progress {
   padding: 0 0.2rem;
   border: 0;
   background: none;
-  color: var(--petrol);
+  color: var(--accent-text);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -1705,7 +1908,7 @@ progress {
   background: var(--surface);
 }
 .assistant-source:focus {
-  outline: 2px solid var(--petrol);
+  outline: 2px solid var(--accent-line);
   outline-offset: 2px;
 }
 .assistant-source-titre {
@@ -1713,7 +1916,7 @@ progress {
   overflow-wrap: anywhere;
 }
 .assistant-numero {
-  color: var(--petrol);
+  color: var(--accent-text);
   font-weight: 700;
 }
 .assistant-source .excerpt {
@@ -1731,12 +1934,12 @@ progress {
   margin: 0.6rem 0;
 }
 .resultats-requete .numero-ligne {
-  color: var(--petrol);
+  color: var(--accent-text);
   font-weight: 700;
   white-space: nowrap;
 }
 .resultats-requete tr:focus {
-  outline: 2px solid var(--petrol);
+  outline: 2px solid var(--accent-line);
   outline-offset: -2px;
 }
 .assistant-compact .assistant-question {
@@ -1748,7 +1951,7 @@ progress {
 
 /* A passage cited by the assistant, framed on the page (dashed, no veil over the page). */
 .page-image .zone.zone-passage {
-  border: 3px dashed var(--petrol);
+  border: 3px dashed var(--accent-line);
   background: rgb(255 243 214 / 35%);
   box-shadow: none;
 }
@@ -1787,7 +1990,7 @@ progress {
 .guide-texte h2,
 .guide-texte h3 {
   scroll-margin-top: 1rem;
-  color: var(--petrol-deep);
+  color: var(--accent-text);
 }
 .guide-texte h2 {
   margin-top: 1.8rem;
@@ -1823,7 +2026,7 @@ progress {
 .guide-texte blockquote {
   margin: 0.6rem 0;
   padding: 0.4rem 0.8rem;
-  border-left: 3px solid var(--petrol);
+  border-left: 3px solid var(--accent-line);
   background: var(--paper);
 }
 
@@ -1843,26 +2046,30 @@ progress {
   }
 }
 
-/* Domain selector of the header (P3-1b): label and select on one line, light on the dark bar. */
+/* Domain selector of the header (P3-1b, #226): the domain's icon and its list, in a box. */
 .selecteur-domaine {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.9rem;
+  min-width: 0;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent-text);
 }
 .selecteur-domaine select {
-  padding: 0.2rem 0.4rem;
-  max-width: 14rem;
-  background: #fff;
+  border: 0;
+  padding: 0.25rem 0;
+  min-width: 0;
+  max-width: 12rem;
+  background: transparent;
   color: var(--ink);
+  font-weight: 600;
+  font-size: 0.9rem;
 }
 .choix-domaine {
   margin-top: 0.75rem;
-}
-@media (max-width: 600px) {
-  .selecteur-domaine select {
-    max-width: 9.5rem;
-  }
 }
 /* Generic detail (P3-1b): long labels; on a phone, the label above its value. */
 .kv-champs dd {
@@ -1896,4 +2103,456 @@ progress {
 }
 .registre td {
   white-space: nowrap;
+}
+
+/* --- Home page of a domain (#226) ------------------------------------------------------ */
+.surtitre {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.accueil-entete {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--hero);
+  margin-bottom: 0;
+}
+.accueil-entete-texte {
+  position: relative; /* above the illustration */
+  max-width: 44rem;
+  padding: 3.5rem 2.5rem 5rem;
+}
+.accueil-entete h1 {
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: 1.05;
+  margin: 0 0 0.9rem;
+}
+.accueil-intro {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+}
+.accueil-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+.accueil-actions .btn {
+  padding: 0.8rem 1.3rem;
+}
+/* The illustration fills the headline, drawn on the right-hand side. */
+.illustration {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.illu-grille {
+  fill: none;
+  stroke: var(--grille);
+  stroke-width: 1;
+}
+.illu-tache {
+  fill: var(--accent);
+  opacity: 0.08;
+}
+.illu-feuille {
+  fill: var(--feuille);
+  stroke: var(--feuille-trait);
+  stroke-width: 1.5;
+}
+.illu-ligne {
+  fill: none;
+  stroke: var(--feuille-trait);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.illu-pastille {
+  fill: var(--surface);
+  stroke: var(--accent-line);
+  stroke-width: 2;
+}
+.illu-trait {
+  fill: none;
+  stroke: var(--accent-line);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.illu-ecart {
+  fill: none;
+  stroke: #e08a1e;
+  stroke-width: 2.5;
+  stroke-dasharray: 7 5;
+}
+.illu-lettre {
+  font-family: var(--titres);
+  font-size: 13px;
+  font-weight: 700;
+  fill: #fff;
+}
+/* The four numbers overlap the bottom of the headline, as in the mock-ups. */
+.accueil-entete + .kpis,
+.accueil-entete ~ .alert + .kpis {
+  position: relative;
+  margin: -2.5rem 1.25rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 1rem;
+}
+.kpi-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.anneau {
+  width: 2.6rem;
+  height: 2.6rem;
+  transform: rotate(-90deg); /* the ring starts at the top */
+}
+.anneau circle {
+  fill: none;
+  stroke-width: 4;
+}
+.anneau-fond {
+  stroke: var(--line);
+}
+.anneau-part {
+  stroke: var(--accent-line);
+  stroke-linecap: round;
+}
+.accueil-blocs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.carte {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-carte);
+}
+.bloc-priorites {
+  flex: 999 1 36rem;
+  min-width: 0;
+  overflow: hidden;
+}
+.bloc-domaine {
+  flex: 1 1 20rem;
+  padding: 1.2rem 1.4rem;
+}
+.bloc-tete {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.4rem;
+  border-bottom: 1px solid var(--line);
+}
+.bloc-tete h2,
+.bloc-domaine h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.bloc-tete a {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.bloc-corps {
+  padding: 1rem 1.4rem;
+  margin: 0;
+}
+.table-scroll-nue {
+  overflow-x: auto;
+}
+.table-accueil th,
+.table-accueil td {
+  padding: 0.8rem 1rem;
+}
+.table-accueil th:first-child,
+.table-accueil td:first-child {
+  padding-left: 1.4rem;
+}
+.table-accueil tr:last-child td {
+  border-bottom: 0;
+}
+.fort {
+  font-weight: 600;
+}
+.bloc-domaine .hint {
+  margin: 0.25rem 0 1rem;
+}
+.revue-apprend {
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.chiffre-fort {
+  margin: 0;
+  font-family: var(--titres);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.chiffre-fort span {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.barres {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+}
+.barres li {
+  display: grid;
+  grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+.barres-libelle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.barres-piste {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.barres-valeur {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-line);
+  transform-origin: left;
+}
+.barres .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bandeau-assistant {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2rem;
+  margin-bottom: 2.5rem;
+  padding: 2.2rem 2.5rem;
+  border-radius: 18px;
+  background: var(--accent);
+  color: #fff;
+}
+[data-theme="sombre"] .bandeau-assistant {
+  background: var(--accent-deep);
+}
+.bandeau-assistant > div {
+  position: relative;
+  flex: 1 1 28rem;
+}
+.bandeau-assistant h2,
+.bandeau-assistant p {
+  max-width: 36rem; /* the drawing stays between the text and the button */
+}
+.bandeau-assistant .surtitre {
+  color: #fff;
+  opacity: 0.9;
+}
+.bandeau-assistant h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.7rem;
+}
+.bandeau-assistant p {
+  margin: 0;
+}
+.bandeau-dessin {
+  position: absolute;
+  right: 14rem;
+  top: 1rem;
+  width: 13rem;
+  opacity: 0.22;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.btn-inverse {
+  position: relative;
+  background: #fff;
+  border-color: #fff;
+  color: #15202b;
+}
+.btn-inverse:hover:not(:disabled) {
+  border-color: #fff;
+  background: #eef1f4;
+}
+.btn-secondaire {
+  background: var(--surface);
+  color: var(--ink);
+}
+.titre-section {
+  margin: 0 0 1rem;
+  font-size: 1.35rem;
+}
+@media (max-width: 700px) {
+  .accueil-entete-texte {
+    padding: 2rem 1.25rem 4.5rem;
+  }
+  /* On a phone the drawing would sit behind the text: only the grid stays. */
+  .illu-dessin {
+    display: none;
+  }
+  /* Document, score and what to do: the type is on the report's page. */
+  .table-accueil .col-type {
+    display: none;
+  }
+  .accueil-entete + .kpis,
+  .accueil-entete ~ .alert + .kpis {
+    margin: -2.5rem 0.5rem 1.25rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* two by two on a phone */
+    gap: 0.6rem;
+  }
+  .kpi {
+    padding: 0.9rem 1rem;
+  }
+  .bandeau-assistant {
+    padding: 1.6rem 1.25rem;
+  }
+  .bandeau-dessin {
+    display: none;
+  }
+}
+
+/* --- Report page (#226, style of the « Fiche » mock-up) ---------------------------------- */
+.fiche-tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-bottom: 0.4rem;
+}
+.fiche-tete h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.panel h2 {
+  font-size: 1.1rem;
+}
+.kv-champs {
+  row-gap: 0;
+}
+.kv-champs dt,
+.kv-champs dd {
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 600px) {
+  .kv-champs dd {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/* --- Motion (#226): cards that rise into view, a slow drift of the headline drawing, curves
+   that draw themselves, cards lifted on hover. Only for people who did not ask their system
+   to reduce motion; scroll-driven effects only where the browser knows them. */
+@media (prefers-reduced-motion: no-preference) {
+  .carte.kpi,
+  .kpi,
+  .bloc-domaine,
+  .bandeau-assistant {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .kpi:hover,
+  .bloc-domaine:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--ombre-survol);
+  }
+  .trace {
+    animation: trace 1.4s ease both;
+  }
+  .pousse {
+    animation: pousse 1s ease both;
+  }
+  .flotte {
+    animation: flotte 9s ease-in-out infinite;
+  }
+  @supports (animation-timeline: view()) {
+    .apparition {
+      animation: apparition linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+    .illustration {
+      animation: derive linear both;
+      animation-timeline: scroll();
+    }
+  }
+}
+@keyframes trace {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes pousse {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes flotte {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes derive {
+  to {
+    transform: translateY(120px);
+  }
+}
+.fiche-alerte {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0.5rem 0 1.2rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--signal);
+  border-radius: var(--radius-carte);
+  background: var(--signal-bg);
+}
+.fiche-alerte > svg {
+  flex: none;
+  color: var(--signal);
+}
+.fiche-alerte p {
+  margin: 0 0 0.6rem;
+}
+.fiche-alerte-titre {
+  font-weight: 600;
+}
+.fiche-alerte .hint {
+  color: var(--ink);
+}
+/* A panel's title sits on a band separated by a line, as in the mock-ups. */
+.panel > h2:first-child {
+  margin: -1.1rem -1.3rem 1rem;
+  padding: 0.95rem 1.3rem;
+  border-bottom: 1px solid var(--line);
 }
