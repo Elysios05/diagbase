@@ -6,6 +6,7 @@ import {
   pageUrl,
   type ChampDeuxLectures,
   type ConfianceChamp,
+  type Lecture,
   type NiveauConfiance,
   type Zone,
 } from "../api/client";
@@ -174,12 +175,21 @@ function ouEstIl(choisi: Choisi, surCettePage: boolean): string {
 
 /** One sentence on where the two readings are: "1re lecture encadrée sur cette page ; …". */
 function ouSontLesLectures(lecture: ChampDeuxLectures, page: number): string {
-  const ou = (zones: Zone[]) => {
+  const ou = ({ valeur, zones }: Lecture) => {
+    if (valeur === null) return "non lue";
     if (zones.length === 0) return "zone introuvable";
     if (zones.some((z) => z.page === page)) return "encadrée sur cette page";
     return `page ${zones[0]?.page}`;
   };
-  return `${lecture.libelle} : 1re lecture, ${ou(lecture.premiere.zones)} ; 2de lecture, ${ou(lecture.seconde.zones)}.`;
+  return `${lecture.libelle} : 1re lecture, ${ou(lecture.premiere)} ; 2de lecture, ${ou(lecture.seconde)}.`;
+}
+
+/** Side of a frame where its name is written, never over the value itself: the first reading
+ *  on the right, the second on the left, unless the edge of the page is too close. */
+function coteEtiquette(zone: Zone, rang: number): "a-gauche" | "a-droite" {
+  if (zone.x0 < zone.largeur_page * 0.25) return "a-droite";
+  if (zone.x1 > zone.largeur_page * 0.75) return "a-gauche";
+  return rang === 1 ? "a-droite" : "a-gauche";
 }
 
 type PageProps = {
@@ -304,10 +314,7 @@ export function PageDocument({
               style={styleZone(zone)}
               aria-hidden="true"
             >
-              {/* On the right half of the page, the name is aligned to the right to stay on it. */}
-              <span className={zone.x0 > zone.largeur_page / 2 ? "etiquette a-droite" : "etiquette"}>
-                {nom}
-              </span>
+              <span className={`etiquette ${coteEtiquette(zone, rang)}`}>{nom}</span>
             </div>
           ))}
         </div>

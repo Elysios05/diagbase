@@ -22,6 +22,12 @@ export const aideRapport: AideEcran = {
       siAbsente: "Visible pour un relecteur ou un administrateur, sur un rapport à revoir ou en erreur.",
     },
     {
+      texte:
+        "« Deux lectures en désaccord » montre les deux valeurs lues pour un même champ, et celle retenue une fois tranchée.",
+      cible: "rapport-lectures",
+      siAbsente: "Visible quand la double lecture a trouvé un désaccord.",
+    },
+    {
       texte: "« Le bien, d'après le document » reprend l'adresse et l'identité du bien lues dans le rapport.",
       cible: "rapport-bien",
     },

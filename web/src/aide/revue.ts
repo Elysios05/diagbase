@@ -17,6 +17,12 @@ export const aideRevue: AideEcran = {
     },
     {
       texte:
+        "« Deux lectures en désaccord » : lisez le document, puis reprenez l'une des deux valeurs ou saisissez la bonne. Rien n'est choisi pour vous.",
+      cible: "revue-lectures",
+      siAbsente: "Visible quand la double lecture est active et que les deux lectures diffèrent.",
+    },
+    {
+      texte:
         "Pour chaque désaccord avec la référence, choisissez une des quatre décisions ; corrigez au besoin un champ dans « Tous les champs extraits ».",
       cible: "revue-decisions",
     },
@@ -39,6 +45,11 @@ export const aideRevue: AideEcran = {
   avertissement:
     "Forcer, rejeter et relancer l'extraction sont confirmés avant d'agir. Forcer verse les données malgré le score ; rejeter n'en verse aucune.",
   faq: [
+    {
+      question: "Pourquoi le bouton « Reprendre » manque-t-il parfois ?",
+      reponse:
+        "Rien n'a été lu, la valeur a pu être arrondie, ou elle est dans une liste (défaillance, risque…). Dans les deux premiers cas, recopiez-la du document ; dans une liste, passez par « Autres actions ».",
+    },
     {
       question: "Quelle décision choisir ?",
       reponse:

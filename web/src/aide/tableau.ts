@@ -17,7 +17,7 @@ export const aideTableau: AideEcran = {
     },
     {
       texte:
-        "À côté, un indicateur propre au domaine : classes énergie des DPE, montants par fournisseur, loyer moyen ou résultats des contrôles. Il ne compte que les documents versés. Dessous, les documents versés sont comptés par type ; pour les factures, ce bloc montre aussi les variantes de fournisseurs apprises par la revue.",
+        "À côté, un indicateur propre au domaine : classes énergie des DPE, montants par fournisseur, loyer moyen ou résultats des contrôles. Il ne compte que les documents versés. Dessous, les documents versés sont comptés par type (un même diagnostic reçu dans deux rapports compte une fois) ; pour les factures, ce bloc montre aussi les variantes de fournisseurs apprises par la revue.",
       cible: "accueil-domaine",
     },
     {

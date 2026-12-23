@@ -346,6 +346,7 @@
   "schéma BienIdentite": "29f84c3112951f6f0cf71e10c44c793b63909a2653f444df74b81f2be1150a62",
   "schéma Body_deposer_api_rapports_post": "abecdf8b02be49a7c7b75a79f9780ca598fe504162645d255b4637c8f24eec38",
   "schéma CelluleListe": "0b0c42b460e9b90b76e2f8c892496f238f73aea5a16636b01d5b5c03d9a6ecf9",
+  "schéma ChampDeuxLectures": "278f6ef67efbda9cad0be2202ed03f49d158984862d63f10b8d0994a92a6d41b",
   "schéma ChampDocument": "351acd9a8161e5fdf3c6e5f1ad4c105c529cb649a2e0faa013927dbdf10dfa1d",
   "schéma ChampExtrait": "d9f39b791953c216eed3f417a87723a1032a9df6e584b475852a35b9ba86a742",
   "schéma ChampsStandardisables": "c1c30a49681cdec8949c6c982483f7949711f07ee4088f382efdb9a676ccfe30",
@@ -380,7 +381,7 @@
   "schéma DomaineInfo": "72661b4f0af9b6f8c881a5c0bdc7128d544b4b2a7a337f6382cdebf20904136d",
   "schéma Doublons": "b6856f6144924c0996506239c90d1ed7af73f4cc24fe2d50ea9ed81fc40b17a0",
   "schéma DoublonsDiagnostiqueurs": "610a1171f5adf24c431330d208111c4331cbe3a4f2fcac280e48db3b8518d6de",
-  "schéma EcranRevue": "9f6743b027958597a12bcf4482ff0cc0eaf2d2b30ada6b0390e459abb29ce95f",
+  "schéma EcranRevue": "b3eb084264a011998a9df7264d810bbf781c4c2234a47bec984bf2dfac375f0e",
   "schéma EntreeHistorique": "e5e7247d8a34f3bdbec01220b8446bd523b4bf6ce3197f65a3177a0def2f7a61",
   "schéma EntreeJournal": "8b3815de4e25b63c5005b4627162891635e67f00f40205bdaf48a51af081abac",
   "schéma EntreeReference": "d95947c0103fd5a639a2c7fdb8494006d57441d0d2854d9af2c1e7342f541f32",
@@ -406,6 +407,7 @@
   "schéma IndicateurDomaine": "480aa00261ea75d50018f99e93c13669a21cde8fa2f5bb2079a9621f866826c4",
   "schéma JourActivite": "77a1ee88f32752cc3dd02f8ce1a8dd400b0b242dc6e168ec73755e2c750179e6",
   "schéma JournalExploitation": "a19677b11bbd078dd72ec0013842c234f615a4b8268c87073caade305ae549f9",
+  "schéma Lecture": "93093dcc81ae6859a20276353f407839d549267255e00daeed9ac2e6b72a20a4",
   "schéma LiasseOrigine": "24423a487e2d777314f3248a82d3e016fa6748f4731cb42203a695a3d3cdecf8",
   "schéma LigneIndicateur": "3f55951d22399999dd2b9a0b7a26253a9239561e81ae180b9030b654c954cefa",
   "schéma LimitesDepot": "02ff24a5653486d290ff7ebe4a1e05cea948ef9fc13c2bddef56c06c6b25d132",
@@ -431,7 +433,7 @@
   "schéma QuestionAssistant": "ad9d932910bbd050b707a41981ba59ba5db3e3a0c6dd0a180e9f48c3062d287a",
   "schéma QuestionIn": "f1de82a2f675239d8c772c716f5011186e74b498e3f01426f28757664a26a6f3",
   "schéma RapportDepose": "fb35575f09d0b52f8be313c02d93243ab787697a0b352abf88400069c63ad2b7",
-  "schéma RapportDetail": "b4a32f9d43b81d4986854b70ff0e605f248b7fe242f6ce4a5c9475b705a76ca6",
+  "schéma RapportDetail": "9f19197eed10bbe9d3d3b717a7db4a1646c7c677b46f5068c3ce250ef35809d8",
   "schéma RapportResume": "653c95abc8dd5ebad18f9400ff6e2ef00e72ffa988d2e2b24db106201963853f",
   "schéma ReclassementIn": "0433d3071c13286f99addf7cfe08e1e14cee47fba1e6ecb229f8b961cec7128f",
   "schéma ReferenceRetiree": "294f5b26ec2ce83bcaa17f7e3e4b950a3310aed199ca117ba14aa93f3976a6e3",
@@ -482,7 +484,7 @@
   "schéma WebhookIn": "bb7344d974f76f0ca697634443614c117c966cc825f8e2f8f5ca859ae1b7797a",
   "schéma WebhookOut": "e69f9ade71ff3885265fab5e10a8ffe329f1d56197da70e632997fc7357bb576",
   "schéma Zone": "8fec51432271a5a3fa6da1551b3b2c379d61c8825e6d743258556a0a36e71ea6",
-  "texte exact": "5940ded2bd873d286fb0f5d58043b4bcec1dca965e1e7ff4c3010ed47dbd05c7"
+  "texte exact": "45f2efecadb064d169da10625702c0db4befcf0ee4c8eb7d437937b3c8421d70"
  },
  "questions": {
   "postgres: ": "1b0d65949765ef66423db51b3883b366e3df7351aca9e96a684928d70e0b2391",

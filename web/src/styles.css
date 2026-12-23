@@ -975,18 +975,20 @@ tr.disagree td:first-child {
 }
 .etiquette {
   position: absolute;
-  left: -3px;
 }
 .etiquette.a-droite {
-  left: auto;
-  right: -3px;
+  left: calc(100% + 6px);
 }
-/* The names go above and below: they never cover each other around the same words. */
+.etiquette.a-gauche {
+  right: calc(100% + 6px);
+}
+/* One above the middle of the frame, the other below: they never cover each other, even
+   around the same words close to an edge. */
 .zone-lecture-1 .etiquette {
-  bottom: calc(100% + 8px);
+  bottom: 50%;
 }
 .zone-lecture-2 .etiquette {
-  top: calc(100% + 3px);
+  top: 50%;
 }
 .zone-lecture-1 .etiquette,
 .lecture-1 .lecture-nom {
