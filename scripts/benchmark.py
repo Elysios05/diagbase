@@ -2,7 +2,7 @@
 
 Usage : python scripts/benchmark.py [--domaine CODE ...] [--n 200] [--n-vitrine 30] [--seed 42]
                                 [--reel] [--n-reel 20] [--docx-ratio 0.15] [--liasses 10]
-                                [--scans-abimes 20]
+                                [--scans-abimes 20] [--sans-reference]
 
 Sans --domaine, tous les domaines du registre sont mesurés (l'immobilier en premier). --n est le
 nombre de documents du domaine phare (l'immobilier), --n-vitrine celui de chaque vitrine. Les
@@ -51,6 +51,11 @@ def main() -> None:
         default=20,
         help="scans copiés en version abîmée, mesurés à part (défaut : 20 ; 0 = aucun)",
     )
+    parser.add_argument(
+        "--sans-reference",
+        action="store_true",
+        help="ne charger aucune référence : les registres partent vides et s'apprennent en revue",
+    )
     parser.add_argument("--travail", type=Path, default=ROOT / "var" / "benchmark")
     parser.add_argument("--sortie", type=Path, default=ROOT / "docs" / "resultats.md")
     args = parser.parse_args()
@@ -67,6 +72,7 @@ def main() -> None:
         docx_ratio=args.docx_ratio,
         liasses=args.liasses,
         scans_abimes=args.scans_abimes,
+        sans_reference=args.sans_reference,
     )
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     restricted = domaines != ordered_domains()

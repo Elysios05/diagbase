@@ -120,6 +120,8 @@ class Rapport:
     liasses: dict[str, Any] = field(default_factory=dict)
     # Damaged scans (issue #123): see ``measure_scans_abimes``. Empty when not asked for.
     scans_abimes: dict[str, Any] = field(default_factory=dict)
+    # Measured without any reference registry (issue #219): learnt in review only.
+    sans_reference: bool = False
 
 
 # --- 1. Extraction precision ------------------------------------------------------------------
@@ -209,6 +211,7 @@ def simulate_review(
     par_source: dict[str, int] = defaultdict(int)
     corriges_par_propagation = sortis_par_propagation = 0
     decisions: dict[str, int] = defaultdict(int)
+    references_apprises = 0
     reviewed: set[int] = set()
     while True:
         with sf() as s:
@@ -263,6 +266,7 @@ def simulate_review(
             out = rv.apply_decisions(sf, rid, "relecteur-simule", todo, settings)
             corriges_par_propagation += out.autres_corriges
             sortis_par_propagation += out.autres_sortis_de_revue
+            references_apprises += len(out.references_apprises)
         except rv.RevueError:
             with sf() as s:
                 rv.acquire_lock(s, rid, "relecteur-simule", settings)
@@ -290,7 +294,18 @@ def simulate_review(
         "alias": int(nb_alias),
         "utilisations_alias": int(alias_uses),
         "statuts_finaux": statuts_finaux,
+        "references_apprises": references_apprises,
     }
+
+
+def count_not_checked(settings: Settings) -> int:
+    """Reports whose last evaluation says « non vérifié contre un registre » (#219)."""
+    from diagbase.db import session_factory
+    from diagbase.quality.engine import NON_VERIFIE_KEY
+
+    with session_factory()() as s:
+        evaluations = s.scalars(select(m.Rapport.evaluation)).all()
+    return sum(1 for ev in evaluations if ev and ev.get(NON_VERIFIE_KEY))
 
 
 def measure_base(
@@ -304,7 +319,7 @@ def measure_base(
 
 def run_pipeline(
     work: Path,
-    ref_dir: Path,
+    ref_dir: Path | None,
     pdf_dir: Path,
     settings: Settings,
     by_file: dict[str, dict[str, Any]] | None = None,
@@ -326,7 +341,8 @@ def run_pipeline(
     with sf() as s:
         sync_referentiel(s)
         ensure_demo_users(s)
-        load_reference(s, ref_dir)
+        if ref_dir is not None:  # None: measured without reference (#219)
+            load_reference(s, ref_dir)
         s.commit()
     for doc in sorted((*pdf_dir.glob("*.pdf"), *pdf_dir.glob("*.docx"))):
         with sf() as s:
@@ -374,6 +390,7 @@ def run(
     liasses: int = 0,
     scans_abimes: int = 0,
     domaine: str = "immobilier",
+    sans_reference: bool = False,
 ) -> Rapport:
     """Benchmark of the domain ``domaine``: its demo (``DemoSpec``) goes through extraction,
     pipeline and simulated review, then its committed rows are checked (``BenchmarkSpec``).
@@ -382,7 +399,8 @@ def run(
     ``liasses``: bundles measured apart (``measure_liasses``); they never change the figures of
     the regular reports. ``scans_abimes``: damaged copies of that many scans measured apart
     (``measure_scans_abimes``), same guarantee. Both are only for a domain whose
-    ``BenchmarkSpec.options`` declares them (``ValueError`` otherwise)."""
+    ``BenchmarkSpec.options`` declares them (``ValueError`` otherwise). ``sans_reference``: no
+    reference CSV is loaded, every registry starts empty and only learns in review (#219)."""
     from diagbase.demo.resultat import DEFAULT_DOCX_RATIO
 
     domain = get_domain(domaine)
@@ -414,6 +432,7 @@ def run(
         seed=seed,
         nb_scannes=nb_par_source["scanné (OCR)"],
         nb_par_source=nb_par_source,
+        sans_reference=sans_reference,
     )
 
     ext = measure_extraction(pdf_dir, verite, settings, res, None)
@@ -426,13 +445,16 @@ def run(
     res.localisation = ext["localisation"]
     res.localisation_par_champ = ext["localisation_par_champ"]
 
-    res.pipeline = run_pipeline(work, work / "demo" / "reference", pdf_dir, settings, by_file)
+    ref_dir = None if sans_reference else work / "demo" / "reference"
+    res.pipeline = run_pipeline(work, ref_dir, pdf_dir, settings, by_file)
     statuts = res.pipeline["statuts"]
     en_revue_sans_apprentissage = statuts.get("REVIEW_REQUIRED", 0)
     res.revue = simulate_review(settings, by_file, domaine)
     res.revue["en_revue_sans_apprentissage"] = en_revue_sans_apprentissage
     res.revue["economisees"] = en_revue_sans_apprentissage - res.revue["interventions"]
     res.base = measure_base(settings, by_file, domaine)
+    if sans_reference:
+        res.revue["non_verifies"] = count_not_checked(settings)
     if liasses:
         res.liasses = measure_liasses(work, work / "demo")
     if scans_abimes:
@@ -533,6 +555,8 @@ def command_line(rapports: list[Rapport], restricted: bool = False) -> str:
         parts.append(f"--liasses {liasses}")
     if abimes:
         parts.append(f"--scans-abimes {abimes}")
+    if any(r.sans_reference for r in rapports):
+        parts.append("--sans-reference")
     return " ".join(parts)
 
 
@@ -592,6 +616,17 @@ def markdown_domaines(rapports: list[Rapport], restricted: bool = False) -> str:
     return "\n".join([*head, *parts])
 
 
+def _sans_reference_summary(res: Rapport) -> list[str]:
+    """Rows of « En bref » for a run without reference (#219); none otherwise."""
+    if not res.sans_reference:
+        return []
+    return [
+        "| Référence | **aucune** (registres vides au départ, appris par la revue) |",
+        f"| Entrées apprises par la revue | {res.revue.get('references_apprises', 0)} |",
+        f"| Rapports « non vérifié contre un registre » | {res.revue.get('non_verifies', 0)} |",
+    ]
+
+
 def _pct(s: Score) -> str:
     return f"{s.pct:.1f} %" if s.total else "—"
 
@@ -633,6 +668,7 @@ def to_markdown(res: Rapport, titre: str = TITRE, commande: str | None = None) -
         f"{res.cout['cout_par_rapport_avec_reprises'] * 100:.2f} cent(s) |",
         *_liasses_summary(res.liasses),
         *_abimes_summary(res.scans_abimes),
+        *_sans_reference_summary(res),
         "",
     ]
     lines += [
