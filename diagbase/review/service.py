@@ -412,9 +412,13 @@ def apply_decisions(
         qualities = _qualities(payload.get("type_diagnostic"))
         for d in decisions:
             choix = Choix(d.choix)
-            if est_chemin_de_ligne(d.champ) and choix is not Choix.MANUEL:
-                # No reference and no alias for a list row, and « ia » would lift the block
-                # without a value and without the reason a forced validation asks for (#237).
+            # A list row has no reference and no alias (#237). And « keep the reading » means
+            # nothing where nothing was read: it would lift the block without a value, and
+            # without the reason a forced validation asks for (#241).
+            garde_lecture = choix in (Choix.IA, Choix.IA_ALIAS)
+            if (est_chemin_de_ligne(d.champ) and choix is not Choix.MANUEL) or (
+                garde_lecture and any(v.champ == d.champ for v in verdicts_bloquants(payload))
+            ):
                 raise RevueError(
                     f"{libelle_champ(d.champ)} : lisez le document et saisissez la valeur"
                 )

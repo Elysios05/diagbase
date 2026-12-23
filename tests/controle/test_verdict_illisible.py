@@ -200,6 +200,24 @@ def test_correction_manuelle_du_verdict_verse_le_rapport(session, settings, fake
     assert r.evaluation["erreurs_bloquantes"] == []
 
 
+@pytest.mark.parametrize("choix", [Choix.IA, Choix.IA_ALIAS])
+@pytest.mark.parametrize("valeur_ia", [None, "Œ"])
+def test_garder_la_lecture_ne_leve_pas_un_verdict_vide(
+    session, settings, fake, ref, choix, valeur_ia
+):
+    """No value was read: « keep the reading » would commit an empty verdict, unexplained (#241)."""
+    [rid] = _in_review(session, settings, fake, [("a", _dpe_illisible())])
+    sf = session_factory()
+    with sf() as s:
+        rv.acquire_lock(s, rid, "relecteur", settings)
+    decision = Decision(champ=GES, choix=choix, valeur_ia=valeur_ia)
+    with pytest.raises(rv.RevueError, match="saisissez la valeur"):
+        rv.apply_decisions(sf, rid, "relecteur", [decision], settings)
+    session.expire_all()
+    r = session.get(m.Rapport, rid)
+    assert r.statut == Statut.REVIEW_REQUIRED.value and not r.neutralisations
+
+
 def test_validation_forcee_motivee_reste_possible(session, settings, fake, ref):
     (rid,) = _in_review(session, settings, fake, [("vd", _elec_illisible())])
     sf = session_factory()

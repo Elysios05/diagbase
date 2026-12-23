@@ -384,6 +384,8 @@ def test_questions_acceptent_le_domaine(client: TestClient) -> None:
     lect = login(client, "lecteur")
     sans = client.get("/api/requetes/schema", headers=lect).json()
     avec = client.get("/api/requetes/schema?domaine=immobilier", headers=lect).json()
+    # Built at each call: the second may change between the two.
+    assert sans["dictionnaire"].pop("genere_le") and avec["dictionnaire"].pop("genere_le")
     assert avec == sans and sans["vue"] == "v_diagnostics_complets"
     assert (
         client.get("/api/requetes/suggestions?q=ly&domaine=factures", headers=lect).status_code
