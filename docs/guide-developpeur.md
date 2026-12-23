@@ -77,6 +77,10 @@ L'index plein texte des documents (passages) se reconstruit avec `diagbase passa
 | `DIAGBASE_WATCHDOG_TIMEOUT_S` | 600 | délai avant remise en file d'une extraction bloquée |
 | `DIAGBASE_SQL_MAX_ROWS` / `DIAGBASE_SQL_TIMEOUT_MS` | 500 / 5000 | garde-fou des requêtes |
 | `DIAGBASE_DATA_DIR`, `DIAGBASE_INBOX_DIR`, `DIAGBASE_REFERENCE_DIR` | `./var`, `./var/inbox`, `./data/reference` | fichiers |
+| `DIAGBASE_DOUBLE_LECTURE` | `false` | lit deux fois les champs critiques ; un désaccord part en revue (#217) |
+| `DIAGBASE_LLM_MODEL_SECONDE_LECTURE` | vide | modèle de la seconde lecture (vide : celui de l'extraction) |
+| `DIAGBASE_EMBEDDINGS_MODEL` | vide | modèle de la recherche par le sens (vide : mots seuls ; renseigné dans `docker-compose.yml`) |
+| `DIAGBASE_WEBHOOKS_URL_INTERNES` | `false` | autorise les webhooks vers une adresse interne |
 | `DIAGBASE_EMBEDDED_WORKER` | `false` | workers dans le processus web (démo) |
 | `DIAGBASE_SECRET_KEY` | à changer | signature des sessions |
 | `DIAGBASE_AUTH_TRUST_HEADER` | `false` | faire confiance à `X-Utilisateur` (derrière un proxy authentifiant uniquement) |

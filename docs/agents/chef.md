@@ -321,3 +321,10 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   `CLAUDE.md` (règles inchangées). Vérifié : liens relatifs, ruff, `tests/interface/test_api_aide.py` et
   `tests/chef`. Prochaine étape : relecture et fusion ; restent #132, #134, #136, #45 et la revue avec
   Alexandre des choix tranchés des vitrines (§5).
+- **23 déc (chef)** : fonctions globales fusionnées après l'étude de marché : MCP (#221), double lecture (#224),
+  réponse combinée (#223), sorties (#227), mode sans référence (#228), refus métier en WARNING (#229), refonte
+  visuelle d'après les maquettes validées par Alexandre (#230). README complété (parcours d'un document, base de
+  référence, assistant, vraie IA, intégrations, configuration, sécurité, développer) et captures refaites par
+  `web/scripts/captures_readme.py`. À confirmer par Alexandre : les quatre choix du mode sans référence
+  (`docs/domaines.md` §5) et les choix provisoires listés dans #1. Prochaine étape : #231, #225, puis les
+  fonctions propres à chaque domaine, la mesure avec une vraie IA et #136.

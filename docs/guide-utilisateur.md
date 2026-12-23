@@ -72,7 +72,7 @@ n'a pas de visite.
 
 ## Tableau de bord
 
-![Tableau de bord](captures/react/tableau-complet-bureau.png)
+![Tableau de bord](captures/react/refonte-accueil-immobilier-bureau-clair.png)
 
 C'est la page d'accueil, ouverte à tous. Elle se met à jour toute seule.
 
@@ -83,7 +83,10 @@ C'est la page d'accueil, ouverte à tous. Elle se met à jour toute seule.
   qualité en vigueur (sur 100) ;
 - **À revoir** : le nombre de rapports qui attendent une décision et l'ancienneté du plus
   ancien. Un clic ouvre le suivi filtré sur « À revoir » ;
-- **Coût IA estimé** : total et coût moyen par rapport.
+- **Expirent sous 90 jours** : les documents à renouveler bientôt ; pour les factures et pour
+  « Tous », ce chiffre est remplacé par **Rejetés** (écartés par un relecteur).
+
+Le **coût IA estimé** (total et moyenne par rapport) est plus bas, sous « Exploitation ».
 
 ### Progression de la pipeline
 

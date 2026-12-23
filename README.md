@@ -3,7 +3,7 @@
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab.svg)
 ![React 19 + TypeScript](https://img.shields.io/badge/React%2019-TypeScript-3178c6.svg)
-![Tests](https://img.shields.io/badge/tests-2079%20Python%20%2B%20160%20Vitest-2e7d32.svg)
+![Tests](https://img.shields.io/badge/tests-2326%20Python%20%2B%20177%20Vitest-2e7d32.svg)
 
 **Moteur d'extraction fiable de documents normés.** Des PDF, des scans ou des fichiers Word deviennent des
 données validées : chaque valeur est lue dans le document, encadrée là où elle est écrite et notée d'un niveau
@@ -18,6 +18,19 @@ domaine : **factures fournisseurs**, **baux de location**, **contrôles techniqu
 > Répondre en 30 secondes à « ce bien a-t-il déjà été diagnostiqué pour X, avec quel résultat, et est-ce
 > encore valide ? » — ou « quelles factures de ce fournisseur ont un total incohérent ? » — sans jamais
 > inventer une valeur absente du document.
+
+| Accueil des factures (thème clair) | Accueil de l'immobilier (thème sombre) |
+|---|---|
+| ![Accueil du domaine factures](docs/captures/react/refonte-accueil-factures-bureau-clair.png) | ![Accueil du domaine immobilier en thème sombre](docs/captures/react/refonte-accueil-immobilier-bureau-sombre.png) |
+
+*Chaque domaine a sa couleur, son illustration et son accueil : ce qui attend une décision d'abord.*
+
+**Sommaire** : [Les quatre domaines](#les-quatre-domaines) · [Lancer la démo](#lancer-la-démo) ·
+[Parcours d'un document](#parcours-dun-document) · [Fonctionnalités](#ce-que-fait-diagbase) ·
+[Avec ou sans base de référence](#avec-ou-sans-base-de-référence) · [Assistant](#assistant--chiffres-et-documents) ·
+[Brancher une vraie IA](#brancher-une-vraie-ia) · [Intégrations](#intégrations) · [Configuration](#configuration) ·
+[Sécurité](#sécurité) · [Résultats](#résultats-mesurés-immobilier) · [Limites](#limites) ·
+[Architecture](#architecture) · [Développer](#développer) · [Documentation](#documentation)
 
 ![Revue d'un rapport : chaque valeur est encadrée dans la page, avec sa confiance](docs/captures/react/zones-revue-bureau.png)
 
@@ -41,9 +54,7 @@ Les générateurs des vitrines plantent volontairement des écarts (de 20 à 25 
 document n'est jamais tranché par la machine, il reste en revue. Après la revue simulée, la base finale est
 exacte à 99,9 % (immobilier) et 100 % (vitrines).
 
-| Sélecteur de domaine | Détail d'une facture |
-|---|---|
-| ![Sélecteur de domaine dans l'en-tête](docs/captures/react/domaine-selecteur-choix-bureau.png) | ![Détail d'une facture : champs lus et lignes](docs/captures/react/domaine-facture-detail-bureau.png) |
+![Détail d'une facture : champs lus dans le document](docs/captures/react/domaine-facture-detail-bureau.png)
 
 *Le sélecteur de l'en-tête (Tous, ou un domaine) est mémorisé et filtre tous les écrans ; le dépôt détecte le
 domaine tout seul. Le détail d'un document est construit d'après son schéma et les libellés fournis par
@@ -59,7 +70,10 @@ Puis ouvrir <http://localhost:8000>. Comptes de démonstration : `lecteur`, `rel
 identifiant). Aucune clé d'API n'est nécessaire : l'IA tourne en mode **mock** déterministe. Le worker dépose
 200 rapports immobiliers fictifs, 5 dossiers multi-diagnostics et 30 documents par vitrine, puis les traite
 sous vos yeux ; la file de revue se remplit en quelques minutes. Pas-à-pas et dépannage :
-[docs/qa/docker.md](docs/qa/docker.md).
+[docs/qa/docker.md](docs/qa/docker.md). La construction de l'image télécharge aussi un petit modèle local pour la
+recherche par le sens ; s'il manque, l'application se contente des mots.
+
+Pour repartir de zéro (efface la base et les fichiers de la démo) : `docker compose down -v`.
 
 Sans Docker (SQLite, détails dans le [guide développeur](docs/guide-developpeur.md)) :
 
@@ -70,12 +84,23 @@ diagbase init && diagbase demo --domaine tous     # 200 diagnostics + 30 documen
 DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app   # http://localhost:8000
 ```
 
+## Parcours d'un document
+
+1. **Dépôt** : le fichier est reconnu (doublon ou non), un dossier de plusieurs diagnostics est découpé.
+2. **Lecture** : texte du PDF ou du Word, OCR pour un scan ; le domaine et le type sont détectés.
+3. **Extraction** : l'IA remplit le schéma du type ; une valeur absente reste vide. Chaque valeur est retrouvée
+   dans la page.
+4. **Contrôle** : règles du domaine, comparaison à la base de référence, score sur 100 expliqué.
+5. **Versement ou revue** : au-dessus du seuil et sans erreur bloquante, le document entre en base ; sinon une
+   personne tranche, et sa décision sert aux documents suivants.
+6. **Utilisation** : questions en français, assistant, exports, webhooks, serveur MCP.
+
 ## Ce que fait DiagBase
 
 Tout ce qui suit vaut pour les quatre domaines, sauf mention contraire.
 
-- **Dépôt** par l'interface, l'API ou un dossier surveillé (`inbox/`, ou `inbox/<domaine>/` pour imposer le
-  domaine) : PDF texte, PDF scannés (page penchée redressée avant l'OCR tesseract) et Word (.docx). Le domaine
+- **Dépôt** par l'interface (un ou plusieurs fichiers, ou une archive **.zip**), l'API ou un dossier surveillé
+  (`inbox/`, ou `inbox/<domaine>/` pour imposer le domaine) : PDF texte, PDF scannés (page penchée redressée avant l'OCR tesseract) et Word (.docx). Le domaine
   et le type sont détectés ; on peut aussi choisir le domaine au dépôt, ce qui limite la détection. Un dossier
   qui regroupe plusieurs diagnostics d'un bien dans un seul PDF est **découpé** au dépôt. Doublons détectés
   par empreinte ; fichiers de plus de 50 Mo refusés avec un message clair.
@@ -84,6 +109,8 @@ Tout ce qui suit vaut pour les quatre domaines, sauf mention contraire.
 - **Extraction sans invention** : schéma Pydantic par type de document, `null` si la valeur est absente,
   aucun verdict déduit, extrait justificatif exact. Un verdict illisible n'est jamais deviné : il reste vide et
   le document part en revue avec l'alerte « verdict illisible ».
+- **Double lecture, en option** : les champs critiques (verdicts, totaux, loyer, dates) sont lus deux fois ; en
+  cas de désaccord, le champ est vidé et les deux lectures sont montrées au relecteur. Désactivée par défaut.
 - **Localisation et confiance par champ** : chaque valeur est retrouvée là où elle est écrite dans la page et
   encadrée en revue ; chaque champ reçoit un niveau (sûre, à vérifier, douteuse) avec sa raison.
 - **Moteur qualité** : score pondéré expliqué critère par critère, règles de cohérence du domaine,
@@ -96,11 +123,13 @@ Tout ce qui suit vaut pour les quatre domaines, sauf mention contraire.
 - **Questions en français → SQL**, une vue par domaine (`v_diagnostics_complets`, `v_factures`, `v_baux`,
   `v_controles_techniques`) : garde-fou sqlglot (un seul `SELECT`, une seule vue), rôle PostgreSQL en lecture
   seule avec délai maximal, SQL affiché, champs vides signalés, export CSV / Excel, mode expert sans IA.
-- **Assistant** : il aiguille chaque question vers le guide (aide), le texte des documents (passages cités,
-  avec lien vers la page) ou le SQL ; il ne répond qu'à partir d'une source affichée, sinon il dit qu'il n'a
-  rien trouvé. Avec une clé d'IA, une phrase sans citation valide est retirée de la réponse.
-- **Recherche plein texte** dans les documents (PostgreSQL avec racines françaises et accents ignorés,
-  SQLite FTS5 en dev).
+- **Assistant** qui combine les chiffres de la base et le texte des documents, toujours avec ses sources
+  ([détail](#assistant--chiffres-et-documents)).
+- **Recherche dans les documents** : par les mots (PostgreSQL avec racines françaises et accents ignorés, SQLite
+  FTS5 en dev), complétée en option par le **sens** (vecteurs, pgvector).
+- **Exports** CSV et Excel du suivi, de la file de revue et des réponses aux questions.
+- **Interface** : une couleur et un accueil par domaine, thème clair ou sombre, utilisable sur téléphone,
+  animations coupées si le système le demande.
 - **Aide contextuelle « ? »** sur chaque écran (bouton ou touche `?`), et guide utilisateur servi par
   l'application.
 - **Administration** : rôles vérifiés côté serveur (un test échoue si une route n'en déclare pas), comptes et
@@ -110,6 +139,106 @@ Tout ce qui suit vaut pour les quatre domaines, sauf mention contraire.
 | Suivi filtré sur les factures | Assistant : passages cités | Questions en français → SQL |
 |---|---|---|
 | ![Suivi des factures](docs/captures/react/domaine-suivi-factures-bureau.png) | ![Assistant](docs/captures/react/assistant-documents-bureau.png) | ![Questions](docs/captures/react/questions-reponse-bureau.png) |
+
+## Avec ou sans base de référence
+
+Une base de référence (diagnostiqueurs, fournisseurs, bailleurs, centres de contrôle) permet de vérifier **qui**
+a émis le document. DiagBase fonctionne aussi sans elle :
+
+- **Référence chargée** (fichier CSV) : une entité inconnue ou différente bloque le document et l'envoie en revue.
+- **Pas de référence** : ce contrôle est retiré du score, sans pénalité, et la fiche affiche « Non vérifié contre
+  un registre ». Toutes les autres vérifications (totaux, dates, verdicts, doublons) restent actives.
+- **Référence apprise** : quand un relecteur valide un document, ses entités inconnues entrent dans la référence,
+  avec la date, le relecteur et le rapport d'origine. Rien n'est appris d'un document validé sans humain ou
+  validé de force. L'administrateur peut consulter, corriger, retirer et exporter ces entrées.
+
+Le prix de l'absence de référence est mesuré (`python scripts/benchmark.py --sans-reference`) : plus de documents
+passent sans humain (immobilier : 196 sur 200 au lieu de 155), mais les erreurs d'identité ne sont plus repérées
+et la base finale est un peu moins exacte.
+
+| Base finale exacte | Avec référence | Sans référence |
+|---|---|---|
+| Diagnostics immobiliers | 99,9 % | 97,8 % |
+| Factures fournisseurs | 100 % | 96,0 % |
+| Baux de location | 100 % | 94,5 % |
+| Contrôles techniques automobiles | 100 % | 97,9 % |
+
+## Assistant : chiffres et documents
+
+L'assistant choisit le chemin selon la question :
+
+| Question | Chemin |
+|---|---|
+| « Comment relancer un rapport ? » | **aide** : le guide utilisateur |
+| « Combien de DPE classés F ou G ? » | **SQL** : la vue du domaine, en lecture seule, SQL affiché |
+| « Selon les rapports, y a-t-il des indices d'infestation de termites ? » | **documents** : passages cités, avec la page |
+| « Pour les DPE classés G, que recommandent les rapports ? » | **combiné** : le SQL choisit les documents, la recherche lit leurs passages |
+
+Il ne répond qu'à partir d'une source affichée (ligne du tableau ou passage), sinon il dit qu'il n'a rien trouvé.
+Avec une clé d'IA, il rédige une réponse et toute phrase sans citation valide est retirée ; sans clé, il montre le
+tableau et les passages. La recherche par le sens complète celle par les mots mais ne répond jamais seule.
+
+![Assistant : réponse combinée, tableau et passages cités](docs/captures/react/assistant-combinee-bureau.png)
+
+## Brancher une vraie IA
+
+Par défaut, l'IA est un **mock** déterministe qui ne connaît que les documents de la démo. Pour lire de vrais
+documents, il faut un modèle, appelé par [litellm](https://docs.litellm.ai/) (Anthropic, OpenAI, Mistral, modèle
+local…) :
+
+```bash
+export ANTHROPIC_API_KEY=...            # jamais dans le dépôt
+export DIAGBASE_AI_PROVIDER=litellm
+export DIAGBASE_AI_MODEL=anthropic/claude-sonnet-5-5
+docker compose up --build
+```
+
+**Attention** : sur une base vide, le worker Docker dépose les documents de démonstration ; avec une vraie IA, leur
+lecture est facturée. Lancez d'abord la démo en mode mock, puis ajoutez la clé.
+
+Le texte des documents est alors envoyé au fournisseur choisi. `docker-compose.yml` ne transmet que les variables
+qu'il cite, dont `ANTHROPIC_API_KEY` : pour un autre fournisseur ou un autre réglage, ajoutez la variable dans ce
+fichier.
+
+## Intégrations
+
+- **API JSON** : toute l'interface passe par elle ; schéma interactif sur <http://localhost:8000/docs>.
+- **Webhooks signés** : un message part quand un rapport est versé, mis en revue ou en erreur. Signature
+  HMAC-SHA256 (`X-DiagBase-Signature`), nouvelles tentatives espacées, journal des envois, adresses internes
+  refusées par défaut. [Guide](docs/guide-utilisateur.md#webhooks).
+- **Serveur MCP** : un assistant IA (Claude Desktop, Claude Code, tout client MCP) peut interroger la base,
+  chercher dans les documents, lire un rapport ou en déposer un, avec un jeton personnel et les droits du compte.
+  Extra `.[mcp]`, commande `diagbase mcp` ou adresse `/mcp`. [Installation](docs/mcp.md).
+- **Dossier surveillé** : tout fichier posé dans `inbox/` est déposé.
+
+## Configuration
+
+Les réglages principaux ; la liste complète est dans le
+[guide développeur](docs/guide-developpeur.md#configuration-variables-denvironnement).
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `DIAGBASE_DATABASE_URL` | SQLite dans `./var` | base principale (PostgreSQL 16 en production) |
+| `DIAGBASE_READONLY_DATABASE_URL` | vide | connexion en lecture seule des questions, obligatoire en PostgreSQL |
+| `DIAGBASE_SECRET_KEY` | à changer | signature des sessions |
+| `DIAGBASE_AI_PROVIDER` / `DIAGBASE_AI_MODEL` | `mock` / `anthropic/claude-sonnet-5-5` | IA simulée, ou `litellm` et son modèle |
+| `DIAGBASE_QUALITY_THRESHOLD` | 60 | score minimal pour verser sans humain (modifiable en administration) |
+| `DIAGBASE_DOUBLE_LECTURE` | `false` | lit deux fois les champs critiques |
+| `DIAGBASE_LLM_MODEL_SECONDE_LECTURE` | vide | modèle de la seconde lecture (vide : le même) |
+| `DIAGBASE_EMBEDDINGS_MODEL` | vide (modèle local avec Docker) | recherche par le sens |
+| `DIAGBASE_WEBHOOKS_URL_INTERNES` | `false` | autorise les webhooks vers un réseau privé |
+| `DIAGBASE_OCR_ENABLED` / `DIAGBASE_OCR_LANG` | `true` / `fra` | OCR des scans |
+
+## Sécurité
+
+- **Trois rôles**, vérifiés côté serveur : lecteur (consulter, interroger), relecteur (déposer, relire),
+  administrateur (comptes, réglages, références, webhooks).
+- **SQL généré enfermé** : un seul `SELECT`, une seule vue, rôle PostgreSQL en lecture seule, délai et nombre de
+  lignes limités.
+- **Fichiers déposés** : taille limitée, archives .zip contrôlées (chemins piégés, bombes, archives imbriquées).
+- **Jetons MCP** stockés sous forme d'empreinte, révocables à tout moment.
+- **Avant toute mise en ligne** : changez `DIAGBASE_SECRET_KEY`, les mots de passe des comptes de démonstration et
+  ceux de la base. Signaler une faille : [SECURITY.md](SECURITY.md).
 
 ## Résultats mesurés (immobilier)
 
@@ -150,6 +279,8 @@ Pas-à-pas avec l'exemple des factures : [docs/domaines.md, « Ajouter un domain
   `python scripts/benchmark.py --reel` mesurera un vrai modèle quand une clé sera fournie.
 - **Scans très bruités** : 46,3 % de champs exacts seulement (immobilier). Aucun verdict faux, mais beaucoup de
   rapports partent en revue.
+- **Double lecture et recherche par le sens** : leur gain n'est pas encore mesuré avec de vrais modèles ; avec le
+  mock, la double lecture n'évite aucune valeur fausse et ajoute 12 documents en revue sur 290.
 - **Vitrines volontairement simples** : règles métier simplifiées, sans cas particuliers (un bail étudiant
   de 9 mois part en revue, un humain tranche) ; pas d'écrans de fusion de doublons.
 - Le coût est une estimation (prompt réellement construit, prix configurable par million de jetons).
@@ -168,8 +299,26 @@ tests) · Pydantic v2 · litellm · pdfplumber, pypdfium2, tesseract, python-doc
 React 19 + TypeScript (strict) + Vite · pytest, Vitest, Playwright · ruff, mypy, oxlint · Docker Compose ·
 GitHub Actions.
 
-**Tests** : 2 079 tests Python (dont 3 parcours navigateur Playwright ; les tests PostgreSQL sont sautés sans
-base) et 160 tests Vitest pour l'interface. Aucun appel réseau dans les tests : l'IA y est simulée.
+## Développer
+
+```bash
+uv venv .venv && uv pip install -e ".[dev,mcp]" && . .venv/bin/activate
+ruff check . && ruff format --check . && mypy && pytest && python scripts/check_coverage.py
+cd web && npm ci && npm run lint && npm run build && npm test -- --run
+```
+
+2 326 tests Python (dont 3 parcours navigateur Playwright ; les tests PostgreSQL sont sautés sans base) et
+177 tests Vitest pour l'interface. Aucun appel réseau dans les tests : l'IA y est simulée. Des **empreintes**
+(`tests/qualite/empreintes.json`) signalent tout changement involontaire des consignes envoyées à l'IA, des schémas,
+de l'API ou des évaluations. La CI GitHub Actions rejoue ces vérifications à chaque pull request.
+
+| Dossier | Contenu |
+|---|---|
+| `diagbase/domaines/` | un dossier par domaine, et le contrat commun |
+| `diagbase/pipeline/`, `extraction/`, `quality/`, `review/` | états et workers, lecture, contrôle, revue |
+| `diagbase/nlsql/`, `assistant/`, `mcp/` | questions en SQL, assistant, serveur MCP |
+| `diagbase/api/`, `web/` | API JSON, interface React |
+| `alembic/`, `docker/`, `scripts/`, `tests/` | migrations, démarrage Docker, démo et benchmark, tests |
 
 ## Construit avec des agents IA
 
@@ -192,6 +341,7 @@ décisions prises sont consignées dans [`docs/agents/chef.md`](docs/agents/chef
 | [Guide développeur](docs/guide-developpeur.md) | installer, configurer, tester, étendre |
 | [Architecture](docs/architecture.md) | composants, registre des domaines, machine à états, boucle d'apprentissage |
 | [Domaines](docs/domaines.md) | contrat d'un domaine, les trois vitrines, décisions, ajouter un domaine |
+| [Serveur MCP](docs/mcp.md) | brancher un assistant IA, jetons, outils |
 | [Modèle de données](docs/modele.md) | tables, vues, migrations |
 | [Choix techniques](docs/choix-techniques.md) | pourquoi deux compteurs, des alias, du SQL en lecture seule… |
 | [Résultats du benchmark](docs/resultats.md) | précision, validation automatique, alias, coût, par domaine |
