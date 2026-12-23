@@ -123,14 +123,47 @@ describe("Deux lectures en désaccord", () => {
     expect(screen.getByText("La 2de lecture n'a rien lu ici : elle a pu échouer.")).toBeInTheDocument();
   });
 
-  it("ligne de liste : les deux lectures, et les autres actions pour décider", async () => {
+  it("ligne de liste : se reprend et s'envoie comme un autre champ, sans présélection", async () => {
+    const champ = "resultat.defaillances[D07].gravite";
+    const fetchMock = serveur({
+      lectures: [
+        lectures({
+          champ,
+          libelle: "Gravité de la défaillance D07",
+          premiere: { valeur: "MAJEURE", a_reprendre: "MAJEURE", zones: [zone(1)] },
+          seconde: { valeur: "MINEURE", a_reprendre: "MINEURE", zones: [] },
+        }),
+      ],
+      champs: [{ champ, valeur: null, extrait: null, en_desaccord: false, modifiable: true }],
+    });
+    renderApp("/revue/1");
+
+    const bloc = await screen.findByRole("group", { name: "Gravité de la défaillance D07" });
+    expect(saisie(bloc)).toHaveValue("");
+    expect(within(bloc).queryByText(/Autres actions/)).not.toBeInTheDocument();
+    const reprendre = within(bloc).getByRole("button", { name: /^Reprendre MINEURE/ });
+    await waitFor(() => expect(reprendre).toBeEnabled());
+    fireEvent.click(reprendre);
+    expect(saisie(bloc)).toHaveValue("MINEURE");
+    // Same value in the table of every field, where an unreadable verdict is typed.
+    expect(screen.getByLabelText("Corriger Gravité de la défaillance D07")).toHaveValue("MINEURE");
+
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer la décision" }));
+    const envoi = () => fetchMock.mock.calls.find(([u]) => String(u).includes("/decisions"));
+    await waitFor(() => expect(envoi()).toBeDefined());
+    expect(JSON.parse(String(envoi()?.[1]?.body))).toEqual({
+      decisions: [{ champ, choix: "manuel", valeur_saisie: "MINEURE" }],
+    });
+  });
+
+  it("ligne absente ou en double : les deux lectures, et les autres actions pour décider", async () => {
     serveur({
       lectures: [
         lectures({
           champ: "resultat.defaillances[D07].gravite",
           libelle: "Gravité de la défaillance D07",
-          premiere: { valeur: "MAJEURE", a_reprendre: null, zones: [zone(1)] },
-          seconde: { valeur: "MINEURE", a_reprendre: null, zones: [] },
+          premiere: { valeur: null, a_reprendre: null, zones: [] },
+          seconde: { valeur: "MINEURE", a_reprendre: null, zones: [zone(1)] },
           modifiable: false,
         }),
       ],
@@ -138,10 +171,10 @@ describe("Deux lectures en désaccord", () => {
     renderApp("/revue/1");
 
     const bloc = await screen.findByRole("group", { name: "Gravité de la défaillance D07" });
-    expect(within(bloc).getByText("MAJEURE")).toBeInTheDocument();
     expect(within(bloc).getByText("MINEURE")).toBeInTheDocument();
     expect(within(bloc).queryByRole("textbox")).not.toBeInTheDocument();
-    expect(within(bloc).getByText(/ne se corrige pas ici/)).toBeInTheDocument();
+    expect(within(bloc).queryByRole("button", { name: /^Reprendre/ })).not.toBeInTheDocument();
+    expect(within(bloc).getByText(/n'existe pas dans l'extraction.*Autres actions/)).toBeInTheDocument();
   });
 
   it("montant arrondi : à recopier du document, avec l'unité de la saisie", async () => {

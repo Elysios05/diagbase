@@ -133,7 +133,19 @@ export const CHAMP_LABELS: Record<string, string> = {
   "resultat.presence_termites": "Termites",
 };
 
+// A verdict in a row of a list, named by the key of the row: "resultat.risques[R04].exposition"
+// (same wording as the server, quality/libelles.py).
+const LIGNE_LABELS: Record<string, (cle: string) => string> = {
+  "points_controle.resultat": (cle) => `Résultat du point de contrôle ${cle}`,
+  "materiaux.resultat": (cle) => `Résultat du matériau « ${cle} »`,
+  "risques.exposition": (cle) => `Exposition au risque ${cle}`,
+  "defaillances.gravite": (cle) => `Gravité de la défaillance ${cle}`,
+};
+
 export function champLabel(champ: string): string {
+  const [, liste, cle, verdict] = /^resultat\.(\w+)\[([^\]]*)\]\.(\w+)$/.exec(champ) ?? [];
+  const ligne = LIGNE_LABELS[`${liste}.${verdict}`];
+  if (ligne && cle !== undefined) return ligne(cle);
   return CHAMP_LABELS[champ] ?? champ;
 }
 

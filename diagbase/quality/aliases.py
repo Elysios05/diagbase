@@ -7,6 +7,7 @@ reference value when comparing (so an alias can also fix a misspelt reference en
 from __future__ import annotations
 
 import copy
+import re
 from typing import Any
 
 from sqlalchemy import select
@@ -14,6 +15,23 @@ from sqlalchemy.orm import Session
 
 from diagbase.models import Alias
 from diagbase.normalisation import normalize_key, standardise_text
+from diagbase.quality.libelles import libelle_champ
+
+# Item key of each result list whose items carry a verdict (same keys as the extraction).
+CLES_LISTES = {
+    "points_controle": "code",
+    "materiaux": "materiau",
+    "risques": "code",
+    "defaillances": "code",  # vehicle roadworthiness tests (#194)
+}
+
+# One field of one list row, named by the key of the row: ``resultat.defaillances[D07].gravite``.
+_LIGNE = re.compile(r"^(?P<liste>[\w.]+)\[(?P<cle>[^\]]*)\]\.(?P<champ>\w+)$")
+
+
+class LigneIntrouvable(ValueError):
+    """The path names a list row that does not exist, or that exists more than once. The
+    message is in French, for the reviewer."""
 
 
 def all_alias_fields() -> tuple[str, ...]:
@@ -25,7 +43,61 @@ def all_alias_fields() -> tuple[str, ...]:
     return tuple(dict.fromkeys(f for d in DOMAINES.values() for f in d.quality.alias_fields))
 
 
+def est_chemin_de_ligne(path: str) -> bool:
+    return "[" in path
+
+
+def _lignes(payload: dict[str, Any], path: str) -> tuple[str, list[int], list[Any], str]:
+    """``(field, matching indexes, rows, row key)`` of a list row path. No match when the list
+    is unknown or missing; a row without a key never matches."""
+    mo = _LIGNE.match(path)
+    if mo is None:
+        return "", [], [], path
+    cle = CLES_LISTES.get(mo["liste"].rsplit(".", 1)[-1])
+    rows = get_path(payload, mo["liste"])
+    if cle is None or not isinstance(rows, list):
+        return mo["champ"], [], [], mo["cle"]
+    trouvees = [
+        i
+        for i, row in enumerate(rows)
+        if isinstance(row, dict) and row.get(cle) not in (None, "") and str(row[cle]) == mo["cle"]
+    ]
+    return mo["champ"], trouvees, rows, mo["cle"]
+
+
+def trouver_ligne(payload: dict[str, Any], path: str) -> tuple[int, dict[str, Any], str]:
+    """``(index, row, field)`` of the only row named by ``path`` (``list[key].field``).
+
+    Raises :class:`LigneIntrouvable` when no row, or more than one, has this key: a row is
+    never created, and never picked among several (#237)."""
+    champ, trouvees, rows, cle = _lignes(payload, path)
+    if len(trouvees) == 1:
+        return trouvees[0], rows[trouvees[0]], champ
+    liste = libelle_champ(path.split("[", 1)[0])
+    issue = "relancez l'extraction, forcez la validation ou rejetez le rapport"
+    if not trouvees:
+        raise LigneIntrouvable(
+            f"la ligne « {cle} » n'existe pas dans la liste « {liste} » de l'extraction, et "
+            f"DiagBase n'en crée jamais : {issue}"
+        )
+    raise LigneIntrouvable(
+        f"la ligne « {cle} » figure {len(trouvees)} fois dans la liste « {liste} » : impossible "
+        f"de savoir laquelle corriger ; {issue}"
+    )
+
+
+def chemin_indexe(payload: dict[str, Any], path: str) -> str:
+    """The row path with the rank of the row instead of its key (as in ``Rapport.positions``)."""
+    index, _, champ = trouver_ligne(payload, path)
+    return f"{path.split('[', 1)[0]}[{index}].{champ}"
+
+
 def get_path(payload: dict[str, Any], path: str) -> Any:
+    """Value at ``path`` (``bien.ville`` or ``resultat.defaillances[D07].gravite``); None when
+    the path leads nowhere, or to several rows with the same key."""
+    if est_chemin_de_ligne(path):
+        champ, trouvees, rows, _ = _lignes(payload, path)
+        return rows[trouvees[0]].get(champ) if len(trouvees) == 1 else None
     cur: Any = payload
     for part in path.split("."):
         if not isinstance(cur, dict):
@@ -35,6 +107,12 @@ def get_path(payload: dict[str, Any], path: str) -> Any:
 
 
 def set_path(payload: dict[str, Any], path: str, value: Any) -> None:
+    """Write ``value`` at ``path``. The parent objects are created when missing, but never a
+    list row: see :func:`trouver_ligne`."""
+    if est_chemin_de_ligne(path):
+        _, row, champ = trouver_ligne(payload, path)
+        row[champ] = value
+        return
     parts = path.split(".")
     cur = payload
     for part in parts[:-1]:

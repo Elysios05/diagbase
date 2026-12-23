@@ -43,7 +43,7 @@ export const aideRevueFile: AideEcran = {
     {
       question: "Que faire d'un résultat illisible sur le scan ?",
       reponse:
-        "Ouvrez chaque rapport concerné et lisez la valeur sur le document : aucune décision groupée n'est proposée dans ce cas. Un verdict simple se saisit avec « Corriger » ; un verdict dans une liste (point de contrôle, matériau…) n'a pas de case « Corriger » : relancez l'extraction, forcez la validation ou rejetez le rapport.",
+        "Ouvrez chaque rapport concerné et lisez la valeur sur le document : aucune décision groupée n'est proposée dans ce cas. Il se saisit avec « Corriger », y compris dans une liste (point de contrôle, matériau…). Sans case « Corriger », la ligne n'a pas pu être identifiée : relancez l'extraction, forcez la validation ou rejetez le rapport.",
     },
   ],
 };

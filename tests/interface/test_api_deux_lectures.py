@@ -127,7 +127,7 @@ def test_une_lecture_vide_et_zones_introuvables() -> None:
     assert lecture.seconde.valeur is None and lecture.seconde.a_reprendre is None
 
 
-def test_ligne_de_liste_montree_mais_non_modifiable() -> None:
+def test_ligne_de_liste_non_modifiable_en_lecture_seule() -> None:
     champ = "resultat.defaillances[D07].gravite"
     lignes = {"defaillances": [{"code": "D07", "gravite": None}]}
     lecture = une(champ, "MAJEURE", "MINEURE", "CT_PERIODIQUE", resultat=lignes)

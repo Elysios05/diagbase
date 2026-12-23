@@ -48,7 +48,7 @@ export const aideRevue: AideEcran = {
     {
       question: "Pourquoi le bouton « Reprendre » manque-t-il parfois ?",
       reponse:
-        "Rien n'a été lu, la valeur a pu être arrondie, ou elle est dans une liste (défaillance, risque…). Dans les deux premiers cas, recopiez-la du document ; dans une liste, passez par « Autres actions ».",
+        "Rien n'a été lu ou la valeur a pu être arrondie : recopiez-la du document. Si la case manque aussi, la ligne (défaillance, risque…) n'existe pas dans l'extraction ou y est en double : passez par « Autres actions ».",
     },
     {
       question: "Quelle décision choisir ?",

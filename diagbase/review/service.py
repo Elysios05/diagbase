@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 
+from pydantic import ValidationError
 from sqlalchemy import String, cast, delete, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -40,11 +41,20 @@ from diagbase.models import SourceChangement, Statut, utcnow
 from diagbase.normalisation import normalize_key, strip_accents
 from diagbase.pipeline.states import journal, transition
 from diagbase.pipeline.workers import FORCE_MARKER, effective_settings, score_rapport
-from diagbase.quality.aliases import apply_aliases, get_path, set_path
+from diagbase.quality.aliases import (
+    CLES_LISTES,
+    LigneIntrouvable,
+    apply_aliases,
+    chemin_indexe,
+    est_chemin_de_ligne,
+    get_path,
+    set_path,
+    trouver_ligne,
+)
 from diagbase.quality.domaine import AliasAConfirmer, QualitySpec
 from diagbase.quality.engine import evaluate
 from diagbase.quality.libelles import libelle_champ
-from diagbase.quality.verdicts import verdicts_bloquants
+from diagbase.quality.verdicts import lire_alertes, verdicts_bloquants
 from diagbase.review.garde_alias import verifier_alias
 from diagbase.review.reference_apprise import apprendre
 
@@ -222,6 +232,20 @@ def _alias_fields(qualities: list[QualitySpec]) -> set[str]:
     return {f for q in qualities for f in q.alias_fields}
 
 
+def _lignes_a_lire(payload: dict[str, Any], liste: str) -> list[str]:
+    """Paths of the rows of ``liste`` whose verdict the extraction left to a person (unreadable,
+    or two readings that differ), when the row can be corrected: it exists, once (#237)."""
+    out: list[str] = []
+    for v in lire_alertes(payload.get("alertes")):
+        if v.champ.startswith(f"{liste}["):
+            try:
+                trouver_ligne(payload, v.champ)
+            except LigneIntrouvable:
+                continue
+            out.append(v.champ)
+    return out
+
+
 def review_screen(session: Session, rapport: m.Rapport) -> dict[str, Any]:
     """Data for the review screen: disagreements first, then every field, with excerpts."""
     ev = rapport.evaluation or {}
@@ -239,7 +263,10 @@ def review_screen(session: Session, rapport: m.Rapport) -> dict[str, Any]:
             )
         )
     champs = []
-    tdef_fields = [f"resultat.{k}" for k in (payload.get("resultat") or {})]
+    tdef_fields: list[str] = []
+    for k in payload.get("resultat") or {}:
+        # A list, then its rows whose verdict has to be read on the document.
+        tdef_fields += [f"resultat.{k}", *_lignes_a_lire(payload, f"resultat.{k}")]
     for path in (*review_fields, *tdef_fields):
         value = get_path(payload, path) if payload else None
         champs.append(
@@ -302,6 +329,47 @@ def _coerce(champ: str, value: Any, qualities: list[QualitySpec]) -> Any:
     return value
 
 
+# Sizes of ``decisions_revue.champ`` and ``historique_valeurs.champ``.
+CHAMP_DECISION_MAX = 80
+CHAMP_HISTORIQUE_MAX = 200
+
+
+def _chemin_trace(payload: dict[str, Any], champ: str, limite: int) -> str:
+    """How ``champ`` is written in a trace: as is (a list row by its key, readable and stable),
+    or by the rank of the row when its key (the name of a material) is too long to be stored."""
+    if len(champ) <= limite or not est_chemin_de_ligne(champ):
+        return champ
+    return chemin_indexe(payload, champ)
+
+
+def _refus_du_schema(payload: dict[str, Any], exc: StructureError) -> str:
+    """Why the schema refuses the corrected JSON, in the reviewer's words when the refusal is
+    one of ours (a value outside the vocabulary of the field)."""
+    cause = exc.__cause__
+    if isinstance(cause, ValidationError):
+        for err in cause.errors():
+            if err["type"] == "value_error":
+                champ = _chemin_lisible(payload, err["loc"])
+                return f"valeur invalide pour {libelle_champ(champ)} : {err['ctx']['error']}"
+    return f"le JSON corrigé est invalide : {exc}"
+
+
+def _chemin_lisible(payload: dict[str, Any], loc: tuple[int | str, ...]) -> str:
+    """Field path of a schema error location, a list row being named by its key."""
+    path = ""
+    cur: Any = payload
+    for part in loc:
+        if isinstance(part, int):
+            cur = cur[part] if isinstance(cur, list) and part < len(cur) else None
+            cle = CLES_LISTES.get(path.rsplit(".", 1)[-1])
+            nom = cur.get(cle) if cle and isinstance(cur, dict) else None
+            path += f"[{nom if nom not in (None, '') else part}]"
+        else:
+            cur = cur.get(part) if isinstance(cur, dict) else None
+            path = f"{path}.{part}" if path else part
+    return path
+
+
 def _apprendre_references(
     session: Session,
     rapport: m.Rapport,
@@ -344,21 +412,30 @@ def apply_decisions(
         qualities = _qualities(payload.get("type_diagnostic"))
         for d in decisions:
             choix = Choix(d.choix)
+            if est_chemin_de_ligne(d.champ) and choix is not Choix.MANUEL:
+                # No reference and no alias for a list row, and « ia » would lift the block
+                # without a value and without the reason a forced validation asks for (#237).
+                raise RevueError(
+                    f"{libelle_champ(d.champ)} : lisez le document et saisissez la valeur"
+                )
             if choix in (Choix.REFERENCE, Choix.REFERENCE_ALIAS):
                 retenue: Any = d.valeur_reference
             elif choix is Choix.MANUEL:
                 retenue = d.valeur_saisie
             else:
                 retenue = d.valeur_ia if d.valeur_ia is not None else get_path(payload, d.champ)
+            champ_decision = d.champ
             if choix in (Choix.REFERENCE, Choix.REFERENCE_ALIAS, Choix.MANUEL):
                 try:
+                    champ_decision = _chemin_trace(payload, d.champ, CHAMP_DECISION_MAX)
+                    champ_historique = _chemin_trace(payload, d.champ, CHAMP_HISTORIQUE_MAX)
                     ancienne = copy.deepcopy(get_path(payload, d.champ))
                     nouvelle = _coerce(d.champ, retenue, qualities)
                     set_path(payload, d.champ, nouvelle)
                     noter_changement(
                         session,
                         rapport.id,
-                        d.champ,
+                        champ_historique,
                         ancienne,
                         nouvelle,
                         source=SourceChangement.REVUE,
@@ -367,6 +444,8 @@ def apply_decisions(
                     )
                 except RevueError:
                     raise
+                except LigneIntrouvable as exc:
+                    raise RevueError(str(exc)) from exc
                 except (TypeError, ValueError) as exc:
                     raise RevueError(
                         f"valeur invalide pour {libelle_champ(d.champ)} : {exc}"
@@ -387,7 +466,7 @@ def apply_decisions(
             session.add(
                 m.DecisionRevue(
                     rapport_id=rapport.id,
-                    champ=d.champ,
+                    champ=champ_decision,
                     decision=choix.value,
                     valeur_ia=None if d.valeur_ia is None else str(d.valeur_ia),
                     valeur_reference=None
@@ -401,7 +480,7 @@ def apply_decisions(
         try:
             extraction = parse_extraction(payload)
         except StructureError as exc:
-            raise RevueError(f"le JSON corrigé est invalide : {exc}") from exc
+            raise RevueError(_refus_du_schema(payload, exc)) from exc
         rapport.json_extrait = payload
         rapport.neutralisations = neutralisations
         references = _apprendre_references(

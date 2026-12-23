@@ -470,11 +470,12 @@ Dans la file, ces rapports sont regroupés sous « Résultat illisible sur le sc
 document ». Il n'y a **pas de décision groupée** : ouvrez chaque rapport et lisez le résultat
 sur le document.
 
-- Pour un verdict simple (classe énergie, présence d'amiante…), saisissez-le dans la colonne
-  **Corriger** de « Tous les champs extraits ».
-- Pour un verdict à l'intérieur d'une liste (le résultat d'un point de contrôle, d'un
-  matériau…), aucune case **Corriger** n'est proposée : utilisez **Relancer l'extraction**,
-  **Forcer la validation** ou **Rejeter le rapport**.
+- Saisissez le verdict dans la colonne **Corriger** de « Tous les champs extraits ». Un verdict à
+  l'intérieur d'une liste (point de contrôle, matériau, défaillance…) a sa propre ligne, sous la
+  liste. Seule la ligne corrigée est débloquée.
+- Une valeur hors de la liste autorisée est refusée ; le message donne les valeurs possibles.
+- Pas de case **Corriger** ? La ligne n'a pas pu être identifiée sur le scan, ou son code figure
+  deux fois : utilisez **Relancer l'extraction**, **Forcer la validation** ou **Rejeter le rapport**.
 
 Une validation forcée (avec motif) accepte le verdict laissé vide ; le journal le précise.
 
@@ -495,8 +496,10 @@ champ reste vide et le rapport part en revue.
 - Une durée se saisit en mois : « 3 ans » est repris comme 36 mois.
 - Sans bouton **Reprendre**, recopiez la valeur du document : à partir de 10 000 €, elle a pu être
   arrondie.
-- Dans une liste (une défaillance, un risque…), les deux lectures sont montrées mais ne se corrigent
-  pas ici : utilisez **Relancer l'extraction**, **Forcer la validation** ou **Rejeter le rapport**.
+- Une ligne de liste (une défaillance, un risque…) se corrige de la même façon. Exception : une
+  ligne que seule la 2de lecture a vue n'est **jamais créée**, et une ligne en double n'est pas
+  corrigée au hasard. Le rapport reste bloqué : utilisez **Relancer l'extraction**, **Forcer la
+  validation** ou **Rejeter le rapport**.
 
 La fiche du rapport montre le même désaccord en lecture seule, puis la valeur retenue.
 

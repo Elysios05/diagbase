@@ -25,6 +25,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from diagbase.quality.aliases import CLES_LISTES as CLES_LISTES  # re-exported
 from diagbase.quality.aliases import get_path
 from diagbase.quality.libelles import (
     LIBELLE_LECTURES_DESACCORD,
@@ -35,14 +36,6 @@ from diagbase.quality.libelles import (
 ALERTE_PREFIX = "verdict illisible : "
 # Same string as ``extraction.double_lecture.ALERTE_DESACCORD`` (tested).
 ALERTE_DESACCORD = "lectures en désaccord : "
-
-# Item key of each result list whose items carry a verdict (same keys as the extraction).
-CLES_LISTES = {
-    "points_controle": "code",
-    "materiaux": "materiau",
-    "risques": "code",
-    "defaillances": "code",  # vehicle roadworthiness tests (#194)
-}
 
 _ALERTE = re.compile(r"^verdict illisible : (?P<champ>.+?)(?: \(lu « (?P<lu>.*) »\))?$")
 _DESACCORD = re.compile(
@@ -106,25 +99,11 @@ def lire_alertes(alertes: list[str] | None) -> list[VerdictIllisible]:
     return found
 
 
-def _valeur(payload: dict[str, Any], champ: str) -> Any:
-    mo = _ITEM.match(champ)
-    if mo is None:
-        return get_path(payload, champ)
-    cle = CLES_LISTES.get(mo["liste"])
-    items = get_path(payload, f"resultat.{mo['liste']}")
-    if cle is None or not isinstance(items, list):
-        return None
-    item = next(
-        (i for i in items if isinstance(i, dict) and str(i.get(cle)) == mo["cle"]),
-        None,
-    )
-    return None if item is None else item.get(mo["verdict"])
-
-
 def est_vide(payload: dict[str, Any], champ: str) -> bool:
     """True if the verdict is still empty. A path that cannot be found counts as empty
-    (fail closed: never let a report through because its path changed)."""
-    return _valeur(payload, champ) in (None, "")
+    (fail closed: never let a report through because its path changed), and so does a list row
+    whose key is there twice: nobody knows which row the alert is about."""
+    return get_path(payload, champ) in (None, "")
 
 
 def verdicts_bloquants(
