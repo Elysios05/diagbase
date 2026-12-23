@@ -105,8 +105,10 @@ function Saisie({ champ: l, correction }: { champ: ChampDeuxLectures; correction
   if (!l.modifiable) {
     return (
       <p className="hint">
-        Cette ligne de liste ne se corrige pas ici : voyez « Autres actions » plus bas (relancer,
-        forcer ou rejeter).
+        {l.champ.includes("[")
+          ? "Cette ligne n'existe pas dans l'extraction, ou y figure en double : elle ne se corrige pas ici."
+          : "Ce champ ne se corrige pas ici."}{" "}
+        Voyez « Autres actions » plus bas (relancer, forcer ou rejeter).
       </p>
     );
   }

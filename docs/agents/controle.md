@@ -236,3 +236,18 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
     `reference.py`, migration), Interface (`api/references.py`, `api/rapports.py`, `api/revue.py`, web), Qualité
     (`benchmark.py`, `scripts/benchmark.py`, option `--sans-reference`, empreintes OpenAPI).
   - Prochaine étape : selon la relecture, faire trancher par Alexandre les choix prudents.
+- 23 déc (issue #237, branche `controle/issue-237-lignes-liste`, option 1 décidée par le chef) :
+  - **Chemins** : `quality/aliases.py` lit et écrit `resultat.<liste>[clé].champ` pour une ligne existante
+    (`trouver_ligne`, `LigneIntrouvable`, message en français). Clé absente ou en double : refus, jamais de
+    création ; `get_path` rend `None`, donc le blocage reste (y compris si une seule des deux lignes du même
+    code est vide). `CLES_LISTES` y a déménagé, toujours lisible depuis `quality/verdicts.py`.
+  - **Décision** : seule une saisie (`manuel`) tranche une ligne ; les autres choix sont refusés (pas d'alias,
+    et « ia » ne lève pas le blocage sans valeur). Trace par clé (`…[D07].gravite`), libellé juste dans
+    l'historique ; par rang si le nom du matériau dépasse la colonne (80 ou 200 caractères).
+  - Valeur hors vocabulaire : message en français avec les valeurs possibles, pour tous les champs.
+  - **Écran** (mandat Interface) : `review_screen` ajoute sous chaque liste les lignes à lire ; elles ont
+    « Corriger », et « Reprendre » pour deux lectures. Lignes absentes ou en double : « Autres actions ».
+  - Ni migration, ni dépendance, ni changement d'OpenAPI. Tests : `tests/controle/test_lignes_liste.py`.
+  - À signaler : pour un champ simple, l'API accepte encore le choix « ia » sur un verdict vide, ce qui lève
+    le blocage sans valeur ni motif (l'écran ne le propose pas). Non modifié, à arbitrer par le chef.
+  - Prochaine étape : relecture du chef.

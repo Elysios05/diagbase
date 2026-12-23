@@ -54,7 +54,9 @@ class ChampDeuxLectures(BaseModel):
     seconde: Lecture
     a_trancher: bool  # still empty, and not accepted as empty by a forced validation
     valeur_retenue: Any  # the value in the report now; None = still empty
-    modifiable: bool  # the reviewer may type a value for it (always False on the detail)
+    # The reviewer may type a value for it: always False on the detail, and for a list row that
+    # the extraction does not have, or has twice (#237).
+    modifiable: bool
     unite_saisie: str | None  # unit of a typed value ("mois"); None = no unit
 
 

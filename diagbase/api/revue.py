@@ -21,6 +21,7 @@ from diagbase.auth import CurrentUser, relecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session, session_factory
 from diagbase.pipeline.workers import effective_settings
+from diagbase.quality.aliases import LigneIntrouvable, est_chemin_de_ligne, trouver_ligne
 from diagbase.review import priorite
 from diagbase.review import service as rv
 
@@ -466,6 +467,11 @@ def _check_manuel(session: Session, rapport_id: int, decisions: list[DecisionIn]
     modifiables = {c.champ for c in _ecran(session, r).champs if c.modifiable}
     for d in manuelles:
         if d.champ not in modifiables:
+            if est_chemin_de_ligne(d.champ):  # say why this row cannot be corrected (#237)
+                try:
+                    trouver_ligne(r.json_extrait or {}, d.champ)
+                except LigneIntrouvable as exc:
+                    raise HTTPException(400, str(exc)) from exc
             raise HTTPException(400, f"Le champ {d.champ} ne se corrige pas à la main.")
         if d.valeur_saisie is None or not str(d.valeur_saisie).strip():
             raise HTTPException(400, f"Saisissez une valeur pour le champ {d.champ}.")
