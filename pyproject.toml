@@ -41,6 +41,11 @@ dev = [
 layout = [
   "docling>=2.158",
 ]
+# Optional search by meaning (#134): local embedding models (ONNX, no torch), downloaded on first
+# use. Not needed for a litellm model (remote API or Ollama) nor for the ``mock`` model.
+vecteurs = [
+  "fastembed>=0.4",
+]
 
 [project.scripts]
 diagbase = "diagbase.cli:main"

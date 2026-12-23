@@ -30,6 +30,7 @@ from sqlalchemy.dialects.postgresql import REGCONFIG
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
+from diagbase import vecteurs
 from diagbase.config import Settings, get_settings
 from diagbase.views import FTS_TABLE, FULLTEXT_CONFIG
 
@@ -265,11 +266,14 @@ def indexer_rapport(session: Session, rapport_id: int, lecture: Lecture | None) 
     if lecture is None:
         return 0
     lus = decouper(lecture.pages, lecture.texte)
-    session.add_all(
+    nouveaux = [
         m.Passage(rapport_id=rapport_id, page=p.page, rang=p.rang, texte=p.texte, zones=p.zones)
         for p in lus
-    )
+    ]
+    session.add_all(nouveaux)
     session.flush()
+    # Search by meaning (option, issue #134): nothing happens when it is inactive.
+    vecteurs.enregistrer_vecteurs(session, nouveaux)
     return len(lus)
 
 
@@ -279,7 +283,11 @@ def reconstruire_passages(
     """Rebuild the passages of the extracted reports (an existing database, issue #130).
 
     Returns ``(reports, passages)``. Commits after each report, so a long run can be stopped.
+    With the search by meaning active (issue #134), the vector column is added first if it is
+    missing, and the vectors are computed again.
     """
+    if vecteurs.creer_colonne(session.connection()):
+        session.commit()
     query = select(m.Rapport.id, m.Rapport.chemin_stockage).where(m.Rapport.texte_pdf.is_not(None))
     if rapport_ids is not None:
         query = query.where(m.Rapport.id.in_(rapport_ids))
