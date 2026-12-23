@@ -156,3 +156,22 @@ Questions types pour les tests d'acceptation.
   `lister_alias`, `statistiques_retours`, `repondre`, et répondre 400/422 sur `DomaineInconnu` ;
   mode expert des vitrines (types de colonnes) = nouvelle issue si voulu ; `docs/domaines.md`
   §2.2 à mettre à jour (champs ajoutés à `QuestionSpec`, chef).
+- 23 déc (issue #216, PR « serveur MCP ») : paquet **`diagbase/mcp/`** (mandat du chef, ajouté à la ligne
+  Questions de CLAUDE.md), SDK officiel Python **v2** (`mcp>=2.4,<3`, API `MCPServer`) dans l'extra `.[mcp]`.
+  `jetons.py` et `outils.py` n'importent pas le SDK (testés sans lui) ; seul `serveur.py` l'importe.
+  Outils : `domaines`, `question` (même `ask`, même garde-fou, lecture seule, journalisée au nom du compte ;
+  `limite_lignes` 100 par défaut, 500 max), `passages` (citation « rapport n° X (fichier), page N » ; filtre
+  domaine = types du domaine), `rapport` (détail de l'API sans `json_extrait`/`positions`/`confiances`,
+  20 derniers événements), `rapports` (domaine, statut, type, limite + compteurs), `deposer` (Relecteur+ ;
+  base64 + nom, ou `chemin` **en stdio seulement** — refusé en HTTP pour ne jamais lire un fichier du serveur).
+  Jetons : table `jetons_mcp` (migration **0020**, réversible, mandat du chef), SHA-256 seul en base, préfixe
+  `dbmcp_` ; rôle **relu sur le compte à chaque appel** (révocation, désactivation, changement de rôle
+  immédiats). Un jeton est toujours exigé (pas d'accès anonyme, contrairement au web). Décisions techniques
+  prises seul, à confirmer par Alexandre : jeton sans expiration par défaut (`--jours` facultatif, révocable) ;
+  un compte au mot de passe provisoire peut utiliser son jeton (cas d'un compte de service).
+  Gestion des jetons en ligne de commande : `diagbase mcp jeton creer|lister|revoquer` (admin) ; stdio :
+  `diagbase mcp` avec `DIAGBASE_MCP_JETON` (jamais sur la ligne de commande). HTTP streamable monté par
+  `main.py` sous `/mcp` (sans état, réponses JSON, 401 sans jeton valide, route Starlette donc hors OpenAPI :
+  empreintes identiques) quand l'extra est installé. Doc : `docs/mcp.md`.
+  Reste : écran d'administration des jetons (Interface) si voulu ; installer l'extra `.[mcp]` dans la CI
+  (Qualité) pour que `tests/questions/test_mcp_serveur.py` y tourne (sauté sans l'extra).
