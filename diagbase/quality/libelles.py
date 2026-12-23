@@ -50,6 +50,11 @@ _LIST_ITEM_IN_TEXT = re.compile(rf"(?<![\w.]){_LIST_ITEM}(?![\w.])")
 
 # Blocking error raised when the extraction could not read a verdict on a scan (issue #15).
 LIBELLE_VERDICT_ILLISIBLE = "verdict illisible sur le scan, à lire sur le document : {champ}"
+# Double reading (issue #217): the two readings of a critical field differ.
+LIBELLE_LECTURES_DESACCORD = (
+    "deux lectures en désaccord, à lire sur le document : {champ} "
+    "(1re lecture « {premiere} », 2de lecture « {seconde} »)"
+)
 
 
 def libelle_champ(path: str) -> str:

@@ -11,6 +11,7 @@ from pathlib import Path
 from diagbase.config import Settings
 from diagbase.extraction.champs import StructureError, loads_tolerant
 from diagbase.extraction.detection import detect_code, type_member
+from diagbase.extraction.double_lecture import DoubleLecture, double_read, enabled
 from diagbase.extraction.localisation import Zone, localiser
 from diagbase.extraction.pdftext import PdfText, extract_text, scan_reading
 from diagbase.extraction.providers import get_provider
@@ -31,6 +32,10 @@ class ExtractionOutcome:
     # Where each value is written (issue #103), for ``Rapport.positions``; None for a Word
     # document or an unreadable output.
     positions: dict[str, list[Zone]] | None = None
+    # AI calls made (1, plus 1 with the double reading of the critical fields, issue #217);
+    # the tokens and cost above include the second reading.
+    appels_ia: int = 1
+    double_lecture: DoubleLecture | None = None
 
 
 def estimate_cost(settings: Settings, tokens_in: int, tokens_out: int) -> float:
@@ -125,15 +130,36 @@ def run_extraction(
             out.sortie_brute = json.dumps(payload, ensure_ascii=False)
         except (json.JSONDecodeError, AttributeError):
             pass  # left to the tolerant parser / structure retry
+    if not enabled(settings):
+        return ExtractionOutcome(
+            positions=locate(pdf, out.sortie_brute),
+            texte=pdf.texte,
+            ocr_utilise=pdf.ocr_utilise,
+            type_detecte=code,
+            sortie_brute=out.sortie_brute,
+            tokens_entree=out.tokens_entree,
+            tokens_sortie=out.tokens_sortie,
+            cout_estime=estimate_cost(settings, out.tokens_entree, out.tokens_sortie),
+        )
+    # Double reading of the critical fields (issue #217): a disagreement empties the field
+    # and raises an alert that sends it to review, with both readings and where they are.
+    dl = double_read(pdf, code, out.sortie_brute, settings)
+    positions = locate(pdf, dl.sortie_brute)
+    if positions is not None:
+        positions.update(dl.positions)
+    tokens_in = out.tokens_entree + dl.tokens_entree
+    tokens_out = out.tokens_sortie + dl.tokens_sortie
     return ExtractionOutcome(
-        positions=locate(pdf, out.sortie_brute),
+        positions=positions,
         texte=pdf.texte,
         ocr_utilise=pdf.ocr_utilise,
         type_detecte=code,
-        sortie_brute=out.sortie_brute,
-        tokens_entree=out.tokens_entree,
-        tokens_sortie=out.tokens_sortie,
-        cout_estime=estimate_cost(settings, out.tokens_entree, out.tokens_sortie),
+        sortie_brute=dl.sortie_brute,
+        tokens_entree=tokens_in,
+        tokens_sortie=tokens_out,
+        cout_estime=estimate_cost(settings, tokens_in, tokens_out),
+        appels_ia=1 + dl.appels,
+        double_lecture=dl,
     )
 
 
