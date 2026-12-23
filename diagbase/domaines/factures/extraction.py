@@ -256,6 +256,10 @@ def read_mock(texte: str, type_code: str, ocr: bool) -> dict[str, Any]:
     return payload
 
 
+# Double reading (#217): the totals and the due date, read twice when it is on.
+CRITICAL_FIELDS: tuple[str, ...] = ("total_ht", "total_tva", "total_ttc", "date_echeance")
+
+
 EXTRACTION = ExtractionSpec(
     intro=INTRO,
     deduction_examples=DEDUCTION_EXAMPLES,
@@ -267,4 +271,5 @@ EXTRACTION = ExtractionSpec(
     reading_labels=LABELS,
     field_labels=FIELD_LABELS,
     written_forms={},
+    critical_fields=CRITICAL_FIELDS,
 )

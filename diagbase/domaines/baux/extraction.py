@@ -248,6 +248,10 @@ def read_mock(texte: str, type_code: str, ocr: bool) -> dict[str, Any]:
     return payload
 
 
+# Double reading (#217): the rent, the deposit and the term, read twice when it is on.
+CRITICAL_FIELDS: tuple[str, ...] = ("loyer_hc", "depot_garantie", "duree")
+
+
 EXTRACTION = ExtractionSpec(
     intro=INTRO,
     deduction_examples=DEDUCTION_EXAMPLES,
@@ -261,4 +265,5 @@ EXTRACTION = ExtractionSpec(
     written_forms=WRITTEN_FORMS,
     audited_levels=(),
     vocabulary_fields=frozenset({"modalite_charges"}),
+    critical_fields=CRITICAL_FIELDS,
 )

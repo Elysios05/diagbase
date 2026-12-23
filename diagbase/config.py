@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     # Estimated price in USD per million tokens (input, output), used for cost reporting.
     ai_price_input_per_mtok: float = 3.0
     ai_price_output_per_mtok: float = 15.0
+    # Double reading of the critical fields of each domain (issue #217), off by default.
+    # DIAGBASE_DOUBLE_LECTURE / DIAGBASE_LLM_MODEL_SECONDE_LECTURE (empty = ai_model).
+    double_lecture: bool = False
+    llm_model_seconde_lecture: str = ""
 
     quality_threshold: int = 60
     max_retry_structure: int = 3

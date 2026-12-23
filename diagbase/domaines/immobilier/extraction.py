@@ -1340,6 +1340,13 @@ def read_mock(texte: str, type_code: str, ocr: bool) -> dict[str, Any]:
     return extract(texte, TypeDiagnostic(type_code), ocr=ocr)
 
 
+# Double reading (#217): the verdicts and the classes, read twice when it is on.
+CRITICAL_FIELDS: tuple[str, ...] = (
+    *(f"resultat.{v}" for v in VERDICTS),
+    *(f"resultat.{name}" for name, spec in LISTS.items() if spec.verdict is not None),
+)
+
+
 EXTRACTION = ExtractionSpec(
     intro=INTRO,
     deduction_examples=DEDUCTION_EXAMPLES,
@@ -1361,4 +1368,5 @@ EXTRACTION = ExtractionSpec(
     vocabulary_fields=VOCABULARY_FIELDS,
     negatable_values=NEGATABLE_VALUES,
     glued_fields=GLUED_FIELDS,
+    critical_fields=CRITICAL_FIELDS,
 )

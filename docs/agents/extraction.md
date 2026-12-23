@@ -506,3 +506,35 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
   - Tests : `tests/extraction/test_localisation.py` (mesure à symbole encadrée ; « 40 » sans unité toujours
     non localisé).
   - Prochaine étape : relecture de la PR.
+
+### #217 — Double lecture des champs critiques
+- 23 déc — branche `extraction/issue-217-double-lecture`. Fonctionnalité globale (les 4 domaines), désactivée par
+  défaut (`DIAGBASE_DOUBLE_LECTURE=false`) : empreintes identiques, benchmark sans l'option identique à `main`.
+  - `ExtractionSpec.critical_fields` (facultatif, vide par défaut) : immobilier = verdicts et classes (dont les
+    listes `points_controle`, `materiaux`, `risques`, verdict de chaque ligne apparié par sa clé) ; factures =
+    totaux HT/TVA/TTC et échéance ; contrôles techniques = verdict et défaillances (gravité) ; baux = loyer,
+    dépôt de garantie, durée. Carrez : rien.
+  - `extraction/double_lecture.py` : seconde lecture des seuls champs critiques. litellm : consigne ciblée
+    (consigne du type + schéma de chaque champ), pages dans l'ordre inverse, modèle
+    `DIAGBASE_LLM_MODEL_SECONDE_LECTURE` (vide = celui de l'extraction). Mock : texte de chaque page reconstruit
+    à partir des boîtes de mots (regroupement géométrique simple, pas celui de l'OCR), pages inversées, relu par
+    le lecteur mock ; identique sur un PDF texte, peut diverger sur un scan penché ou abîmé. Comparaison
+    normalisée (casse, accents, nombres, mesure = valeur + unité). Accord : rien ne change. Désaccord : le champ
+    est **vidé** (jamais de choix entre les deux lectures, comme un verdict illisible, #15) et l'alerte
+    `lectures en désaccord : <champ> (1re lecture « … », 2de lecture « … »)` est levée ; zones des deux lectures
+    dans `positions` sous `<champ>#1` / `<champ>#2`. Seconde lecture en échec : tous les champs critiques lus
+    partent en revue (on ne confirme rien).
+  - Coût : `ExtractionOutcome.appels_ia` (2 avec l'option), jetons et coût de la seconde lecture ajoutés.
+  - Mesure : `python -m diagbase.extraction.mesure_double_lecture --travail <dossier du benchmark>` (valeurs
+    fausses de la 1re lecture évitées / laissées, fausses alertes, documents en désaccord, appels et jetons).
+  - Fichiers d'autres équipes (mandat du chef dans la tâche) : `config.py` (Chef : deux réglages),
+    `quality/verdicts.py` + `quality/libelles.py` (Contrôle : l'alerte bloque comme un verdict illisible, même
+    levée : champ rempli ou validation forcée), `review/service.py` (Contrôle : motif du tri par cause).
+    API : aucun changement de schéma (OpenAPI inchangé) — l'écran de revue reçoit déjà les deux lectures dans
+    `erreurs_bloquantes` et leurs zones dans `positions` ; les montrer côte à côte dans `web/` reste à faire.
+  - Tests : `tests/extraction/test_double_lecture.py`.
+  - Benchmark (mock, `--n 200 --seed 42 --liasses 10 --scans-abimes 20`) : sans l'option identique à `main` ; avec,
+    documents en plus en revue : immobilier +8, factures +1, baux +1, contrôles techniques +2 ; jetons +30 à +55 %.
+    Valeurs fausses évitées : 0 (le mock ne laisse aucune valeur critique fausse sur ce jeu ; toutes les
+    divergences viennent de scans) → à mesurer avec un vrai modèle.
+  - Prochaine étape : relecture de la PR ; issue Interface pour montrer les deux lectures côte à côte.

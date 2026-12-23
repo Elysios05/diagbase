@@ -665,10 +665,10 @@ def triage(session: Session) -> dict[str, Any]:
         verdicts = verdicts_bloquants(r.json_extrait, r.neutralisations)
         for v in verdicts:
             gi = illisibles.setdefault(
-                v.famille,
+                v.motif,  # one group per field and cause (unreadable, readings differ)
                 {
                     "champ": v.famille,
-                    "motif": f"verdict illisible sur le scan : {libelle_champ(v.famille)}",
+                    "motif": v.motif,
                     "rapports": [],
                 },
             )

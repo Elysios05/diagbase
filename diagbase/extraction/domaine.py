@@ -65,3 +65,9 @@ class ExtractionSpec:
     # Verdict audit: list name -> field the OCR may glue to the row key (« Conduit Chambre 2 »
     # for the material « Conduit » located in « Chambre 2 »): the row is then still paired.
     glued_fields: dict[str, str] = field(default_factory=dict)
+    # Double reading (issue #217): fields read a second time, independently, when
+    # ``DIAGBASE_DOUBLE_LECTURE`` is on; a disagreement sends the field to review with both
+    # readings. A dotted path (« resultat.classe_energie », « total_ttc ») or the path of a
+    # list of ``Domain.lists`` (« resultat.defaillances »: the verdict of each row, paired by
+    # the row key). A path missing from a type's schema is skipped for that type.
+    critical_fields: tuple[str, ...] = ()
