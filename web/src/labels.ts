@@ -93,6 +93,11 @@ export function frNombre(n: number): string {
   return n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 }
 
+/** 1284 -> "1 284,00 €" (a credit note keeps its minus sign). */
+export function frEuros(n: number): string {
+  return n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+}
+
 /** File size for people: "820 ko", "3,4 Mo". */
 export function formatTaille(octets: number): string {
   if (octets < 1024 * 1024) return `${Math.max(1, Math.round(octets / 1024))} ko`;

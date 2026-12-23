@@ -5,9 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { api, type RapportResume, type TableauDeBord } from "../api/client";
 import { domaineDe, IMMOBILIER, useDomaine, useDomaines, useLibelleType } from "../domaine";
-import { frNombre } from "../labels";
+import { frEuros, frNombre } from "../labels";
 import { useMoi } from "../useMoi";
 import { ErreurServeur } from "../components/ErreurServeur";
+import { ActiviteDetail, CourbeActivite } from "./Courbe";
 import { visuelDe } from "./visuels";
 
 /** How many reports the « À traiter en priorité » table shows. */
@@ -69,52 +70,74 @@ export function Indicateurs({ d }: { d: TableauDeBord }) {
   const taux = d.taux_validation_auto;
   const avecValidite = domaine !== null && domaine !== "factures";
   const rejetes = d.volumes.REJECTED ?? 0;
+  const somme = (valeurs: number[]) => frNombre(valeurs.reduce((total, n) => total + n, 0));
 
   return (
-    <div className="kpis" data-aide="tableau-indicateurs">
-      <div className="kpi carte apparition">
-        <span className="kpi-label">Rapports reçus</span>
-        <strong className="kpi-value">{frNombre(d.nb_rapports)}</strong>
-        <span className="kpi-ctx">{frNombre(d.en_cours)} en cours de traitement</span>
-      </div>
-      <div className="kpi carte apparition">
-        <span className="kpi-label">Validés sans intervention</span>
-        <div className="kpi-ligne">
-          <strong className="kpi-value">
-            {taux === null ? "—" : `${Math.round(taux * 100)} %`}
-          </strong>
-          {taux !== null && <Anneau part={taux} />}
-        </div>
-        <span className="kpi-ctx">
-          {d.valides_auto} sur {d.termines} rapports versés · seuil {d.seuil_qualite}/100
-        </span>
-      </div>
-      <Link
-        className={`kpi carte apparition kpi-link${d.file_de_revue ? " kpi-signal" : ""}`}
-        to="/suivi?statut=REVIEW_REQUIRED"
-      >
-        <span className="kpi-label">À revoir</span>
-        <strong className="kpi-value">{frNombre(d.file_de_revue)}</strong>
-        <span className="kpi-ctx">
-          {d.plus_ancien_en_revue_jours === null
-            ? "file vide"
-            : `le plus ancien attend depuis ${d.plus_ancien_en_revue_jours} j`}
-        </span>
-      </Link>
-      {avecValidite ? (
+    <>
+      <div className="kpis" data-aide="tableau-indicateurs">
         <div className="kpi carte apparition">
-          <span className="kpi-label">Expirent sous 90 jours</span>
-          <strong className="kpi-value">{frNombre(d.expirent_sous_90_jours)}</strong>
-          <span className="kpi-ctx">à renouveler bientôt</span>
+          <span className="kpi-label">Rapports reçus</span>
+          <strong className="kpi-value">{frNombre(d.nb_rapports)}</strong>
+          <span className="kpi-ctx">{frNombre(d.en_cours)} en cours de traitement</span>
+          <CourbeActivite
+            activite={d.activite}
+            serie="deposes"
+            phrase={(valeurs, periode) => `Déposés ${periode} : ${somme(valeurs)}`}
+            vide={d.nb_rapports === 0 ? "Pas encore de données" : "Aucun dépôt en 30 jours"}
+          />
         </div>
-      ) : (
-        <Link className="kpi carte apparition kpi-link" to="/suivi?statut=REJECTED">
-          <span className="kpi-label">Rejetés</span>
-          <strong className="kpi-value">{frNombre(rejetes)}</strong>
-          <span className="kpi-ctx">écartés par un relecteur</span>
+        <div className="kpi carte apparition">
+          <span className="kpi-label">Validés sans intervention</span>
+          <div className="kpi-ligne">
+            <strong className="kpi-value">
+              {taux === null ? "—" : `${Math.round(taux * 100)} %`}
+            </strong>
+            {taux !== null && <Anneau part={taux} />}
+          </div>
+          <span className="kpi-ctx">
+            {d.valides_auto} sur {d.termines} rapports versés · seuil {d.seuil_qualite}/100
+          </span>
+          <CourbeActivite
+            activite={d.activite}
+            serie="verses"
+            phrase={(valeurs, periode) => `Versés ${periode} : ${somme(valeurs)}`}
+            vide={d.termines === 0 ? "Pas encore de données" : "Aucun versement en 30 jours"}
+          />
+        </div>
+        <Link
+          className={`kpi carte apparition kpi-link${d.file_de_revue ? " kpi-signal" : ""}`}
+          to="/suivi?statut=REVIEW_REQUIRED"
+        >
+          <span className="kpi-label">À revoir</span>
+          <strong className="kpi-value">{frNombre(d.file_de_revue)}</strong>
+          <span className="kpi-ctx">
+            {d.plus_ancien_en_revue_jours === null
+              ? "file vide"
+              : `le plus ancien attend depuis ${d.plus_ancien_en_revue_jours} j`}
+          </span>
+          <CourbeActivite
+            activite={d.activite}
+            serie="en_revue"
+            phrase={(valeurs, periode) => `Au plus haut ${periode} : ${frNombre(Math.max(...valeurs))}`}
+            vide={d.nb_rapports === 0 ? "Pas encore de données" : "Aucune attente en 30 jours"}
+          />
         </Link>
-      )}
-    </div>
+        {avecValidite ? (
+          <div className="kpi carte apparition">
+            <span className="kpi-label">Expirent sous 90 jours</span>
+            <strong className="kpi-value">{frNombre(d.expirent_sous_90_jours)}</strong>
+            <span className="kpi-ctx">à renouveler bientôt</span>
+          </div>
+        ) : (
+          <Link className="kpi carte apparition kpi-link" to="/suivi?statut=REJECTED">
+            <span className="kpi-label">Rejetés</span>
+            <strong className="kpi-value">{frNombre(rejetes)}</strong>
+            <span className="kpi-ctx">écartés par un relecteur</span>
+          </Link>
+        )}
+      </div>
+      <ActiviteDetail activite={d.activite} />
+    </>
   );
 }
 
@@ -151,6 +174,7 @@ export function Priorites() {
         : (await api.rapports("REVIEW_REQUIRED", domaine)).rapports,
   });
   const rapports = priorites.data?.slice(0, NB_PRIORITES) ?? [];
+  const factures = domaine === "factures";
 
   return (
     <section
@@ -173,9 +197,19 @@ export function Priorites() {
             <thead>
               <tr>
                 <th scope="col">Document</th>
+                {factures && (
+                  <th scope="col" className="col-type">
+                    Fournisseur lu
+                  </th>
+                )}
                 <th scope="col" className="col-type">
                   Type
                 </th>
+                {factures && (
+                  <th scope="col" className="num col-type">
+                    TTC lu
+                  </th>
+                )}
                 <th scope="col" className="num">
                   Score
                 </th>
@@ -189,8 +223,16 @@ export function Priorites() {
                     <Link to={relecteur ? `/revue/${r.id}` : `/rapports/${r.id}`} className="fort">
                       {r.fichier}
                     </Link>
+                    {/* On a phone the two columns below are hidden: same values, under the name. */}
+                    {factures && (
+                      <span className="mobile-seul">
+                        {r.tiers ?? "Fournisseur non lu"} · {montantLu(r.montant)}
+                      </span>
+                    )}
                   </td>
+                  {factures && <td className="col-type">{r.tiers ?? "Non lu"}</td>}
                   <td className="col-type">{libelleType(r.type)}</td>
+                  {factures && <td className="num col-type">{montantLu(r.montant)}</td>}
                   <td className="num">{r.score ?? "—"}</td>
                   <td>
                     <span className={`badge ${r.erreurs_bloquantes.length ? "tone-danger" : "tone-signal"}`}>
@@ -203,8 +245,18 @@ export function Priorites() {
           </table>
         </div>
       )}
+      {factures && rapports.length > 0 && (
+        <p className="hint bloc-corps">
+          Fournisseur et montant sont lus dans le document : à vérifier pendant la revue.
+        </p>
+      )}
     </section>
   );
+}
+
+/** An amount that was not read is said so: it is not zero. */
+function montantLu(montant: number | null): string {
+  return montant === null ? "montant non lu" : frEuros(montant);
 }
 
 /** What the reviewer has to do, from the report's own counters. */

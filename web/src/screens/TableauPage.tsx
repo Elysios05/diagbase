@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { BandeauAssistant, BlocDomaine, Entete, Indicateurs, Priorites } from "../accueil/Accueil";
+import { BlocIndicateur } from "../accueil/BlocIndicateur";
 import { api, type Statut, type TableauDeBord } from "../api/client";
 import { ErreurServeur } from "../components/ErreurServeur";
 import { Derives } from "../components/tableau/Derives";
@@ -35,6 +36,7 @@ export function TableauPage() {
       {d && <Indicateurs d={d} />}
       <div className="accueil-blocs">
         <Priorites />
+        {d?.indicateur && <BlocIndicateur indicateur={d.indicateur} />}
         {d && <BlocDomaine d={d} />}
       </div>
       <BandeauAssistant />

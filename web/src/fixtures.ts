@@ -9,6 +9,7 @@ import type {
   ScoreExplique,
   Triage,
 } from "./api/client";
+import type { JourActivite } from "./accueil/Courbe";
 
 export const RELECTEUR = {
   login: "relecteur",
@@ -61,6 +62,8 @@ export function resume(id: number, over: Partial<RapportResume> = {}): RapportRe
     ocr: false,
     cout_ia: 0.01,
     message: null,
+    tiers: null,
+    montant: null,
     ...over,
   };
 }
@@ -302,3 +305,17 @@ export const DOMAINES: ListeDomaines = {
   nb_rapports: 0,
   sans_domaine: 0,
 };
+
+/** Activity of the last 30 days up to 23 Dec 2026: nothing but the given last values. */
+export function activite(
+  derniers: Partial<JourActivite>[] = [],
+  autres: Partial<JourActivite> = {},
+): JourActivite[] {
+  return Array.from({ length: 30 }, (_, i) => ({
+    jour: new Date(Date.UTC(2026, 10, 24 + i)).toISOString().slice(0, 10),
+    deposes: 0,
+    verses: 0,
+    en_revue: 0,
+    ...(derniers[i - (30 - derniers.length)] ?? autres),
+  }));
+}

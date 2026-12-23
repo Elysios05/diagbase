@@ -2228,6 +2228,38 @@ progress {
   stroke: var(--accent-line);
   stroke-linecap: round;
 }
+/* Curve of the last 30 days, at the bottom of its card (#231). */
+.kpi .courbe {
+  display: block;
+  width: 100%;
+  height: 2.1rem;
+  margin: auto 0 0.15rem;
+  padding-top: 0.6rem;
+  box-sizing: content-box;
+  overflow: visible;
+}
+.courbe polyline {
+  fill: none;
+  stroke: var(--accent-line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.courbe-absente {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  font-style: italic;
+}
+.activite-detail {
+  margin: 0 1.25rem 1.5rem;
+}
+.activite-table {
+  max-width: 40rem;
+}
+.activite-table tbody th {
+  font-weight: 400;
+  text-align: left;
+}
 .accueil-blocs {
   display: flex;
   flex-wrap: wrap;
@@ -2280,6 +2312,16 @@ progress {
 .table-accueil th:first-child,
 .table-accueil td:first-child {
   padding-left: 1.4rem;
+}
+/* Long file names and labels wrap: the table never pushes the pill out of the card (#231). */
+.table-accueil td:first-child {
+  overflow-wrap: anywhere;
+}
+.table-accueil .num {
+  white-space: nowrap;
+}
+.mobile-seul {
+  display: none;
 }
 .table-accueil tr:last-child td {
   border-bottom: 0;
@@ -2338,6 +2380,55 @@ progress {
   border-radius: 999px;
   background: var(--accent-line);
   transform-origin: left;
+}
+.barres-libelle small {
+  display: block;
+  color: var(--ink-soft);
+}
+/* Amounts need a wider column than counts. */
+.barres-montants li {
+  grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) 6.2rem;
+}
+.note-indicateur.hint {
+  margin: 0.9rem 0 0;
+}
+.bloc-domaine .hint + .chiffre-fort {
+  margin-bottom: 1rem;
+}
+/* Energy classes: the colours of the regulatory label, as in the mock-up. The letter and the
+   count are always written, the colour is never alone. */
+.pastille-classe {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 4px;
+  font-weight: 700;
+  color: #fff;
+}
+.classe-A {
+  background: #2c7349;
+}
+.classe-B {
+  background: #44782f;
+}
+.classe-C {
+  background: #7aa23a;
+}
+.classe-D {
+  background: #b9a31b;
+}
+.classe-E {
+  background: #d9a21b;
+}
+.classe-F {
+  background: #c2521b;
+}
+.classe-G {
+  background: #9d2b2b;
+}
+.pastille-classe:is(.classe-C, .classe-D, .classe-E) {
+  color: #15202b;
 }
 .barres .num {
   text-align: right;
@@ -2419,6 +2510,22 @@ progress {
   .table-accueil .col-type {
     display: none;
   }
+  .table-accueil .mobile-seul {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+  .table-accueil th,
+  .table-accueil td {
+    padding: 0.75rem 0.5rem;
+  }
+  .table-accueil th:first-child,
+  .table-accueil td:first-child {
+    padding-left: 1rem;
+  }
+  .activite-detail {
+    margin: 0 0.5rem 1.25rem;
+  }
   .accueil-entete + .kpis,
   .accueil-entete ~ .alert + .kpis {
     margin: -2.5rem 0.5rem 1.25rem;
@@ -2487,6 +2594,9 @@ progress {
   .pousse {
     animation: pousse 1s ease both;
   }
+  .devoile {
+    animation: devoile 1.4s ease both;
+  }
   .flotte {
     animation: flotte 9s ease-in-out infinite;
   }
@@ -2505,6 +2615,11 @@ progress {
 @keyframes trace {
   from {
     stroke-dasharray: 0 100;
+  }
+}
+@keyframes devoile {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
 }
 @keyframes pousse {

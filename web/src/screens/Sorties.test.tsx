@@ -108,6 +108,8 @@ describe("Exports", () => {
                 ocr: false,
                 cout_ia: 0,
                 message: null,
+                tiers: null,
+                montant: null,
                 rang: 1,
                 impact: 1,
                 en_revue_depuis: "2026-12-23T09:00:00",
