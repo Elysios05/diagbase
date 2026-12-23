@@ -29,7 +29,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from diagbase.db import Base
-from diagbase.models import CHECK_CONFIANCE, utcnow
+from diagbase.models import CHECK_CONFIANCE, ProvenanceReference, utcnow
 
 
 class Bailleur(Base):
@@ -43,7 +43,7 @@ class Bailleur(Base):
     adresse: Mapped[str | None] = mapped_column(String(300))
 
 
-class RefBailleur(Base):
+class RefBailleur(ProvenanceReference, Base):
     """Reference registry of the landlords (demo CSV ``bailleurs.csv``)."""
 
     __tablename__ = "ref_bailleurs"
