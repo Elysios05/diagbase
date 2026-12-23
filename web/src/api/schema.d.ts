@@ -2147,6 +2147,10 @@ export interface components {
             cout_ia: number;
             /** Message */
             message: string | null;
+            /** Tiers */
+            tiers: string | null;
+            /** Montant */
+            montant: number | null;
             /** Rang */
             rang: number;
             /** Impact */
@@ -2412,6 +2416,57 @@ export interface components {
             /** Mot De Passe */
             mot_de_passe: string;
         };
+        /**
+         * IndicateurDomaine
+         * @description The domain's own indicator, computed from its **filed** documents only.
+         */
+        IndicateurDomaine: {
+            /** Titre */
+            titre: string;
+            /**
+             * Unite
+             * @enum {string}
+             */
+            unite: "documents" | "€" | "€/mois";
+            /** Document */
+            document: string;
+            /** Documents */
+            documents: string;
+            /** Nb Documents */
+            nb_documents: number;
+            /** Sans Valeur */
+            sans_valeur: number;
+            /** Lignes */
+            lignes: components["schemas"]["LigneIndicateur"][];
+            /** Lignes Masquees */
+            lignes_masquees: number;
+            /** Chiffre */
+            chiffre: number | null;
+            /** Chiffre Libelle */
+            chiffre_libelle: string | null;
+            /**
+             * En Revue
+             * @default 0
+             */
+            en_revue: number;
+        };
+        /**
+         * JourActivite
+         * @description One day. ``None`` = the journal no longer covers that day (purged), which is not zero.
+         */
+        JourActivite: {
+            /**
+             * Jour
+             * Format: date
+             */
+            jour: string;
+            /** Deposes */
+            deposes: number;
+            /** Verses */
+            verses: number | null;
+            /** En Revue */
+            en_revue: number | null;
+        };
         /** JournalExploitation */
         JournalExploitation: {
             /** Entrees */
@@ -2432,6 +2487,17 @@ export interface components {
             page_debut: number | null;
             /** Page Fin */
             page_fin: number | null;
+        };
+        /** LigneIndicateur */
+        LigneIndicateur: {
+            /** Code */
+            code: string;
+            /** Libelle */
+            libelle: string;
+            /** Valeur */
+            valeur: number | null;
+            /** Nombre */
+            nombre: number;
         };
         /**
          * LimitesDepot
@@ -2746,6 +2812,10 @@ export interface components {
             cout_ia: number;
             /** Message */
             message: string | null;
+            /** Tiers */
+            tiers: string | null;
+            /** Montant */
+            montant: number | null;
             liasse: components["schemas"]["LiasseOrigine"] | null;
             bien: components["schemas"]["BienIdentite"] | null;
             /** Extrait Justificatif */
@@ -2824,6 +2894,10 @@ export interface components {
             cout_ia: number;
             /** Message */
             message: string | null;
+            /** Tiers */
+            tiers: string | null;
+            /** Montant */
+            montant: number | null;
         };
         /** ReclassementIn */
         ReclassementIn: {
@@ -3342,6 +3416,9 @@ export interface components {
             alertes_workers: components["schemas"]["AlerteWorker"][];
             /** Alerte Worker Delai Minutes */
             alerte_worker_delai_minutes: number;
+            /** Activite */
+            activite: components["schemas"]["JourActivite"][];
+            indicateur: components["schemas"]["IndicateurDomaine"] | null;
         };
         /**
          * TexteRapport
