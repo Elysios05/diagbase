@@ -16,7 +16,7 @@ votre écran correspond à une action que votre rôle ne permet pas.
 |---|---|
 | Lecteur | consulter le tableau de bord, le suivi et les rapports ; interroger la base ; exporter |
 | Relecteur | en plus : déposer des documents, relire les rapports (revue), reclasser un rapport |
-| Administrateur | en plus : relancer un rapport en erreur, administration (doublons, fusions, standardisation, alias, comptes, réglages, archivage, sauvegarde), auto-test et journal sur le tableau de bord |
+| Administrateur | en plus : relancer un rapport en erreur, administration (doublons, fusions, standardisation, alias, comptes, réglages, webhooks, archivage, sauvegarde), auto-test et journal sur le tableau de bord |
 
 Sans compte, vous êtes **lecteur** : vous pouvez consulter et interroger la base sans vous
 connecter. Un visiteur non connecté n'a pas d'historique de questions (voir
@@ -148,6 +148,24 @@ fichier est refusé avec son motif.
 Chaque fichier doit faire **50 Mo au plus**. Un fichier trop gros est signalé dès qu'il est
 choisi (« Trop volumineux ») ; s'il est quand même envoyé, le serveur le refuse.
 
+### Déposer une archive .zip
+
+Pour envoyer un lot d'un coup, déposez une **archive .zip** qui contient vos documents (PDF,
+Word), dans des dossiers ou non. Le résultat affiche le nom de l'archive, le nombre de documents
+trouvés, puis **une ligne par document** (« lot.zip › dossier/rapport.pdf ») avec son étiquette
+habituelle. Le domaine choisi s'applique à tous les documents de l'archive.
+
+![Dépôt d'une archive .zip](captures/react/sorties-depot-zip-bureau.png)
+
+Limites et protections :
+
+- une archive fait **200 Mo au plus** et un envoi dépose **200 documents au plus** ; les suivants
+  sont refusés avec le motif ;
+- chaque document de l'archive suit les règles habituelles (formats, 50 Mo, doublons, liasses) ;
+- les dossiers et fichiers système (`__MACOSX`, `.DS_Store`) sont ignorés ;
+- sont refusés : un chemin qui sort de l'archive (`../…`) ou absolu, un fichier chiffré, une
+  archive dans l'archive, une archive qui dépasse 500 Mo une fois décompressée.
+
 ### Dossiers multi-diagnostics (liasses)
 
 Un PDF qui contient plusieurs diagnostics à la suite (par exemple DPE + amiante + électricité),
@@ -201,6 +219,19 @@ structure / données) et date de mise à jour. Si un relecteur a le rapport ouve
   pour retrouver les autres.
 - La liste se met à jour toute seule (toutes les 5 secondes).
 - Un clic sur le nom du fichier ouvre la [fiche du rapport](#fiche-dun-rapport).
+- **Exporter en CSV** ou **Exporter en Excel** télécharge la liste avec le filtre d'état et le
+  domaine choisis (voir [Exporter une liste](#exporter-une-liste)).
+
+### Exporter une liste
+
+Le suivi et la file de revue s'exportent en **CSV** (UTF-8, séparateur point-virgule : s'ouvre
+directement dans Excel en français) ou en **Excel** (.xlsx). Le fichier reprend les filtres de
+l'écran (état, domaine) et contient jusqu'à 10 000 lignes, pas seulement celles affichées. Il
+indique sa **provenance** : liste, domaine, filtre, date, auteur, nombre de lignes. Les valeurs
+sont écrites comme à l'écran (états et types en français, dates jj/mm/aaaa). La file de revue
+garde son ordre et n'est exportable que par les relecteurs.
+
+![Boutons d'export du suivi](captures/react/sorties-suivi-export-bureau.png)
 
 ### États d'un rapport
 
@@ -323,7 +354,8 @@ même décision), l'ancienneté et qui l'a ouvert. **Ordre** : les rapports dont
 plus de rapports d'abord, puis ceux qui attendent depuis le plus longtemps.
 
 **Commencer la revue** ouvre le premier rapport libre (ceux ouverts par un collègue sont sautés).
-Vous pouvez aussi cliquer sur un fichier.
+Vous pouvez aussi cliquer sur un fichier. **Exporter en CSV** / **Exporter en Excel** télécharge la
+file dans son ordre (voir [Exporter une liste](#exporter-une-liste)).
 
 ### Causes les plus fréquentes (décision groupée)
 
@@ -575,6 +607,36 @@ Un mot de passe créé ou réinitialisé ici est provisoire : la personne devra 
 Chaque réglage a son bouton **Enregistrer** ; chaque changement est journalisé (avant → après).
 Sont aussi affichés, en lecture seule : le fournisseur IA, le nombre de reprises autorisées et le
 watchdog. Le fournisseur et le modèle se règlent sur le serveur, pas dans l'interface.
+
+### Webhooks
+
+Un **webhook** prévient une autre application (un logiciel métier, un outil d'automatisation…)
+quand un rapport est **versé**, **mis en revue** ou **en erreur** : DiagBase envoie à son adresse
+un message JSON (événement, date, numéro, fichier, domaine, type, état, score du rapport).
+
+![Webhooks](captures/react/sorties-webhooks-bureau.png)
+
+- **Ajouter un webhook** : adresse de réception (`https://…`), secret (facultatif : vide, il est
+  tiré au hasard), événements à envoyer, domaine (facultatif : tous par défaut). Le **secret
+  s'affiche une seule fois**, juste après l'ajout : copiez-le pour l'application réceptrice ;
+  ensuite seuls ses 4 derniers caractères restent visibles.
+- **Signature** : chaque envoi porte l'en-tête `X-DiagBase-Signature: sha256=…`, le HMAC-SHA256
+  du corps du message calculé avec le secret. L'application réceptrice refait le calcul et
+  ignore un message dont la signature ne correspond pas. Les en-têtes `X-DiagBase-Evenement` et
+  `X-DiagBase-Livraison` (numéro de l'envoi) accompagnent le message.
+- **Tester** envoie un événement « test » ; **Mettre en pause** suspend les envois (rien n'est mis
+  en file pendant la pause) ; **Supprimer** retire le webhook et son journal.
+- **Nouvelles tentatives** : un envoi qui échoue (pas de réponse, réponse autre que 2xx) est
+  retenté après 1 min, 5 min, 30 min, 2 h puis 6 h ; après 6 tentatives il passe en **Échec**.
+- **Journal des envois** : les 50 derniers envois, avec leur état (En attente, Envoyé, Échec), le
+  nombre de tentatives, le prochain essai et la dernière réponse.
+- Les envois partent du **worker** : si aucun worker ne tourne, ils restent « En attente ».
+- **Sécurité** : les adresses internes (localhost, réseau privé, adresses réservées) sont
+  refusées, à l'ajout et avant chaque envoi ; les redirections ne sont pas suivies. Pour un
+  récepteur sur la même machine ou le même réseau, l'administrateur du serveur peut lever cette
+  protection avec le réglage `DIAGBASE_WEBHOOKS_URL_INTERNES=true`.
+
+Chaque ajout, pause et suppression est journalisé.
 
 ### Archivage et sauvegarde
 
