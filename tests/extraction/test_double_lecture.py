@@ -180,6 +180,12 @@ def test_accord_ne_change_rien() -> None:
 
 def test_formatage_des_lectures() -> None:
     assert dl.formater({"valeur": 1250.0, "unite": "€"}) == "1250 €"
+    # Nothing is rounded, whatever the size (#236).
+    assert dl.formater({"valeur": 12345.67, "unite": "€"}) == "12345.67 €"
+    assert dl.formater({"valeur": 1234567.89, "unite": "€"}) == "1234567.89 €"
+    assert dl.formater({"valeur": 12000, "unite": "€"}) == "12000.00 €"
+    assert dl.formater(-1234.5678) == "-1234.5678"
+    assert dl.formater(0.00001) == "0.00001"
     assert dl.formater({"valeur": None, "unite": "€"}) == "non lue"
     assert dl.formater("« D »") == '" D "'  # never breaks the alert
 
