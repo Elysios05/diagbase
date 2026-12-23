@@ -20,8 +20,8 @@ from datetime import date
 from typing import Any, cast
 
 from pydantic import BaseModel
-from sqlalchemy import select
 
+from diagbase.domaines.baux import reference as ref_csv
 from diagbase.domaines.baux.modeles import RefBailleur
 from diagbase.domaines.baux.schemas import ExtractionBailBase
 from diagbase.domaines.baux.types import (
@@ -32,14 +32,22 @@ from diagbase.domaines.baux.types import (
     LOYER_M2_MIN,
 )
 from diagbase.extraction.champs import Mesure
+from diagbase.models import PROVENANCE_APPRISE
 from diagbase.normalisation import normalize_address, normalize_key, similarity
 from diagbase.quality.domaine import (
+    APPRIS,
+    OFFICIEL,
+    VIDE,
+    AliasLookup,
     Check,
     CheckContext,
     Critere,
     MeasureToCheck,
     Plausibility,
     QualitySpec,
+    RegistreSpec,
+    etat_registre,
+    lignes_registre,
 )
 from diagbase.unites import UnknownUnit, to_canonical
 
@@ -285,13 +293,32 @@ def same_address(a: str, b: str) -> bool:
     return similarity(na, nb) >= ADDRESS_SIMILARITY_MIN
 
 
+ENTITE = "bailleur"
+
+
+def _ref_bailleur(session: Any, key: str, etat: str = OFFICIEL) -> RefBailleur | None:
+    refs = session.scalars(lignes_registre(RefBailleur, etat)).all()
+    return next((r for r in refs if normalize_key(r.identifiant) == key), None)
+
+
+def _appris(ref: Any) -> str:
+    """Detail of a check passed against an entry learnt in review (empty for a loaded one)."""
+    if ref.provenance != PROVENANCE_APPRISE:
+        return ""
+    origine = f" (rapport n° {ref.appris_rapport_id})" if ref.appris_rapport_id else ""
+    return f"entrée apprise par la revue{origine}"
+
+
 def reference(ctx: CheckContext, crit: Critere, model: BaseModel, bloquantes: list[str]) -> None:
     """The landlord against the registry: identifier, name (aliases), address."""
     ex = _extraction(model)
     session = ctx.session
-    if session.scalar(select(RefBailleur.id).limit(1)) is None:
-        bloquantes.append("base de référence des bailleurs vide : concordance impossible")
+    etat = etat_registre(session, RefBailleur)
     b = ex.bailleur
+    if etat == VIDE or (etat == APPRIS and not b.identifiant):
+        # No registry to check against: « non vérifié », never blocking (#219).
+        ctx.non_verifie(ENTITE)
+        return
     if not b.identifiant:
         crit.checks.append(
             Check(
@@ -304,13 +331,15 @@ def reference(ctx: CheckContext, crit: Critere, model: BaseModel, bloquantes: li
         return
     identifiant = ctx.aliases.canonical("bailleur.identifiant", b.identifiant)
     key = normalize_key(str(identifiant))
-    refs = session.scalars(select(RefBailleur)).all()
-    ref = next((r for r in refs if normalize_key(r.identifiant) == key), None)
+    ref = _ref_bailleur(session, key, etat)
+    if ref is None and etat == APPRIS:
+        ctx.non_verifie(ENTITE)  # absent from a learnt registry: new, not wrong
+        return
     crit.checks.append(
         Check(
             "bailleur présent dans la référence",
             ref is not None,
-            "" if ref else f"identifiant {b.identifiant} inconnu de la référence",
+            _appris(ref) if ref else f"identifiant {b.identifiant} inconnu de la référence",
             champs=["bailleur.identifiant"],
         )
     )
@@ -343,6 +372,20 @@ def plausibility(model: BaseModel, today: date) -> list[Plausibility]:
     return [("loyer au m² plausible", "loyer_hc", loyer_m2(ex), LOYER_M2_MIN, LOYER_M2_MAX)]
 
 
+def apprendre_bailleur(
+    session: Any, model: BaseModel, aliases: AliasLookup
+) -> dict[str, Any] | None:
+    """The landlord of a validated lease, if the registry does not know it yet (#219)."""
+    b = _extraction(model).bailleur
+    if not b.identifiant or not b.nom:
+        return None
+    etat = etat_registre(session, RefBailleur)
+    key = normalize_key(str(aliases.canonical("bailleur.identifiant", b.identifiant)))
+    if etat != VIDE and _ref_bailleur(session, key, etat) is not None:
+        return None
+    return {"identifiant": b.identifiant, "nom": b.nom, "adresse": b.adresse}
+
+
 QUALITY = QualitySpec(
     alias_fields=ALIAS_FIELDS,
     review_fields=REVIEW_FIELDS,
@@ -362,4 +405,18 @@ QUALITY = QualitySpec(
     consistency=consistency,
     reference=reference,
     plausibility=plausibility,
+    registres=(
+        RegistreSpec(
+            code="bailleur",
+            libelle=ENTITE,
+            titre="Bailleurs",
+            fichier=ref_csv.FICHIER,
+            table=RefBailleur,
+            cle="identifiant",
+            colonnes=tuple(ref_csv.COLUMNS),
+            depuis_csv=ref_csv.depuis_csv,
+            vers_csv=ref_csv.vers_csv,
+            a_apprendre=apprendre_bailleur,
+        ),
+    ),
 )

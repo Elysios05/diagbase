@@ -175,9 +175,12 @@ def _rapport(session: Session, nom: str) -> m.Rapport:
     return r
 
 
-def test_reference_vide_bloquante(session: Session):
+def test_reference_vide_non_verifiee_non_bloquante(session: Session):
+    # Issue #219: an empty registry is « non vérifié contre un registre », never blocking.
     ev = evaluate(session, extraction(), today=TODAY)
-    assert any("référence des fournisseurs vide" in b for b in ev.erreurs_bloquantes)
+    assert not any("référence" in b for b in ev.erreurs_bloquantes)
+    assert ev.non_verifie == ["fournisseur"]
+    assert ev.to_dict()["non_verifie_registre"] == ["fournisseur"]
 
 
 def test_facture_conforme_validee(registre: Session):

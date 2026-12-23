@@ -19,10 +19,10 @@ from datetime import date
 from typing import Any, cast
 
 from pydantic import BaseModel
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
+from diagbase.domaines.immobilier import reference as ref_csv
 from diagbase.domaines.immobilier.schemas import (
     ExtractionAmiante,
     ExtractionBase,
@@ -49,6 +49,9 @@ from diagbase.normalisation import (
 )
 from diagbase.quality.aliases import get_path
 from diagbase.quality.domaine import (
+    APPRIS,
+    OFFICIEL,
+    VIDE,
     AliasAConfirmer,
     AliasLookup,
     Check,
@@ -57,6 +60,9 @@ from diagbase.quality.domaine import (
     MeasureToCheck,
     Plausibility,
     QualitySpec,
+    RegistreSpec,
+    etat_registre,
+    lignes_registre,
 )
 from diagbase.unites import UnknownUnit, to_canonical
 
@@ -415,16 +421,16 @@ def measures(model: BaseModel) -> list[MeasureToCheck]:
     return found
 
 
+ENTITE_DIAGNOSTIQUEUR = "diagnostiqueur"
+ENTITE_BIEN = "bien"
+
+
 def reference(ctx: CheckContext, crit: Critere, model: BaseModel, bloquantes: list[str]) -> None:
-    """Agreement with the reference registry (certified diagnosticians, properties)."""
+    """Agreement with the reference registries (certified diagnosticians, properties). Each
+    registry on its own (#171): an empty one is « non vérifié », never blocking (#219)."""
     ex = _extraction(model)
-    if not ctx.session.scalar(select(m.RefDiagnostiqueur.id).limit(1)) or not ctx.session.scalar(
-        select(m.RefBien.id).limit(1)
-    ):
-        # Fail closed: without a reference registry nothing can be checked.
-        bloquantes.append("base de référence vide ou non chargée : concordance impossible")
-    _compare_diagnostiqueur(ctx, crit, ex)
-    _compare_bien(ctx, crit, ex)
+    _compare_diagnostiqueur(ctx, crit, ex, etat_registre(ctx.session, m.RefDiagnostiqueur))
+    _compare_bien(ctx, crit, ex, etat_registre(ctx.session, m.RefBien))
 
 
 def plausibility(model: BaseModel, today: date) -> list[Plausibility]:
@@ -484,8 +490,22 @@ def plausibility(model: BaseModel, today: date) -> list[Plausibility]:
     return ranges
 
 
-def _compare_diagnostiqueur(ctx: CheckContext, crit: Critere, ex: ExtractionBase) -> None:
+def _ref_diagnostiqueur(session: Session, numero: Any, etat: str) -> m.RefDiagnostiqueur | None:
+    key = normalize_key(numero)
+    candidates = session.scalars(lignes_registre(m.RefDiagnostiqueur, etat)).all()
+    return next((c for c in candidates if normalize_key(c.numero_certification) == key), None)
+
+
+def _compare_diagnostiqueur(
+    ctx: CheckContext, crit: Critere, ex: ExtractionBase, etat: str = OFFICIEL
+) -> None:
     d = ex.diagnostiqueur
+    if etat == VIDE:
+        ctx.non_verifie(ENTITE_DIAGNOSTIQUEUR)
+        return
+    if not d.numero_certification and etat == APPRIS:
+        ctx.non_verifie(ENTITE_DIAGNOSTIQUEUR)
+        return
     if not d.numero_certification:
         crit.checks.append(
             Check(
@@ -497,9 +517,11 @@ def _compare_diagnostiqueur(ctx: CheckContext, crit: Critere, ex: ExtractionBase
         )
         return
     numero = ctx.aliases.canonical("diagnostiqueur.numero_certification", d.numero_certification)
-    key = normalize_key(numero)
-    candidates = ctx.session.scalars(select(m.RefDiagnostiqueur)).all()
-    ref = next((c for c in candidates if normalize_key(c.numero_certification) == key), None)
+    ref = _ref_diagnostiqueur(ctx.session, numero, etat)
+    if ref is None and etat == APPRIS:
+        # Absent from a registry learnt in review: new, not wrong (#219).
+        ctx.non_verifie(ENTITE_DIAGNOSTIQUEUR)
+        return
     if ref is None:
         crit.checks.append(
             Check(
@@ -514,6 +536,7 @@ def _compare_diagnostiqueur(ctx: CheckContext, crit: Critere, ex: ExtractionBase
         Check(
             "diagnostiqueur présent dans le registre",
             True,
+            _appris(ref),
             champs=["diagnostiqueur.numero_certification"],
         )
     )
@@ -552,15 +575,23 @@ def _compare_diagnostiqueur(ctx: CheckContext, crit: Critere, ex: ExtractionBase
         )
 
 
+def _appris(ref: Any) -> str:
+    """Detail of a check passed against an entry learnt in review (empty for a loaded one)."""
+    if ref.provenance != m.PROVENANCE_APPRISE:
+        return ""
+    origine = f" (rapport n° {ref.appris_rapport_id})" if ref.appris_rapport_id else ""
+    return f"entrée apprise par la revue{origine}"
+
+
 def best_ref_bien(
-    session: Session, ex: ExtractionBase, aliases: AliasLookup
+    session: Session, ex: ExtractionBase, aliases: AliasLookup, etat: str = OFFICIEL
 ) -> tuple[m.RefBien | None, float]:
     """Best match in the registry (multi-valued candidates: best pairing wins)."""
     b = ex.bien
     if not b.adresse:
         return None, 0.0
     adresse = aliases.canonical("bien.adresse", b.adresse)
-    query = select(m.RefBien)
+    query = lignes_registre(m.RefBien, etat)
     if b.code_postal:
         query = query.where(m.RefBien.code_postal == b.code_postal)  # SQL pre-filter
     target = normalize_address(adresse)
@@ -574,9 +605,17 @@ def best_ref_bien(
     return best
 
 
-def _compare_bien(ctx: CheckContext, crit: Critere, ex: ExtractionBase) -> None:
+def _compare_bien(
+    ctx: CheckContext, crit: Critere, ex: ExtractionBase, etat: str = OFFICIEL
+) -> None:
     b = ex.bien
-    ref, score = best_ref_bien(ctx.session, ex, ctx.aliases)
+    if etat == VIDE:
+        ctx.non_verifie(ENTITE_BIEN)
+        return
+    ref, score = best_ref_bien(ctx.session, ex, ctx.aliases, etat)
+    if (ref is None or score < BIEN_MATCH_MIN) and etat == APPRIS:
+        ctx.non_verifie(ENTITE_BIEN)
+        return
     if ref is None or score < BIEN_MATCH_MIN:
         crit.checks.append(
             Check(
@@ -587,11 +626,12 @@ def _compare_bien(ctx: CheckContext, crit: Critere, ex: ExtractionBase) -> None:
             )
         )
         return
+    origine = _appris(ref)
     crit.checks.append(
         Check(
             "bien présent dans le registre",
             True,
-            f"apparié à {ref.ref_bien}",
+            f"apparié à {ref.ref_bien}" + (f", {origine}" if origine else ""),
             champs=["bien.adresse", "bien.code_postal", "bien.lot"],
         )
     )
@@ -637,6 +677,83 @@ def _compare_bien(ctx: CheckContext, crit: Critere, ex: ExtractionBase) -> None:
         )
 
 
+# --- Learnt reference (issue #219) ----------------------------------------------------------
+
+
+def apprendre_diagnostiqueur(
+    session: Session, model: BaseModel, aliases: AliasLookup
+) -> dict[str, Any] | None:
+    """The diagnostician of a validated report, if the registry does not know it yet."""
+    d = _extraction(model).diagnostiqueur
+    if not d.numero_certification or not d.raison_sociale:
+        return None
+    etat = etat_registre(session, m.RefDiagnostiqueur)
+    numero = aliases.canonical("diagnostiqueur.numero_certification", d.numero_certification)
+    if etat != VIDE and _ref_diagnostiqueur(session, numero, etat) is not None:
+        return None
+    return {
+        "numero_certification": d.numero_certification,
+        "raison_sociale": d.raison_sociale,
+        "organisme_certificateur": d.organisme_certificateur,
+        "certification_valide_jusqu_au": None,  # never printed: never guessed
+    }
+
+
+def apprendre_bien(
+    session: Session, model: BaseModel, aliases: AliasLookup
+) -> dict[str, Any] | None:
+    """The property of a validated report, if no property of the registry matches it."""
+    ex = _extraction(model)
+    b = ex.bien
+    if not b.adresse:
+        return None
+    etat = etat_registre(session, m.RefBien)
+    if etat != VIDE:
+        ref, score = best_ref_bien(session, ex, aliases, etat)
+        if ref is not None and score >= BIEN_MATCH_MIN:
+            return None
+    return {
+        "adresse": b.adresse,
+        "adresse_normalisee": normalize_address(b.adresse, b.code_postal or ""),
+        "code_postal": b.code_postal,
+        "ville": b.ville,
+        "type_bien": None if b.type_bien is None else str(b.type_bien)[:40],
+        "annee_construction": b.annee_construction,
+        "surface": _canon_value(b.surface, "surface"),
+        "lot": b.lot,
+        "reference_cadastrale": b.reference_cadastrale,
+    }
+
+
+REGISTRES = (
+    RegistreSpec(
+        code="diagnostiqueur",
+        libelle=ENTITE_DIAGNOSTIQUEUR,
+        titre="Diagnostiqueurs certifiés",
+        fichier=ref_csv.DIAGNOSTIQUEURS_CSV,
+        table=m.RefDiagnostiqueur,
+        cle="numero_certification",
+        colonnes=tuple(ref_csv.COLONNES_DIAGNOSTIQUEURS),
+        depuis_csv=ref_csv.diagnostiqueur_depuis_csv,
+        vers_csv=ref_csv.diagnostiqueur_vers_csv,
+        a_apprendre=apprendre_diagnostiqueur,
+    ),
+    RegistreSpec(
+        code="bien",
+        libelle=ENTITE_BIEN,
+        titre="Biens",
+        fichier=ref_csv.BIENS_CSV,
+        table=m.RefBien,
+        cle="ref_bien",
+        colonnes=tuple(ref_csv.COLONNES_BIENS),
+        depuis_csv=ref_csv.bien_depuis_csv,
+        vers_csv=ref_csv.bien_vers_csv,
+        a_apprendre=apprendre_bien,
+        prefixe="APPRIS-",
+    ),
+)
+
+
 QUALITY = QualitySpec(
     alias_fields=ALIAS_FIELDS,
     review_fields=REVIEW_FIELDS,
@@ -654,4 +771,5 @@ QUALITY = QualitySpec(
     consistency=consistency,
     reference=reference,
     plausibility=plausibility,
+    registres=REGISTRES,
 )

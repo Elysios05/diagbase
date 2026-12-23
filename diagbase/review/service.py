@@ -39,12 +39,14 @@ from diagbase.historique import noter_changement, noter_differences
 from diagbase.models import SourceChangement, Statut, utcnow
 from diagbase.normalisation import normalize_key, strip_accents
 from diagbase.pipeline.states import journal, transition
-from diagbase.pipeline.workers import FORCE_MARKER, score_rapport
+from diagbase.pipeline.workers import FORCE_MARKER, effective_settings, score_rapport
 from diagbase.quality.aliases import apply_aliases, get_path, set_path
 from diagbase.quality.domaine import AliasAConfirmer, QualitySpec
+from diagbase.quality.engine import evaluate
 from diagbase.quality.libelles import libelle_champ
 from diagbase.quality.verdicts import verdicts_bloquants
 from diagbase.review.garde_alias import verifier_alias
+from diagbase.review.reference_apprise import apprendre
 
 log = logging.getLogger(__name__)
 
@@ -104,6 +106,8 @@ class ResultatRevue:
     autres_sortis_de_revue: int = 0
     propagation_ok: bool = True
     message: str = ""
+    # Entities added to the learnt reference by this validation (issue #219).
+    references_apprises: list[str] = field(default_factory=list)
 
 
 def _effacer_brouillons(session: Session, rapport_id: int) -> None:
@@ -298,6 +302,24 @@ def _coerce(champ: str, value: Any, qualities: list[QualitySpec]) -> Any:
     return value
 
 
+def _apprendre_references(
+    session: Session,
+    rapport: m.Rapport,
+    extraction: Any,
+    neutralisations: list[str],
+    user: str,
+    settings: Settings,
+) -> list[str]:
+    """Learn the unknown entities of a report the reviewer validates (issue #219), only if the
+    report is valid after the decisions (no blocking error, score at the threshold): a report
+    that still has errors teaches nothing. Never after a forced validation (``force_validate``
+    does not call this)."""
+    seuil = effective_settings(session, settings).quality_threshold
+    if not evaluate(session, extraction, neutralisations, seuil=seuil).valide:
+        return []
+    return apprendre(session, rapport, extraction, user)
+
+
 def apply_decisions(
     sf: sessionmaker[Session],
     rapport_id: int,
@@ -377,11 +399,14 @@ def apply_decisions(
                 )
             )
         try:
-            parse_extraction(payload)
+            extraction = parse_extraction(payload)
         except StructureError as exc:
             raise RevueError(f"le JSON corrigé est invalide : {exc}") from exc
         rapport.json_extrait = payload
         rapport.neutralisations = neutralisations
+        references = _apprendre_references(
+            session, rapport, extraction, neutralisations, user, settings
+        )
         rapport.revu_par_humain = True
         rapport.verrou_par = None
         rapport.verrou_jusqua = None
@@ -396,6 +421,7 @@ def apply_decisions(
         statut=Statut.PARSED.value,
         decisions=len(decisions),
         alias_crees=[f"{c} : « {v} » → « {k} »" for _, c, v, k in alias_info],
+        references_apprises=references,
     )
     # Stage 2 — bonus: propagate the new aliases to the other reports under review.
     if propagate and alias_info:
@@ -420,6 +446,8 @@ def apply_decisions(
             )
         else:
             result.message = "Décision enregistrée."
+        if references:
+            result.message += f" Référence apprise : {'; '.join(references)}."
     return result
 
 

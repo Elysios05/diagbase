@@ -19,18 +19,27 @@ from typing import Any, cast
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from diagbase.domaines.factures import reference as ref_csv
 from diagbase.domaines.factures.modeles import Facture, Fournisseur, RefFournisseur
 from diagbase.domaines.factures.schemas import ExtractionFactureBase
 from diagbase.domaines.factures.types import AVOIR, TAUX_TVA
 from diagbase.extraction.champs import Mesure
+from diagbase.models import PROVENANCE_APPRISE
 from diagbase.normalisation import normalize_key
 from diagbase.quality.domaine import (
+    APPRIS,
+    OFFICIEL,
+    VIDE,
+    AliasLookup,
     Check,
     CheckContext,
     Critere,
     MeasureToCheck,
     Plausibility,
     QualitySpec,
+    RegistreSpec,
+    etat_registre,
+    lignes_registre,
 )
 from diagbase.unites import UnknownUnit, to_canonical
 
@@ -254,13 +263,37 @@ def measures(model: BaseModel) -> list[MeasureToCheck]:
     return found
 
 
+ENTITE = "fournisseur"
+
+
+def _ref_fournisseur(session: Any, key: str, etat: str = OFFICIEL) -> RefFournisseur | None:
+    refs = session.scalars(lignes_registre(RefFournisseur, etat)).all()
+    return next((r for r in refs if normalize_key(r.identifiant) == key), None)
+
+
+def _appris(ref: Any) -> str:
+    """Detail of a check passed against an entry learnt in review (empty for a loaded one)."""
+    if ref.provenance != PROVENANCE_APPRISE:
+        return ""
+    origine = f" (rapport n° {ref.appris_rapport_id})" if ref.appris_rapport_id else ""
+    return f"entrée apprise par la revue{origine}"
+
+
 def reference(ctx: CheckContext, crit: Critere, model: BaseModel, bloquantes: list[str]) -> None:
     """The supplier against the registry, and the number against the invoices already filed."""
     ex = _extraction(model)
     session = ctx.session
-    if session.scalar(select(RefFournisseur.id).limit(1)) is None:
-        bloquantes.append("base de référence des fournisseurs vide : concordance impossible")
+    etat = etat_registre(session, RefFournisseur)
     f = ex.fournisseur
+    if etat == VIDE or (etat == APPRIS and not f.identifiant):
+        # No registry to check against: « non vérifié », never blocking (#219).
+        ctx.non_verifie(ENTITE)
+        if f.identifiant:
+            key = normalize_key(
+                str(ctx.aliases.canonical("fournisseur.identifiant", f.identifiant))
+            )
+            _check_duplicate(ctx, crit, ex, key, bloquantes)
+        return
     if not f.identifiant:
         crit.checks.append(
             Check(
@@ -273,16 +306,18 @@ def reference(ctx: CheckContext, crit: Critere, model: BaseModel, bloquantes: li
         return
     identifiant = ctx.aliases.canonical("fournisseur.identifiant", f.identifiant)
     key = normalize_key(str(identifiant))
-    refs = session.scalars(select(RefFournisseur)).all()
-    ref = next((r for r in refs if normalize_key(r.identifiant) == key), None)
-    crit.checks.append(
-        Check(
-            "fournisseur présent dans la référence",
-            ref is not None,
-            "" if ref else f"identifiant {f.identifiant} inconnu de la référence",
-            champs=["fournisseur.identifiant"],
+    ref = _ref_fournisseur(session, key, etat)
+    if ref is None and etat == APPRIS:
+        ctx.non_verifie(ENTITE)  # absent from a learnt registry: new, not wrong
+    else:
+        crit.checks.append(
+            Check(
+                "fournisseur présent dans la référence",
+                ref is not None,
+                _appris(ref) if ref else f"identifiant {f.identifiant} inconnu de la référence",
+                champs=["fournisseur.identifiant"],
+            )
         )
-    )
     if ref is not None:
         ref_id = f"fournisseur:{ref.identifiant}"
         for champ, ia, attendu in (
@@ -335,6 +370,27 @@ def plausibility(model: BaseModel, today: date) -> list[Plausibility]:
     ]
 
 
+def apprendre_fournisseur(
+    session: Any, model: BaseModel, aliases: AliasLookup
+) -> dict[str, Any] | None:
+    """The supplier of a validated invoice, if the registry does not know it yet (#219)."""
+    f = _extraction(model).fournisseur
+    if not f.identifiant or not f.raison_sociale:
+        return None
+    etat = etat_registre(session, RefFournisseur)
+    key = normalize_key(str(aliases.canonical("fournisseur.identifiant", f.identifiant)))
+    if etat != VIDE and _ref_fournisseur(session, key, etat) is not None:
+        return None
+    return {
+        "identifiant": f.identifiant,
+        "raison_sociale": f.raison_sociale,
+        "tva_intracom": f.tva_intracom,
+        "adresse": f.adresse,
+        "code_postal": f.code_postal,
+        "ville": f.ville,
+    }
+
+
 QUALITY = QualitySpec(
     alias_fields=ALIAS_FIELDS,
     review_fields=REVIEW_FIELDS,
@@ -353,4 +409,18 @@ QUALITY = QualitySpec(
     consistency=consistency,
     reference=reference,
     plausibility=plausibility,
+    registres=(
+        RegistreSpec(
+            code="fournisseur",
+            libelle=ENTITE,
+            titre="Fournisseurs",
+            fichier=ref_csv.FICHIER,
+            table=RefFournisseur,
+            cle="identifiant",
+            colonnes=tuple(ref_csv.COLUMNS),
+            depuis_csv=ref_csv.depuis_csv,
+            vers_csv=ref_csv.vers_csv,
+            a_apprendre=apprendre_fournisseur,
+        ),
+    ),
 )

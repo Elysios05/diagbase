@@ -136,9 +136,14 @@ def test_reversement_ne_duplique_pas_les_enfants(session, settings, fake, ref):
 # --- Quality: fail closed -------------------------------------------------------------------
 
 
-def test_reference_vide_est_bloquante(session):
+def test_reference_vide_non_verifiee_mais_pas_bloquante(session):
+    # Issue #219 (Alexandre, option A): the reference criterion is not applicable, its weight
+    # goes to the other criteria, the evaluation says « non vérifié contre un registre ».
     e = evaluate(session, parse_extraction(dpe_payload()))
-    assert any("base de référence vide" in b for b in e.erreurs_bloquantes) and not e.valide
+    assert not any("référence" in b for b in e.erreurs_bloquantes)
+    assert e.non_verifie == ["diagnostiqueur", "bien"]
+    concordance = next(c for c in e.criteres if c.code == "concordance_reference")
+    assert not concordance.applicable
 
 
 def test_critere_sans_controle_non_applicable():
