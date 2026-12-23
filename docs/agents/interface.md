@@ -567,3 +567,21 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Captures `refonte-*` (`web/scripts/captures_refonte.py`, démo `--domaine tous --n 80`, animations coupées).
   Reste : `docs/guide-utilisateur.md` cite encore « Coût IA » parmi les quatre chiffres (au chef) ; un test
   e2e de largeur à 390 px (Qualité). Prochaine étape : retours sur la PR.
+- **23 déc — #231 Indicateurs par domaine et courbes** (`interface/issue-231-indicateurs`). **API** :
+  `TableauDeBord` gagne `activite` (30 jours UTC, jours vides à zéro : déposés d'après `rapports.depose_le`,
+  versés et stock en revue le soir d'après le journal, stock reconstitué en remontant depuis aujourd'hui ;
+  `null` = journal purgé, pas zéro) et `indicateur` (`null` pour « Tous ») ; `RapportResume` gagne `tiers` et
+  `montant` (factures : fournisseur et TTC lus dans `json_extrait`, unité inconnue = vide). Code commun dans
+  `api/indicateurs.py`, contrat `diagbase/tableau_domaine.py` (`TableauSpec`, module feuille), une fonction
+  par domaine dans `domaines/<code>/tableau.py` : classes A à G des DPE actifs, TTC par fournisseur (5
+  premiers, avoirs déduits), loyer moyen hors charges par type, résultats des contrôles. Seuls les documents
+  versés comptent ; `sans_valeur` et `en_revue` disent ce qui est laissé de côté. Requêtes agrégées, nombre
+  fixe (testé), SQLite et PostgreSQL. Le registre `TABLEAUX` est écrit à la main dans `api/indicateurs.py`
+  (`contrat.py` est au chef : à déplacer dans `Domain` s'il le souhaite). Empreintes : `openapi` seul.
+  **Écran** : `accueil/Courbe.tsx` (courbe masquée aux lecteurs d'écran, phrase dessous, tableau « Voir
+  l'activité jour par jour »), `accueil/BlocIndicateur.tsx`, colonnes « Fournisseur lu » et « TTC lu »,
+  pastilles qui passent à la ligne à 390 px (le `nowrap` venait de `.data td`). Animation `devoile` sous
+  `prefers-reduced-motion: no-preference`. Captures des quatre domaines : `captures_refonte.py` s'arrête si un
+  élément dépasse ; `etaler_demo.py` étale les dates de la base de démo (sinon un seul pic, tout étant déposé
+  le même jour). Choix à soumettre à Alexandre : loyer **moyen** par type pour les baux, avoirs déduits du
+  total des factures, 4e carte sans courbe. Prochaine étape : retours sur la PR.

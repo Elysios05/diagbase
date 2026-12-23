@@ -11,7 +11,7 @@ import type {
   TableauDeBord,
 } from "../api/client";
 import { frDuree, ilYA } from "../labels";
-import { RELECTEUR } from "../fixtures";
+import { activite, RELECTEUR } from "../fixtures";
 import { mockFetch, renderApp } from "../test-utils";
 
 const ADMIN = {
@@ -62,6 +62,8 @@ const TABLEAU: TableauDeBord = {
   seuil_derive_points: 10,
   alertes_workers: [],
   alerte_worker_delai_minutes: 5,
+  activite: activite(),
+  indicateur: null,
 };
 
 const PROGRESSION: ProgressionPipeline = {

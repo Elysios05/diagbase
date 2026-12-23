@@ -4,7 +4,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TableauDeBord } from "../api/client";
-import { entree, RELECTEUR, resume } from "../fixtures";
+import { activite, entree, RELECTEUR, resume } from "../fixtures";
 import { mockFetch, renderApp } from "../test-utils";
 
 const LECTEUR = { ...RELECTEUR, login: "lecteur", nom: "Lecteur démo", role: "lecteur" };
@@ -31,6 +31,8 @@ const TABLEAU: TableauDeBord = {
   seuil_derive_points: 10,
   alertes_workers: [],
   alerte_worker_delai_minutes: 5,
+  activite: activite(),
+  indicateur: null,
 };
 
 function serveur(moi: object, tableau: TableauDeBord = TABLEAU) {
@@ -45,7 +47,13 @@ function serveur(moi: object, tableau: TableauDeBord = TABLEAU) {
           body: {
             regle: "Les plus anciens d'abord.",
             rapports: [
-              { ...entree(33, 1, 3), type: "FACTURE", nb_desaccords: 1 },
+              {
+                ...entree(33, 1, 3),
+                type: "FACTURE",
+                nb_desaccords: 1,
+                tiers: "Papeterie Ventelune",
+                montant: 1284,
+              },
               { ...entree(34, 2, 1), type: "AVOIR", erreurs_bloquantes: ["total incohérent"] },
             ],
           },
@@ -91,6 +99,12 @@ describe("Accueil d'un domaine", () => {
     expect(within(premiere).getByText("1 écart à trancher")).toBeInTheDocument();
     expect(within(seconde).getByText("1 erreur bloquante")).toBeInTheDocument();
     expect(within(seconde).getByText("Avoir")).toBeInTheDocument();
+    // Supplier and amount as read; what was not read is said so, never shown as 0 €.
+    expect(within(premiere).getByRole("cell", { name: "Papeterie Ventelune" })).toBeInTheDocument();
+    expect(within(premiere).getByRole("cell", { name: /^1\s284,00\s€$/ })).toBeInTheDocument();
+    expect(within(seconde).getByRole("cell", { name: "Non lu" })).toBeInTheDocument();
+    expect(within(seconde).getByRole("cell", { name: "montant non lu" })).toBeInTheDocument();
+    expect(within(priorites).getByText(/à vérifier pendant la revue/)).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/api/revue?domaine=factures"))).toBe(
       true,
     );
@@ -140,6 +154,132 @@ describe("Accueil d'un domaine", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Tous les domaines")).toBeInTheDocument();
+  });
+});
+
+describe("Activité et indicateur du domaine", () => {
+  const DPE: NonNullable<TableauDeBord["indicateur"]> = {
+    titre: "Classes énergie des DPE",
+    unite: "documents",
+    document: "DPE versé",
+    documents: "DPE versés",
+    nb_documents: 5,
+    sans_valeur: 1,
+    lignes: [
+      { code: "A", libelle: "Classe A", valeur: 0, nombre: 0 },
+      { code: "F", libelle: "Classe F", valeur: 4, nombre: 4 },
+    ],
+    lignes_masquees: 0,
+    chiffre: null,
+    chiffre_libelle: null,
+    en_revue: 2,
+  };
+
+  it("trace les 30 derniers jours et donne les mêmes chiffres dans un tableau", async () => {
+    const derniers = [
+      { deposes: 4, verses: 1, en_revue: 3 },
+      { deposes: 2, verses: 2, en_revue: 1 },
+    ];
+    serveur(RELECTEUR, { ...TABLEAU, activite: activite(derniers) });
+    const { container } = renderApp("/tableau-de-bord");
+
+    expect(await screen.findByText("Déposés en 30 jours : 6")).toBeInTheDocument();
+    expect(screen.getByText("Versés en 30 jours : 3")).toBeInTheDocument();
+    expect(screen.getByText("Au plus haut en 30 jours : 3")).toBeInTheDocument();
+    const courbes = container.querySelectorAll("svg.courbe");
+    expect(courbes).toHaveLength(3);
+    for (const courbe of courbes) expect(courbe).toHaveAttribute("aria-hidden", "true");
+
+    fireEvent.click(screen.getByText("Voir l'activité jour par jour"));
+    const jour = screen.getByRole("row", { name: /23\/12\/2026/ });
+    expect(within(jour).getAllByRole("cell").map((c) => c.textContent)).toEqual(["2", "2", "1"]);
+  });
+
+  it("ne trace rien sans données et ne confond pas inconnu et zéro", async () => {
+    serveur(RELECTEUR, {
+      ...TABLEAU,
+      activite: activite([{ verses: 1, en_revue: 1 }, { verses: 2 }], { verses: null, en_revue: null }),
+    });
+    const { container } = renderApp("/tableau-de-bord");
+    expect(await screen.findByText("Aucun dépôt en 30 jours")).toBeInTheDocument();
+    expect(screen.getByText("Versés depuis le 22/12/2026 : 3")).toBeInTheDocument();
+    // Only the two known days are drawn.
+    const points = container.querySelector("svg.courbe polyline")?.getAttribute("points");
+    expect(points?.split(" ")).toHaveLength(2);
+    expect(screen.getByRole("row", { name: /24\/11\/2026/ })).toHaveTextContent("0——");
+  });
+
+  it("montre les classes des DPE versés et annonce ce qui n'est pas compté", async () => {
+    window.localStorage.setItem("diagbase.domaine", "immobilier");
+    serveur(LECTEUR, { ...TABLEAU, indicateur: DPE });
+    renderApp("/tableau-de-bord");
+    const bloc = await screen.findByRole("region", { name: "Classes énergie des DPE" });
+    expect(within(bloc).getByText("Sur 5 DPE versés")).toBeInTheDocument();
+    expect(within(bloc).getByText("Classe F").closest("li")).toHaveTextContent("4");
+    expect(
+      within(bloc).getByText("Non comptés : 1 sans valeur lue ; 2 en revue, pas encore vérifiés."),
+    ).toBeInTheDocument();
+  });
+
+  it("montre des montants, et un tiret quand la valeur est inconnue", async () => {
+    window.localStorage.setItem("diagbase.domaine", "baux");
+    serveur(LECTEUR, {
+      ...TABLEAU,
+      indicateur: {
+        ...DPE,
+        titre: "Loyer moyen",
+        unite: "€/mois",
+        sans_valeur: 0,
+        en_revue: 0,
+        chiffre: 650,
+        chiffre_libelle: "par mois, hors charges",
+        lignes: [
+          { code: "BAIL_VIDE", libelle: "Bail vide", valeur: 650, nombre: 2 },
+          { code: "BAIL_MEUBLE", libelle: "Bail meublé", valeur: null, nombre: 0 },
+        ],
+      },
+    });
+    renderApp("/tableau-de-bord");
+    const bloc = await screen.findByRole("region", { name: "Loyer moyen" });
+    const [vide, meuble] = within(bloc).getAllByRole("listitem");
+    expect(vide).toHaveTextContent(/650,00\s€$/);
+    expect(meuble).toHaveTextContent(/—$/);
+    expect(within(bloc).queryByText(/Non comptés/)).not.toBeInTheDocument();
+  });
+
+  it("nomme les fournisseurs, même quand leur code est un seul chiffre", async () => {
+    window.localStorage.setItem("diagbase.domaine", "factures");
+    serveur(LECTEUR, {
+      ...TABLEAU,
+      indicateur: {
+        ...DPE,
+        titre: "Montants par fournisseur",
+        unite: "€",
+        lignes: [{ code: "3", libelle: "Menuiserie Hautrive", valeur: 720, nombre: 1 }],
+        lignes_masquees: 1,
+      },
+    });
+    renderApp("/tableau-de-bord");
+    const bloc = await screen.findByRole("region", { name: "Montants par fournisseur" });
+    expect(within(bloc).getByRole("listitem")).toHaveTextContent(
+      /^Menuiserie Hautrive · 1 document720,00\s€$/,
+    );
+    expect(within(bloc).getByText("et 1 autre, compté dans le total")).toBeInTheDocument();
+  });
+
+  it("dit quand rien n'est encore versé", async () => {
+    window.localStorage.setItem("diagbase.domaine", "immobilier");
+    serveur(LECTEUR, {
+      ...TABLEAU,
+      nb_rapports: 0,
+      termines: 0,
+      indicateur: { ...DPE, nb_documents: 0, sans_valeur: 0, en_revue: 0 },
+    });
+    renderApp("/tableau-de-bord");
+    const bloc = await screen.findByRole("region", { name: "Classes énergie des DPE" });
+    expect(within(bloc).getByText(/Pas encore de données/)).toBeInTheDocument();
+    expect(within(bloc).queryByRole("list")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Pas encore de données")).toHaveLength(3);
   });
 });
 

@@ -23,6 +23,8 @@ function rapport(id: number, statut: RapportResume["statut"]): RapportResume {
     ocr: id === 2,
     cout_ia: 0.01,
     message: null,
+    tiers: null,
+    montant: null,
   };
 }
 
