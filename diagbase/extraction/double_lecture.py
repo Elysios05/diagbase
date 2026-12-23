@@ -29,6 +29,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from diagbase.extraction.champs import StructureError, loads_tolerant
@@ -212,17 +213,28 @@ def same(a: Any, b: Any) -> bool:
     return normalize_key(str(a)) == normalize_key(str(b))
 
 
+def _exact(n: float) -> str:
+    """Every digit of ``n``, never an exponent. The alert is the only trace of the two readings
+    (issue #236): nothing is rounded. From 10 000 on, always two decimals at least: older alerts,
+    rounded to six digits, never have them, so a screen can tell the exact ones."""
+    decimal = Decimal(str(n))
+    if not decimal.is_finite():
+        return str(n)
+    places = max(0, -int(decimal.normalize().as_tuple().exponent))
+    return f"{decimal:.{max(places, 2) if abs(n) >= 10_000 else places}f}"
+
+
 def formater(value: Any) -> str:
     """How a reading is shown in the alert and to the reviewer."""
     if is_empty(value):
         return NON_LUE
     if isinstance(value, dict):
         n = _number(value.get("valeur"))
-        shown = f"{n:g}" if n is not None else str(value.get("valeur"))
+        shown = _exact(n) if n is not None else str(value.get("valeur"))
         unit = str(value.get("unite") or "").strip()
         return f"{shown} {unit}".strip()
     if isinstance(value, float):
-        return f"{value:g}"
+        return _exact(value)
     return str(value).replace("»", '"').replace("«", '"')
 
 

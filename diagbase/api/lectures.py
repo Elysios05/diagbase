@@ -27,9 +27,10 @@ from diagbase.quality.domaine import QualitySpec
 from diagbase.quality.verdicts import lire_alertes, verdicts_bloquants
 from diagbase.unites import unit_key
 
-# The alert writes a measure with six significant digits: from this amount on, the cents may
-# be rounded (12 345,67 € is written « 12345.7 € »).
+# Alerts written before #236 have six significant digits: from this amount on, they may be
+# rounded (12 345,67 € was written « 12345.7 € »). The exact ones always carry two decimals.
 MONTANT_ARRONDI = 10_000
+_DEUX_DECIMALES = re.compile(r"^-?\d+\.\d{2,}$")
 
 _MESURE = re.compile(r"^(?P<nombre>-?\d+(?:\.\d+)?(?:e[+-]?\d+)?) ?(?P<unite>.*)$")
 
@@ -75,7 +76,7 @@ def _a_reprendre(valeur: str, unite: str | None, spec: QualitySpec) -> str | Non
     if mo is None:
         return None
     nombre = float(mo["nombre"])
-    if abs(nombre) >= MONTANT_ARRONDI:
+    if abs(nombre) >= MONTANT_ARRONDI and not _DEUX_DECIMALES.match(mo["nombre"]):
         return None
     facteurs = next((f for canonique, f in spec.units.values() if canonique == unite), {})
     facteur = facteurs.get(unit_key(mo["unite"]))

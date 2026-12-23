@@ -493,8 +493,8 @@ champ reste vide et le rapport part en revue.
 - « non lue » : cette lecture n'a rien trouvé, ou elle a échoué. « Zone introuvable » : cherchez la
   valeur vous-même dans le document.
 - Une durée se saisit en mois : « 3 ans » est repris comme 36 mois.
-- Sans bouton **Reprendre**, recopiez la valeur du document : à partir de 10 000 €, elle a pu être
-  arrondie.
+- Sans bouton **Reprendre**, recopiez la valeur du document : son unité est à convertir, ou elle a pu être
+  arrondie (montants d'au moins 10 000 € des rapports lus avant le 23 décembre 2026).
 - Dans une liste (une défaillance, un risque…), les deux lectures sont montrées mais ne se corrigent
   pas ici : utilisez **Relancer l'extraction**, **Forcer la validation** ou **Rejeter le rapport**.
 
