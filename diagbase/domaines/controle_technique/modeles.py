@@ -31,7 +31,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from diagbase.db import Base
-from diagbase.models import CHECK_CONFIANCE, utcnow
+from diagbase.models import CHECK_CONFIANCE, ProvenanceReference, utcnow
 
 
 class Vehicule(Base):
@@ -61,7 +61,7 @@ class CentreControle(Base):
     ville: Mapped[str | None] = mapped_column(String(120))
 
 
-class RefCentreControle(Base):
+class RefCentreControle(ProvenanceReference, Base):
     """Reference registry of the test centres (demo CSV ``centres_controle.csv``)."""
 
     __tablename__ = "ref_centres_controle"

@@ -21,6 +21,7 @@ from typing import Any, cast
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from diagbase.domaines.controle_technique import reference as ref_csv
 from diagbase.domaines.controle_technique.modeles import (
     ControleTechnique,
     RefCentreControle,
@@ -38,14 +39,22 @@ from diagbase.domaines.controle_technique.types import (
     vin_key,
 )
 from diagbase.extraction.champs import Mesure
+from diagbase.models import PROVENANCE_APPRISE
 from diagbase.normalisation import normalize_key
 from diagbase.quality.domaine import (
+    APPRIS,
+    OFFICIEL,
+    VIDE,
+    AliasLookup,
     Check,
     CheckContext,
     Critere,
     MeasureToCheck,
     Plausibility,
     QualitySpec,
+    RegistreSpec,
+    etat_registre,
+    lignes_registre,
 )
 from diagbase.unites import UnknownUnit, to_canonical
 
@@ -337,15 +346,34 @@ def measures(model: BaseModel) -> list[MeasureToCheck]:
     return [("vehicule.kilometrage", ex.vehicule.kilometrage, KIND)]
 
 
+ENTITE = "centre de contrôle"
+
+
+def _ref_centre(session: Any, key: str, etat: str = OFFICIEL) -> RefCentreControle | None:
+    refs = session.scalars(lignes_registre(RefCentreControle, etat)).all()
+    return next((r for r in refs if normalize_key(r.numero_agrement) == key), None)
+
+
+def _appris(ref: Any) -> str:
+    """Detail of a check passed against an entry learnt in review (empty for a loaded one)."""
+    if ref.provenance != PROVENANCE_APPRISE:
+        return ""
+    origine = f" (rapport n° {ref.appris_rapport_id})" if ref.appris_rapport_id else ""
+    return f"entrée apprise par la revue{origine}"
+
+
 def reference(ctx: CheckContext, crit: Critere, model: BaseModel, bloquantes: list[str]) -> None:
     """The centre against the registry, its agreement at the test date, and the mileage
     against the tests already filed for the same vehicle."""
     ex = _extraction(model)
     session = ctx.session
-    if session.scalar(select(RefCentreControle.id).limit(1)) is None:
-        bloquantes.append("base de référence des centres vide : concordance impossible")
+    etat = etat_registre(session, RefCentreControle)
     _check_mileage(ctx, crit, ex, bloquantes)
     c = ex.centre
+    if etat == VIDE or (etat == APPRIS and not c.numero_agrement):
+        # No registry to check against: « non vérifié », never blocking (#219).
+        ctx.non_verifie(ENTITE)
+        return
     if not c.numero_agrement:
         crit.checks.append(
             Check(
@@ -358,13 +386,15 @@ def reference(ctx: CheckContext, crit: Critere, model: BaseModel, bloquantes: li
         return
     agrement = ctx.aliases.canonical("centre.numero_agrement", c.numero_agrement)
     key = normalize_key(str(agrement))
-    refs = session.scalars(select(RefCentreControle)).all()
-    ref = next((r for r in refs if normalize_key(r.numero_agrement) == key), None)
+    ref = _ref_centre(session, key, etat)
+    if ref is None and etat == APPRIS:
+        ctx.non_verifie(ENTITE)  # absent from a learnt registry: new, not wrong
+        return
     crit.checks.append(
         Check(
             "centre présent dans la référence",
             ref is not None,
-            "" if ref else f"agrément {c.numero_agrement} inconnu de la référence",
+            _appris(ref) if ref else f"agrément {c.numero_agrement} inconnu de la référence",
             champs=["centre.numero_agrement"],
         )
     )
@@ -377,7 +407,8 @@ def reference(ctx: CheckContext, crit: Critere, model: BaseModel, bloquantes: li
     ):
         if ia and attendu:
             ctx.compare(crit, champ, ia, attendu, ctx.same_text(champ, ia, attendu), ref_id)
-    if ex.date_controle is not None:
+    # A learnt entry never knows the end of the agreement: no check rather than a free pass.
+    if ex.date_controle is not None and ref.provenance != PROVENANCE_APPRISE:
         ok = ref.agrement_fin is None or ex.date_controle <= ref.agrement_fin
         detail = "" if ok else f"agrément expiré le {ref.agrement_fin}"
         _add(
@@ -462,6 +493,25 @@ def plausibility(model: BaseModel, today: date) -> list[Plausibility]:
     ]
 
 
+def apprendre_centre(session: Any, model: BaseModel, aliases: AliasLookup) -> dict[str, Any] | None:
+    """The centre of a validated test, if the registry does not know it yet (#219). The end of
+    its agreement is never printed on a test: left unknown, never guessed."""
+    c = _extraction(model).centre
+    if not c.numero_agrement or not c.raison_sociale:
+        return None
+    etat = etat_registre(session, RefCentreControle)
+    key = normalize_key(str(aliases.canonical("centre.numero_agrement", c.numero_agrement)))
+    if etat != VIDE and _ref_centre(session, key, etat) is not None:
+        return None
+    return {
+        "numero_agrement": c.numero_agrement,
+        "raison_sociale": c.raison_sociale,
+        "adresse": c.adresse,
+        "ville": c.ville,
+        "agrement_fin": None,
+    }
+
+
 QUALITY = QualitySpec(
     alias_fields=ALIAS_FIELDS,
     review_fields=REVIEW_FIELDS,
@@ -476,4 +526,18 @@ QUALITY = QualitySpec(
     consistency=consistency,
     reference=reference,
     plausibility=plausibility,
+    registres=(
+        RegistreSpec(
+            code="centre",
+            libelle=ENTITE,
+            titre="Centres de contrôle",
+            fichier=ref_csv.FICHIER,
+            table=RefCentreControle,
+            cle="numero_agrement",
+            colonnes=tuple(ref_csv.COLUMNS),
+            depuis_csv=ref_csv.depuis_csv,
+            vers_csv=ref_csv.vers_csv,
+            a_apprendre=apprendre_centre,
+        ),
+    ),
 )

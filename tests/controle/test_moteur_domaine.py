@@ -50,7 +50,7 @@ def test_engine_calls_the_domain_in_the_original_order(session, ref, monkeypatch
 
 
 def test_blocking_errors_keep_their_order(session) -> None:
-    # Domain blockers, then consistency, then units, then the empty registry.
+    # Domain blockers, then consistency, then units; an empty registry blocks nothing (#219).
     payload = elec_payload()
     payload["bien"]["adresse"] = None
     payload["resultat"]["points_controle"] = []
@@ -59,7 +59,7 @@ def test_blocking_errors_keep_their_order(session) -> None:
     assert bloquantes[0] == "adresse du bien absente"
     assert bloquantes[1] == "aucun point de contrôle extrait"
     assert bloquantes[2].startswith("surface habitable : ")
-    assert bloquantes[3] == "base de référence vide ou non chargée : concordance impossible"
+    assert len(bloquantes) == 3
 
 
 def test_consistency_uses_the_given_day() -> None:

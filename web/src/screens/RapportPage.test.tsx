@@ -76,6 +76,37 @@ describe("RapportPage", () => {
     );
   });
 
+  it("dit « non vérifié contre un registre » sans référence (#219)", async () => {
+    mockFetch((url) => {
+      if (url.pathname === "/api/moi") return { body: ANONYME };
+      if (url.pathname === "/api/rapports/1/score") {
+        return { body: { ...SCORE, non_verifie_registre: ["diagnostiqueur", "bien"] } };
+      }
+      if (url.pathname.endsWith("/historique")) return { body: [] };
+      return { body: detail(1) };
+    });
+
+    renderApp("/rapports/1");
+
+    const note = await screen.findByRole("note");
+    expect(
+      within(note).getByRole("heading", { name: "Non vérifié contre un registre" }),
+    ).toBeInTheDocument();
+    expect(note).toHaveTextContent("diagnostiqueur, bien : aucune référence pour le comparer");
+  });
+
+  it("n'affiche pas la mention quand tout est vérifié", async () => {
+    mockFetch((url) => {
+      if (url.pathname === "/api/moi") return { body: ANONYME };
+      if (url.pathname === "/api/rapports/1/score") return { body: SCORE };
+      if (url.pathname.endsWith("/historique")) return { body: [] };
+      return { body: detail(1) };
+    });
+    renderApp("/rapports/1");
+    expect(await screen.findByText(SCORE.synthese)).toBeInTheDocument();
+    expect(screen.queryByText("Non vérifié contre un registre")).not.toBeInTheDocument();
+  });
+
   it("explique pourquoi le score n'est pas disponible", async () => {
     mockFetch((url) => {
       if (url.pathname === "/api/moi") return { body: ANONYME };

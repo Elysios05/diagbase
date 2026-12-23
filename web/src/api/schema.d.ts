@@ -1113,6 +1113,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister */
+        get: operations["lister_api_admin_references_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/references/{code}/{entree_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Corriger */
+        put: operations["corriger_api_admin_references__code___entree_id__put"];
+        post?: never;
+        /** Retirer */
+        delete: operations["retirer_api_admin_references__code___entree_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/references/{code}/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporter */
+        get: operations["exporter_api_admin_references__code__export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/diagnostiqueurs/doublons": {
         parameters: {
             query?: never;
@@ -1708,6 +1760,16 @@ export interface components {
             /** Champs Libelles */
             champs_libelles: string[];
         };
+        /**
+         * CorrectionReference
+         * @description New values of a learnt entry, in the CSV format; missing columns stay unchanged.
+         */
+        CorrectionReference: {
+            /** Valeurs */
+            valeurs: {
+                [key: string]: string | null;
+            };
+        };
         /** CritereExplique */
         CritereExplique: {
             /** Code */
@@ -2018,6 +2080,29 @@ export interface components {
             acteur: string;
             /** Detail */
             detail: string | null;
+        };
+        /**
+         * EntreeReference
+         * @description One learnt entry: its values in the CSV format, and where it comes from.
+         */
+        EntreeReference: {
+            /** Id */
+            id: number;
+            /** Valeurs */
+            valeurs: {
+                [key: string]: string;
+            };
+            /**
+             * Provenance
+             * @enum {string}
+             */
+            provenance: "chargee" | "apprise";
+            /** Appris Le */
+            appris_le: string | null;
+            /** Appris Par */
+            appris_par: string | null;
+            /** Appris Rapport Id */
+            appris_rapport_id: number | null;
         };
         /**
          * EntreeRevue
@@ -2426,6 +2511,11 @@ export interface components {
             /** Rapports */
             rapports: components["schemas"]["RapportResume"][];
         };
+        /** ListeReferences */
+        ListeReferences: {
+            /** Registres */
+            registres: components["schemas"]["RegistreReference"][];
+        };
         /** ListeUtilisateurs */
         ListeUtilisateurs: {
             /** Utilisateurs */
@@ -2742,6 +2832,11 @@ export interface components {
             /** Motif */
             motif?: string | null;
         };
+        /** ReferenceRetiree */
+        ReferenceRetiree: {
+            /** Statut */
+            statut: string;
+        };
         /**
          * RefusAlias
          * @description 409 of a decision: an alias needs a confirmation with a reason (#82).
@@ -2767,6 +2862,32 @@ export interface components {
             reformulation?: string | null;
             /** Source */
             source?: string | null;
+        };
+        /** RegistreReference */
+        RegistreReference: {
+            /** Domaine */
+            domaine: string;
+            /** Code */
+            code: string;
+            /** Titre */
+            titre: string;
+            /** Fichier */
+            fichier: string;
+            /** Colonnes */
+            colonnes: string[];
+            /** Cle */
+            cle: string;
+            /**
+             * Etat
+             * @enum {string}
+             */
+            etat: "officiel" | "appris" | "vide";
+            /** Nb Chargees */
+            nb_chargees: number;
+            /** Nb Apprises */
+            nb_apprises: number;
+            /** Apprises */
+            apprises: components["schemas"]["EntreeReference"][];
         };
         /** RejetIn */
         RejetIn: {
@@ -2955,6 +3076,8 @@ export interface components {
             propagation_ok: boolean;
             /** Message */
             message: string;
+            /** References Apprises */
+            references_apprises: string[];
         };
         /** ResultatStandardisation */
         ResultatStandardisation: {
@@ -3041,6 +3164,8 @@ export interface components {
             total_penalites: number;
             /** Somme */
             somme: number;
+            /** Non Verifie Registre */
+            non_verifie_registre: string[];
         };
         /** ScoreJour */
         ScoreJour: {
@@ -5452,6 +5577,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    lister_api_admin_references_get: {
+        parameters: {
+            query?: {
+                domaine?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListeReferences"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corriger_api_admin_references__code___entree_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                entree_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionReference"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntreeReference"];
+                };
+            };
+            /** @description Introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refusé */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_api_admin_references__code___entree_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                entree_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceRetiree"];
+                };
+            };
+            /** @description Introuvable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refusé */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exporter_api_admin_references__code__export_csv_get: {
+        parameters: {
+            query?: {
+                apprises_seulement?: boolean;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Registre inconnu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

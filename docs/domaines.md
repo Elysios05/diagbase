@@ -169,7 +169,9 @@ class ViewSpec:
 @dataclass(frozen=True)
 class ReferenceSpec:
     load: Callable[[Session, Path], dict[str, int]]  # CSV directory -> rows loaded per table
-    is_loaded: Callable[[Session], bool]  # fail closed when empty
+    is_loaded: Callable[
+        [Session], bool
+    ]  # rows loaded from the CSV files (learnt rows do not count, #219)
 
 
 @dataclass(frozen=True)
@@ -256,7 +258,8 @@ class QualitySpec:
     ]  # date = today (visit in the future)
     reference: Callable[
         [CheckContext, Critere, BaseModel, list[str]], None
-    ]  # blockers: empty reference
+    ]  # empty registry: ctx.non_verifie(entity), never blocking (#219)
+    registres: tuple[RegistreSpec, ...] = ()  # learnt in review, listed by the admin screen (#219)
     plausibility: Callable[[BaseModel, date], list[tuple[str, str, float | None, float, float]]]
 ```
 
@@ -652,6 +655,34 @@ Alexandre) :
   alerte, jamais deviné ;
 - kilométrage stocké en km (unités : km, mi, miles) ; marques, centres et contrôleurs fictifs ; immatriculations
   avec I, O ou U ; VIN commençant par « ZQ » avec notre clé ; nomenclature `D01`–`D18` écrite par nous.
+
+Décidé par Alexandre (23 déc, #219, option A pour les quatre domaines) : **mode sans référence et référence
+apprise par la revue**.
+- Registre vide : le critère « concordance avec la référence » n'ajoute aucun contrôle pour l'entité (diagnostiqueur,
+  bien, fournisseur, centre de contrôle, bailleur) ; s'il n'en reste aucun, le critère est non applicable et son
+  poids va aux autres critères, comme le moteur le fait déjà. Jamais bloquant pour cette seule raison. L'évaluation
+  porte `non_verifie_registre` (clé absente quand tout est vérifié : les évaluations avec référence ne changent pas),
+  exposé par `GET /api/rapports/{id}/score` et affiché « Non vérifié contre un registre » dans la fiche et la revue.
+  Les autres contrôles du critère restent (numéro de facture déjà versé, kilométrage).
+- Immobilier : chaque registre compte seul (#171) ; `is_loaded` regarde les deux tables, lignes chargées seulement.
+- Référence apprise : à la validation d'un rapport par un relecteur, les entités inconnues entrent dans la table de
+  référence du domaine avec `provenance = apprise`, `appris_le`, `appris_par`, `appris_rapport_id` (migration
+  `0022_reference_apprise`). Un bien appris est nommé `APPRIS-<n° du rapport>`. La date de fin de certification ou
+  d'agrément n'est jamais imprimée : laissée vide, jamais devinée, et le contrôle de validité n'est alors pas fait.
+- Un rechargement du CSV remplace les lignes chargées seulement ; une ligne chargée remplace une ligne apprise de même
+  clé ; une ligne apprise n'écrase jamais rien.
+- Écran admin « Références apprises » : consulter, corriger, retirer (lignes apprises seulement : une ligne chargée se
+  corrige dans le fichier), exporter en CSV au format du fichier (rechargeable tel quel).
+
+Choix prudents pris par l'équipe Contrôle en l'absence de réponse (à revoir avec Alexandre) :
+- **rien n'est appris dans un registre officiel** (au moins une ligne chargée depuis le CSV) : une entité absente du
+  registre officiel reste suspecte (contrôle échoué, comme avant), un relecteur ne peut pas la blanchir ; dans un
+  registre officiel, les lignes apprises plus anciennes sont ignorées ;
+- **registre appris seulement** (aucune ligne chargée) : une entité connue est comparée (désaccord = arbitrage, comme
+  avec un CSV) ; une entité absente est « non vérifiée », pas en échec (nouvelle, pas fausse) ;
+- **rien n'est appris d'une validation forcée**, ni d'un rapport qui ne serait pas valide après les décisions du
+  relecteur (erreur bloquante ou score sous le seuil) : un document qui a d'autres erreurs n'apprend rien ;
+- rien n'est appris d'un rapport validé sans humain.
 
 ## 6. Ajouter un domaine
 

@@ -177,9 +177,12 @@ def registre(session: Session, tmp_path: Path) -> Session:
     return session
 
 
-def test_reference_vide_bloquante(session: Session):
+def test_reference_vide_non_verifiee_non_bloquante(session: Session):
+    # Issue #219: an empty registry is « non vérifié contre un registre », never blocking.
     ev = evaluate(session, extraction(), today=TODAY)
-    assert any("référence des bailleurs vide" in b for b in ev.erreurs_bloquantes)
+    assert not any("référence" in b for b in ev.erreurs_bloquantes)
+    assert ev.non_verifie == ["bailleur"]
+    assert ev.to_dict()["non_verifie_registre"] == ["bailleur"]
 
 
 def test_bail_conforme_valide(registre: Session):

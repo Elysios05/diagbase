@@ -138,6 +138,8 @@ class ResultatRevue(BaseModel):
     autres_sortis_de_revue: int
     propagation_ok: bool
     message: str
+    # Entities added to the learnt reference by this validation (issue #219).
+    references_apprises: list[str]
 
 
 class GroupeCause(BaseModel):

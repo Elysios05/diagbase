@@ -14,6 +14,7 @@ const FORCE: ResultatRevue = {
   autres_sortis_de_revue: 0,
   propagation_ok: true,
   message: "Validation forcée enregistrée (motif journalisé).",
+  references_apprises: [],
 };
 
 type Reponse = { status?: number; body: unknown };

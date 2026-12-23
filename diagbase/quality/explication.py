@@ -80,6 +80,8 @@ class ScoreExplique:
     champs_en_cause: list[str]  # technical paths, for the API
     champs_en_cause_libelles: list[str]  # same fields, readable
     version_moteur: str | None
+    # Entities not checked against a registry: « non vérifié contre un registre » (#219).
+    non_verifie_registre: list[str] = field(default_factory=list)
 
     @property
     def total_criteres(self) -> float:
@@ -122,7 +124,18 @@ def _dedupe(values: list[str]) -> list[str]:
 # --- Explanation ------------------------------------------------------------------------
 
 
-def _explain_criterion(raw: dict[str, Any], poids_applicables: int) -> CritereExplique:
+# Code of the reference criterion (engine.WEIGHTS), whose reason names what was not checked.
+CONCORDANCE = "concordance_reference"
+
+
+def mention_non_verifie(entites: list[str]) -> str:
+    """« Non vérifié contre un registre : diagnostiqueur, bien » (#219); empty if none."""
+    return f"Non vérifié contre un registre : {', '.join(entites)}" if entites else ""
+
+
+def _explain_criterion(
+    raw: dict[str, Any], poids_applicables: int, non_verifie: list[str] | None = None
+) -> CritereExplique:
     poids = int(raw["poids"])
     checks = list(raw.get("checks") or [])
     reussis = sum(1 for k in checks if k.get("ok"))
@@ -151,7 +164,12 @@ def _explain_criterion(raw: dict[str, Any], poids_applicables: int) -> CritereEx
     echecs = [c for c in controles if not c.reussi]
     champs_en_cause = _dedupe([ch for c in echecs for ch in c.champs])
 
-    if not applicable:
+    if not applicable and non_verifie and raw.get("code") == CONCORDANCE:
+        raison = (
+            f"{mention_non_verifie(non_verifie)} (aucune référence pour le comparer) ; "
+            "son poids est réparti sur les autres critères."
+        )
+    elif not applicable:
         raison = (
             "Non applicable : aucun contrôle de ce critère ne s'applique à ce rapport ; "
             "son poids est réparti sur les autres critères."
@@ -170,6 +188,8 @@ def _explain_criterion(raw: dict[str, Any], poids_applicables: int) -> CritereEx
             f" {_pluriel(neutralises, 'contrôle neutralisé', 'contrôles neutralisés')} "
             "par un relecteur (compté comme réussi)."
         )
+    if applicable and non_verifie and raw.get("code") == CONCORDANCE:
+        raison += f" {mention_non_verifie(non_verifie)}."
 
     return CritereExplique(
         code=str(raw["code"]),
@@ -220,7 +240,8 @@ def expliquer_evaluation(
     seuil = int(evaluation.get("seuil", 60))
     raw_criteres = list(evaluation.get("criteres") or [])
     poids_applicables = sum(int(c["poids"]) for c in raw_criteres if c.get("checks"))
-    criteres = [_explain_criterion(c, poids_applicables) for c in raw_criteres]
+    non_verifie = [str(e) for e in evaluation.get("non_verifie_registre") or []]
+    criteres = [_explain_criterion(c, poids_applicables, non_verifie) for c in raw_criteres]
     penalites = [
         PenaliteExpliquee(motif=humaniser(str(p["motif"])), points=int(p["points"]))
         for p in evaluation.get("penalites") or []
@@ -258,6 +279,7 @@ def expliquer_evaluation(
         champs_en_cause=champs,
         champs_en_cause_libelles=libelles_champs(champs),
         version_moteur=evaluation.get("version"),
+        non_verifie_registre=non_verifie,
     )
 
 

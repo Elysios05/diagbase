@@ -8,7 +8,7 @@ registry feed the human review screen.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
@@ -41,6 +41,8 @@ LABELS = {
     "plausibilite": "Plausibilité des valeurs",
 }
 ARBITRAGE_PREFIX = "désaccord à arbitrer avec la référence : "
+# Key of the stored evaluation listing the entities not checked against a registry (#219).
+NON_VERIFIE_KEY = "non_verifie_registre"
 
 
 class WeightsError(RuntimeError):
@@ -62,13 +64,15 @@ class Evaluation:
     erreurs_bloquantes: list[str]
     desaccords: list[Desaccord]
     version: str = ENGINE_VERSION
+    # Entities not checked against a registry (empty, or absent from a learnt one, #219).
+    non_verifie: list[str] = field(default_factory=list)
 
     @property
     def valide(self) -> bool:
         return self.score >= self.seuil and not self.erreurs_bloquantes
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "score": self.score,
             "seuil": self.seuil,
             "valide": self.valide,
@@ -88,6 +92,9 @@ class Evaluation:
             "erreurs_bloquantes": self.erreurs_bloquantes,
             "desaccords": [asdict(d) for d in self.desaccords],
         }
+        if self.non_verifie:  # only then: evaluations checked against a registry are unchanged
+            data[NON_VERIFIE_KEY] = list(self.non_verifie)
+        return data
 
 
 def _fmt(v: Any) -> str | None:
@@ -104,6 +111,11 @@ class _Context:
         self.aliases = AliasIndex(session)
         self.neutralisations = set(neutralisations)
         self.desaccords: list[Desaccord] = []
+        self.non_verifies: list[str] = []
+
+    def non_verifie(self, entite: str) -> None:
+        if entite not in self.non_verifies:
+            self.non_verifies.append(entite)
 
     def compare(
         self,
@@ -252,6 +264,7 @@ def evaluate(
         penalites=penalites,
         erreurs_bloquantes=bloquantes,
         desaccords=ctx.desaccords,
+        non_verifie=ctx.non_verifies,
     )
 
 

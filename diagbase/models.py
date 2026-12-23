@@ -509,7 +509,43 @@ def _historique_en_ajout_seulement(_mapper: Any, _conn: Any, target: HistoriqueV
     raise ValueError(f"l'historique des valeurs ne se modifie pas (ligne n° {target.id})")
 
 
-class RefBien(Base):
+# --- Reference registries: where each row comes from (issue #219) -----------------------
+
+PROVENANCE_CHARGEE = "chargee"  # loaded from the domain's CSV file (official registry)
+PROVENANCE_APPRISE = "apprise"  # learnt from a document validated by a reviewer
+
+
+class ProvenanceReference:
+    """Columns shared by every reference registry (``ref_*`` tables, issue #219).
+
+    A row loaded from the CSV file is ``chargee``; a row learnt in review is ``apprise`` and
+    keeps who validated it, when, and from which report. A CSV reload replaces the loaded rows
+    only; a learnt row never overwrites a loaded one (the loaded one wins on the same key).
+    """
+
+    provenance: Mapped[str] = mapped_column(
+        String(16), default=PROVENANCE_CHARGEE, server_default=PROVENANCE_CHARGEE
+    )
+    appris_le: Mapped[datetime | None] = mapped_column(DateTime)
+    appris_par: Mapped[str | None] = mapped_column(String(80))
+    # Report the entry was learnt from (no foreign key: the entry outlives an archived report).
+    appris_rapport_id: Mapped[int | None] = mapped_column(Integer)
+
+
+def replace_loaded_rows(session: Any, table: Any, key: str, rows: list[dict[str, Any]]) -> None:
+    """Replace the loaded rows of the registry ``table`` by ``rows`` (column values). The rows
+    learnt in review stay, except one with the key of a loaded row: the loaded row wins."""
+    session.query(table).filter(table.provenance == PROVENANCE_CHARGEE).delete()
+    keys = [r[key] for r in rows]
+    for start in range(0, len(keys), 500):  # bounded IN lists
+        chunk = keys[start : start + 500]
+        session.query(table).filter(getattr(table, key).in_(chunk)).delete()
+    session.flush()
+    for values in rows:
+        session.add(table(**values, provenance=PROVENANCE_CHARGEE))
+
+
+class RefBien(ProvenanceReference, Base):
     """Reference registry of properties (demo CSV)."""
 
     __tablename__ = "ref_biens"
@@ -527,7 +563,7 @@ class RefBien(Base):
     reference_cadastrale: Mapped[str | None] = mapped_column(String(60))
 
 
-class RefDiagnostiqueur(Base):
+class RefDiagnostiqueur(ProvenanceReference, Base):
     """Reference registry of certified diagnosticians (demo CSV)."""
 
     __tablename__ = "ref_diagnostiqueurs"

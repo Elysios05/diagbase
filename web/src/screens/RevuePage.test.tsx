@@ -14,6 +14,7 @@ const RESULTAT: ResultatRevue = {
   propagation_ok: true,
   message:
     "Décision enregistrée. 3 autre(s) rapport(s) corrigé(s) grâce à votre décision, dont 2 sorti(s) de la file de revue.",
+  references_apprises: [],
 };
 
 type Options = {

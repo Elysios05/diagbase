@@ -17,9 +17,11 @@ from datetime import date
 from typing import Any, Protocol
 
 from pydantic import BaseModel
+from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
 from diagbase.extraction.champs import Mesure
+from diagbase.models import PROVENANCE_CHARGEE
 
 
 @dataclass
@@ -99,6 +101,11 @@ class CheckContext(Protocol):
 
     def same_text(self, champ: str, ia: Any, ref: Any) -> bool: ...
 
+    def non_verifie(self, entite: str) -> None:
+        """``entite`` (« diagnostiqueur », « fournisseur »…) could not be checked against a
+        registry (empty, or the entity is absent from a registry learnt in review): no check
+        is added, the evaluation says « non vérifié contre un registre » (issue #219)."""
+
 
 # (label, field path, value, lower bound, upper bound) of one plausibility range.
 Plausibility = tuple[str, str, float | None, float, float]
@@ -135,7 +142,60 @@ class QualitySpec:
     # (extraction, criterion, blocking errors, today). §2.2 had no date; the consistency
     # checks need it ("date de visite passée", P1-4a).
     consistency: Callable[[BaseModel, Critere, list[str], date], None]
-    # (context, criterion, extraction, blocking errors). §2.2 had no blocking errors; the
-    # comparison must fail closed when the reference registry is empty (P1-4a).
+    # (context, criterion, extraction, blocking errors). §2.2 had no blocking errors. An
+    # empty registry is no longer blocking (issue #219): the domain calls
+    # ``ctx.non_verifie`` and adds no check, so the criterion may become not applicable.
     reference: Callable[[CheckContext, Critere, BaseModel, list[str]], None]
     plausibility: Callable[[BaseModel, date], list[Plausibility]]
+    # Registries the review may learn entities into (issue #219), and that the admin screen
+    # lists, corrects and exports.
+    registres: tuple[RegistreSpec, ...] = ()
+
+
+# --- Reference registries: official, learnt, empty (issue #219) --------------------------
+
+OFFICIEL = "officiel"  # at least one row loaded from the CSV file: only those rows count
+APPRIS = "appris"  # no loaded row, rows learnt in review: compared, unknown = not checked
+VIDE = "vide"  # no row at all: nothing can be checked
+
+
+def etat_registre(session: Session, table: Any) -> str:
+    """State of the registry held by ``table`` (an ORM class with ``ProvenanceReference``).
+
+    A registry with loaded rows is the official one: learnt rows are then ignored, so an
+    entity absent from the official registry stays suspicious whatever was learnt before."""
+    if session.scalar(select(table.id).where(table.provenance == PROVENANCE_CHARGEE).limit(1)):
+        return OFFICIEL
+    if session.scalar(select(table.id).limit(1)):
+        return APPRIS
+    return VIDE
+
+
+def lignes_registre(table: Any, etat: str) -> Select[Any]:
+    """Rows to compare with: the loaded rows of an official registry, every row otherwise."""
+    query = select(table)
+    if etat == OFFICIEL:
+        query = query.where(table.provenance == PROVENANCE_CHARGEE)
+    return query
+
+
+@dataclass(frozen=True)
+class RegistreSpec:
+    """One reference registry of a domain, as the review learns into it and the admin screen
+    shows it (issue #219). Values are exchanged in the format of the CSV file."""
+
+    code: str  # unique across domains: "diagnostiqueur", "bien", "fournisseur"
+    libelle: str  # entity, in the « non vérifié » mention: "diagnostiqueur"
+    titre: str  # heading of the admin screen: "Diagnostiqueurs certifiés"
+    fichier: str  # CSV file of the loaded registry: "diagnostiqueurs.csv"
+    table: Any  # ORM class (with ``ProvenanceReference``)
+    cle: str  # identity column: "numero_certification"
+    colonnes: tuple[str, ...]  # CSV columns, in the file's order
+    # CSV row (strings) -> column values; raises ValueError (French message) on bad input.
+    depuis_csv: Callable[[dict[str, str | None]], dict[str, Any]]
+    vers_csv: Callable[[Any], dict[str, str]]  # row -> CSV row
+    # Column values of the entity of a validated extraction to learn, or None (already in
+    # the registry, or not enough to identify it). The key may be left out when ``prefixe``
+    # is set: the review then names the entry « <prefixe><report id> ».
+    a_apprendre: Callable[[Session, BaseModel, AliasLookup], dict[str, Any] | None]
+    prefixe: str | None = None

@@ -689,6 +689,9 @@ class ScoreExplique(BaseModel):
     total_criteres: float
     total_penalites: int
     somme: float
+    # Entities not checked against a registry (empty, or absent from a learnt one): the
+    # screen shows « non vérifié contre un registre » (issue #219).
+    non_verifie_registre: list[str]
 
 
 @router.get(

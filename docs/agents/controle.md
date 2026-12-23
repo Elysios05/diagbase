@@ -217,3 +217,22 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
     `api/exploitation.py` à brancher sur `verifier_alias` en P1-10.
   - Vérifié : empreintes identiques, benchmark identique à main (seules les durées diffèrent),
     ruff/mypy/pytest/couverture. Tests : `tests/controle/test_revue_domaine.py`.
+- 23 déc (issue #219, branche `controle/issue-219-sans-reference`) :
+  - **Décision d'Alexandre (option A, quatre domaines)** : registre vide = critère de concordance neutralisé
+    (aucun contrôle ajouté, poids réparti), jamais bloquant, mention « Non vérifié contre un registre » ;
+    référence apprise par la revue ; une référence chargée reste prioritaire.
+  - **Moteur** : `CheckContext.non_verifie(entite)` ; `Evaluation.non_verifie` → clé `non_verifie_registre`
+    seulement si non vide (évaluations avec référence identiques, empreintes des évaluations inchangées).
+    `quality/domaine.py` : états `OFFICIEL` / `APPRIS` / `VIDE` (`etat_registre`, `lignes_registre`) et
+    `RegistreSpec` (`QualitySpec.registres`). Les 4 `controle.py` : plus de blocage « base de référence vide » ;
+    immobilier registre par registre (#171).
+  - **Référence apprise** : `review/reference_apprise.py` (`apprendre`, `lister`, `corriger`, `retirer`,
+    `exporter_csv`) ; appelée par `apply_decisions` si le rapport corrigé est valide (jamais par
+    `force_validate`) ; `ResultatRevue.references_apprises`. Colonnes de provenance (mixin
+    `models.ProvenanceReference`, migration `0022`), rechargement CSV qui garde les lignes apprises.
+  - **Choix prudents** (docs/domaines.md §5) : rien appris dans un registre officiel ; registre appris seul :
+    inconnu = non vérifié ; rien appris d'une validation forcée ni d'un rapport encore invalide.
+  - Fichiers d'autres équipes touchés sur mandat du chef : Données (`models.py`, `modeles.py`,
+    `reference.py`, migration), Interface (`api/references.py`, `api/rapports.py`, `api/revue.py`, web), Qualité
+    (`benchmark.py`, `scripts/benchmark.py`, option `--sans-reference`, empreintes OpenAPI).
+  - Prochaine étape : selon la relecture, faire trancher par Alexandre les choix prudents.
