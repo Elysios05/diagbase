@@ -1562,6 +1562,26 @@ export interface components {
             unite: string | null;
         };
         /**
+         * ChampDeuxLectures
+         * @description A field whose two readings differ.
+         */
+        ChampDeuxLectures: {
+            /** Champ */
+            champ: string;
+            /** Libelle */
+            libelle: string;
+            premiere: components["schemas"]["Lecture"];
+            seconde: components["schemas"]["Lecture"];
+            /** A Trancher */
+            a_trancher: boolean;
+            /** Valeur Retenue */
+            valeur_retenue: unknown;
+            /** Modifiable */
+            modifiable: boolean;
+            /** Unite Saisie */
+            unite_saisie: string | null;
+        };
+        /**
          * ChampDocument
          * @description One scalar field of the extraction (``chemin`` is the same path as in ``positions``).
          */
@@ -2044,6 +2064,8 @@ export interface components {
             confiances: {
                 [key: string]: components["schemas"]["ConfianceChamp"];
             };
+            /** Lectures */
+            lectures: components["schemas"]["ChampDeuxLectures"][];
         };
         /** EntreeHistorique */
         EntreeHistorique: {
@@ -2473,6 +2495,18 @@ export interface components {
             entrees: components["schemas"]["EntreeJournal"][];
         };
         /**
+         * Lecture
+         * @description One of the two readings of a field.
+         */
+        Lecture: {
+            /** Valeur */
+            valeur: string | null;
+            /** A Reprendre */
+            a_reprendre: string | null;
+            /** Zones */
+            zones: components["schemas"]["Zone"][];
+        };
+        /**
          * LiasseOrigine
          * @description The bundle a report was split from; the whole file is at ``/{id}/liasse``.
          */
@@ -2846,6 +2880,8 @@ export interface components {
             confiances: {
                 [key: string]: components["schemas"]["ConfianceChamp"];
             };
+            /** Lectures */
+            lectures: components["schemas"]["ChampDeuxLectures"][];
             /** Champs */
             champs: components["schemas"]["ChampDocument"][];
             /** Listes */

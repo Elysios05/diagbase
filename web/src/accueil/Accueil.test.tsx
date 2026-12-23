@@ -137,7 +137,9 @@ describe("Accueil d'un domaine", () => {
     );
     expect(fetchMock.mock.calls.some(([u]) => String(u).startsWith("/api/revue"))).toBe(false);
     expect(screen.getByText("Expirent sous 90 jours")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Diagnostics par type" })).toBeInTheDocument();
+    const types = screen.getByRole("region", { name: "Diagnostics par type" });
+    // Fewer diagnostics than reports committed is normal, and the label says why.
+    expect(within(types).getByText(/^Sur 5 diagnostics en base ; .* compte une fois$/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Essayer l'assistant" })).toHaveAttribute(
       "href",
       "/assistant",

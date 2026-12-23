@@ -585,3 +585,17 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   élément dépasse ; `etaler_demo.py` étale les dates de la base de démo (sinon un seul pic, tout étant déposé
   le même jour). Choix à soumettre à Alexandre : loyer **moyen** par type pour les baux, avoirs déduits du
   total des factures, 4e carte sans courbe. Prochaine étape : retours sur la PR.
+- **23 déc — #225 Deux lectures en désaccord** (`interface/issue-225-deux-lectures`). **API** : `lectures` sur
+  l'écran de revue et la fiche (`api/lectures.py`, d'après `quality.verdicts.lire_alertes`, jamais le texte côté
+  front) : par champ, les deux valeurs, leurs zones, `a_trancher`, `valeur_retenue`, et `a_reprendre` = ce que
+  « Reprendre » met dans la case. `a_reprendre` est vide si l'exactitude n'est pas sûre : l'alerte arrondit à
+  partir de 10 000 (issue #236, Extraction) ; une mesure se saisit dans l'unité du domaine (« 3 ans » → 36 mois).
+  Empreintes : `openapi` seul. **Écran** : `components/DeuxLectures.tsx` (revue avec saisie, fiche en lecture
+  seule), cadres plein et tirets nommés dans `PageZones.tsx` ; `useZoneChoisie` remonté dans `RapportPage`. Rien
+  n'est présélectionné. Lignes de liste : montrées mais non corrigeables (`set_path` ne connaît pas
+  `liste[clé]`, issue #237, Contrôle). **Accueil** : 73 rapports pour 72 diagnostics est normal (même bien, type,
+  visite et diagnostiqueur = un seul diagnostic) ; libellé précisé. Captures `deux-lectures-*` :
+  `preparer_deux_lectures.py` (2de lecture d'une facture scannée modifiée) puis `captures_deux_lectures.py` ;
+  `vide` et `liste` sont de vrais désaccords de la démo. À valider par Alexandre : textes, conversion en mois.
+  Prochaine étape : retours sur la PR ; après #236 et #237, retirer `MONTANT_ARRONDI` et ouvrir la saisie des
+  listes.

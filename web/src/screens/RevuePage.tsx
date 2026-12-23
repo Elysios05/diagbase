@@ -10,6 +10,7 @@ import {
   type EcranRevue,
 } from "../api/client";
 import { ActionsRevue, type Issue } from "../components/ActionsRevue";
+import { LecturesEnDesaccord, type Correction } from "../components/DeuxLectures";
 import { ApercuDocument, LienDocument } from "../components/Document";
 import { ListeConfiance, PageDocument, champChoisi, useZoneChoisie } from "../components/PageZones";
 import { BandeauPassage, usePassageCite } from "../components/PassageCite";
@@ -40,7 +41,13 @@ export function RevuePage() {
   // The field chosen in the confidence list and the page shown (#105).
   // Opened from the assistant on a passage (#156): its page first, its zones framed.
   const cite = usePassageCite(id);
-  const zone = useZoneChoisie(id, ecran.data?.positions, ecran.data?.confiances, cite.page);
+  const zone = useZoneChoisie(
+    id,
+    ecran.data?.positions,
+    ecran.data?.confiances,
+    cite.page,
+    ecran.data?.lectures,
+  );
 
   if (ecran.isPending) return <p className="hint">Chargement…</p>;
   if (ecran.isError) {
@@ -93,6 +100,7 @@ export function RevuePage() {
               page={zone.page}
               onPage={zone.setPage}
               choisi={choisi}
+              lecture={zone.lecture}
               defiler={zone.clic}
               passage={cite.passage?.zones}
             />
@@ -115,7 +123,12 @@ export function RevuePage() {
               <LienDocument rapportId={r.rapport_id} format={r.format} />
             </p>
           )}
-          <Decisions key={r.rapport_id} ecran={r} verrouille={verrou.isSuccess} />
+          <Decisions
+            key={r.rapport_id}
+            ecran={r}
+            verrouille={verrou.isSuccess}
+            onVoir={r.nb_pages === null ? undefined : zone.voirLecture}
+          />
           <details className="panel">
             <summary>Pourquoi ce rapport est en revue (score expliqué)</summary>
             <ScoreExplique rapportId={r.rapport_id} version={String(r.score)} />
@@ -126,9 +139,14 @@ export function RevuePage() {
   );
 }
 
-type DecisionsProps = { ecran: EcranRevue; verrouille: boolean };
+type DecisionsProps = {
+  ecran: EcranRevue;
+  verrouille: boolean;
+  /** Shows the page where a reading is written; absent for a Word document (no page). */
+  onVoir?: (champ: string, page: number) => void;
+};
 
-function Decisions({ ecran: r, verrouille }: DecisionsProps) {
+function Decisions({ ecran: r, verrouille, onVoir }: DecisionsProps) {
   const queryClient = useQueryClient();
   // The chosen decision of each disagreement, by its position in the list.
   const [choix, setChoix] = useState<Record<number, Choix>>({});
@@ -202,6 +220,12 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
     decider.mutate(motifAlias.trim());
   }
   const confirmationDemandee = aliasAConfirmer(decider.error);
+  const lectures = r.lectures.filter((l) => l.a_trancher);
+  const correction: Correction = {
+    saisies,
+    desactive: !verrouille,
+    onSaisir: (champ, valeur) => setSaisies({ ...saisies, [champ]: valeur }),
+  };
 
   return (
     <>
@@ -226,6 +250,18 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
         </>
       ) : (
         <form onSubmit={onSubmit}>
+          {lectures.length > 0 && (
+            <section data-aide="revue-lectures">
+              <h2>
+                Deux lectures en désaccord <small>{lectures.length}</small>
+              </h2>
+              <p className="hint">
+                Aucune valeur n'est choisie pour vous : lisez le document, puis reprenez une
+                lecture ou saisissez la bonne valeur.
+              </p>
+              <LecturesEnDesaccord lectures={lectures} correction={correction} onVoir={onVoir} />
+            </section>
+          )}
           {r.desaccords.length > 0 ? (
             <h2>
               Désaccords avec la référence <small>{r.desaccords.length}</small>
@@ -248,11 +284,7 @@ function Decisions({ ecran: r, verrouille }: DecisionsProps) {
           ))}
           <ChampsExtraits
             ecran={r}
-            correction={{
-              saisies,
-              desactive: !verrouille,
-              onSaisir: (champ, valeur) => setSaisies({ ...saisies, [champ]: valeur }),
-            }}
+            correction={correction}
           />
           {decider.isError && (
             <p role="alert" className="alert">
@@ -399,12 +431,6 @@ function aliasLisible(alias: string): string {
   const [champ = "", ...reste] = alias.split(" : ");
   return `${champLabel(champ).toLowerCase()} ${reste.join(" : ")}`;
 }
-
-type Correction = {
-  saisies: Record<string, string>;
-  desactive: boolean;
-  onSaisir: (champ: string, valeur: string) => void;
-};
 
 /** Every extracted field, with its excerpt. With `correction`, the fields the server marks
  * `modifiable` get a box to type a new value (sent with the decision, choice "manuel"). */

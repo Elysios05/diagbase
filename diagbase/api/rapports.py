@@ -33,6 +33,7 @@ from diagbase.api.documents import (
 )
 from diagbase.api.domaines import FiltreDomaine
 from diagbase.api.indicateurs import apercu_du_rapport
+from diagbase.api.lectures import ChampDeuxLectures, lectures_de
 from diagbase.api.pages import (
     LARGEUR_DEFAUT,
     LARGEUR_MAX,
@@ -465,6 +466,8 @@ class RapportDetail(RapportResume):
     # Where each value is written, by field path (#105); None = values not located.
     positions: dict[str, list[Zone]] | None
     confiances: dict[str, ConfianceChamp]  # confidence of each non-null field (#104)
+    # Fields whose two readings differ (#225), settled ones included; read-only here.
+    lectures: list[ChampDeuxLectures]
     # Every domain (P3-1a): extracted values read from the type's schema and labels.
     champs: list[ChampDocument]
     listes: list[ListeDocument]
@@ -574,6 +577,7 @@ def detail(
         nb_pages=pages_du_rapport(r),
         positions=positions_de(r),
         confiances=confiances_de(session, r),
+        lectures=lectures_de(r),
         champs=champs,
         listes=listes,
     )

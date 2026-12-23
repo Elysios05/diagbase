@@ -24,6 +24,8 @@
   --ok-bg: #e2f1e7;
   --doc-bg: #fff3d6; /* value read in the document */
   --ref-bg: #dcefe9; /* value of the reference list */
+  --lecture-1: #1d5fc4; /* first and second reading of a field in disagreement */
+  --lecture-2: #b04a00;
   --radius: 10px;
   --radius-carte: 14px;
   --titres: "Space Grotesk", "Inter", system-ui, sans-serif;
@@ -946,6 +948,94 @@ tr.disagree td:first-child {
   background: rgb(255 255 255 / 0%);
   box-shadow: 0 0 0 2000px rgb(20 42 47 / 8%);
   pointer-events: none;
+}
+/* The two readings of a field that differ (#225): a solid blue frame and, further out, a dashed
+   orange one, so that both stay visible around the same words. Each carries its name. The
+   page is always white: these colours do not change with the theme. */
+.page-image .zone.zone-lecture {
+  box-shadow: none;
+}
+.page-image .zone.zone-lecture-1 {
+  border-color: var(--lecture-1);
+}
+.page-image .zone.zone-lecture-2 {
+  border: 3px dashed var(--lecture-2);
+  margin: -8px;
+  padding: 5px;
+}
+.etiquette,
+.lecture-nom {
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0 0.35rem;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.etiquette {
+  position: absolute;
+}
+.etiquette.a-droite {
+  left: calc(100% + 6px);
+}
+.etiquette.a-gauche {
+  right: calc(100% + 6px);
+}
+/* One above the middle of the frame, the other below: they never cover each other, even
+   around the same words close to an edge. */
+.zone-lecture-1 .etiquette {
+  bottom: 50%;
+}
+.zone-lecture-2 .etiquette {
+  top: 50%;
+}
+.zone-lecture-1 .etiquette,
+.lecture-1 .lecture-nom {
+  background: var(--lecture-1);
+}
+.zone-lecture-2 .etiquette,
+.lecture-2 .lecture-nom {
+  background: var(--lecture-2);
+}
+.lecture {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  align-content: start;
+  padding: 0.6rem;
+  border: 2px solid var(--lecture-1);
+  border-radius: var(--radius);
+}
+.lecture-2 {
+  border: 2px dashed var(--lecture-2);
+}
+.lecture-valeur {
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+.lecture small,
+.lecture-saisie small {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+/* The reading now in the input box (the button is also announced as pressed). */
+.lecture .btn[aria-pressed="true"] {
+  outline: 2px solid var(--accent-line);
+}
+.lecture .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lecture-saisie label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+.lecture-saisie input {
+  width: 100%;
+  max-width: 20rem;
 }
 .zones-detail {
   display: grid;

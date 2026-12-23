@@ -2,7 +2,14 @@
 // confidence (#105). The server renders the page as an image; the zones (in PDF points)
 // are drawn over it in percentages, so they follow the image whatever its displayed size.
 import { useCallback, useState } from "react";
-import { pageUrl, type ConfianceChamp, type NiveauConfiance, type Zone } from "../api/client";
+import {
+  pageUrl,
+  type ChampDeuxLectures,
+  type ConfianceChamp,
+  type Lecture,
+  type NiveauConfiance,
+  type Zone,
+} from "../api/client";
 import { valeurTexte } from "../labels";
 import { LienDocument } from "./Document";
 
@@ -29,6 +36,9 @@ export function useZoneChoisie(
   /** Page asked in the address by a passage link (#156): shown first, and no field is chosen
    *  by default (the passage is what the user came for). */
   pageDemandee: number | null = null,
+  /** Fields whose two readings differ (#225): the first one is chosen by default, before the
+   *  most doubtful field, since the reviewer has to settle it. */
+  lectures: ChampDeuxLectures[] = [],
 ) {
   const [etat, setEtat] = useState({
     rapportId,
@@ -41,12 +51,19 @@ export function useZoneChoisie(
   if (etat.rapportId !== rapportId) {
     setEtat({ rapportId, champ: null, page: null, clic: false });
   }
-  const parDefaut = pageDemandee === null ? (champsTries(confiances ?? {})[0]?.[0] ?? null) : null;
+  const premier = lectures.find((l) => l.a_trancher)?.champ ?? champsTries(confiances ?? {})[0]?.[0];
+  const parDefaut = pageDemandee === null ? (premier ?? null) : null;
   const champ = etat.champ ?? parDefaut;
-  const pageDuChamp = champ ? positions?.[champ]?.[0]?.page : undefined;
+  // The two readings of the chosen field, when they differ and nobody has settled it yet.
+  const lecture = lectures.find((l) => l.champ === champ && l.a_trancher) ?? null;
+  const zonesDuChamp = lecture
+    ? [...lecture.premiere.zones, ...lecture.seconde.zones]
+    : champ && positions?.[champ];
+  const pageDuChamp = zonesDuChamp ? zonesDuChamp[0]?.page : undefined;
   const page = etat.page ?? pageDuChamp ?? pageDemandee ?? 1;
   return {
     champ,
+    lecture,
     page,
     clic: etat.clic,
     setPage: (nouvelle: number) => setEtat({ ...etat, page: nouvelle }),
@@ -58,6 +75,9 @@ export function useZoneChoisie(
         page: positions?.[nouveau]?.[0]?.page ?? page,
         clic: true,
       }),
+    // "Voir page 2" of one reading: its field is chosen and that page shown.
+    voirLecture: (nouveau: string, nouvellePage: number) =>
+      setEtat({ ...etat, champ: nouveau, page: nouvellePage, clic: true }),
   };
 }
 
@@ -153,6 +173,25 @@ function ouEstIl(choisi: Choisi, surCettePage: boolean): string {
   return `${choisi.libelle} : écrit page ${pages.join(", ")}.`;
 }
 
+/** One sentence on where the two readings are: "1re lecture encadrée sur cette page ; …". */
+function ouSontLesLectures(lecture: ChampDeuxLectures, page: number): string {
+  const ou = ({ valeur, zones }: Lecture) => {
+    if (valeur === null) return "non lue";
+    if (zones.length === 0) return "zone introuvable";
+    if (zones.some((z) => z.page === page)) return "encadrée sur cette page";
+    return `page ${zones[0]?.page}`;
+  };
+  return `${lecture.libelle} : 1re lecture, ${ou(lecture.premiere)} ; 2de lecture, ${ou(lecture.seconde)}.`;
+}
+
+/** Side of a frame where its name is written, never over the value itself: the first reading
+ *  on the right, the second on the left, unless the edge of the page is too close. */
+function coteEtiquette(zone: Zone, rang: number): "a-gauche" | "a-droite" {
+  if (zone.x0 < zone.largeur_page * 0.25) return "a-droite";
+  if (zone.x1 > zone.largeur_page * 0.75) return "a-gauche";
+  return rang === 1 ? "a-droite" : "a-gauche";
+}
+
 type PageProps = {
   rapportId: number;
   nbPages: number;
@@ -164,6 +203,8 @@ type PageProps = {
   defiler: boolean;
   /** Zones of a passage cited by the assistant (#156), framed in their own style. */
   passage?: Zone[];
+  /** Two readings of the chosen field that differ (#225): both framed, instead of `choisi`. */
+  lecture?: ChampDeuxLectures | null;
 };
 
 /** One page of the PDF as an image, with the chosen field's zones framed over it. */
@@ -175,10 +216,17 @@ export function PageDocument({
   choisi,
   defiler,
   passage = [],
+  lecture = null,
 }: PageProps) {
   const [erreur, setErreur] = useState<number | null>(null);
-  const zones = (choisi?.zones ?? []).filter((z) => z.page === page);
+  const zones = (lecture ? [] : (choisi?.zones ?? [])).filter((z) => z.page === page);
   const zonesPassage = passage.filter((z) => z.page === page);
+  const zonesLectures = lecture
+    ? [
+        ...lecture.premiere.zones.map((zone) => ({ zone, rang: 1, nom: "1re lecture" })),
+        ...lecture.seconde.zones.map((zone) => ({ zone, rang: 2, nom: "2de lecture" })),
+      ].filter(({ zone }) => zone.page === page)
+    : [];
   const ton = choisi?.niveau ? NIVEAUX[choisi.niveau].ton : "petrol";
 
   // Bring the framed zone into view when it appears after a click (on a phone, the page is
@@ -213,7 +261,11 @@ export function PageDocument({
         </button>
         <LienDocument rapportId={rapportId} format="pdf" />
       </div>
-      {choisi && <p className="hint page-choisi">{ouEstIl(choisi, zones.length > 0)}</p>}
+      {lecture ? (
+        <p className="hint page-choisi">{ouSontLesLectures(lecture, page)}</p>
+      ) : (
+        choisi && <p className="hint page-choisi">{ouEstIl(choisi, zones.length > 0)}</p>
+      )}
       {passage.length > 0 && (
         <p className="hint page-choisi">
           {zonesPassage.length > 0
@@ -251,13 +303,26 @@ export function PageDocument({
               style={styleZone(z)}
             />
           ))}
+          {/* Two styles that never rely on the colour alone: a solid and a dashed frame, each
+              with its name. The sentence above the page says the same to a screen reader. */}
+          {zonesLectures.map(({ zone, rang, nom }, i) => (
+            <div
+              key={`${lecture?.champ}-${rang}-${zone.x0}-${zone.top}`}
+              ref={i === 0 && defiler ? montrer : undefined}
+              className={`zone zone-lecture zone-lecture-${rang}`}
+              data-testid={`zone-lecture-${rang}`}
+              style={styleZone(zone)}
+              aria-hidden="true"
+            >
+              <span className={`etiquette ${coteEtiquette(zone, rang)}`}>{nom}</span>
+            </div>
+          ))}
         </div>
       )}
     </div>
   );
 }
 
-/** Position of a zone over the page image, in percentages (follows the image's size). */
 /** Position of a zone over the page image, in percentages (follows the displayed size). */
 export function styleZone(z: Zone) {
   return {
@@ -273,8 +338,10 @@ type DocumentProps = {
   nbPages: number;
   positions: Positions;
   confiances: Confiances;
-  /** A passage cited by the assistant: its page first, its zones framed. */
-  pageDemandee?: number | null;
+  /** The chosen field and page, held by the detail screen (its panel "Deux lectures en
+   *  désaccord" changes them too). */
+  zone: ReturnType<typeof useZoneChoisie>;
+  /** Zones of a passage cited by the assistant. */
   passage?: Zone[];
 };
 
@@ -285,10 +352,9 @@ export function DocumentConfiance({
   nbPages,
   positions,
   confiances,
-  pageDemandee = null,
+  zone,
   passage,
 }: DocumentProps) {
-  const zone = useZoneChoisie(rapportId, positions, confiances, pageDemandee);
   return (
     <div className="zones-detail">
       {Object.keys(confiances).length > 0 && (
@@ -307,6 +373,7 @@ export function DocumentConfiance({
         page={zone.page}
         onPage={zone.setPage}
         choisi={champChoisi(zone.champ, positions, confiances)}
+        lecture={zone.lecture}
         defiler={zone.clic}
         passage={passage}
       />

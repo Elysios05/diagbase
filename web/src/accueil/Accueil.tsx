@@ -277,7 +277,14 @@ export function BlocDomaine({ d }: { d: TableauDeBord }) {
   const types = Object.entries(d.diagnostics_par_type).sort((a, b) => b[1] - a[1]);
   const max = Math.max(1, ...types.map(([, n]) => n));
   const total = types.reduce((somme, [, n]) => somme + n, 0);
-  const titreTypes = domaine === IMMOBILIER || domaine === null ? "Diagnostics par type" : "Documents par type";
+  // « Tous » counts the property diagnostics too. Two reports can describe the same diagnostic
+  // (same property, type, visit date and firm): it is stored once, so the total can be lower
+  // than the number of reports committed.
+  const diagnostics = domaine === IMMOBILIER || domaine === null;
+  const titreTypes = diagnostics ? "Diagnostics par type" : "Documents par type";
+  const surQuoi = diagnostics
+    ? `Sur ${frNombre(total)} diagnostic${total > 1 ? "s" : ""} en base ; reçu dans deux rapports, un même diagnostic compte une fois`
+    : `Sur les ${frNombre(total)} documents versés`;
 
   return (
     <section
@@ -302,7 +309,7 @@ export function BlocDomaine({ d }: { d: TableauDeBord }) {
       )}
       <h2 id="titre-bloc-domaine">{titreTypes}</h2>
       <p className="hint">
-        {total === 0 ? "Rien n'est encore versé." : `Sur les ${frNombre(total)} documents versés`}
+        {total === 0 ? "Rien n'est encore versé." : surQuoi}
       </p>
       {types.length > 0 && (
         <ul className="barres">

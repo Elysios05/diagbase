@@ -106,6 +106,10 @@ Une valeur absente n'est jamais comptée comme un zéro : le bloc dit combien de
 valeur lue, et combien attendent encore en revue. Dans « À traiter en priorité », le fournisseur et le
 montant d'une facture sont ceux **lus dans le document**, à vérifier pendant la revue.
 
+En dessous, « Diagnostics par type » peut afficher **moins de diagnostics que de rapports versés** : deux
+rapports qui décrivent le même diagnostic (même bien, même type, même date de visite, même
+diagnostiqueur) ne donnent qu'un diagnostic en base.
+
 ### Progression de la pipeline
 
 La part des rapports qui ont quitté la file de traitement automatique, puis : rapports encore
@@ -473,6 +477,28 @@ sur le document.
   **Forcer la validation** ou **Rejeter le rapport**.
 
 Une validation forcée (avec motif) accepte le verdict laissé vide ; le journal le précise.
+
+### Deux lectures en désaccord
+
+Quand la **double lecture** est active, DiagBase lit deux fois les champs critiques (classe énergie,
+totaux, loyer, résultat d'un contrôle…). Si les deux lectures diffèrent, il **ne choisit pas** : le
+champ reste vide et le rapport part en revue.
+
+![Deux lectures en désaccord](captures/react/deux-lectures-revue-bureau-clair.png)
+
+- Les deux valeurs sont côte à côte. Sur la page, la **1re lecture** est encadrée d'un trait plein,
+  la **2de lecture** d'un trait en tirets, chacune avec son nom. **Voir page…** mène à sa zone.
+- **Reprendre** copie une valeur dans la case « Valeur retenue » ; vous pouvez aussi en saisir une
+  autre. Rien n'est présélectionné, et rien n'est enregistré avant **Enregistrer la décision**.
+- « non lue » : cette lecture n'a rien trouvé, ou elle a échoué. « Zone introuvable » : cherchez la
+  valeur vous-même dans le document.
+- Une durée se saisit en mois : « 3 ans » est repris comme 36 mois.
+- Sans bouton **Reprendre**, recopiez la valeur du document : à partir de 10 000 €, elle a pu être
+  arrondie.
+- Dans une liste (une défaillance, un risque…), les deux lectures sont montrées mais ne se corrigent
+  pas ici : utilisez **Relancer l'extraction**, **Forcer la validation** ou **Rejeter le rapport**.
+
+La fiche du rapport montre le même désaccord en lecture seule, puis la valeur retenue.
 
 ### Autres actions de revue
 
