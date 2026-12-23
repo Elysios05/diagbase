@@ -81,15 +81,16 @@ describe("Accueil d'un domaine", () => {
     );
 
     const priorites = screen.getByRole("region", { name: "À traiter en priorité" });
-    const lignes = await within(priorites).findAllByRole("row");
-    expect(lignes).toHaveLength(3); // header + 2 reports
-    expect(within(lignes[1]).getByRole("link", { name: "rapport_0033.pdf" })).toHaveAttribute(
+    const [, premiere, seconde, ...reste] = await within(priorites).findAllByRole("row");
+    expect(reste).toHaveLength(0); // header + 2 reports
+    if (!premiere || !seconde) throw new Error("deux lignes attendues");
+    expect(within(premiere).getByRole("link", { name: "rapport_0033.pdf" })).toHaveAttribute(
       "href",
       "/revue/33",
     );
-    expect(within(lignes[1]).getByText("1 écart à trancher")).toBeInTheDocument();
-    expect(within(lignes[2]).getByText("1 erreur bloquante")).toBeInTheDocument();
-    expect(within(lignes[2]).getByText("Avoir")).toBeInTheDocument();
+    expect(within(premiere).getByText("1 écart à trancher")).toBeInTheDocument();
+    expect(within(seconde).getByText("1 erreur bloquante")).toBeInTheDocument();
+    expect(within(seconde).getByText("Avoir")).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/api/revue?domaine=factures"))).toBe(
       true,
     );

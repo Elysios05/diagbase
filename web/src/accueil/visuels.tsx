@@ -91,7 +91,7 @@ function Cadre({ children }: { children: ReactNode }) {
         <path d="M100 0v420M200 0v420M300 0v420M400 0v420M500 0v420M600 0v420M700 0v420M800 0v420M900 0v420M1000 0v420M1100 0v420" />
       </g>
       <circle className="illu-tache" cx="140" cy="400" r="170" />
-      {children}
+      <g className="illu-dessin">{children}</g>
     </svg>
   );
 }

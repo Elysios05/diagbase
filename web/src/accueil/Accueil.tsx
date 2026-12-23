@@ -169,7 +169,9 @@ export function Priorites() {
             <thead>
               <tr>
                 <th scope="col">Document</th>
-                <th scope="col">Type</th>
+                <th scope="col" className="col-type">
+                  Type
+                </th>
                 <th scope="col" className="num">
                   Score
                 </th>
@@ -184,7 +186,7 @@ export function Priorites() {
                       {r.fichier}
                     </Link>
                   </td>
-                  <td>{libelleType(r.type)}</td>
+                  <td className="col-type">{libelleType(r.type)}</td>
                   <td className="num">{r.score ?? "—"}</td>
                   <td>
                     <span className={`badge ${r.erreurs_bloquantes.length ? "tone-danger" : "tone-signal"}`}>
