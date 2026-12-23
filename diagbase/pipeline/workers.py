@@ -33,6 +33,7 @@ from diagbase.pipeline.reclassement import forced_type
 from diagbase.pipeline.states import transition
 from diagbase.quality.aliases import apply_aliases, get_path, set_path
 from diagbase.quality.engine import ARBITRAGE_PREFIX, evaluate, record_history
+from diagbase.webhooks import envoyer_en_attente
 
 FORCE_MARKER = "__validation_forcee__"
 
@@ -414,6 +415,10 @@ def run_once(sf: sessionmaker[Session], settings: Settings | None = None, batch:
         for rid in ids:
             if stage(sf, rid, settings):
                 bilan.traites[statut.value] = bilan.traites.get(statut.value, 0) + 1
+    try:  # signed webhooks (issue #215); not counted in the bilan: a retry waits its turn
+        envoyer_en_attente(sf)
+    except Exception:  # a webhook must never stop the pipeline
+        log.exception("webhook delivery failed")
     return bilan
 
 
