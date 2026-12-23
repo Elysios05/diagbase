@@ -259,8 +259,8 @@ Décision d'Alexandre (11 déc) : recherche par le sens **en option**, jamais re
   une panne du modèle redonne le classement plein texte. **Le sens ne répond jamais seul** : si les mots
   ne trouvent rien, aucun passage n'est rendu, car les passages « les plus proches » existent toujours,
   même pour une question que les documents ne traitent pas (l'assistant doit alors dire qu'il ne trouve
-  pas). Un seuil de similarité permettrait d'aller plus loin, une fois un vrai modèle mesuré (question
-  posée à Alexandre).
+  pas). Décision du chef (23 déc, sur #1) : c'est la règle ; un seuil de similarité pourra être étudié
+  après une mesure avec un vrai modèle.
 - **Mesure** : `python -m tests.donnees.mesure_sens` sur le jeu de questions de l'assistant. Pas encore
   de mesure réelle : le réseau de la session de travail refuse le téléchargement des modèles
   (huggingface.co). Avec le faux modèle, le plein texte seul et l'hybride font 10/10 au rang 1 et 2/2

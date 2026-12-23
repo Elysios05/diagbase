@@ -343,8 +343,8 @@ def completer_par_le_sens(
     When the words find nothing, nothing is returned either: the closest passages by meaning
     always exist, even for a question the documents do not answer (« la piscine »), and the
     assistant must then say that it does not find the information. Meaning re-orders and
-    completes what the words found; it never answers alone (to revisit with a similarity
-    threshold once a real model is measured)."""
+    completes what the words found; it never answers alone (decision of the project lead,
+    23 Dec; a similarity threshold may be studied once a real model is measured)."""
     if not option_active() or not plein_texte:
         return list(plein_texte)[:limite]
     chercher = par_le_sens or rechercher_par_le_sens

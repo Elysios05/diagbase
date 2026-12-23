@@ -300,8 +300,8 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
   - Point d'accroche dans l'assistant (équipe Questions, mandat du chef) : 6 lignes dans
     `RecherchePassagesBase.__call__` qui passent le classement plein texte à `completer_par_le_sens`.
   - Choix : **le sens ne répond jamais seul** (si les mots ne trouvent rien, rien n'est rendu : les
-    questions sans réponse restent sans réponse). Question posée à Alexandre sur #1 (A recommandée /
-    seuil / toujours).
+    questions sans réponse restent sans réponse). Question posée sur #1 ; décision du chef (23 déc) :
+    option A, un seuil (B) pourra être rouvert après une mesure avec un vrai modèle.
   - pgvector installé sur le PostgreSQL 16 local (`postgresql-16-pgvector`) : test vert. Aucun modèle réel
     téléchargeable (huggingface.co refusé par le réseau de la session) : mesure faite avec le faux modèle
     seulement (`python -m tests.donnees.mesure_sens` : 10/10 au rang 1 avec ou sans sens, 2/2 sans réponse
