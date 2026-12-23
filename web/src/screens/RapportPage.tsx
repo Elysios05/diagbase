@@ -13,7 +13,8 @@ import { ActionsRapport } from "../components/ActionsRapport";
 import { DetailGenerique } from "../components/DetailGenerique";
 import { LienDocument, TexteExtrait } from "../components/Document";
 import { HistoriqueValeurs } from "../components/HistoriqueValeurs";
-import { DocumentConfiance } from "../components/PageZones";
+import { LecturesEnDesaccord } from "../components/DeuxLectures";
+import { DocumentConfiance, useZoneChoisie } from "../components/PageZones";
 import { BandeauPassage, usePassageCite } from "../components/PassageCite";
 import { ScoreExplique } from "../components/ScoreExplique";
 import {
@@ -76,6 +77,8 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
   const moi = useMoi();
   const peutReviser = moi.data?.role === "relecteur" || moi.data?.role === "admin";
   const cite = usePassageCite(r.id); // opened from the assistant on a passage (#156)
+  // The field and page shown under "Document", also changed by "Deux lectures en désaccord".
+  const zone = useZoneChoisie(r.id, r.positions, r.confiances, cite.page, r.lectures);
   const libelleType = useLibelleType();
   // Real estate (or a domain not known yet) keeps its own detail; the other domains get the
   // generic one, read from the type's schema by the server (`champs`, `listes`).
@@ -112,6 +115,20 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       )}
       <ActionsRapport rapport={r} />
 
+      {r.lectures.length > 0 && (
+        <section className="panel" data-aide="rapport-lectures">
+          <h2>Deux lectures en désaccord</h2>
+          <p className="hint">
+            Deux lectures indépendantes du document ont donné des valeurs différentes. DiagBase ne
+            choisit pas : un relecteur tranche dans la revue.
+          </p>
+          <LecturesEnDesaccord
+            lectures={r.lectures}
+            onVoir={r.nb_pages === null ? undefined : zone.voirLecture}
+          />
+        </section>
+      )}
+
       {generique ? (
         <section className="panel" data-aide="rapport-champs">
           <h2>Ce qui a été lu dans le document</h2>
@@ -146,7 +163,7 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
             nbPages={r.nb_pages}
             positions={r.positions}
             confiances={r.confiances}
-            pageDemandee={cite.page}
+            zone={zone}
             passage={cite.passage?.zones}
           />
         </section>

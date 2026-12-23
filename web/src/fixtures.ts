@@ -110,6 +110,7 @@ export function detail(id: number): RapportDetail {
     ],
     nb_pages: 2,
     positions: POSITIONS,
+    lectures: [],
     confiances: CONFIANCES,
     champs: [],
     listes: [],
@@ -254,6 +255,7 @@ export function ecran(id: number, over: Partial<EcranRevue> = {}): EcranRevue {
     choix: {},
     nb_pages: 2,
     positions: POSITIONS,
+    lectures: [],
     confiances: CONFIANCES,
     ...over,
   };
