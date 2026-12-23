@@ -196,9 +196,9 @@ Décision d'Alexandre : SQL + passages vectorisés, réponse rédigée par l'IA.
   base64 + nom, ou `chemin` **en stdio seulement** — refusé en HTTP pour ne jamais lire un fichier du serveur).
   Jetons : table `jetons_mcp` (migration **0020**, réversible, mandat du chef), SHA-256 seul en base, préfixe
   `dbmcp_` ; rôle **relu sur le compte à chaque appel** (révocation, désactivation, changement de rôle
-  immédiats). Un jeton est toujours exigé (pas d'accès anonyme, contrairement au web). Décisions techniques
-  prises seul, à confirmer par Alexandre : jeton sans expiration par défaut (`--jours` facultatif, révocable) ;
-  un compte au mot de passe provisoire peut utiliser son jeton (cas d'un compte de service).
+  immédiats). Un jeton est toujours exigé (pas d'accès anonyme, contrairement au web). Décisions
+  d'Alexandre (23 déc., #233) : jeton valable **180 jours** par défaut (`--jours N`, ou `--sans-expiration`) ;
+  refusé tant que le mot de passe du compte est provisoire.
   Gestion des jetons en ligne de commande : `diagbase mcp jeton creer|lister|revoquer` (admin) ; stdio :
   `diagbase mcp` avec `DIAGBASE_MCP_JETON` (jamais sur la ligne de commande). HTTP streamable monté par
   `main.py` sous `/mcp` (sans état, réponses JSON, 401 sans jeton valide, route Starlette donc hors OpenAPI :

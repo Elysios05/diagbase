@@ -4,7 +4,8 @@ An administrator creates a token for an account; the token is shown once and onl
 stored (a token is 32 random bytes: a fast hash is enough, there is nothing to brute-force). At
 every call :func:`utilisateur_du_jeton` finds the token, checks that it is neither revoked nor
 expired, and reads the role from the account (a role change or a deactivated account applies at
-once). Error messages are in French: they are shown to the user of the AI client.
+once; an account whose password is still provisional is refused, as in the interface). Error
+messages are in French: they are shown to the user of the AI client.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from diagbase.auth import CurrentUser
 
 PREFIXE_JETON = "dbmcp_"
 LONGUEUR_PREFIXE = 12  # characters kept in clear to recognise a token in the list
+JOURS_DEFAUT = 180
 JOURS_MAX = 3650
 
 
@@ -79,12 +81,13 @@ def _info(j: m.JetonMcp) -> JetonInfo:
 
 
 def creer_jeton(
-    session: Session, login: str, libelle: str, admin: str, *, jours: int | None = None
+    session: Session, login: str, libelle: str, admin: str, *, jours: int | None = JOURS_DEFAUT
 ) -> tuple[str, JetonInfo]:
     """Create a token for the account ``login``; returns ``(token, info)``.
 
     ``admin`` must be an active administrator. ``jours``: validity in days (``None`` = until
-    revoked). The token is returned once, it cannot be read again. The caller commits.
+    revoked, to be asked for explicitly). The token is returned once, it cannot be read again.
+    The caller commits.
     """
     _admin(session, admin)
     user = session.scalar(select(m.Utilisateur).where(m.Utilisateur.login == login))
@@ -154,6 +157,11 @@ def utilisateur_du_jeton(session: Session, jeton: str | None) -> CurrentUser:
     user = row.utilisateur
     if not user.actif:
         raise JetonInvalide(f"Le compte « {user.login} » est désactivé.")
+    if user.mdp_a_changer:
+        raise JetonInvalide(
+            f"Le mot de passe du compte « {user.login} » est provisoire : "
+            "changez-le dans DiagBase pour utiliser ce jeton."
+        )
     row.derniere_utilisation = now
     return CurrentUser(
         login=user.login,
