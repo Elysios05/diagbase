@@ -2362,7 +2362,10 @@ progress {
 .bandeau-assistant > div {
   position: relative;
   flex: 1 1 28rem;
-  max-width: 40rem; /* the drawing stays beside the text */
+}
+.bandeau-assistant h2,
+.bandeau-assistant p {
+  max-width: 36rem; /* the drawing stays between the text and the button */
 }
 .bandeau-assistant .surtitre {
   color: #fff;
@@ -2377,7 +2380,7 @@ progress {
 }
 .bandeau-dessin {
   position: absolute;
-  right: 16rem;
+  right: 14rem;
   top: 1rem;
   width: 13rem;
   opacity: 0.22;
@@ -2419,6 +2422,11 @@ progress {
   .accueil-entete + .kpis,
   .accueil-entete ~ .alert + .kpis {
     margin: -2.5rem 0.5rem 1.25rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* two by two on a phone */
+    gap: 0.6rem;
+  }
+  .kpi {
+    padding: 0.9rem 1rem;
   }
   .bandeau-assistant {
     padding: 1.6rem 1.25rem;

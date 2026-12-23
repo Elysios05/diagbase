@@ -532,3 +532,38 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   colonnes et plafond des exports, secret affiché une fois. Constaté en route : sur mobile, l'en-tête
   déborde (sélecteur de domaine + nom + « Se déconnecter », 474 à 511 px de large) ; existait avant,
   issue séparée. Prochaine étape : retours sur la PR.
+- **23 déc — #226 Refonte visuelle (+ #222 en-tête mobile)** (`interface/issue-226-refonte`), d'après les
+  maquettes validées par Alexandre le 23 déc. **Thème** (`web/src/styles.css`, en-tête réécrit) : variables
+  CSS communes (`--paper`, `--surface`, `--ink`, `--ink-soft`, `--line`, états `--ok|signal|danger(-bg)`),
+  accent par domaine sur `[data-domaine]` (immobilier #1d5c68, factures #3b4fb8, baux #7a3e8f, contrôles
+  techniques #a35a00 ; « Tous » = ardoise neutre #44505c, choix provisoire) : `--accent` (fonds à texte
+  blanc), `--accent-deep`, `--accent-soft`, `--accent-text` (liens), `--accent-line` (bordures, graphiques).
+  `--petrol` n'existe plus. Piège noté : une variable qui en utilise une autre est calculée là où elle est
+  déclarée, d'où `[data-domaine] { --accent-text: var(--accent) }`. Mode sombre sur `[data-theme="sombre"]`
+  (`web/src/theme.tsx` : `useTheme`, choix dans `localStorage` « diagbase.theme » en try/catch, sinon
+  `prefers-color-scheme` lu par `useSyncExternalStore`, `matchMedia` absent = clair ; `BoutonTheme`). Les deux
+  attributs sont posés par `Layout` sur un `<div class="app">` (pas d'effet sur `document`). Contraste
+  vérifié ≥ 4,5:1 pour tout texte, deux thèmes, cinq accents (script de calcul WCAG, résultats dans la PR).
+  Polices Inter + Space Grotesk auto-hébergées (`@fontsource/inter`, `@fontsource/space-grotesk`, sous-ensemble
+  latin, importées dans `main.tsx`). **En-tête** collant, verre, bande d'accent, sélecteur avec l'icône du
+  domaine (« Domaine » reste le nom accessible), bouton clair/sombre 44 px ; ≤ 700 px : en-tête non collant,
+  sélecteur + boutons sur une ligne, compte sur la suivante : 390 px de large mesurés pour les trois rôles sur
+  six écrans (#222). **Accueil** (`/tableau-de-bord`, `web/src/accueil/`) : `Entete` (surtitre = domaine, h1
+  « N factures attendent votre décision » / « … une relecture » pour un lecteur / « Rien n'attend de décision
+  pour l'instant », texte et bouton « Déposer des … » par domaine dans `visuels.tsx`, illustrations SVG
+  originales par domaine) ; `Indicateurs` (mêmes libellés qu'avant ; 4e = « Expirent sous 90 jours » si le
+  domaine a une validité, sinon « Rejetés » ; anneau qui se dessine pour le taux) ; `Priorites` (5 premiers
+  de la file de revue pour un relecteur, de `/api/rapports?statut=REVIEW_REQUIRED` pour un lecteur) ;
+  `BlocDomaine` (documents par type en barres ; factures : « La revue apprend » avec `alias`) ;
+  `BandeauAssistant`. Le reste du tableau de bord passe sous « Exploitation » (« Coût IA estimé » y devient un
+  panneau). Manques notés (pas de chiffre inventé) : classes DPE, montants et fournisseurs des factures,
+  séries par jour pour les courbes des KPI. **Effets** (CSS seul) : apparition au défilement
+  (`animation-timeline: view()`) et dérive de l'illustration (`scroll()`) sous `@supports`, anneau et barres
+  qui se dessinent, survol des cartes, tout dans `prefers-reduced-motion: no-preference`. **Fiche** : titre +
+  pastille d'état, carte « Ce rapport attend une relecture » (écarts, erreurs bloquantes, « Relire ce
+  rapport »), titres de panneaux sur bande, lignes du détail générique séparées. Autres écrans : thème seul.
+  Aide de l'accueil mise à jour (2 étapes, cibles `accueil-priorites|domaine`). Tests : Vitest
+  `accueil/Accueil.test.tsx` (6), `TableauPage.test.tsx` adapté (h1). API inchangée, empreintes identiques.
+  Captures `refonte-*` (`web/scripts/captures_refonte.py`, démo `--domaine tous --n 80`, animations coupées).
+  Reste : `docs/guide-utilisateur.md` cite encore « Coût IA » parmi les quatre chiffres (au chef) ; un test
+  e2e de largeur à 390 px (Qualité). Prochaine étape : retours sur la PR.
