@@ -287,3 +287,24 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
   - `.gitignore` : les CSV des vitrines écrits par la démo dans `data/reference/`.
   - Vérifié : démo PostgreSQL et démo SQLite migrées / redescendues sans perte, empreintes identiques,
     benchmark identique à `docs/resultats.md`, `pytest -m postgres` vert. Suite : #134 (pgvector).
+- 23 déc : **issue #134, recherche par le sens en option** (branche `donnees/issue-134-pgvector`).
+  Décision d'Alexandre du 11 déc (sur l'issue).
+  - Nouveau module `diagbase/vecteurs.py` (à ajouter aux fichiers Données dans `CLAUDE.md`) :
+    réglage `DIAGBASE_EMBEDDINGS_MODEL` (lu par le module, pas dans `config.py`) ; modèles `mock`
+    (déterministe, tests), `fastembed/<modèle>` (extra `.[vecteurs]`), sinon litellm (API, Ollama) ;
+    colonne `passages.vecteur` hors ORM (pgvector `vector` sans dimension fixe ; SQLite : JSON) ;
+    `enregistrer_vecteurs`, `rechercher_par_le_sens`, `fusionner_rrf` (k = 60),
+    `completer_par_le_sens`.
+  - Migration `0019_vecteurs` : sans effet si l'option est inactive ; DDL figé dans la migration.
+    `passages.indexer_rapport` calcule les vecteurs, `reconstruire_passages` ajoute la colonne si besoin.
+  - Point d'accroche dans l'assistant (équipe Questions, mandat du chef) : 6 lignes dans
+    `RecherchePassagesBase.__call__` qui passent le classement plein texte à `completer_par_le_sens`.
+  - Choix : **le sens ne répond jamais seul** (si les mots ne trouvent rien, rien n'est rendu : les
+    questions sans réponse restent sans réponse). Question posée sur #1 ; décision du chef (23 déc) :
+    option A, un seuil (B) pourra être rouvert après une mesure avec un vrai modèle.
+  - pgvector installé sur le PostgreSQL 16 local (`postgresql-16-pgvector`) : test vert. Aucun modèle réel
+    téléchargeable (huggingface.co refusé par le réseau de la session) : mesure faite avec le faux modèle
+    seulement (`python -m tests.donnees.mesure_sens` : 10/10 au rang 1 avec ou sans sens, 2/2 sans réponse
+    vides ; le jeu ne contient pas de reformulations).
+  - Reste : mesure avec un vrai modèle ; image Docker `pgvector/pgvector:pg16` si l'option est activée
+    (équipe Qualité) ; questions reformulées dans le jeu de l'assistant (équipe Questions).

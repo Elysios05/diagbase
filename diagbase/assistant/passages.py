@@ -16,6 +16,7 @@ from typing import Any, Protocol
 from sqlalchemy.orm import Session
 
 from diagbase import passages as base
+from diagbase import vecteurs
 from diagbase.assistant.texte import extrait, idf, racines
 from diagbase.models import Role
 
@@ -142,6 +143,13 @@ class RecherchePassagesBase:
             if found:  # the most words matched wins; fewer words only when nothing was found
                 break
         best = sorted(found.values(), key=lambda p: (-p.pertinence, p.passage_id))[:limite]
+        # Search by meaning, optional (issue #134, Données): fused with the full-text ranking
+        # when active; otherwise ``best`` comes back unchanged.
+        rapport_ids = None if filtres.rapport_id is None else [filtres.rapport_id]
+        best = vecteurs.completer_par_le_sens(
+            session, texte, best, limite, base.FiltresPassages(rapport_ids=rapport_ids),
+            role=self.role,
+        )  # fmt: skip
         out = []
         for p in best:
             court, spans = marques_vers_positions(p.extrait)

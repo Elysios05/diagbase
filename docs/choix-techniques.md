@@ -236,3 +236,33 @@ requêtes réelles, `EXPLAIN ANALYZE` alterné avec et sans l'index, supprimé d
 annulée) : aucune requête ne l'utilise, ni sur la démo (1 319 rapports, total 65,0 → 65,8 ms, dans
 le bruit) ni sur la copie ×10 (206,9 → 202,9 ms) ; aucun plan ne change. Un index de moins à tenir
 à chaque dépôt.
+
+## Recherche par le sens, en option (#134)
+
+Décision d'Alexandre (11 déc) : recherche par le sens **en option**, jamais requise.
+
+- **Réglage** : `DIAGBASE_EMBEDDINGS_MODEL` vide (défaut) = option inactive, rien ne change. Sinon :
+  `mock` (faux modèle déterministe, sans réseau : tests et démonstration), `fastembed/<modèle>` (modèle
+  local ONNX, extra `.[vecteurs]`, téléchargé au premier usage) ou tout modèle d'embeddings de litellm
+  (API distante, ou `ollama/<modèle>` pour un serveur Ollama local).
+- **Stockage** : colonne `passages.vecteur` ajoutée seulement si l'option est active (voir
+  `docs/modele.md` §7.2). PostgreSQL : pgvector, recherche exacte par distance cosinus (`<=>`), sans
+  index approché : quelques dizaines de milliers de passages se parcourent en quelques millisecondes, et
+  un index HNSW exigerait une dimension fixe. Sans pgvector sur le serveur, l'option reste sans effet
+  (avertissement dans le journal). Image Docker : `pgvector/pgvector:pg16` à la place de `postgres:16`
+  si l'option est activée (équipe Qualité).
+- **Calcul** : à l'indexation des passages (extraction d'un rapport) et par `diagbase passages
+  --reconstruire`. Une panne du modèle (réseau, clé) n'empêche jamais l'extraction : les passages sont
+  enregistrés sans vecteur.
+- **Recherche hybride** : classement plein texte et classement par le sens fusionnés par rangs
+  réciproques (RRF, k = 60), dans la recherche de l'assistant. Même forme de réponse pour l'appelant ;
+  une panne du modèle redonne le classement plein texte. **Le sens ne répond jamais seul** : si les mots
+  ne trouvent rien, aucun passage n'est rendu, car les passages « les plus proches » existent toujours,
+  même pour une question que les documents ne traitent pas (l'assistant doit alors dire qu'il ne trouve
+  pas). Décision du chef (23 déc, sur #1) : c'est la règle ; un seuil de similarité pourra être étudié
+  après une mesure avec un vrai modèle.
+- **Mesure** : `python -m tests.donnees.mesure_sens` sur le jeu de questions de l'assistant. Pas encore
+  de mesure réelle : le réseau de la session de travail refuse le téléchargement des modèles
+  (huggingface.co). Avec le faux modèle, le plein texte seul et l'hybride font 10/10 au rang 1 et 2/2
+  questions sans réponse restent vides : ce jeu, écrit pour le plein texte, ne contient pas de
+  reformulation ; il faudra des questions formulées autrement que les rapports pour voir l'apport.

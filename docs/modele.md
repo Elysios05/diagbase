@@ -403,6 +403,14 @@ Trois pièges :
 Index ajoutés par la même migration, et pourquoi ceux-là seulement : mesures dans
 `docs/choix-techniques.md` (« Contraintes en base et index mesurés »).
 
+### 7.2 Recherche par le sens, en option (migration 0019, #134)
+
+`passages.vecteur` n'existe **que si l'option est active** (`DIAGBASE_EMBEDDINGS_MODEL` non vide) : la
+colonne n'est pas dans le modèle SQLAlchemy (comme la colonne plein texte), elle est ajoutée par la migration
+`0019` ou par `diagbase passages --reconstruire`, et lue en SQL par `diagbase/vecteurs.py`. PostgreSQL : type
+`vector` de l'extension pgvector, sans dimension fixe (le modèle peut changer) ; SQLite : le vecteur en texte
+JSON. Option inactive : aucune colonne, aucun calcul, la recherche plein texte seule.
+
 ## 8. Où chercher quand on est perdu
 
 | Question | Où regarder |
