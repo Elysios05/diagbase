@@ -491,3 +491,44 @@ secondaires de la revue en React avant le dépôt ; confirmation simple avant «
   Captures `domaine-*` (`web/scripts/captures_domaines.py`). Choix provisoires (issue #1) : expert
   immobilier seulement, dépôt en détection automatique quel que soit le sélecteur, « Tous » répond aux
   questions sur l'immobilier. Prochaine étape : retours sur la PR.
+- **23 déc — #215 Sorties (export, webhooks, dépôt par lot)** : fonctionnalité globale, tous domaines.
+  **Export** : `GET /api/rapports/export` (lecteur ; `?statut=`, `?domaine=`, `?format=csv|xlsx`) et
+  `GET /api/revue/export` (relecteur ; même ordre que la file, `?domaine=`), module
+  `api/export_listes.py` qui réutilise `nlsql.export` (CSV UTF-8 avec BOM, `;`, formules neutralisées,
+  provenance) ; valeurs comme à l'écran (libellés d'état, de type, de domaine, dates jj/mm/aaaa hh:mm),
+  10 000 lignes au plus (« tronqué » dans la provenance). L'export d'une réponse à une question existait
+  déjà (`POST /api/requetes/export`). Écrans : liens « Exporter en CSV / en Excel » (`LiensExport`, liens
+  simples avec le cookie) sur le suivi et la file de revue. **Webhooks** : tables `webhooks` et
+  `webhook_envois` (`models.py`, migration `0020_webhooks`, réversible, une tête ; mandat du chef ;
+  `tests/donnees/test_socle_domaine.py` attend maintenant la tête « 0020 »). Service `diagbase/webhooks.py`
+  (nouveau fichier, à rattacher à Interface dans `CLAUDE.md`) : file d'envoi (« outbox ») remplie par
+  `pipeline.states.transition` dans la même transaction (rapport versé / mis en revue / en erreur, filtre
+  d'événement et de domaine, webhook actif), envoi par `run_once` du worker (`envoyer_en_attente`, `FOR
+  UPDATE SKIP LOCKED`, jamais bloquant), signature `X-DiagBase-Signature: sha256=<HMAC>` du corps,
+  en-têtes `X-DiagBase-Evenement` / `X-DiagBase-Livraison`, urllib sans redirection (aucune dépendance),
+  délai 5 s, attentes 1 min / 5 min / 30 min / 2 h / 6 h puis « echec » (6 tentatives). SSRF : http(s)
+  seulement, pas d'identifiant dans l'URL, localhost et adresses privées / boucle / lien local /
+  réservées / multicast refusées à l'ajout (adresses littérales) et avant chaque envoi (résolution DNS,
+  abandon immédiat) ; levée par `DIAGBASE_WEBHOOKS_URL_INTERNES=true` (lu dans l'environnement :
+  `config.py` est au chef). Limite connue : la résolution et la connexion sont deux étapes (rebinding
+  DNS possible), noté dans la PR. API admin `api/webhooks.py` : lister, créer (secret tiré au hasard si
+  vide, affiché une seule fois, ensuite masqué « ••••abcd » ; 16 caractères au moins ; 20 webhooks au
+  plus), pause / reprise (PATCH), suppression (journal compris), « test », journal des envois ; chaque
+  ajout / pause / suppression est journalisé. Écran : section « Webhooks » de l'administration
+  (`components/admin/Webhooks.tsx`). **Dépôt par lot** : `POST /api/rapports` accepte des archives .zip
+  (`api/depot_lot.py`) ; un résultat par document (« lot.zip › dossier/a.pdf ») ; archive lue depuis le
+  fichier temporaire, membre lu avec plafond (50 Mo + 1 octet quoi qu'annonce l'archive), 500 Mo
+  décompressés et 1 000 entrées au plus par archive, 200 Mo par archive, 200 documents par envoi ;
+  refusés : chemin absolu ou avec `..`, membre chiffré, archive dans l'archive ; ignorés : dossiers,
+  `__MACOSX`, fichiers cachés. `LimitesDepot` gagne `taille_max_archive_mo`, `max_documents` ; `accept`
+  ajoute `.zip`. Écran de dépôt : archive annoncée, avertissement de taille propre aux archives, résultat
+  détaillé par document. `openpyxl` était déjà une dépendance : `pyproject.toml` inchangé.
+  Empreintes : seul `openapi` régénéré (7 chemins nouveaux ou changés, 9 schémas). Tests :
+  `tests/interface/test_api_exports_listes.py`, `test_depot_lot.py`, `test_webhooks.py` (faux transport,
+  faux DNS : aucun réseau), `test_migration_webhooks.py` (SQLite + PostgreSQL) ; Vitest
+  `Sorties.test.tsx`, `DepotPage.test.tsx`. Captures `sorties-*` (`web/scripts/captures_sorties.py`).
+  Guide utilisateur : « Déposer une archive .zip », « Exporter une liste », « Webhooks ».
+  Choix provisoires (posés sur l'issue #1) : calendrier des nouvelles tentatives, limites du lot,
+  colonnes et plafond des exports, secret affiché une fois. Constaté en route : sur mobile, l'en-tête
+  déborde (sélecteur de domaine + nom + « Se déconnecter », 474 à 511 px de large) ; existait avant,
+  issue séparée. Prochaine étape : retours sur la PR.
