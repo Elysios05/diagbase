@@ -9,9 +9,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
-from diagbase.api.lectures import ChampDeuxLectures, lectures_de
+from diagbase.api.lectures import ChampDeuxLectures, _lecture, lectures_de
 from diagbase.config import Settings
 from diagbase.db import session_factory
+from diagbase.domaines import domain_of_type
 from diagbase.extraction import service as extraction_service
 from diagbase.extraction.double_lecture import Desaccord
 from diagbase.pipeline import workers
@@ -145,9 +146,10 @@ def test_ligne_de_liste_montree_mais_non_modifiable() -> None:
         ("total_ttc", 3, "k€", "3 k€", "3000"),
         ("total_ttc", 1.5, "k€", "1,5 k€", None),  # not a whole number: typed by hand
         ("total_ttc", 12.0, "$", "12 $", None),  # unknown unit
-        # Six digits only in the alert (#236): 12 345,67 is no longer known exactly.
-        ("total_ttc", 12345.67, "€", "12345,7 €", None),
-        ("total_ttc", 1234567.89, "€", "1,23457e+06 €", None),
+        # Every digit is kept (#236).
+        ("total_ttc", 12345.67, "€", "12345,67 €", "12345,67"),
+        ("total_ttc", 1234567.89, "€", "1234567,89 €", "1234567,89"),
+        ("total_ttc", 12000, "€", "12000,00 €", "12000,00"),
         ("duree", 3, "ans", "3 ans", "36"),  # typed in months: never « 3 » months
         ("duree", 36, "mois", "36 mois", "36"),
         ("loyer_hc", 7800, "€/an", "7800 €/an", None),  # a division may round
@@ -159,6 +161,13 @@ def test_valeur_reprise_exacte_ou_absente(
     code = "FACTURE" if champ == "total_ttc" else "BAIL_VIDE"
     lecture = une(champ, {"valeur": valeur, "unite": unite}, None, code)
     assert (lecture.premiere.valeur, lecture.premiere.a_reprendre) == (affichee, reprise)
+
+
+@pytest.mark.parametrize("ecrit", ["12345.7 €", "12000 €", "1.23457e+06 €"])
+def test_ancienne_alerte_arrondie_jamais_reprise(ecrit: str) -> None:
+    spec = domain_of_type("FACTURE").quality
+    lecture = _lecture(ecrit, "€", spec, modifiable=True)
+    assert lecture.valeur is not None and lecture.a_reprendre is None
 
 
 def test_un_diagnostic_recu_deux_fois_compte_une_fois(
