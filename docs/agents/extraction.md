@@ -533,3 +533,8 @@ Fournisseur et modèle réel ; plafond de coût par rapport ; objectif de préci
     API : aucun changement de schéma (OpenAPI inchangé) — l'écran de revue reçoit déjà les deux lectures dans
     `erreurs_bloquantes` et leurs zones dans `positions` ; les montrer côte à côte dans `web/` reste à faire.
   - Tests : `tests/extraction/test_double_lecture.py`.
+  - Benchmark (mock, `--n 200 --seed 42 --liasses 10 --scans-abimes 20`) : sans l'option identique à `main` ; avec,
+    documents en plus en revue : immobilier +8, factures +1, baux +1, contrôles techniques +2 ; jetons +30 à +55 %.
+    Valeurs fausses évitées : 0 (le mock ne laisse aucune valeur critique fausse sur ce jeu ; toutes les
+    divergences viennent de scans) → à mesurer avec un vrai modèle.
+  - Prochaine étape : relecture de la PR ; issue Interface pour montrer les deux lectures côte à côte.
