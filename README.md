@@ -3,7 +3,7 @@
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab.svg)
 ![React 19 + TypeScript](https://img.shields.io/badge/React%2019-TypeScript-3178c6.svg)
-![Tests](https://img.shields.io/badge/tests-2079%20Python%20%2B%20160%20Vitest-2e7d32.svg)
+![Tests](https://img.shields.io/badge/tests-2326%20Python%20%2B%20177%20Vitest-2e7d32.svg)
 
 **Moteur d'extraction fiable de documents normés.** Des PDF, des scans ou des fichiers Word deviennent des
 données validées : chaque valeur est lue dans le document, encadrée là où elle est écrite et notée d'un niveau
@@ -54,9 +54,7 @@ Les générateurs des vitrines plantent volontairement des écarts (de 20 à 25 
 document n'est jamais tranché par la machine, il reste en revue. Après la revue simulée, la base finale est
 exacte à 99,9 % (immobilier) et 100 % (vitrines).
 
-| Sélecteur de domaine | Détail d'une facture |
-|---|---|
-| ![Sélecteur de domaine dans l'en-tête](docs/captures/react/domaine-selecteur-choix-bureau.png) | ![Détail d'une facture : champs lus et lignes](docs/captures/react/domaine-facture-detail-bureau.png) |
+![Détail d'une facture : champs lus dans le document](docs/captures/react/domaine-facture-detail-bureau.png)
 
 *Le sélecteur de l'en-tête (Tous, ou un domaine) est mémorisé et filtre tous les écrans ; le dépôt détecte le
 domaine tout seul. Le détail d'un document est construit d'après son schéma et les libellés fournis par
@@ -101,8 +99,8 @@ DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app   # http://localhost:800
 
 Tout ce qui suit vaut pour les quatre domaines, sauf mention contraire.
 
-- **Dépôt** par l'interface (un ou plusieurs fichiers, ou une archive **.zip**), l'API ou un dossier surveillé (`inbox/`, ou `inbox/<domaine>/` pour imposer le
-  domaine) : PDF texte, PDF scannés (page penchée redressée avant l'OCR tesseract) et Word (.docx). Le domaine
+- **Dépôt** par l'interface (un ou plusieurs fichiers, ou une archive **.zip**), l'API ou un dossier surveillé
+  (`inbox/`, ou `inbox/<domaine>/` pour imposer le domaine) : PDF texte, PDF scannés (page penchée redressée avant l'OCR tesseract) et Word (.docx). Le domaine
   et le type sont détectés ; on peut aussi choisir le domaine au dépôt, ce qui limite la détection. Un dossier
   qui regroupe plusieurs diagnostics d'un bien dans un seul PDF est **découpé** au dépôt. Doublons détectés
   par empreinte ; fichiers de plus de 50 Mo refusés avec un message clair.
@@ -173,7 +171,7 @@ L'assistant choisit le chemin selon la question :
 |---|---|
 | « Comment relancer un rapport ? » | **aide** : le guide utilisateur |
 | « Combien de DPE classés F ou G ? » | **SQL** : la vue du domaine, en lecture seule, SQL affiché |
-| « Que dit ce rapport sur la chaudière ? » | **documents** : passages cités, avec la page |
+| « Selon les rapports, y a-t-il des indices d'infestation de termites ? » | **documents** : passages cités, avec la page |
 | « Pour les DPE classés G, que recommandent les rapports ? » | **combiné** : le SQL choisit les documents, la recherche lit leurs passages |
 
 Il ne répond qu'à partir d'une source affichée (ligne du tableau ou passage), sinon il dit qu'il n'a rien trouvé.
@@ -309,8 +307,8 @@ ruff check . && ruff format --check . && mypy && pytest && python scripts/check_
 cd web && npm ci && npm run lint && npm run build && npm test -- --run
 ```
 
-@PY@ tests Python (dont 3 parcours navigateur Playwright ; les tests PostgreSQL sont sautés sans base) et
-@WEB@ tests Vitest pour l'interface. Aucun appel réseau dans les tests : l'IA y est simulée. Des **empreintes**
+2 326 tests Python (dont 3 parcours navigateur Playwright ; les tests PostgreSQL sont sautés sans base) et
+177 tests Vitest pour l'interface. Aucun appel réseau dans les tests : l'IA y est simulée. Des **empreintes**
 (`tests/qualite/empreintes.json`) signalent tout changement involontaire des consignes envoyées à l'IA, des schémas,
 de l'API ou des évaluations. La CI GitHub Actions rejoue ces vérifications à chaque pull request.
 
