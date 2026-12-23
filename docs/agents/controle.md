@@ -248,6 +248,6 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
   - **Écran** (mandat Interface) : `review_screen` ajoute sous chaque liste les lignes à lire ; elles ont
     « Corriger », et « Reprendre » pour deux lectures. Lignes absentes ou en double : « Autres actions ».
   - Ni migration, ni dépendance, ni changement d'OpenAPI. Tests : `tests/controle/test_lignes_liste.py`.
-  - À signaler : pour un champ simple, l'API accepte encore le choix « ia » sur un verdict vide, ce qui lève
-    le blocage sans valeur ni motif (l'écran ne le propose pas). Non modifié, à arbitrer par le chef.
+  - Corrigé par le chef (#241) : pour un champ simple aussi, les choix « ia » et « ia_alias » sont refusés tant
+    que le verdict est vide. Il faut saisir la valeur, ou forcer la validation avec un motif.
   - Prochaine étape : relecture du chef.
