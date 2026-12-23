@@ -150,9 +150,7 @@ def _montee_descente(url: str) -> None:
             rapports = {c["name"]: c for c in insp.get_columns("rapports")}
             assert rapports["domaine"]["nullable"] is True
             # Indexed: alone since 0011, then as the first column of two indexes (0017, 0018).
-            assert any(
-                i["column_names"][0] == "domaine" for i in insp.get_indexes("rapports")
-            )
+            assert any(i["column_names"][0] == "domaine" for i in insp.get_indexes("rapports"))
             types = {c["name"]: c for c in insp.get_columns("types_diagnostic")}
             assert types["domaine"]["nullable"] is False
             assert conn.execute(text("SELECT domaine FROM rapports")).scalar() == "immobilier"
