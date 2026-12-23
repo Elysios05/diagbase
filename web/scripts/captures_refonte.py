@@ -1,8 +1,10 @@
-"""Screenshots of the visual redesign (issue #226), 390x844 and 1280x800, light and dark.
+"""Screenshots of the visual redesign (issues #226, #231), 390x844 and 1280x800, light and dark.
 
-Home page of the invoices, home page of real estate, and the page of an invoice in review.
+Home page of the four domains, and the page of an invoice in review. The script stops if a
+home page is wider than the screen or if a pill of the priorities is cut (#231).
 Needs a running server with the build (`npm run build`, then `uvicorn diagbase.main:app
---port 8765`) on a demo base holding every domain (`diagbase demo --domaine tous --n 80`).
+--port 8765`) on a demo base holding every domain (`diagbase demo --domaine tous --n 80`,
+then `etaler_demo.py` so that the activity curves have more than one day).
 Animations are turned off (`reduced_motion`): the pictures show the final state.
 Usage: python web/scripts/captures_refonte.py base_url out_dir facture_id [chrome_path]
 """
@@ -19,6 +21,19 @@ OUT = Path(sys.argv[2])
 FACTURE = sys.argv[3]
 CHROME = sys.argv[4] if len(sys.argv) > 4 else None
 SIZES = {"mobile": (390, 844), "bureau": (1280, 800)}
+DOMAINES = {
+    "factures": "factures",
+    "immobilier": "immobilier",
+    "baux": "baux",
+    "controle_technique": "controle-technique",
+}
+# True when nothing sticks out: neither the page, nor a pill out of the priorities card.
+RIEN_NE_DEPASSE = """() => {
+  const carte = document.querySelector('.bloc-priorites').getBoundingClientRect();
+  const pastilles = [...document.querySelectorAll('.table-accueil .badge')];
+  return document.documentElement.scrollWidth <= window.innerWidth
+    && pastilles.every((p) => p.getBoundingClientRect().right <= carte.right);
+}"""
 THEMES = {"clair": "light", "sombre": "dark"}
 
 
@@ -35,6 +50,8 @@ def accueil(page: Page, domaine: str, nom: str) -> None:
     page.goto(f"{BASE}/app/tableau-de-bord")
     page.get_by_role("heading", name="À traiter en priorité").wait_for()
     page.locator(".table-accueil").wait_for()
+    if not page.evaluate(RIEN_NE_DEPASSE):
+        sys.exit(f"{nom} : un élément dépasse à droite")
     page.screenshot(path=OUT / f"{nom}.png", full_page=True)
 
 
@@ -50,8 +67,8 @@ with sync_playwright() as p:
             )
             page = context.new_page()
             connecter(page)
-            accueil(page, "factures", f"refonte-accueil-factures-{taille}-{theme}")
-            accueil(page, "immobilier", f"refonte-accueil-immobilier-{taille}-{theme}")
+            for domaine, nom in DOMAINES.items():
+                accueil(page, domaine, f"refonte-accueil-{nom}-{taille}-{theme}")
             page.locator(".selecteur-domaine select").select_option("factures")
             page.goto(f"{BASE}/app/rapports/{FACTURE}")
             page.get_by_role("heading", name="Ce qui a été lu dans le document").wait_for()

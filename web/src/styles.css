@@ -2314,10 +2314,13 @@ progress {
   padding-left: 1.4rem;
 }
 /* Long file names and labels wrap: the table never pushes the pill out of the card (#231). */
+.table-accueil td {
+  white-space: normal;
+}
 .table-accueil td:first-child {
   overflow-wrap: anywhere;
 }
-.table-accueil .num {
+.table-accueil td.num {
   white-space: nowrap;
 }
 .mobile-seul {
@@ -2382,12 +2385,27 @@ progress {
   transform-origin: left;
 }
 .barres-libelle small {
-  display: block;
+  display: inline-block; /* wraps as a whole */
   color: var(--ink-soft);
 }
-/* Amounts need a wider column than counts. */
-.barres-montants li {
-  grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) 6.2rem;
+/* Label and value on one line, the bar under them: long names and amounts fit in the card. */
+.barres-empilees li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3rem 0.6rem;
+}
+.barres-empilees .barres-libelle {
+  white-space: normal;
+}
+.barres-empilees .barres-piste {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+.barres-classes li {
+  grid-template-columns: 1.5rem minmax(0, 1fr) 2.5rem;
+}
+.chiffre-indicateur span {
+  display: block;
+  margin-top: 0.2rem;
 }
 .note-indicateur.hint {
   margin: 0.9rem 0 0;

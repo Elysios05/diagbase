@@ -7,17 +7,17 @@ export const aideTableau: AideEcran = {
   etapes: [
     {
       texte:
-        "Les quatre chiffres du haut donnent l'essentiel. « À revoir » ouvre directement la liste des rapports qui attendent une personne. Le quatrième dépend du domaine : documents qui expirent sous 90 jours, ou rapports rejetés pour les factures (qui n'ont pas de validité).",
+        "Les quatre chiffres du haut donnent l'essentiel. « À revoir » ouvre directement la liste des rapports qui attendent une personne. Le quatrième dépend du domaine : documents qui expirent sous 90 jours, ou rapports rejetés pour les factures (qui n'ont pas de validité). Les courbes montrent les 30 derniers jours ; « Voir l'activité jour par jour » donne les mêmes chiffres en tableau.",
       cible: "tableau-indicateurs",
     },
     {
       texte:
-        "« À traiter en priorité » liste les premiers rapports de la file de revue, dans le même ordre que l'écran « Revue », avec ce qu'il reste à trancher.",
+        "« À traiter en priorité » liste les premiers rapports de la file de revue, dans le même ordre que l'écran « Revue », avec ce qu'il reste à trancher. Pour les factures, le fournisseur et le montant affichés sont ceux lus dans le document : ils ne sont pas encore vérifiés.",
       cible: "accueil-priorites",
     },
     {
       texte:
-        "À côté, le bloc du domaine compte les documents versés par type ; pour les factures, il montre aussi les variantes de fournisseurs apprises par la revue.",
+        "À côté, un indicateur propre au domaine : classes énergie des DPE, montants par fournisseur, loyer moyen ou résultats des contrôles. Il ne compte que les documents versés. Dessous, les documents versés sont comptés par type ; pour les factures, ce bloc montre aussi les variantes de fournisseurs apprises par la revue.",
       cible: "accueil-domaine",
     },
     {

@@ -13,6 +13,8 @@ function valeurLisible(valeur: number | null, unite: Indicateur["unite"]): strin
 export function BlocIndicateur({ indicateur }: { indicateur: Indicateur }) {
   const { lignes, unite, nb_documents: nb } = indicateur;
   const montants = unite !== "documents";
+  // Energy classes: a coloured letter instead of a label.
+  const classes = lignes.every((l) => /^[A-G]$/.test(l.code));
   const max = Math.max(1, ...lignes.map((l) => l.valeur ?? 0));
 
   return (
@@ -26,20 +28,22 @@ export function BlocIndicateur({ indicateur }: { indicateur: Indicateur }) {
             Sur {frNombre(nb)} {nb > 1 ? indicateur.documents : indicateur.document}
           </p>
           {indicateur.chiffre !== null && (
-            <p className="chiffre-fort">
+            <p className="chiffre-fort chiffre-indicateur">
               {valeurLisible(indicateur.chiffre, unite)} <span>{indicateur.chiffre_libelle}</span>
             </p>
           )}
-          <ul className={`barres${montants ? " barres-montants" : ""}`}>
+          <ul className={`barres ${classes ? "barres-classes" : "barres-empilees"}`}>
             {lignes.map((l) => (
               <li key={l.code}>
-                <span className="barres-libelle" title={l.libelle}>
-                  {unite === "documents" && l.code.length === 1 ? (
+                <span className="barres-libelle">
+                  {classes ? (
                     <PastilleClasse lettre={l.code} libelle={l.libelle} />
                   ) : (
                     l.libelle
                   )}
-                  {montants && <small>{l.nombre > 1 ? `${l.nombre} documents` : `${l.nombre} document`}</small>}
+                  {montants && (
+                    <small>{` · ${frNombre(l.nombre)} document${l.nombre > 1 ? "s" : ""}`}</small>
+                  )}
                 </span>
                 <span className="barres-piste">
                   <span
@@ -53,7 +57,9 @@ export function BlocIndicateur({ indicateur }: { indicateur: Indicateur }) {
           </ul>
           {indicateur.lignes_masquees > 0 && (
             <p className="hint note-indicateur">
-              et {frNombre(indicateur.lignes_masquees)} de plus, comptés dans le total
+              {indicateur.lignes_masquees === 1
+                ? "et 1 autre, compté dans le total"
+                : `et ${frNombre(indicateur.lignes_masquees)} autres, comptés dans le total`}
             </p>
           )}
         </>

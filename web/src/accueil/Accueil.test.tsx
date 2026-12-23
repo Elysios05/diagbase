@@ -247,6 +247,26 @@ describe("Activité et indicateur du domaine", () => {
     expect(within(bloc).queryByText(/Non comptés/)).not.toBeInTheDocument();
   });
 
+  it("nomme les fournisseurs, même quand leur code est un seul chiffre", async () => {
+    window.localStorage.setItem("diagbase.domaine", "factures");
+    serveur(LECTEUR, {
+      ...TABLEAU,
+      indicateur: {
+        ...DPE,
+        titre: "Montants par fournisseur",
+        unite: "€",
+        lignes: [{ code: "3", libelle: "Menuiserie Hautrive", valeur: 720, nombre: 1 }],
+        lignes_masquees: 1,
+      },
+    });
+    renderApp("/tableau-de-bord");
+    const bloc = await screen.findByRole("region", { name: "Montants par fournisseur" });
+    expect(within(bloc).getByRole("listitem")).toHaveTextContent(
+      /^Menuiserie Hautrive · 1 document720,00\s€$/,
+    );
+    expect(within(bloc).getByText("et 1 autre, compté dans le total")).toBeInTheDocument();
+  });
+
   it("dit quand rien n'est encore versé", async () => {
     window.localStorage.setItem("diagbase.domaine", "immobilier");
     serveur(LECTEUR, {

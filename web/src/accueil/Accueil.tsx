@@ -82,7 +82,7 @@ export function Indicateurs({ d }: { d: TableauDeBord }) {
           <CourbeActivite
             activite={d.activite}
             serie="deposes"
-            phrase={(valeurs, periode) => `Déposés ${periode} : ${somme(valeurs)}`}
+            phrase={(valeurs, periode) => `Déposés ${periode}\u00a0:\u00a0${somme(valeurs)}`}
             vide={d.nb_rapports === 0 ? "Pas encore de données" : "Aucun dépôt en 30 jours"}
           />
         </div>
@@ -100,7 +100,7 @@ export function Indicateurs({ d }: { d: TableauDeBord }) {
           <CourbeActivite
             activite={d.activite}
             serie="verses"
-            phrase={(valeurs, periode) => `Versés ${periode} : ${somme(valeurs)}`}
+            phrase={(valeurs, periode) => `Versés ${periode}\u00a0:\u00a0${somme(valeurs)}`}
             vide={d.termines === 0 ? "Pas encore de données" : "Aucun versement en 30 jours"}
           />
         </div>
@@ -118,7 +118,7 @@ export function Indicateurs({ d }: { d: TableauDeBord }) {
           <CourbeActivite
             activite={d.activite}
             serie="en_revue"
-            phrase={(valeurs, periode) => `Au plus haut ${periode} : ${frNombre(Math.max(...valeurs))}`}
+            phrase={(valeurs, periode) => `Au plus haut ${periode}\u00a0:\u00a0${frNombre(Math.max(...valeurs))}`}
             vide={d.nb_rapports === 0 ? "Pas encore de données" : "Aucune attente en 30 jours"}
           />
         </Link>

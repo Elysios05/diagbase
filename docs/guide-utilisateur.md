@@ -86,7 +86,25 @@ C'est la page d'accueil, ouverte à tous. Elle se met à jour toute seule.
 - **Expirent sous 90 jours** : les documents à renouveler bientôt ; pour les factures et pour
   « Tous », ce chiffre est remplacé par **Rejetés** (écartés par un relecteur).
 
+Sous les trois premiers chiffres, une **courbe des 30 derniers jours** (jours UTC) : rapports déposés
+chaque jour, rapports versés chaque jour, rapports en revue à la fin de chaque jour. « Voir l'activité
+jour par jour » donne les mêmes chiffres en tableau. Un tiret (« — ») veut dire que l'historique de ce
+jour a été purgé : ce n'est pas un zéro.
+
 Le **coût IA estimé** (total et moyenne par rapport) est plus bas, sous « Exploitation ».
+
+### L'indicateur du domaine
+
+À côté de « À traiter en priorité », calculé **sur les documents versés seulement** :
+
+- diagnostics immobiliers : nombre de DPE par classe énergie, de A à G ;
+- factures : total TTC par fournisseur (les cinq premiers), avoirs déduits ;
+- baux : loyer mensuel moyen hors charges, par type de bail ;
+- contrôles techniques : résultats favorables et défavorables.
+
+Une valeur absente n'est jamais comptée comme un zéro : le bloc dit combien de documents n'ont pas de
+valeur lue, et combien attendent encore en revue. Dans « À traiter en priorité », le fournisseur et le
+montant d'une facture sont ceux **lus dans le document**, à vérifier pendant la revue.
 
 ### Progression de la pipeline
 
