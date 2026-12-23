@@ -33,6 +33,12 @@ export const aideAdmin: AideEcran = {
       siAbsente: "Réservé aux administrateurs.",
     },
     {
+      texte:
+        "« Références apprises » liste les diagnostiqueurs, biens, fournisseurs, centres et bailleurs ajoutés par la revue quand aucune référence n'est chargée : corrigez-les, retirez-les ou exportez-les en CSV.",
+      cible: "admin-references",
+      siAbsente: "Réservé aux administrateurs.",
+    },
+    {
       texte: "« Comptes et droits » : créer un compte, changer un rôle, désactiver, réinitialiser un mot de passe.",
       cible: "admin-comptes",
       siAbsente: "Réservé aux administrateurs.",

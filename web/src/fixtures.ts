@@ -195,6 +195,7 @@ export const SCORE: ScoreExplique = {
   total_criteres: 57,
   total_penalites: 5,
   somme: 52,
+  non_verifie_registre: [],
 };
 
 export function entree(id: number, rang: number, impact: number): EntreeRevue {

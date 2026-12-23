@@ -44,6 +44,10 @@ function Explication({ score }: { score: Score }) {
         </div>
       </div>
 
+      {score.non_verifie_registre.length > 0 && (
+        <NonVerifie entites={score.non_verifie_registre} />
+      )}
+
       {score.erreurs_bloquantes.length > 0 && (
         <div className="bloquantes">
           <h3>Erreurs bloquantes</h3>
@@ -93,6 +97,21 @@ function Explication({ score }: { score: Score }) {
           </tr>
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** No registry to check these entities against (empty, or the entity is new to a registry
+ *  learnt in review, #219): said plainly, never hidden behind a good score. */
+export function NonVerifie({ entites }: { entites: string[] }) {
+  return (
+    <div className="non-verifie" role="note">
+      <h3>Non vérifié contre un registre</h3>
+      <p>
+        {entites.join(", ")} : aucune référence pour le comparer. Ce contrôle ne compte pas
+        dans le score ; les autres s'appliquent normalement. Une validation par un relecteur
+        l'ajoutera à la référence apprise.
+      </p>
     </div>
   );
 }

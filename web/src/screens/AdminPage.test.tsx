@@ -9,6 +9,7 @@ import type {
   Doublons,
   FusionHistorique,
   ListeAlias,
+  ListeReferences,
   ListeUtilisateurs,
   Parametres,
 } from "../api/client";
@@ -133,6 +134,48 @@ const ALIAS: ListeAlias = {
       cree_par: "relecteur",
       cree_le: "2026-12-05T10:00:00",
       nb_utilisations: 4,
+    },
+  ],
+};
+
+const REFERENCES: ListeReferences = {
+  registres: [
+    {
+      domaine: "factures",
+      code: "fournisseur",
+      titre: "Fournisseurs",
+      fichier: "fournisseurs.csv",
+      colonnes: ["identifiant", "raison_sociale", "ville"],
+      cle: "identifiant",
+      etat: "appris",
+      nb_chargees: 0,
+      nb_apprises: 1,
+      apprises: [
+        {
+          id: 3,
+          valeurs: {
+            identifiant: "123456789",
+            raison_sociale: "Papeterie Fictive",
+            ville: "Valbrune",
+          },
+          provenance: "apprise",
+          appris_le: "2026-12-20T10:00:00",
+          appris_par: "relecteur",
+          appris_rapport_id: 42,
+        },
+      ],
+    },
+    {
+      domaine: "immobilier",
+      code: "bien",
+      titre: "Biens",
+      fichier: "biens.csv",
+      colonnes: ["ref_bien", "adresse"],
+      cle: "ref_bien",
+      etat: "officiel",
+      nb_chargees: 40,
+      nb_apprises: 0,
+      apprises: [],
     },
   ],
 };
@@ -295,6 +338,10 @@ function serveur(moi: unknown = ADMIN, sur: Record<string, Reponse> = {}) {
       }
       case "GET /api/admin/alias":
         return { body: ALIAS };
+      case "GET /api/admin/references":
+        return { body: REFERENCES };
+      case "DELETE /api/admin/references/fournisseur/3":
+        return { body: { statut: "retirée" } };
       case "DELETE /api/admin/alias/5":
         return { body: { statut: "supprimé" } };
       case "GET /api/admin/utilisateurs":
@@ -668,6 +715,58 @@ describe("AdminPage", () => {
     await waitFor(() =>
       expect(appels(fetchMock, "DELETE").map((a) => a.url)).toEqual([
         "/api/admin/alias/5",
+      ]),
+    );
+  });
+
+  it("montre, corrige, retire et exporte les références apprises (#219)", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const fetchMock = serveur();
+    renderApp("/admin");
+    const section = await screen.findByRole("region", {
+      name: "Références apprises",
+    });
+    const ligne = await within(section).findByRole("row", {
+      name: /Papeterie Fictive/,
+    });
+    expect(ligne).toHaveTextContent("relecteur");
+    expect(within(ligne).getByRole("link", { name: "rapport n° 42" })).toHaveAttribute(
+      "href",
+      "/rapports/42",
+    );
+    expect(within(section).getByText("référence chargée")).toBeInTheDocument();
+    expect(within(section).getByText("apprise par la revue")).toBeInTheDocument();
+    expect(
+      within(section).getAllByRole("link", { name: "Exporter en CSV" })[0],
+    ).toHaveAttribute("href", "/api/admin/references/fournisseur/export.csv");
+
+    fireEvent.click(within(ligne).getByRole("button", { name: "Corriger" }));
+    fireEvent.change(within(ligne).getByRole("textbox", { name: "ville" }), {
+      target: { value: "Fictiville" },
+    });
+    fireEvent.click(within(ligne).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() =>
+      expect(appels(fetchMock, "PUT")).toEqual([
+        {
+          url: "/api/admin/references/fournisseur/3",
+          corps: {
+            valeurs: {
+              identifiant: "123456789",
+              raison_sociale: "Papeterie Fictive",
+              ville: "Fictiville",
+            },
+          },
+        },
+      ]),
+    );
+
+    const ligneApres = await within(section).findByRole("row", {
+      name: /Papeterie Fictive/,
+    });
+    fireEvent.click(within(ligneApres).getByRole("button", { name: "Retirer" }));
+    await waitFor(() =>
+      expect(appels(fetchMock, "DELETE").map((a) => a.url)).toEqual([
+        "/api/admin/references/fournisseur/3",
       ]),
     );
   });

@@ -70,6 +70,9 @@ export type AttenteRelecteur = Schemas["AttenteRelecteur"];
 export type ResultatStandardisation = Schemas["ResultatStandardisation"];
 export type ListeAlias = Schemas["ListeAlias"];
 export type AliasAppris = Schemas["AliasAppris"];
+export type ListeReferences = Schemas["ListeReferences"];
+export type RegistreReference = Schemas["RegistreReference"];
+export type EntreeReference = Schemas["EntreeReference"];
 export type Parametres = Schemas["Parametres"];
 export type ListeUtilisateurs = Schemas["ListeUtilisateurs"];
 export type CompteUtilisateur = Schemas["CompteUtilisateur"];
@@ -214,6 +217,11 @@ export function champDomaine(domaine: string | null): { domaine?: string } {
 
 /** Address of the JSON backup: a plain link, the browser downloads it with the session cookie. */
 export const SAUVEGARDE_URL = "/api/admin/sauvegarde";
+
+/** Address of a registry's CSV export (same columns as its reference file): a plain link. */
+export function exportReferenceUrl(code: string): string {
+  return `/api/admin/references/${encodeURIComponent(code)}/export.csv`;
+}
 
 // One function per endpoint used by the screens.
 export const api = {
@@ -400,6 +408,17 @@ export const api = {
       motif_confirmation: motif,
     }),
   alias: () => request<ListeAlias>("/api/admin/alias"),
+  /** Registries of the reference and their entries learnt in review (#219). */
+  references: (domaine: string | null) =>
+    request<ListeReferences>(avecDomaine("/api/admin/references", domaine)),
+  corrigerReference: (code: string, id: number, valeurs: Record<string, string | null>) =>
+    putJson<EntreeReference>(`/api/admin/references/${encodeURIComponent(code)}/${id}`, {
+      valeurs,
+    }),
+  retirerReference: (code: string, id: number) =>
+    request<{ statut: string }>(`/api/admin/references/${encodeURIComponent(code)}/${id}`, {
+      method: "DELETE",
+    }),
   supprimerAlias: (id: number) =>
     request<{ statut: string }>(`/api/admin/alias/${id}`, { method: "DELETE" }),
   parametres: () => request<Parametres>("/api/admin/parametres"),

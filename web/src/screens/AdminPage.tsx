@@ -5,6 +5,7 @@ import { Doublons } from "../components/admin/Doublons";
 import { DoublonsDiagnostiqueurs } from "../components/admin/DoublonsDiagnostiqueurs";
 import { HistoriqueFusions } from "../components/admin/HistoriqueFusions";
 import { Maintenance, Reglages } from "../components/admin/Reglages";
+import { ReferencesApprises } from "../components/admin/ReferencesApprises";
 import { Standardisation } from "../components/admin/Standardisation";
 import { IMMOBILIER, useDomaine } from "../domaine";
 import { useMoi } from "../useMoi";
@@ -44,6 +45,7 @@ export function AdminPage() {
         )}
         <a href="#standardisation">Standardisation</a>
         <a href="#alias">Alias</a>
+        <a href="#references">Références apprises</a>
         <a href="#comptes">Comptes</a>
         <a href="#reglages">Réglages</a>
         <a href="#maintenance">Maintenance</a>
@@ -65,6 +67,7 @@ export function AdminPage() {
         <Reglages />
       </div>
       <AliasAppris />
+      <ReferencesApprises />
       <div className="grid-2">
         <Comptes />
         <Maintenance />

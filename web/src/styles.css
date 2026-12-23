@@ -492,6 +492,21 @@ tr.disagree td:first-child {
   margin: 0.25rem 0 0;
   padding-left: 1.2rem;
 }
+/* « Non vérifié contre un registre » (#219): a signal, not an error. */
+.non-verifie {
+  margin: 1rem 0;
+  padding: 0.6rem 1rem;
+  border-left: 4px solid var(--signal);
+  background: var(--signal-bg);
+  border-radius: var(--radius);
+}
+.non-verifie h3 {
+  margin: 0 0 0.25rem;
+  color: var(--signal);
+}
+.non-verifie p {
+  margin: 0;
+}
 .criteres {
   list-style: none;
   padding: 0;
@@ -1812,4 +1827,24 @@ progress {
   .kv-champs dd {
     margin-bottom: 0.5rem;
   }
+}
+
+/* Admin: one registry of the learnt reference (#219). */
+.registre + .registre {
+  margin-top: 1.25rem;
+}
+.registre h3 {
+  margin-bottom: 0.25rem;
+}
+.registre input {
+  width: 100%;
+  min-width: 7rem;
+}
+.registre td .actions-ligne {
+  margin: 0;
+  gap: 0.4rem;
+  flex-wrap: nowrap;
+}
+.registre td {
+  white-space: nowrap;
 }
