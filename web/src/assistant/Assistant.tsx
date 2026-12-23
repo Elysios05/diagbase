@@ -1,16 +1,19 @@
-// The assistant (issues #133, #156): one question, answered only from a source (a section of
-// the guide, a passage of a report, or a SQL query). Used by the "Assistant" page and at the
+// The assistant (issues #133, #156, #220): one question, answered only from a source (a section
+// of the guide, a passage of a report, a SQL query, or a query then the passages of the
+// documents it kept). Used by the "Assistant" page and at the
 // bottom of the help panel. The conversation lives in the component: nothing is stored.
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
   api,
+  pageUrl,
   type ReponseAssistant,
   type RouteAssistant,
   type SourceAssistant,
 } from "../api/client";
-import { RefusAffiche, ResultatRequete } from "../components/ResultatRequete";
+import { styleZone } from "../components/PageZones";
+import { RefusAffiche, ResultatRequete, idLigne } from "../components/ResultatRequete";
 import { useDomaine } from "../domaine";
 import { typeLabel } from "../labels";
 
@@ -18,6 +21,11 @@ export const ROUTES: { route: RouteAssistant; libelle: string; lieu: string }[] 
   { route: "documents", libelle: "Documents", lieu: "les documents" },
   { route: "aide", libelle: "Aide", lieu: "le guide utilisateur" },
   { route: "sql", libelle: "Chiffres", lieu: "la base (requête chiffrée)" },
+  {
+    route: "combinee",
+    libelle: "Chiffres + documents",
+    lieu: "la base, puis le texte des documents retenus",
+  },
 ];
 
 type Echange = {
@@ -108,7 +116,7 @@ export function Assistant({ compact = false }: Props) {
               event.currentTarget.form?.requestSubmit();
             }
           }}
-          placeholder="Ex. : Que dit le rapport n° 12 sur les termites ? · Comment exporter ?"
+          placeholder="Ex. : Les DPE classés G à Valbrune : que disent leurs recommandations ? · Comment exporter ?"
         />
         <div className="actions-ligne">
           <button className="btn btn-primary" type="submit" disabled={demande.isPending}>
@@ -142,6 +150,7 @@ type ReponseProps = {
 function Reponse({ reponse: r, prefixe, occupe, onRoute, onReformuler }: ReponseProps) {
   const lieu = ROUTES.find((x) => x.route === r.route)?.lieu ?? r.route;
   const idSource = (n: number) => `${prefixe}-source-${n}`;
+  const idTableau = `${prefixe}-tableau`;
   return (
     <div className="assistant-reponse" data-aide="assistant-reponse">
       <p className="assistant-route">
@@ -170,8 +179,21 @@ function Reponse({ reponse: r, prefixe, occupe, onRoute, onReformuler }: Reponse
           {r.phrases.map((p, i) => (
             <p key={i}>
               {p.texte}{" "}
+              {p.lignes.map((n) => (
+                <Citation
+                  key={`L${n}`}
+                  libelle={`L${n}`}
+                  description={`Voir la ligne ${n} du tableau`}
+                  cible={idLigne(idTableau, n)}
+                />
+              ))}
               {p.citations.map((n) => (
-                <Citation key={n} numero={n} cible={idSource(n)} />
+                <Citation
+                  key={n}
+                  libelle={String(n)}
+                  description={`Voir la source ${n}`}
+                  cible={idSource(n)}
+                />
               ))}
             </p>
           ))}
@@ -185,6 +207,10 @@ function Reponse({ reponse: r, prefixe, occupe, onRoute, onReformuler }: Reponse
         <p className={r.trouve ? undefined : "muted"}>{r.message}</p>
       )}
 
+      {r.route === "combinee" && (
+        <Tableau reponse={r} idTableau={idTableau} onReformuler={onReformuler} />
+      )}
+
       {r.sources.length > 0 && (
         <ol className="assistant-sources" aria-label="Sources">
           {r.sources.map((s) => (
@@ -196,26 +222,37 @@ function Reponse({ reponse: r, prefixe, occupe, onRoute, onReformuler }: Reponse
   );
 }
 
-/** "[2]" after a sentence: brings source 2 into view and gives it the focus. */
-function Citation({ numero, cible }: { numero: number; cible: string }) {
+/** "[2]" after a sentence brings source 2 into view and gives it the focus; "[L2]" does the
+ *  same for line 2 of the table (combined answer). */
+function Citation({
+  libelle,
+  description,
+  cible,
+}: {
+  libelle: string;
+  description: string;
+  cible: string;
+}) {
   return (
     <button
       type="button"
       className="assistant-citation"
-      aria-label={`Voir la source ${numero}`}
+      aria-label={description}
       onClick={() => {
         const el = document.getElementById(cible);
         el?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
         el?.focus({ preventScroll: true });
       }}
     >
-      [{numero}]
+      [{libelle}]
     </button>
   );
 }
 
 function Source({ source: s, id }: { source: SourceAssistant; id: string }) {
   const versRevue = s.lien.startsWith("/revue/");
+  const [ouvert, setOuvert] = useState(false);
+  const surLaPage = s.type === "passage" && s.rapport_id !== null && s.page !== null;
   return (
     <li id={id} tabIndex={-1} className="assistant-source">
       <p className="assistant-source-titre">
@@ -230,7 +267,26 @@ function Source({ source: s, id }: { source: SourceAssistant; id: string }) {
           <strong>{s.titre}</strong>
         )}
       </p>
+      {s.lignes.length > 0 && (
+        <p className="hint">
+          Document {s.lignes.length > 1 ? "des lignes" : "de la ligne"}{" "}
+          {s.lignes.map((n) => `L${n}`).join(", ")} du tableau
+        </p>
+      )}
       <blockquote className="excerpt">{surligner(s.extrait, s.surlignes)}</blockquote>
+      {surLaPage && (
+        <button
+          type="button"
+          className="btn-link"
+          aria-expanded={ouvert}
+          onClick={() => setOuvert(!ouvert)}
+        >
+          {ouvert ? "Masquer la page" : "Voir dans la page"}
+        </button>
+      )}
+      {ouvert && s.rapport_id !== null && s.page !== null && (
+        <ApercuPage rapportId={s.rapport_id} page={s.page} zones={s.zones ?? []} />
+      )}{" "}
       <Link to={s.lien}>
         {s.type === "guide"
           ? "Lire cette section du guide"
@@ -264,6 +320,80 @@ function Chiffres({
         <span className="hint"> (autres écritures, mode expert, historique)</span>
       </p>
     </>
+  );
+}
+
+/** The page of the PDF with the cited passage framed (same rendering as the report screen). */
+function ApercuPage({
+  rapportId,
+  page,
+  zones,
+}: {
+  rapportId: number;
+  page: number;
+  zones: SourceAssistant["zones"] & object;
+}) {
+  const [erreur, setErreur] = useState(false);
+  const surPage = zones.filter((z) => z.page === page);
+  if (erreur) {
+    return (
+      <p role="alert" className="alert">
+        Impossible d'afficher la page {page}. Ouvrez le rapport pour la lire.
+      </p>
+    );
+  }
+  return (
+    <figure className="assistant-apercu">
+      <div className="page-image">
+        <img
+          src={pageUrl(rapportId, page)}
+          alt={`Page ${page} du rapport n° ${rapportId}`}
+          onError={() => setErreur(true)}
+        />
+        {surPage.map((z, i) => (
+          <div
+            key={`${z.x0}-${z.top}-${i}`}
+            className="zone zone-passage"
+            data-testid="zone-passage"
+            style={styleZone(z)}
+          />
+        ))}
+      </div>
+      <figcaption className="hint">
+        {surPage.length > 0
+          ? `Passage encadré en pointillés, page ${page}.`
+          : `Passage de la page ${page} (sa position sur la page n'est pas connue).`}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** Combined answer: the table of the query, lines numbered (the written answer cites them). */
+function Tableau({
+  reponse: r,
+  idTableau,
+  onReformuler,
+}: {
+  reponse: ReponseAssistant;
+  idTableau: string;
+  onReformuler: (question: string) => void;
+}) {
+  return (
+    <div className="assistant-tableau">
+      {r.requete && (
+        <ResultatRequete reponse={r.requete} onReformuler={onReformuler} idLignes={idTableau} />
+      )}
+      {r.refus && <RefusAffiche refus={r.refus} />}
+      {(r.nb_documents ?? 0) > 0 && (
+        <p className="hint">
+          Passages cherchés uniquement dans{" "}
+          {r.nb_documents === 1
+            ? "le document retenu"
+            : `les ${r.nb_documents} documents retenus`}{" "}
+          par la requête.
+        </p>
+      )}
+    </div>
   );
 }
 

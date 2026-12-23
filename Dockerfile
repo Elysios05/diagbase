@@ -14,10 +14,22 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-# Dependencies first (cached layer), then the code.
+# Dependencies first (cached layer), then the code. Extra .[vecteurs]: local embeddings model
+# for the search by meaning (issue #220), active by default in Docker.
 COPY pyproject.toml README.md ./
 COPY diagbase/__init__.py diagbase/__init__.py
-RUN pip install --no-cache-dir . && pip uninstall -y diagbase
+RUN pip install --no-cache-dir ".[vecteurs]" && pip uninstall -y diagbase
+# Small multilingual model (about 220 MB, 384 dimensions) downloaded at build time, so the
+# containers never download anything. If the download fails (no network to the model hub),
+# the build goes on without it and the containers fall back on the words alone
+# (docker/vecteurs.sh). Change it with --build-arg EMBEDDINGS_MODEL=… (fastembed name).
+ARG EMBEDDINGS_MODEL=sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+ENV FASTEMBED_CACHE_PATH=/opt/modeles
+RUN mkdir -p /opt/modeles \
+    && (python -c "import sys; from fastembed import TextEmbedding; \
+list(TextEmbedding(sys.argv[1]).embed(['essai']))" "$EMBEDDINGS_MODEL" \
+        && echo "fastembed/$EMBEDDINGS_MODEL" > /opt/modeles/PRET \
+        || echo "Modèle d'embeddings non téléchargé : recherche par les mots seuls.")
 COPY . .
 # Editable install: the package stays in /app, next to alembic.ini and alembic/ (migrations).
 RUN pip install --no-cache-dir --no-deps -e .
@@ -31,6 +43,7 @@ ENV DIAGBASE_DATA_DIR=/data \
     DIAGBASE_INBOX_DIR=/data/inbox \
     DIAGBASE_REFERENCE_DIR=/app/demo/reference \
     DIAGBASE_WEB_DIST=/app/web-dist \
+    HF_HUB_OFFLINE=1 \
     PYTHONUNBUFFERED=1
 EXPOSE 8000
 CMD ["sh", "docker/entrypoint.sh"]

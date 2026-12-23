@@ -21,6 +21,7 @@ def register_routes(app: FastAPI) -> None:
         revue,
         spa,
         tableau,
+        webhooks,
     )
 
     for module in (
@@ -37,6 +38,7 @@ def register_routes(app: FastAPI) -> None:
         references,
         diagnostiqueurs,
         tableau,
+        webhooks,
         spa,
     ):
         app.include_router(module.router)

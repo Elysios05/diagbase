@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from diagbase.models import Journal, Rapport, Statut, utcnow
+from diagbase.webhooks import noter_evenement
 
 S = Statut
 
@@ -65,6 +66,8 @@ def transition(
             detail=detail,
         )
     )
+    # Signed webhooks (issue #215): queued in the same transaction, sent by the worker.
+    noter_evenement(session, rapport, target)
 
 
 def journal(

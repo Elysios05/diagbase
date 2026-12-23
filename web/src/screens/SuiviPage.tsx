@@ -1,6 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
-import { api, type ListeRapports, type RapportResume, type Statut } from "../api/client";
+import {
+  api,
+  exportSuiviUrl,
+  type ListeRapports,
+  type RapportResume,
+  type Statut,
+} from "../api/client";
+import { LiensExport } from "../components/LiensExport";
 import { useDomaine, useLibelleType } from "../domaine";
 import { STATUT_LABELS, STATUTS, frDate, statutTone } from "../labels";
 
@@ -25,7 +32,10 @@ export function SuiviPage() {
 
   return (
     <>
-      <h1>Suivi des rapports</h1>
+      <div className="headline">
+        <h1>Suivi des rapports</h1>
+        <LiensExport url={(format) => exportSuiviUrl(format, statut, domaine)} />
+      </div>
       {query.isPending && <p className="hint">Chargement…</p>}
       {query.isError && (
         <p role="alert" className="alert">

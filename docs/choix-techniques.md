@@ -249,8 +249,14 @@ Décision d'Alexandre (11 déc) : recherche par le sens **en option**, jamais re
   `docs/modele.md` §7.2). PostgreSQL : pgvector, recherche exacte par distance cosinus (`<=>`), sans
   index approché : quelques dizaines de milliers de passages se parcourent en quelques millisecondes, et
   un index HNSW exigerait une dimension fixe. Sans pgvector sur le serveur, l'option reste sans effet
-  (avertissement dans le journal). Image Docker : `pgvector/pgvector:pg16` à la place de `postgres:16`
-  si l'option est activée (équipe Qualité).
+  (avertissement dans le journal).
+- **Docker (#220)** : option **active par défaut**, base `pgvector/pgvector:pg16`, extra `.[vecteurs]`
+  et petit modèle local multilingue `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
+  (fastembed, environ 220 Mo, 384 dimensions, sans préfixe de requête) **téléchargé à la construction
+  de l'image** (`HF_HUB_OFFLINE=1` ensuite : aucun téléchargement au lancement). Si le téléchargement
+  échoue à la construction, l'image se construit quand même et `docker/vecteurs.sh` vide l'option :
+  recherche par les mots seuls. Une base créée avant l'option garde ses passages sans vecteur :
+  `docker compose exec app diagbase passages --reconstruire`.
 - **Calcul** : à l'indexation des passages (extraction d'un rapport) et par `diagbase passages
   --reconstruire`. Une panne du modèle (réseau, clé) n'empêche jamais l'extraction : les passages sont
   enregistrés sans vecteur.
@@ -266,3 +272,27 @@ Décision d'Alexandre (11 déc) : recherche par le sens **en option**, jamais re
   (huggingface.co). Avec le faux modèle, le plein texte seul et l'hybride font 10/10 au rang 1 et 2/2
   questions sans réponse restent vides : ce jeu, écrit pour le plein texte, ne contient pas de
   reformulation ; il faudra des questions formulées autrement que les rapports pour voir l'apport.
+  Réponse combinée (#220) : `python -m tests.questions.mesure_combinee` (11 questions combinées dont
+  4 reformulations, `tests/questions/jeu_combine.py`). Faux modèle : mots seuls et hybride identiques
+  (10/14 documents attendus, rang 1 4/4, reformulations 2/4, sans réponse dites 2/2, **0 passage hors
+  de la sélection SQL**) ; rédaction déterministe : chaque phrase inventée retirée, 0 phrase gardée
+  sans source valide. Les deux reformulations manquées n'ont aucun mot en commun avec les rapports
+  (« préconisent », « recommandent » face à « Recommandations » en SQLite) : le sens ne peut pas les
+  rattraper, puisqu'il ne répond jamais seul. Mesure avec le vrai modèle à faire dans Docker (le
+  réseau de la session de travail refuse huggingface.co).
+
+## Réponse combinée : SQL puis passages (#220)
+
+Décision d'Alexandre (23 déc). Une question qui choisit des documents **et** demande ce qu'ils disent
+(« les DPE classés G à Valbrune : que disent leurs recommandations ? ») : 1) la requête SQL habituelle
+(traduction, garde-fou, lecture seule) donne le tableau ; 2) le même filtre, réécrit
+`SELECT DISTINCT [id,] rapport_id FROM <vue> WHERE <même filtre>` et repassé au garde-fou, donne les
+documents derrière le tableau (et la ligne de chaque document) ; une requête qui n'est pas un simple
+filtre de la vue (HAVING, sous-requête, union…) n'est pas reliée : tableau seul ; 3) recherche hybride
+**restreinte à ces documents**, avec les seuls mots de contenu (les mots de critère — valeurs du filtre,
+mots de la reformulation, nom du domaine, mots sans lesquels le SQL change — sont retirés), 5 passages
+au plus, 2 par document ; 4) avec clé, l'IA rédige à partir du tableau (lignes `L1`…, 20 premières) et
+des passages, chaque phrase cite `[L2]` ou `[1]`, une phrase sans citation valide est retirée ; sans
+clé, tableau + passages. Routage sans IA : question « que disent… » **et** (nombre ou liste demandés,
+ou au moins deux critères reconnus) **et** des mots de contenu restants ; un seul critère (« où est-il
+question de termites dans la charpente ? ») reste une question sur les documents.

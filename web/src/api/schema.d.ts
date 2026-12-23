@@ -156,7 +156,11 @@ export interface paths {
         /** Lister */
         get: operations["lister_api_rapports_get"];
         put?: never;
-        /** Deposer */
+        /**
+         * Deposer
+         * @description Deposit files: one result per document, in order. A .zip archive is opened and each
+         *     document in it gets its own result (``fichier`` = « archive.zip › chemin »), issue #215.
+         */
         post: operations["deposer_api_rapports_post"];
         delete?: never;
         options?: never;
@@ -193,6 +197,26 @@ export interface paths {
          * @description The diagnostic types of the referential, in its order (the reclassify list).
          */
         get: operations["types_diagnostic_api_rapports_types_diagnostic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rapports/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter Suivi
+         * @description The follow-up list as a CSV or Excel file, with the same filters (state, domain).
+         */
+        get: operations["exporter_suivi_api_rapports_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -407,6 +431,26 @@ export interface paths {
         };
         /** File De Revue */
         get: operations["file_de_revue_api_revue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/revue/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exporter File
+         * @description The review queue as a CSV or Excel file, in its order (same domain filter).
+         */
+        get: operations["exporter_file_api_revue_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1248,6 +1292,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister */
+        get: operations["lister_api_admin_webhooks_get"];
+        put?: never;
+        /** Creer */
+        post: operations["creer_api_admin_webhooks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/webhooks/{webhook_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Supprimer
+         * @description Delete a webhook and its delivery log.
+         */
+        delete: operations["supprimer_api_admin_webhooks__webhook_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Activer
+         * @description Pause or resume a webhook: while paused, nothing is queued nor sent for it.
+         */
+        patch: operations["activer_api_admin_webhooks__webhook_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/webhooks/{webhook_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tester
+         * @description Queue a ``test`` event (no report): the worker sends it at its next round.
+         */
+        post: operations["tester_api_admin_webhooks__webhook_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/webhooks/envois": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Envois
+         * @description The delivery log, most recent first (all webhooks, or one).
+         */
+        get: operations["envois_api_admin_webhooks_envois_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1417,7 +1543,10 @@ export interface components {
         };
         /** Body_deposer_api_rapports_post */
         Body_deposer_api_rapports_post: {
-            /** Fichiers */
+            /**
+             * Fichiers
+             * @description Documents (PDF, .docx) ou archives .zip qui en contiennent.
+             */
             fichiers: string[];
             /**
              * Domaine
@@ -2026,6 +2155,37 @@ export interface components {
             en_revue_depuis: string;
         };
         /**
+         * EnvoiOut
+         * @description One delivery: ``statut`` = ``en_attente`` (next try at ``prochain_essai``), ``envoye``
+         *     or ``echec`` (given up after the last attempt, or internal address).
+         */
+        EnvoiOut: {
+            /** Id */
+            id: number;
+            /** Webhook Id */
+            webhook_id: number;
+            /** Url */
+            url: string;
+            /** Evenement */
+            evenement: string;
+            /** Rapport Id */
+            rapport_id: number | null;
+            /** Statut */
+            statut: string;
+            /** Tentatives */
+            tentatives: number;
+            /** Prochain Essai */
+            prochain_essai: string | null;
+            /** Dernier Code */
+            dernier_code: number | null;
+            /** Derniere Erreur */
+            derniere_erreur: string | null;
+            /** Cree Le */
+            cree_le: string;
+            /** Envoye Le */
+            envoye_le: string | null;
+        };
+        /**
          * EvenementJournal
          * @description One line of a report's journal (a status change or another event).
          */
@@ -2042,6 +2202,13 @@ export interface components {
             acteur: string;
             /** Detail */
             detail: string | null;
+        };
+        /** EvenementWebhook */
+        EvenementWebhook: {
+            /** Code */
+            code: string;
+            /** Libelle */
+            libelle: string;
         };
         /** ExpertIn */
         ExpertIn: {
@@ -2279,6 +2446,10 @@ export interface components {
             taille_max_mo: number;
             /** Dossier Surveille */
             dossier_surveille: string;
+            /** Taille Max Archive Mo */
+            taille_max_archive_mo: number;
+            /** Max Documents */
+            max_documents: number;
         };
         /** ListeAlias */
         ListeAlias: {
@@ -2318,6 +2489,11 @@ export interface components {
             /** Sans Domaine */
             sans_domaine: number;
         };
+        /** ListeEnvois */
+        ListeEnvois: {
+            /** Envois */
+            envois: components["schemas"]["EnvoiOut"][];
+        };
         /** ListeFusions */
         ListeFusions: {
             /** Fusions */
@@ -2346,6 +2522,17 @@ export interface components {
             utilisateurs: components["schemas"]["CompteUtilisateur"][];
             /** Roles */
             roles: components["schemas"]["Role"][];
+        };
+        /** ListeWebhooks */
+        ListeWebhooks: {
+            /** Webhooks */
+            webhooks: components["schemas"]["WebhookOut"][];
+            /** Evenements */
+            evenements: components["schemas"]["EvenementWebhook"][];
+            /** Signature */
+            signature: string;
+            /** Urls Internes Permises */
+            urls_internes_permises: boolean;
         };
         /** LotIn */
         LotIn: {
@@ -2447,6 +2634,11 @@ export interface components {
             texte: string;
             /** Citations */
             citations: number[];
+            /**
+             * Lignes
+             * @default []
+             */
+            lignes: number[];
         };
         /** ProgressionPipeline */
         ProgressionPipeline: {
@@ -2478,7 +2670,7 @@ export interface components {
             /** Question */
             question: string;
             /** Route */
-            route?: ("aide" | "documents" | "sql") | null;
+            route?: ("aide" | "documents" | "sql" | "combinee") | null;
             /**
              * Domaine
              * @description Code du domaine (facultatif ; sans lui, tous les domaines).
@@ -2721,7 +2913,7 @@ export interface components {
              * Route
              * @enum {string}
              */
-            route: "aide" | "documents" | "sql";
+            route: "aide" | "documents" | "sql" | "combinee";
             /** Raison */
             raison: string;
             /**
@@ -2741,6 +2933,8 @@ export interface components {
             phrases_retirees: number;
             requete: components["schemas"]["ReponseRequete"] | null;
             refus: components["schemas"]["RefusRequete"] | null;
+            /** Nb Documents */
+            nb_documents?: number | null;
         };
         /**
          * ReponseDepot
@@ -3023,13 +3217,16 @@ export interface components {
             /** Passage Id */
             passage_id: number | null;
             /** Zones */
-            zones: {
-                [key: string]: unknown;
-            }[] | null;
+            zones: components["schemas"]["Zone"][] | null;
             /** Fichier */
             fichier?: string | null;
             /** Type Diagnostic */
             type_diagnostic?: string | null;
+            /**
+             * Lignes
+             * @default []
+             */
+            lignes: number[];
         };
         /** StandardIn */
         StandardIn: {
@@ -3090,6 +3287,11 @@ export interface components {
         Suivant: {
             /** Rapport Id */
             rapport_id: number | null;
+        };
+        /** Supprime */
+        Supprime: {
+            /** Statut */
+            statut: string;
         };
         /** TableauDeBord */
         TableauDeBord: {
@@ -3259,6 +3461,76 @@ export interface components {
         Verrou: {
             /** Verrou Par */
             verrou_par: string;
+        };
+        /** WebhookActif */
+        WebhookActif: {
+            /** Actif */
+            actif: boolean;
+        };
+        /**
+         * WebhookCree
+         * @description The created webhook, with its secret in clear: shown this once only.
+         */
+        WebhookCree: {
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+            /** Secret Masque */
+            secret_masque: string;
+            /** Evenements */
+            evenements: string[];
+            /** Domaine */
+            domaine: string | null;
+            /** Actif */
+            actif: boolean;
+            /** Cree Par */
+            cree_par: string;
+            /** Cree Le */
+            cree_le: string;
+            /** Nb En Attente */
+            nb_en_attente: number;
+            /** Nb Echecs */
+            nb_echecs: number;
+            /** Secret */
+            secret: string;
+        };
+        /** WebhookIn */
+        WebhookIn: {
+            /** Url */
+            url: string;
+            /**
+             * Secret
+             * @description Vide : un secret est tiré au hasard et affiché une fois.
+             */
+            secret?: string | null;
+            /** Evenements */
+            evenements: string[];
+            /** Domaine */
+            domaine?: string | null;
+        };
+        /** WebhookOut */
+        WebhookOut: {
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+            /** Secret Masque */
+            secret_masque: string;
+            /** Evenements */
+            evenements: string[];
+            /** Domaine */
+            domaine: string | null;
+            /** Actif */
+            actif: boolean;
+            /** Cree Par */
+            cree_par: string;
+            /** Cree Le */
+            cree_le: string;
+            /** Nb En Attente */
+            nb_en_attente: number;
+            /** Nb Echecs */
+            nb_echecs: number;
         };
         /**
          * Zone
@@ -3591,6 +3863,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TypeDiagnosticOption"][];
+                };
+            };
+        };
+    };
+    exporter_suivi_api_rapports_export_get: {
+        parameters: {
+            query?: {
+                statut?: string | null;
+                format?: "csv" | "xlsx";
+                /** @description Code du domaine (facultatif ; sans lui, tous les domaines). */
+                domaine?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier CSV ou XLSX (avec sa provenance) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/csv; charset=utf-8": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3974,6 +4282,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FileRevue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exporter_file_api_revue_export_get: {
+        parameters: {
+            query?: {
+                format?: "csv" | "xlsx";
+                /** @description Code du domaine (facultatif ; sans lui, tous les domaines). */
+                domaine?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier CSV ou XLSX (avec sa provenance) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/csv; charset=utf-8": unknown;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
                 };
             };
             /** @description Validation Error */
@@ -5581,6 +5924,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JournalExploitation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_api_admin_webhooks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListeWebhooks"];
+                };
+            };
+        };
+    };
+    creer_api_admin_webhooks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookCree"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_api_admin_webhooks__webhook_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                webhook_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Supprime"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activer_api_admin_webhooks__webhook_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                webhook_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookActif"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tester_api_admin_webhooks__webhook_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                webhook_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvoiOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    envois_api_admin_webhooks_envois_get: {
+        parameters: {
+            query?: {
+                webhook_id?: number | null;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListeEnvois"];
                 };
             };
             /** @description Validation Error */

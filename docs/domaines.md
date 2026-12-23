@@ -667,7 +667,7 @@ apprise par la revue**.
 - Immobilier : chaque registre compte seul (#171) ; `is_loaded` regarde les deux tables, lignes chargées seulement.
 - Référence apprise : à la validation d'un rapport par un relecteur, les entités inconnues entrent dans la table de
   référence du domaine avec `provenance = apprise`, `appris_le`, `appris_par`, `appris_rapport_id` (migration
-  `0021_reference_apprise`). Un bien appris est nommé `APPRIS-<n° du rapport>`. La date de fin de certification ou
+  `0022_reference_apprise`). Un bien appris est nommé `APPRIS-<n° du rapport>`. La date de fin de certification ou
   d'agrément n'est jamais imprimée : laissée vide, jamais devinée, et le contrôle de validité n'est alors pas fait.
 - Un rechargement du CSV remplace les lignes chargées seulement ; une ligne chargée remplace une ligne apprise de même
   clé ; une ligne apprise n'écrase jamais rien.

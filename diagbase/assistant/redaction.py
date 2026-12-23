@@ -21,22 +21,40 @@ class SourceNumerotee:
     texte: str
 
 
+@dataclass(frozen=True)
+class TableauNumerote:
+    """The table of a combined answer (issue #220), as the AI sees it: lines ``L1``, ``L2``…"""
+
+    colonnes: list[str]
+    lignes: list[list[object]]
+    # Lines of the whole result (``lignes`` may be its first ones only).
+    total: int
+
+
 class Redacteur(Protocol):
-    def __call__(self, question: str, sources: list[SourceNumerotee]) -> str: ...
+    def __call__(
+        self,
+        question: str,
+        sources: list[SourceNumerotee],
+        tableau: TableauNumerote | None = None,
+    ) -> str: ...
 
 
 @dataclass
 class Phrase:
     texte: str
     citations: list[int] = field(default_factory=list)
+    # Lines of the table cited (``[L2]``), combined answers only.
+    lignes: list[int] = field(default_factory=list)
 
 
-CITATION_RE = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
-SENTENCE_RE = re.compile(r"[^.!?…]+(?:[.!?…]+|$)(?:\s*\[[\d,\s]+\])*")
+CITATION_RE = re.compile(r"\[((?:L\s*)?\d+(?:\s*,\s*(?:L\s*)?\d+)*)\]", re.I)
+SENTENCE_RE = re.compile(r"[^.!?…]+(?:[.!?…]+|$)(?:\s*\[[\dLl,\s]+\])*")
 
 
-def phrases_citees(texte: str, nb_sources: int) -> tuple[list[Phrase], int]:
-    """Split ``texte`` into sentences and keep those citing an existing source.
+def phrases_citees(texte: str, nb_sources: int, nb_lignes: int = 0) -> tuple[list[Phrase], int]:
+    """Split ``texte`` into sentences and keep those citing an existing source (``[2]``) or,
+    for a combined answer, an existing line of the table (``[L3]``, ``nb_lignes`` lines).
 
     Returns the kept sentences (citation marks removed from the text) and the number of
     sentences removed.
@@ -48,15 +66,22 @@ def phrases_citees(texte: str, nb_sources: int) -> tuple[list[Phrase], int]:
         if not brut:
             continue
         nums: list[int] = []
+        lignes: list[int] = []
         for group in CITATION_RE.findall(brut):
             for n in group.split(","):
-                v = int(n)
-                if 1 <= v <= nb_sources and v not in nums:
-                    nums.append(v)
+                n = n.strip()
+                if n[0] in "Ll":
+                    v = int(n[1:].strip())
+                    if 1 <= v <= nb_lignes and v not in lignes:
+                        lignes.append(v)
+                else:
+                    v = int(n)
+                    if 1 <= v <= nb_sources and v not in nums:
+                        nums.append(v)
         sans = " ".join(CITATION_RE.sub("", brut).split())
         sans = re.sub(r"\s+([.!?…,;:])", r"\1", sans)
-        if nums and re.search(r"\w", sans):
-            kept.append(Phrase(sans, nums))
+        if (nums or lignes) and re.search(r"\w", sans):
+            kept.append(Phrase(sans, nums, lignes))
         else:
             removed += 1
     return kept, removed
@@ -69,12 +94,42 @@ Termine CHAQUE phrase par la ou les sources utilisées, au format [1] ou [1, 2].
 N'ajoute rien qui ne figure pas dans les sources ; ne déduis aucun résultat absent.
 Si les sources ne répondent pas à la question, réponds exactement : AUCUNE_REPONSE"""
 
+SYSTEM_PROMPT_COMBINE = """Tu es l'assistant de DiagBase (diagnostics immobiliers, factures, baux,
+contrôles techniques).
+Tu reçois un TABLEAU (résultat vérifié d'une requête sur la base, lignes L1, L2…) et des PASSAGES
+numérotés [1], [2]… tirés des documents retenus par cette requête.
+Réponds en français, en 1 à 5 phrases courtes, UNIQUEMENT à partir du tableau et des passages.
+Termine CHAQUE phrase par ses sources : [L2] pour une ligne du tableau, [1] pour un passage, ou
+plusieurs à la fois, par exemple [L1, 2].
+N'ajoute rien qui ne figure pas dans le tableau ou les passages ; ne déduis aucun résultat absent.
+Si les passages ne disent rien sur un point de la question, dis-le en une phrase qui cite le
+tableau.
+Si ni le tableau ni les passages ne répondent à la question, réponds exactement : AUCUNE_REPONSE"""
+
 AUCUNE_REPONSE = "AUCUNE_REPONSE"
 
 
-def message_utilisateur(question: str, sources: list[SourceNumerotee]) -> str:
+def _valeur(v: object) -> str:
+    return "(vide)" if v is None or (isinstance(v, str) and not v.strip()) else str(v)
+
+
+def message_utilisateur(
+    question: str, sources: list[SourceNumerotee], tableau: TableauNumerote | None = None
+) -> str:
     blocs = [f"[{s.numero}] {s.titre}\n{s.texte}" for s in sources]
-    return "Sources :\n\n" + "\n\n".join(blocs) + f"\n\nQuestion : {question.strip()}"
+    debut = ""
+    if tableau is not None:
+        entete = f"Tableau ({tableau.total} ligne(s)"
+        if len(tableau.lignes) < tableau.total:
+            entete += f", les {len(tableau.lignes)} premières ci-dessous"
+        lignes = []
+        for i, row in enumerate(tableau.lignes, start=1):
+            paires = zip(tableau.colonnes, row, strict=False)
+            lignes.append(f"L{i} : " + " ; ".join(f"{c} = {_valeur(v)}" for c, v in paires))
+        debut = entete + ") :\n" + "\n".join(lignes) + "\n\nPassages :\n\n"
+    else:
+        debut = "Sources :\n\n"
+    return debut + "\n\n".join(blocs) + f"\n\nQuestion : {question.strip()}"
 
 
 class RedacteurLitellm:
@@ -83,14 +138,20 @@ class RedacteurLitellm:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
-    def __call__(self, question: str, sources: list[SourceNumerotee]) -> str:
+    def __call__(
+        self,
+        question: str,
+        sources: list[SourceNumerotee],
+        tableau: TableauNumerote | None = None,
+    ) -> str:
         import litellm
 
+        systeme = SYSTEM_PROMPT if tableau is None else SYSTEM_PROMPT_COMBINE
         response = litellm.completion(
             model=self.settings.ai_model,
             messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": message_utilisateur(question, sources)},
+                {"role": "system", "content": systeme},
+                {"role": "user", "content": message_utilisateur(question, sources, tableau)},
             ],
             temperature=self.settings.ai_temperature,
             timeout=self.settings.ai_timeout_s,

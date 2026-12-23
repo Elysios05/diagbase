@@ -8,8 +8,14 @@ import { formatTaille, pagesLabel } from "../labels";
 /** A file chosen by the user; `cle` is a stable React key (two files may share a name). */
 type Choisi = { cle: number; fichier: File };
 
-/** One line of the last sending: waiting, being sent, then the server's answer (or an error). */
-type Envoi = Choisi & { resultat?: ResultatDepot; erreur?: string };
+/** One line of the last sending: waiting, being sent, then the server's answer (or an error).
+ *  A file gives one result; a .zip archive gives one result per document inside it. */
+type Envoi = Choisi & { resultats?: ResultatDepot[]; erreur?: string };
+
+/** A .zip archive (by its name: the server looks at the content and has the last word). */
+function estArchive(fichier: File): boolean {
+  return fichier.name.toLowerCase().endsWith(".zip");
+}
 
 const ACTIONS: Record<ResultatDepot["action"], { libelle: string; ton: string }> = {
   cree: { libelle: "Déposé", ton: "tone-ok" },
@@ -45,8 +51,9 @@ function Depot({ limites }: { limites: LimitesDepot }) {
   // null = « Détection automatique » (decision of 11 Dec): the server finds each file's domain.
   const [domaine, setDomaine] = useState<string | null>(null);
   // Only a warning before sending: the server checks the size again and has the last word.
-  const tailleMax = limites.taille_max_mo * 1024 * 1024;
-  const tropGros = choisis.filter((c) => c.fichier.size > tailleMax).length;
+  const tailleMax = (f: File) =>
+    (estArchive(f) ? limites.taille_max_archive_mo : limites.taille_max_mo) * 1024 * 1024;
+  const tropGros = choisis.filter((c) => c.fichier.size > tailleMax(c.fichier)).length;
 
   function ajouter(fichiers: FileList | null) {
     if (!fichiers) return;
@@ -69,7 +76,7 @@ function Depot({ limites }: { limites: LimitesDepot }) {
       let maj: Partial<Envoi>;
       try {
         const reponse = await api.deposer([ligne.fichier], domaine);
-        maj = { resultat: reponse.resultats[0] };
+        maj = { resultats: reponse.resultats };
       } catch (error) {
         maj = { erreur: error instanceof Error ? error.message : "Envoi impossible." };
       }
@@ -96,9 +103,13 @@ function Depot({ limites }: { limites: LimitesDepot }) {
                   <li key={c.cle}>
                     <span className="nom">{c.fichier.name}</span>
                     <span className="muted">{formatTaille(c.fichier.size)}</span>
-                    {c.fichier.size > tailleMax && (
+                    {c.fichier.size > tailleMax(c.fichier) && (
                       <span className="badge tone-signal">
-                        Trop volumineux : plus de {limites.taille_max_mo} Mo, le serveur le refusera
+                        Trop volumineux : plus de{" "}
+                        {estArchive(c.fichier)
+                          ? limites.taille_max_archive_mo
+                          : limites.taille_max_mo}{" "}
+                        Mo, le serveur le refusera
                       </span>
                     )}
                     <button
@@ -117,8 +128,9 @@ function Depot({ limites }: { limites: LimitesDepot }) {
                   {tropGros === 1
                     ? "Un fichier dépasse"
                     : `${tropGros} fichiers dépassent`}{" "}
-                  la taille maximale ({limites.taille_max_mo} Mo) : retirez-le ou réduisez-le avant
-                  l'envoi, sinon le serveur le refusera.
+                  la taille maximale ({limites.taille_max_mo} Mo par fichier,{" "}
+                  {limites.taille_max_archive_mo} Mo par archive) : retirez-le ou réduisez-le
+                  avant l'envoi, sinon le serveur le refusera.
                 </p>
               )}
               <div className="actions-ligne" data-aide="depot-deposer">
@@ -216,7 +228,7 @@ function ZoneDepot({ limites, desactive, onFichiers }: ZoneProps) {
       onDragLeave={() => setSurvol(false)}
       onDrop={onDrop}
     >
-      <p>Glissez ici des documents PDF ou Word (.docx), ou</p>
+      <p>Glissez ici des documents PDF ou Word (.docx), ou une archive .zip, ou</p>
       <label className="btn">
         Choisir des fichiers
         <input
@@ -230,14 +242,15 @@ function ZoneDepot({ limites, desactive, onFichiers }: ZoneProps) {
       </label>
       <p className="hint">
         Formats acceptés : {limites.formats.join(", ")} · {limites.taille_max_mo} Mo au plus par
-        fichier. Le serveur vérifie chaque fichier et dit pourquoi il en refuse un.
+        fichier. Archive .zip : {limites.taille_max_archive_mo} Mo et {limites.max_documents}{" "}
+        documents au plus. Le serveur vérifie chaque fichier et dit pourquoi il en refuse un.
       </p>
     </div>
   );
 }
 
 function Resultats({ envois }: { envois: Envoi[] }) {
-  const faits = envois.filter((e) => e.resultat || e.erreur).length;
+  const faits = envois.filter((e) => e.resultats || e.erreur).length;
   const termine = faits === envois.length;
   return (
     <section className="panel" aria-label="Résultat du dépôt" data-aide="depot-resultat">
@@ -269,7 +282,7 @@ function Resultats({ envois }: { envois: Envoi[] }) {
 }
 
 function LigneResultat({ envoi }: { envoi: Envoi }) {
-  const { resultat, erreur, fichier } = envoi;
+  const { resultats, erreur, fichier } = envoi;
   if (erreur) {
     return (
       <>
@@ -279,7 +292,7 @@ function LigneResultat({ envoi }: { envoi: Envoi }) {
       </>
     );
   }
-  if (!resultat) {
+  if (!resultats) {
     return (
       <>
         <span className="badge tone-muted">En attente</span>
@@ -287,6 +300,29 @@ function LigneResultat({ envoi }: { envoi: Envoi }) {
       </>
     );
   }
+  const [seul] = resultats;
+  if (resultats.length === 1 && seul && seul.fichier === fichier.name) {
+    return <ResultatUnFichier resultat={seul} />;
+  }
+  // A .zip archive: one line per document found in it (« lot.zip › dossier/a.pdf »).
+  return (
+    <div className="archive-resultats">
+      <p>
+        <span className="nom">{fichier.name}</span>{" "}
+        <span className="muted">{resultats.length} document(s) dans l'archive</span>
+      </p>
+      <ul aria-label={`Documents de ${fichier.name}`}>
+        {resultats.map((r, i) => (
+          <li key={`${i}-${r.fichier}`}>
+            <ResultatUnFichier resultat={r} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ResultatUnFichier({ resultat }: { resultat: ResultatDepot }) {
   const action = ACTIONS[resultat.action];
   return (
     <>

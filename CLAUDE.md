@@ -51,7 +51,7 @@ demander d'abord.
 | Pipeline | `diagbase/pipeline/`, `domaines/<code>/versement.py` | §4 | `docs/agents/pipeline.md` |
 | Contrôle | `diagbase/quality/`, `diagbase/review/`, `normalisation.py`, `unites.py`, `domaines/<code>/controle.py` | §5, §6 | `docs/agents/controle.md` |
 | Questions | `diagbase/nlsql/`, `diagbase/assistant/`, `diagbase/mcp/`, `domaines/<code>/questions.py` | §7 | `docs/agents/questions.md` |
-| Interface | `diagbase/api/`, `web/` (React), `auth.py`, `security.py`, `comptes.py`, `ops.py`, `domaines/<code>/colonnes.py` | §8, §9 | `docs/agents/interface.md` |
+| Interface | `diagbase/api/`, `web/` (React), `auth.py`, `security.py`, `comptes.py`, `ops.py`, `webhooks.py`, `domaines/<code>/colonnes.py` | §8, §9 | `docs/agents/interface.md` |
 | Qualité & CI | `tests/e2e/`, `.github/`, `Dockerfile`, `docker/`, `docker-compose.yml`, `.dockerignore`, `benchmark.py`, `benchmark_domaine.py`, `domaines/<code>/benchmark.py`, `scripts/benchmark.py`, `scripts/check_coverage.py`, `scripts/compare_resultats.py`, `tests/qualite/`, `docs/qa/`, `docs/resultats.md` | tout | `docs/agents/qualite.md` |
 
 (Les chemins sans dossier sont dans `diagbase/`. `domaines/<code>/` est le dossier d'un domaine dans

@@ -74,6 +74,11 @@ export type ListeReferences = Schemas["ListeReferences"];
 export type RegistreReference = Schemas["RegistreReference"];
 export type EntreeReference = Schemas["EntreeReference"];
 export type Parametres = Schemas["Parametres"];
+export type ListeWebhooks = Schemas["ListeWebhooks"];
+export type WebhookOut = Schemas["WebhookOut"];
+export type WebhookCree = Schemas["WebhookCree"];
+export type WebhookIn = Schemas["WebhookIn"];
+export type EnvoiWebhook = Schemas["EnvoiOut"];
 export type ListeUtilisateurs = Schemas["ListeUtilisateurs"];
 export type CompteUtilisateur = Schemas["CompteUtilisateur"];
 export type Role = Schemas["Role"];
@@ -221,6 +226,22 @@ export const SAUVEGARDE_URL = "/api/admin/sauvegarde";
 /** Address of a registry's CSV export (same columns as its reference file): a plain link. */
 export function exportReferenceUrl(code: string): string {
   return `/api/admin/references/${encodeURIComponent(code)}/export.csv`;
+}
+
+/** Address of the CSV / Excel export of the follow-up list, with the filters of the screen:
+ *  a plain link, the browser downloads the file with the session cookie (issue #215). */
+export function exportSuiviUrl(
+  format: FormatExport,
+  statut: Statut | null,
+  domaine: string | null,
+): string {
+  const path = `/api/rapports/export?format=${format}${statut ? `&statut=${statut}` : ""}`;
+  return avecDomaine(path, domaine);
+}
+
+/** Address of the CSV / Excel export of the review queue (same order, same domain). */
+export function exportRevueUrl(format: FormatExport, domaine: string | null): string {
+  return avecDomaine(`/api/revue/export?format=${format}`, domaine);
 }
 
 // One function per endpoint used by the screens.
@@ -465,6 +486,23 @@ export const api = {
       { mot_de_passe: motDePasse },
     ),
   archiver: () => postJson<{ archives: number }>("/api/admin/archiver", {}),
+
+  // Signed webhooks (administrators, issue #215): configuration, test, delivery log.
+  webhooks: () => request<ListeWebhooks>("/api/admin/webhooks"),
+  creerWebhook: (body: WebhookIn) => postJson<WebhookCree>("/api/admin/webhooks", body),
+  /** Pause (false) or resume (true) a webhook. */
+  activerWebhook: (id: number, actif: boolean) =>
+    request<WebhookOut>(`/api/admin/webhooks/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ actif }),
+    }),
+  supprimerWebhook: (id: number) =>
+    request<{ statut: string }>(`/api/admin/webhooks/${id}`, { method: "DELETE" }),
+  /** Queues a « test » event, sent by the worker at its next round. */
+  testerWebhook: (id: number) => postJson<EnvoiWebhook>(`/api/admin/webhooks/${id}/test`, {}),
+  envoisWebhooks: () =>
+    request<{ envois: EnvoiWebhook[] }>("/api/admin/webhooks/envois?limite=50"),
 
   /** Next report to review after `apres` (null: the queue is empty). */
   suivant: (apres: number | null, domaine: string | null = null) => {

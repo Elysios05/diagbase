@@ -24,6 +24,14 @@ from diagbase.models import Role
 @dataclass(frozen=True)
 class FiltresPassages:
     rapport_id: int | None = None
+    # Combined answer (#220): only the documents kept by the SQL filter.
+    rapport_ids: tuple[int, ...] | None = None
+
+    def ids(self) -> list[int] | None:
+        """The documents searched; ``None`` = all of them."""
+        if self.rapport_id is not None:
+            return [self.rapport_id]
+        return None if self.rapport_ids is None else list(self.rapport_ids)
 
 
 @dataclass
@@ -68,11 +76,8 @@ class PassagesEnMemoire:
         cherchees = racines(texte)
         if not cherchees:
             return []
-        candidats = [
-            p
-            for p in self.passages
-            if filtres.rapport_id is None or p.rapport_id == filtres.rapport_id
-        ]
+        ids = filtres.ids()
+        candidats = [p for p in self.passages if ids is None or p.rapport_id in ids]
         poids = idf(racines(p.texte) for p in self.passages)
         found = []
         for p in candidats:
@@ -123,9 +128,8 @@ class RecherchePassagesBase:
     def _chercher(
         self, session: Session, texte: str, limite: int, filtres: FiltresPassages
     ) -> list[base.PassageTrouve]:
-        rapport_ids = None if filtres.rapport_id is None else [filtres.rapport_id]
         return base.rechercher_passages(
-            session, texte, limite, base.FiltresPassages(rapport_ids=rapport_ids), role=self.role
+            session, texte, limite, base.FiltresPassages(rapport_ids=filtres.ids()), role=self.role
         )
 
     def __call__(
@@ -145,9 +149,8 @@ class RecherchePassagesBase:
         best = sorted(found.values(), key=lambda p: (-p.pertinence, p.passage_id))[:limite]
         # Search by meaning, optional (issue #134, Données): fused with the full-text ranking
         # when active; otherwise ``best`` comes back unchanged.
-        rapport_ids = None if filtres.rapport_id is None else [filtres.rapport_id]
         best = vecteurs.completer_par_le_sens(
-            session, texte, best, limite, base.FiltresPassages(rapport_ids=rapport_ids),
+            session, texte, best, limite, base.FiltresPassages(rapport_ids=filtres.ids()),
             role=self.role,
         )  # fmt: skip
         out = []

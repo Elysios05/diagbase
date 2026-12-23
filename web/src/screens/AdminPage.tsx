@@ -7,11 +7,12 @@ import { HistoriqueFusions } from "../components/admin/HistoriqueFusions";
 import { Maintenance, Reglages } from "../components/admin/Reglages";
 import { ReferencesApprises } from "../components/admin/ReferencesApprises";
 import { Standardisation } from "../components/admin/Standardisation";
+import { Webhooks } from "../components/admin/Webhooks";
 import { IMMOBILIER, useDomaine } from "../domaine";
 import { useMoi } from "../useMoi";
 
 /** Administration (SPEC §9): duplicates and merge, standardisation, aliases, accounts,
- *  threshold, maintenance. The server checks the administrator role on every call; the role
+ *  threshold, webhooks, maintenance. The server checks the administrator role on every call; the role
  *  test below only avoids showing a page of refusals to other people. */
 export function AdminPage() {
   const moi = useMoi();
@@ -48,6 +49,7 @@ export function AdminPage() {
         <a href="#references">Références apprises</a>
         <a href="#comptes">Comptes</a>
         <a href="#reglages">Réglages</a>
+        <a href="#webhooks">Webhooks</a>
         <a href="#maintenance">Maintenance</a>
       </nav>
       {doublons ? (
@@ -68,6 +70,7 @@ export function AdminPage() {
       </div>
       <AliasAppris />
       <ReferencesApprises />
+      <Webhooks />
       <div className="grid-2">
         <Comptes />
         <Maintenance />

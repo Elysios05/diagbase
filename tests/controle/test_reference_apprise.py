@@ -395,7 +395,7 @@ def test_export_rechargeable_tel_quel(session: Session, tmp_path: Path) -> None:
     assert row.provenance == m.PROVENANCE_CHARGEE
 
 
-# --- Migration 0021 ----------------------------------------------------------------------------
+# --- Migration 0022 ----------------------------------------------------------------------------
 
 
 def _alembic(url: str, action: str, revision: str) -> None:
@@ -410,18 +410,18 @@ def _alembic(url: str, action: str, revision: str) -> None:
     getattr(command, action)(cfg, revision)
 
 
-def test_migration_0021_montee_descente(tmp_path: Path) -> None:
+def test_migration_0022_montee_descente(tmp_path: Path) -> None:
     from sqlalchemy import create_engine, inspect, text
 
     url = f"sqlite:///{tmp_path / 'mig.db'}"
     eng = create_engine(url)
     try:
-        _alembic(url, "upgrade", "0020")
+        _alembic(url, "upgrade", "0021")
         with eng.begin() as conn:
             conn.execute(
                 text("INSERT INTO ref_bailleurs (identifiant, nom) VALUES ('111', 'SCI Avant')")
             )
-        _alembic(url, "upgrade", "0021")
+        _alembic(url, "upgrade", "0022")
         with eng.begin() as conn:
             for table in (
                 "ref_biens",
@@ -441,7 +441,7 @@ def test_migration_0021_montee_descente(tmp_path: Path) -> None:
                     "VALUES ('222', 'SCI Apprise', 'apprise')"
                 )
             )
-        _alembic(url, "downgrade", "0020")
+        _alembic(url, "downgrade", "0021")
         with eng.connect() as conn:
             cols = {c["name"] for c in inspect(conn).get_columns("ref_bailleurs")}
             assert "provenance" not in cols

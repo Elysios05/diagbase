@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
+from diagbase.api import export_listes
 from diagbase.api.documents import FormatDocument, format_document
 from diagbase.api.domaines import FiltreDomaine
 from diagbase.api.pages import ConfianceChamp, Zone, confiances_de, positions_de
@@ -241,12 +242,7 @@ def _ids_du_domaine(session: Session, domaine: str) -> set[int]:
     )
 
 
-@router.get("")
-def file_de_revue(
-    domaine: FiltreDomaine,
-    session: Session = Depends(get_session),
-    _u: CurrentUser = Depends(relecteur),
-) -> FileRevue:
+def _file(session: Session, domaine: str | None) -> FileRevue:
     entrees = priorite.file_de_revue(session)
     if domaine:  # same order, restricted to the domain; ranks count what is shown
         ids = _ids_du_domaine(session, domaine)
@@ -269,6 +265,66 @@ def file_de_revue(
             for rang, e in enumerate(entrees, start=1)
         ],
     )
+
+
+@router.get("")
+def file_de_revue(
+    domaine: FiltreDomaine,
+    session: Session = Depends(get_session),
+    _u: CurrentUser = Depends(relecteur),
+) -> FileRevue:
+    return _file(session, domaine)
+
+
+COLONNES_FILE = [
+    "Rang",
+    "N°",
+    "Fichier",
+    "Domaine",
+    "Type",
+    "Score",
+    "Désaccords",
+    "Rapports réparés par une décision",
+    "En revue depuis",
+    "Ouvert par",
+    "Erreurs bloquantes",
+]
+
+
+@router.get("/export", response_model=None, responses=export_listes.REPONSE_FICHIER)
+def exporter_file(
+    domaine: FiltreDomaine,
+    format: export_listes.FormatExport = Query("csv"),
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(relecteur),
+) -> Response:
+    """The review queue as a CSV or Excel file, in its order (same domain filter)."""
+    file = _file(session, domaine)
+    entrees = file.rapports[: export_listes.MAX_LIGNES_EXPORT]
+    lignes = [
+        [
+            e.rang,
+            e.id,
+            e.fichier,
+            export_listes.libelle_domaine(e.domaine),
+            export_listes.libelle_type(e.type),
+            e.score,
+            e.nb_desaccords,
+            e.impact,
+            export_listes.date_fr(e.en_revue_depuis),
+            e.verrou_par or "",
+            " ; ".join(e.erreurs_bloquantes),
+        ]
+        for e in entrees
+    ]
+    provenance = {
+        "liste": "File de revue",
+        "domaine": export_listes.libelle_domaine(domaine) or "Tous",
+        "ordre": file.regle,
+        "par": user.login,
+    }
+    tronque = len(file.rapports) > len(entrees)
+    return export_listes.fichier(COLONNES_FILE, lignes, format, "revue", provenance, tronque)
 
 
 @router.get("/triage")

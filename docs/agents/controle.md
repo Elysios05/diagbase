@@ -229,7 +229,7 @@ Aucune en attente. Tranchées : règle de priorité (impact puis ancienneté) ; 
   - **Référence apprise** : `review/reference_apprise.py` (`apprendre`, `lister`, `corriger`, `retirer`,
     `exporter_csv`) ; appelée par `apply_decisions` si le rapport corrigé est valide (jamais par
     `force_validate`) ; `ResultatRevue.references_apprises`. Colonnes de provenance (mixin
-    `models.ProvenanceReference`, migration `0021`), rechargement CSV qui garde les lignes apprises.
+    `models.ProvenanceReference`, migration `0022`), rechargement CSV qui garde les lignes apprises.
   - **Choix prudents** (docs/domaines.md §5) : rien appris dans un registre officiel ; registre appris seul :
     inconnu = non vérifié ; rien appris d'une validation forcée ni d'un rapport encore invalide.
   - Fichiers d'autres équipes touchés sur mandat du chef : Données (`models.py`, `modeles.py`,

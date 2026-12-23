@@ -156,6 +156,36 @@ Questions types pour les tests d'acceptation.
   `lister_alias`, `statistiques_retours`, `repondre`, et répondre 400/422 sur `DomaineInconnu` ;
   mode expert des vitrines (types de colonnes) = nouvelle issue si voulu ; `docs/domaines.md`
   §2.2 à mettre à jour (champs ajoutés à `QuestionSpec`, chef).
+
+### Réponse combinée (issue #220, 23 déc)
+Décision d'Alexandre : SQL + passages vectorisés, réponse rédigée par l'IA. Branche
+`questions/issue-220-reponse-complete`.
+- **Route `combinee`** (règle 1b de `assistant/routage.py`, après le rapport cité) : question
+  « que disent… » (verbes ajoutés : préconisent, conseillent) **et** sélection (nombre / liste demandés,
+  ou ≥ 2 critères reconnus par le traducteur sans dictionnaire) **et** mots de contenu restants.
+  Les 10 questions « documents » du jeu de référence ne changent pas de route.
+- `assistant/combinee.py` (module feuille) : `termes_contenu` (retire valeurs du filtre, mots de la
+  reformulation, nom du domaine, mots sans lesquels le SQL change), `sql_documents` / `documents_retenus`
+  (même filtre réécrit `SELECT DISTINCT [id,] rapport_id`, garde-fou, lecture seule ; `None` si pas un
+  simple filtre → « tableau seul »), `diversifier` (5 passages, 2 par document).
+  `texte.py` reçoit `RAPPORT_RE`, `META`, `sans_reference`, `termes_recherche` (ré-exportés par
+  `routage` et `service`, pour éviter un import circulaire).
+- `FiltresPassages.rapport_ids` (plusieurs documents) ; `ReponseAssistant.nb_documents`,
+  `SourceAssistant.lignes` (lignes du tableau du même document), `Phrase.lignes` (`[L2]`).
+- Rédaction : `TableauNumerote`, `SYSTEM_PROMPT_COMBINE`, `phrases_citees(..., nb_lignes)` ;
+  `Redacteur(question, sources, tableau=None)` (le tableau n'est passé que pour la route combinée).
+- Messages : `COMBINEE_TROUVE`, `COMBINEE_AUCUN_DOCUMENT`, `COMBINEE_SANS_LIEN`,
+  `COMBINEE_SANS_TERMES`, `combinee_pas_trouve(n)` (textes listés dans la PR, à relire par Alexandre).
+- API (mandat du chef) : route `combinee`, `nb_documents`, `lignes` (source et phrase), `zones` typées
+  `Zone` (OpenAPI régénéré, seule empreinte changée). Écran : bouton « Chiffres + documents », tableau
+  numéroté (colonne « Ligne », `[L2]` cliquable), « Voir dans la page » ouvre la page avec le passage
+  encadré sur place. Captures `assistant-combinee-*` (script `web/scripts/captures_combinee.py`).
+- Docker (mandat du chef) : `pgvector/pgvector:pg16`, `.[vecteurs]`, modèle
+  `paraphrase-multilingual-MiniLM-L12-v2` téléchargé à la construction, repli mots seuls
+  (`docker/vecteurs.sh`) si absent. Non construit en local (pas de démon Docker) : CI `compose` juge.
+- Mesure : `tests/questions/jeu_combine.py` + `python -m tests.questions.mesure_combinee`
+  (résultats dans `docs/choix-techniques.md`). Reste : mesure avec le vrai modèle et une vraie clé.
+
 - 23 déc (issue #216, PR « serveur MCP ») : paquet **`diagbase/mcp/`** (mandat du chef, ajouté à la ligne
   Questions de CLAUDE.md), SDK officiel Python **v2** (`mcp>=2.4,<3`, API `MCPServer`) dans l'extra `.[mcp]`.
   `jetons.py` et `outils.py` n'importent pas le SDK (testés sans lui) ; seul `serveur.py` l'importe.

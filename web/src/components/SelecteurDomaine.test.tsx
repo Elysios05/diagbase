@@ -140,7 +140,14 @@ describe("Sélecteur de domaine", () => {
       if (url.pathname === "/api/moi") return { body: RELECTEUR };
       if (url.pathname === "/api/rapports/limites-depot") {
         return {
-          body: { formats: ["PDF"], accept: ".pdf", taille_max_mo: 50, dossier_surveille: "inbox" },
+          body: {
+            formats: ["PDF"],
+            accept: ".pdf",
+            taille_max_mo: 50,
+            dossier_surveille: "inbox",
+            taille_max_archive_mo: 200,
+            max_documents: 200,
+          },
         };
       }
       if (init?.method === "POST") return { body: { resultats: [] } };
