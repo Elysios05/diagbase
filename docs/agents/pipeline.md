@@ -133,3 +133,8 @@ Sortie de l'état `ERROR` ; canal d'alerte voulu.
     Empreintes : seules `openapi / schéma Body_deposer_api_rapports_post` et `openapi / texte exact` changent.
   - Vérifié : benchmark `--n 200 --seed 42 --liasses 10 --scans-abimes 20` identique à main. Tests :
     `tests/pipeline/test_depot_domaine.py` (domaine fictif « essai » à deux types). PR à relire.
+- 23 déc — issue #218 (refus métier au versement), branche `pipeline/issue-218-refus-metier`.
+  `commit_one` : un `VersementError` (classe propre à chaque domaine, reconnue par son nom pour ne pas
+  charger les domaines au démarrage du pipeline) → une ligne WARNING `commit refused for report N: raison`,
+  sans trace ; toute autre exception → ERROR + trace comme avant. Comportement inchangé (rapport en ERROR,
+  raison au journal du rapport). Tests caplog dans `tests/pipeline/test_versement_registre.py`.

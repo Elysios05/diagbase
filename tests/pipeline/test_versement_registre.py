@@ -130,3 +130,55 @@ def test_reclassify_accepts_any_type_of_the_registry(session, settings, fake, mo
     with pytest.raises(ReclassementRefuse, match="inconnu : DPE"):
         reclassify(session, rapport, "DPE", "bob")
     assert asked == ["FACTURE", "DPE"]
+
+
+def _commit_raising(monkeypatch, exc):
+    def failing_commit(sess, rap, ex):
+        raise exc
+
+    domain = replace(get_domain("immobilier"), commit=CommitSpec(commit=failing_commit))
+    monkeypatch.setattr(workers, "domain_of_type", lambda code: domain)
+
+
+def test_business_refusal_logs_one_warning_without_traceback(
+    session, settings, fake, monkeypatch, caplog
+):
+    rapport = _deposit(session, settings, fake)
+    _commit_raising(monkeypatch, immo_versement.VersementError("date de visite absente"))
+    with caplog.at_level("WARNING", logger=workers.log.name):
+        workers.run_until_idle(session_factory(), settings)
+    records = [r for r in caplog.records if r.name == workers.log.name and r.levelname != "INFO"]
+    assert len(records) == 1
+    (record,) = records
+    assert record.levelname == "WARNING" and record.exc_info is None
+    assert record.getMessage() == (
+        f"commit refused for report {rapport.id}: date de visite absente"
+    )
+    session.expire_all()
+    r = session.get(m.Rapport, rapport.id)
+    assert r.statut == Statut.ERROR
+    assert r.message_erreur == "échec du versement : date de visite absente"
+    detail = session.scalar(
+        select(m.Journal.detail).where(
+            m.Journal.rapport_id == rapport.id, m.Journal.etat_apres == Statut.ERROR.value
+        )
+    )
+    assert detail == r.message_erreur
+
+
+def test_unexpected_commit_error_keeps_error_level_and_traceback(
+    session, settings, fake, monkeypatch, caplog
+):
+    rapport = _deposit(session, settings, fake)
+    _commit_raising(monkeypatch, ValueError("panne imprévue"))
+    with caplog.at_level("WARNING", logger=workers.log.name):
+        workers.run_until_idle(session_factory(), settings)
+    records = [r for r in caplog.records if r.name == workers.log.name and r.levelname != "INFO"]
+    assert len(records) == 1
+    (record,) = records
+    assert record.levelname == "ERROR" and record.exc_info is not None
+    assert record.getMessage() == f"commit failed for report {rapport.id}"
+    session.expire_all()
+    r = session.get(m.Rapport, rapport.id)
+    assert r.statut == Statut.ERROR
+    assert r.message_erreur == "échec du versement : panne imprévue"

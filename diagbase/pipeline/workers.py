@@ -318,6 +318,14 @@ def commit_extraction(session: Session, rapport: m.Rapport, ex: BaseModel) -> st
     return domain_of_type(type_code).commit.commit(session, rapport, ex)
 
 
+def _expected_refusal(exc: BaseException) -> bool:
+    """True for a planned refusal of a domain's commit (each domain defines ``VersementError``).
+
+    Matched by class name so that loading the pipeline never loads the domains (docs/domaines.md).
+    """
+    return any(cls.__name__ == "VersementError" for cls in type(exc).__mro__)
+
+
 def commit_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) -> bool:
     with sf() as session:
         rapport = _locked(session, rapport_id, Statut.VALIDATED)
@@ -328,7 +336,11 @@ def commit_one(sf: sessionmaker[Session], rapport_id: int, settings: Settings) -
                 assert rapport.json_extrait is not None
                 resume = commit_extraction(session, rapport, parse_extraction(rapport.json_extrait))
         except Exception as exc:
-            log.exception("commit failed for report %s", rapport_id)
+            if _expected_refusal(exc):
+                # A business refusal is not a crash: one line, no traceback (issue #218).
+                log.warning("commit refused for report %s: %s", rapport_id, exc)
+            else:
+                log.exception("commit failed for report %s", rapport_id)
             rapport.message_erreur = f"échec du versement : {exc}"[:2000]
             transition(session, rapport, Statut.ERROR, WORKER, rapport.message_erreur)
             session.commit()
