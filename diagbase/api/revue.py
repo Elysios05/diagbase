@@ -14,6 +14,7 @@ from diagbase import models as m
 from diagbase.api import export_listes
 from diagbase.api.documents import FormatDocument, format_document
 from diagbase.api.domaines import FiltreDomaine
+from diagbase.api.lectures import ChampDeuxLectures, lectures_de
 from diagbase.api.pages import ConfianceChamp, Zone, confiances_de, positions_de
 from diagbase.api.rapports import RapportResume, pages_du_rapport, rapport_summary
 from diagbase.auth import CurrentUser, relecteur
@@ -121,6 +122,8 @@ class EcranRevue(BaseModel):
     # Where each value is written, by field path (#105); None = values not located.
     positions: dict[str, list[Zone]] | None
     confiances: dict[str, ConfianceChamp]  # confidence of each non-null field (#104)
+    # Fields whose two readings differ (#225); empty without the double reading.
+    lectures: list[ChampDeuxLectures]
 
 
 class Verrou(BaseModel):
@@ -206,6 +209,7 @@ def _ecran(session: Session, r: m.Rapport) -> EcranRevue:
         c["modifiable"] = data["raison"] != "structure" and champ_modifiable(
             c["champ"], c["valeur"]
         )
+    data["lectures"] = lectures_de(r, {c["champ"] for c in data["champs"] if c["modifiable"]})
     return EcranRevue.model_validate(data)
 
 
