@@ -86,16 +86,20 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
       <p className="crumbs">
         <Link to="/suivi">Suivi</Link> / rapport n° {r.id}
       </p>
-      <h1>{r.fichier}</h1>
-      <div className="facts" data-aide="rapport-resume">
-        <span className={`badge tone-${statutTone(r.statut)}`}>{STATUT_LABELS[r.statut]}</span>
-        <span>{libelleType(r.type)}</span>
-        <span>Score {r.score ?? "—"}/100</span>
-        {r.ocr && <span className="tag">texte obtenu par OCR</span>}
-        <span>
-          Déposé par {r.depose_par ?? "—"} le {frDate(r.depose_le)}
-        </span>
-        <LienDocument rapportId={r.id} format={r.format} />
+      <div data-aide="rapport-resume">
+        <div className="fiche-tete">
+          <h1>{r.fichier}</h1>
+          <span className={`badge tone-${statutTone(r.statut)}`}>{STATUT_LABELS[r.statut]}</span>
+        </div>
+        <div className="facts">
+          <span>{libelleType(r.type)}</span>
+          <span>Score {r.score ?? "—"}/100</span>
+          {r.ocr && <span className="tag">texte obtenu par OCR</span>}
+          <span>
+            Déposé par {r.depose_par ?? "—"} le {frDate(r.depose_le)}
+          </span>
+          <LienDocument rapportId={r.id} format={r.format} />
+        </div>
       </div>
       {r.liasse && <OrigineLiasse rapportId={r.id} liasse={r.liasse} />}
       {r.message && (
@@ -103,12 +107,8 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
           {r.message}
         </p>
       )}
-      {peutReviser && r.statut === "REVIEW_REQUIRED" && (
-        <p>
-          <Link className="btn btn-primary" to={`/revue/${r.id}`} data-aide="rapport-relire">
-            Relire ce rapport
-          </Link>
-        </p>
+      {r.statut === "REVIEW_REQUIRED" && (
+        <AttenteRelecture rapport={r} peutReviser={peutReviser} />
       )}
       <ActionsRapport rapport={r} />
 
@@ -183,6 +183,37 @@ function Detail({ rapport: r }: { rapport: RapportDetail }) {
         </details>
       )}
     </>
+  );
+}
+
+/** Warning card of a report in review (style of the mock-up): what the review has to settle,
+ *  from the report's own counters, and the button that opens it for reviewers. */
+function AttenteRelecture({ rapport: r, peutReviser }: { rapport: RapportDetail; peutReviser: boolean }) {
+  const bloquantes = r.erreurs_bloquantes.length;
+  const details = [
+    r.nb_desaccords > 0 && `${r.nb_desaccords} écart(s) avec la référence`,
+    bloquantes > 0 && `${bloquantes} erreur(s) bloquante(s)`,
+  ].filter(Boolean);
+  return (
+    <div className="fiche-alerte">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3l10 18H2z" />
+        <path d="M12 10v5M12 18h.01" />
+      </svg>
+      <div>
+        <p className="fiche-alerte-titre">Ce rapport attend une relecture</p>
+        <p className="hint">
+          {details.length > 0 ? `${details.join(" · ")}. ` : ""}Rien n'est corrigé sans un
+          relecteur.
+        </p>
+        {peutReviser && (
+          <Link className="btn btn-primary" to={`/revue/${r.id}`} data-aide="rapport-relire">
+            Relire ce rapport
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }
 
