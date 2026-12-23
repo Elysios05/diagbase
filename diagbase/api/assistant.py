@@ -1,4 +1,5 @@
-"""Assistant API (issue #133): one question, routed to the guide, the documents or SQL.
+"""Assistant API (issue #133): one question, routed to the guide, the documents, SQL, or SQL
+then the documents kept by SQL (« combinee », issue #220).
 
 Role: Lecteur (everything the assistant shows is readable by a reader). Links that open the
 review screen are only given to a Relecteur or an Administrateur. Route entrusted to the
@@ -15,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from diagbase.api.domaines import DESCRIPTION_FILTRE
+from diagbase.api.pages import Zone
 from diagbase.api.requetes import (
     RefusRequete,
     ReponseRequete,
@@ -34,7 +36,7 @@ from diagbase.nlsql.choix import DomaineInconnu
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
-RouteNom = Literal["aide", "documents", "sql"]
+RouteNom = Literal["aide", "documents", "sql", "combinee"]
 
 
 class QuestionAssistant(BaseModel):
@@ -59,16 +61,21 @@ class SourceOut(BaseModel):
     rapport_id: int | None
     page: int | None
     passage_id: int | None
-    # Boxes of the passage on the page, in PDF points (as ``Rapport.positions``).
-    zones: list[dict[str, object]] | None
+    # Boxes of the passage on the page, in PDF points (as ``Rapport.positions``): the screen
+    # frames them on the page image (``/api/rapports/{id}/pages/{page}``).
+    zones: list[Zone] | None
     # Passage only: the report's file name and detected diagnostic type (shown by the screen).
     fichier: str | None = None
     type_diagnostic: str | None = None
+    # Combined answer: lines of the table (from 1) that come from the same document.
+    lignes: list[int] = []
 
 
 class PhraseOut(BaseModel):
     texte: str
     citations: list[int]
+    # Combined answer: lines of the table cited (``[L2]``), from 1.
+    lignes: list[int] = []
 
 
 class ReponseAssistantOut(BaseModel):
@@ -82,9 +89,12 @@ class ReponseAssistantOut(BaseModel):
     sources: list[SourceOut]
     phrases: list[PhraseOut]
     phrases_retirees: int
-    # Route ``sql``: the answer of ``/api/requetes/question`` (accepted) or its refusal.
+    # Routes ``sql`` and ``combinee``: the answer of ``/api/requetes/question`` (accepted) or
+    # its refusal.
     requete: ReponseRequete | None
     refus: RefusRequete | None
+    # Route ``combinee``: number of documents kept by the query (passages come from them only).
+    nb_documents: int | None = None
 
 
 # Dependencies, replaced in the tests.
@@ -158,16 +168,20 @@ def poser_question(
                 rapport_id=s.rapport_id,
                 page=s.page,
                 passage_id=s.passage_id,
-                zones=s.zones,
+                zones=[Zone.model_validate(z) for z in s.zones] if s.zones else None,
                 fichier=rapports.get(s.rapport_id or 0, (None, None))[0],
                 type_diagnostic=rapports.get(s.rapport_id or 0, (None, None))[1],
+                lignes=s.lignes,
             )
             for s in rep.sources
         ],
-        phrases=[PhraseOut(texte=p.texte, citations=p.citations) for p in rep.phrases],
+        phrases=[
+            PhraseOut(texte=p.texte, citations=p.citations, lignes=p.lignes) for p in rep.phrases
+        ],
         phrases_retirees=rep.phrases_retirees,
         requete=requete,
         refus=refus,
+        nb_documents=rep.nb_documents,
     )
 
 

@@ -258,7 +258,8 @@ export function PageDocument({
 }
 
 /** Position of a zone over the page image, in percentages (follows the image's size). */
-function styleZone(z: Zone) {
+/** Position of a zone over the page image, in percentages (follows the displayed size). */
+export function styleZone(z: Zone) {
   return {
     left: `${(z.x0 / z.largeur_page) * 100}%`,
     top: `${(z.top / z.hauteur_page) * 100}%`,

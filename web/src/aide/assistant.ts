@@ -12,7 +12,7 @@ export const aideAssistant: AideEcran = {
     },
     {
       texte:
-        "La réponse dit d'abord où l'assistant a cherché et pourquoi. Si ce n'est pas le bon endroit, cliquez sur Documents, Aide ou Chiffres pour chercher ailleurs.",
+        "La réponse dit d'abord où l'assistant a cherché et pourquoi. Si ce n'est pas le bon endroit, cliquez sur Documents, Aide, Chiffres ou Chiffres + documents pour chercher ailleurs.",
       cible: "assistant-reponse",
       siAbsente: "Apparaît après une question.",
     },
@@ -42,7 +42,7 @@ export const aideAssistant: AideEcran = {
     {
       question: "Il a cherché au mauvais endroit : que faire ?",
       reponse:
-        "Cliquez sur Documents, Aide ou Chiffres sous la réponse : la même question est posée à cet endroit.",
+        "Cliquez sur Documents, Aide, Chiffres ou Chiffres + documents sous la réponse : la même question est posée à cet endroit.",
     },
     {
       question: "Pourquoi la revue s'ouvre-t-elle au lieu de la fiche ?",

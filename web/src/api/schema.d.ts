@@ -2357,6 +2357,11 @@ export interface components {
             texte: string;
             /** Citations */
             citations: number[];
+            /**
+             * Lignes
+             * @default []
+             */
+            lignes: number[];
         };
         /** ProgressionPipeline */
         ProgressionPipeline: {
@@ -2388,7 +2393,7 @@ export interface components {
             /** Question */
             question: string;
             /** Route */
-            route?: ("aide" | "documents" | "sql") | null;
+            route?: ("aide" | "documents" | "sql" | "combinee") | null;
             /**
              * Domaine
              * @description Code du domaine (facultatif ; sans lui, tous les domaines).
@@ -2600,7 +2605,7 @@ export interface components {
              * Route
              * @enum {string}
              */
-            route: "aide" | "documents" | "sql";
+            route: "aide" | "documents" | "sql" | "combinee";
             /** Raison */
             raison: string;
             /**
@@ -2620,6 +2625,8 @@ export interface components {
             phrases_retirees: number;
             requete: components["schemas"]["ReponseRequete"] | null;
             refus: components["schemas"]["RefusRequete"] | null;
+            /** Nb Documents */
+            nb_documents?: number | null;
         };
         /**
          * ReponseDepot
@@ -2898,13 +2905,16 @@ export interface components {
             /** Passage Id */
             passage_id: number | null;
             /** Zones */
-            zones: {
-                [key: string]: unknown;
-            }[] | null;
+            zones: components["schemas"]["Zone"][] | null;
             /** Fichier */
             fichier?: string | null;
             /** Type Diagnostic */
             type_diagnostic?: string | null;
+            /**
+             * Lignes
+             * @default []
+             */
+            lignes: number[];
         };
         /** StandardIn */
         StandardIn: {
