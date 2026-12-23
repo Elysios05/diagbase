@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 
 from fastapi import FastAPI
 
@@ -41,10 +41,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if get_settings().embedded_worker:
         thread = threading.Thread(target=_embedded_worker, args=(stop,), daemon=True)
         thread.start()
-    yield
-    stop.set()
-    if thread:
-        thread.join(timeout=5)
+    async with AsyncExitStack() as stack:
+        mcp_http = getattr(app.state, "mcp_http", None)  # session manager of /mcp (issue #216)
+        if mcp_http is not None:
+            await stack.enter_async_context(mcp_http())
+        try:
+            yield
+        finally:
+            stop.set()
+            if thread:
+                thread.join(timeout=5)
 
 
 def create_app() -> FastAPI:
@@ -53,7 +59,19 @@ def create_app() -> FastAPI:
     from diagbase.api import register_routes
 
     register_routes(app)
+    _mount_mcp(app)
     return app
+
+
+def _mount_mcp(app: FastAPI) -> None:
+    """MCP server over streamable HTTP under ``/mcp`` (issue #216), when the ``.[mcp]`` extra
+    is installed; without it the application is unchanged."""
+    from diagbase.mcp import sdk_disponible
+
+    if sdk_disponible():
+        from diagbase.mcp.serveur import monter_http
+
+        app.state.mcp_http = monter_http(app)
 
 
 app = create_app()

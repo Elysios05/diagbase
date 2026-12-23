@@ -33,7 +33,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-fra
           tesseract --version
       - name: Dépendances Python
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,mcp]"
       - name: Ruff
         run: ruff check . && ruff format --check .
       - name: Mypy

@@ -46,6 +46,11 @@ layout = [
 vecteurs = [
   "fastembed>=0.4",
 ]
+# MCP server (#216): DiagBase's tools for an AI client (Claude Desktop, Claude Code…), over
+# stdio (``diagbase mcp``) or streamable HTTP under /mcp. Official SDK, version 2 API.
+mcp = [
+  "mcp>=2.4,<3",
+]
 
 [project.scripts]
 diagbase = "diagbase.cli:main"
