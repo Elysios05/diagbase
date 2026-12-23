@@ -32,6 +32,7 @@ from diagbase.api.documents import (
     nom_telechargement,
 )
 from diagbase.api.domaines import FiltreDomaine
+from diagbase.api.indicateurs import apercu_du_rapport
 from diagbase.api.pages import (
     LARGEUR_DEFAUT,
     LARGEUR_MAX,
@@ -59,6 +60,7 @@ router = APIRouter(prefix="/api/rapports", tags=["rapports"])
 
 def rapport_summary(r: m.Rapport) -> dict[str, Any]:
     ev = r.evaluation or {}
+    apercu = apercu_du_rapport(r)
     return {
         "id": r.id,
         "fichier": r.fichier_source,
@@ -78,6 +80,8 @@ def rapport_summary(r: m.Rapport) -> dict[str, Any]:
         "ocr": r.ocr_utilise,
         "cout_ia": round(r.cout_ia_estime, 5),
         "message": r.message_erreur,
+        "tiers": apercu.tiers,
+        "montant": apercu.montant,
     }
 
 
@@ -102,6 +106,10 @@ class RapportResume(BaseModel):
     ocr: bool
     cout_ia: float
     message: str | None
+    # Read in the document (invoices: supplier and total TTC in euros), so not verified as
+    # long as the report is in review; None = not read, or no such value in this domain.
+    tiers: str | None
+    montant: float | None
 
 
 class ListeRapports(BaseModel):

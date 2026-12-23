@@ -23,6 +23,12 @@ from sqlalchemy.orm import Session
 from diagbase import models as m
 from diagbase import ops
 from diagbase.api.domaines import FiltreDomaine
+from diagbase.api.indicateurs import (
+    IndicateurDomaine,
+    JourActivite,
+    activite_par_jour,
+    indicateur_du_domaine,
+)
 from diagbase.auth import CurrentUser, admin, lecteur
 from diagbase.config import get_settings
 from diagbase.db import get_session
@@ -97,6 +103,9 @@ class TableauDeBord(BaseModel):
     # Silent workers (empty = all fine) and the delay used to decide it, in minutes.
     alertes_workers: list[AlerteWorker]
     alerte_worker_delai_minutes: int
+    # Last 30 days, oldest first, empty days included (issue #231).
+    activite: list[JourActivite]
+    indicateur: IndicateurDomaine | None  # None for « Tous »
 
 
 @router.get("/tableau-de-bord")
@@ -126,6 +135,8 @@ def tableau_de_bord(
         for a in silent_workers(session)
     ]
     data["alerte_worker_delai_minutes"] = alert_delay_minutes(session)
+    data["activite"] = activite_par_jour(session, domaine)
+    data["indicateur"] = indicateur_du_domaine(session, domaine)
     return TableauDeBord.model_validate(data)
 
 
