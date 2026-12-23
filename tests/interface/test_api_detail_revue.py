@@ -113,7 +113,8 @@ def test_score_409_si_evaluation_incoherente(
 ) -> None:
     rapport = session.get(m.Rapport, en_revue["seul"])
     assert rapport is not None and rapport.score_qualite is not None
-    rapport.score_qualite += 7  # stored score no longer matches the stored evaluation
+    # stored score no longer matches the stored evaluation (and stays within 0–100)
+    rapport.score_qualite += 7 if rapport.score_qualite <= 93 else -7
     session.commit()
     r = client.get(f"/api/rapports/{rapport.id}/score", headers=login(client, "lecteur"))
     assert r.status_code == 409

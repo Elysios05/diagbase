@@ -148,6 +148,11 @@ class Rapport(Base):
     # that breaks one, whatever wrote it.
     __table_args__ = (
         CheckConstraint(sql_in("statut", Statut), name="statut"),
+        # The quality engine clamps the score to 0–100 (migration 0018).
+        CheckConstraint(
+            "score_qualite IS NULL OR (score_qualite >= 0 AND score_qualite <= 100)",
+            name="score_qualite",
+        ),
         CheckConstraint(
             "retry_structure >= 0 AND retry_donnees >= 0 AND tokens_entree >= 0"
             " AND tokens_sortie >= 0 AND cout_ia_estime >= 0",
@@ -207,7 +212,9 @@ class Rapport(Base):
     pages_liasse_fin: Mapped[int | None] = mapped_column(Integer)
     # Code of the report's domain (``Domain.code``): set at upload when the domain is chosen,
     # otherwise at extraction; None until then.
-    domaine: Mapped[str | None] = mapped_column(String(32), index=True)
+    # No index of its own: ``ix_rapports_domaine_maj_le`` and ``ix_rapports_domaine_statut``
+    # start with it (the single-column index of 0011 was dropped by 0018).
+    domaine: Mapped[str | None] = mapped_column(String(32))
 
     diagnostics: Mapped[list[Diagnostic]] = relationship(back_populates="rapport")
     liasse: Mapped[Liasse | None] = relationship(back_populates="rapports")
@@ -267,6 +274,8 @@ class Diagnostic(Base):
             "diagnostiqueur_id",
             name="uq_diagnostics_identite",
         ),
+        # Copied from the document type at filing (migration 0018).
+        CheckConstraint(sql_in("archetype", Archetype), name="archetype"),
         # "remplace": superseded by a newer diagnostic of the same report (versement).
         CheckConstraint(sql_in("statut", STATUTS_DIAGNOSTIC), name="statut"),
         # The validity date is computed from the visit date (ValidityRule.compute, months > 0)

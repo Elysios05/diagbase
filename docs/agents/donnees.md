@@ -274,3 +274,16 @@ Volume et variété de la démo ; durées de validité si un type est ajouté.
   - À proposer plus tard : retirer `ix_rapports_domaine`, devenu le début de deux index.
   - Vérifié : empreintes identiques, benchmark identique à `main`, `pytest -m postgres` (PostgreSQL 16
     local) vert.
+- 23 déc : **issue #212, suite de #132** (branche `donnees/issue-212-contraintes-suite`). Décision du chef
+  sur #132 : option A.
+  - Migration `0018_contraintes_suite` (réversible, même traitement SQLite que 0017) :
+    `ck_rapports_score_qualite` (0–100) et `ck_diagnostics_archetype` ; retrait de `ix_rapports_domaine`.
+  - Mesure du retrait (PostgreSQL 16, démo de 1 319 rapports et copie ×10, 184 requêtes réelles,
+    A/B alterné) : aucune requête ne l'utilisait, aucun plan ne change.
+  - Tests : données seulement (mandat du chef) — `archetype="classe"` → `"valeur"` dans deux tests de
+    l'Interface et trois des miens ; score corrompu de ±7 pour rester dans 0–100
+    (`test_api_detail_revue.py`). Aucune assertion des autres équipes modifiée ; dans
+    `test_socle_domaine.py` (à moi), l'index de `domaine` est vérifié comme première colonne d'un index.
+  - `.gitignore` : les CSV des vitrines écrits par la démo dans `data/reference/`.
+  - Vérifié : démo PostgreSQL et démo SQLite migrées / redescendues sans perte, empreintes identiques,
+    benchmark identique à `docs/resultats.md`, `pytest -m postgres` vert. Suite : #134 (pgvector).

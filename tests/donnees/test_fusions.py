@@ -62,7 +62,7 @@ def _diag(
         "type_diagnostic": "DPE",
         "date_visite": date(2024, 3, 1),
         "date_validite": date(2034, 2, 28),
-        "archetype": "classe",
+        "archetype": "valeur",
         "classe": "D",
         "valeur": 212.5,
         "unite": "kWhEP/m2/an",

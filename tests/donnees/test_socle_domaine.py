@@ -120,7 +120,7 @@ def test_une_seule_tete_alembic():
     root = Path(__file__).resolve().parents[2]
     cfg = Config(str(root / "alembic.ini"))
     cfg.set_main_option("script_location", str(root / "alembic"))
-    assert ScriptDirectory.from_config(cfg).get_heads() == ["0017"]
+    assert ScriptDirectory.from_config(cfg).get_heads() == ["0018"]
 
 
 INSERT_RAPPORT = (
@@ -149,7 +149,10 @@ def _montee_descente(url: str) -> None:
             insp = inspect(conn)
             rapports = {c["name"]: c for c in insp.get_columns("rapports")}
             assert rapports["domaine"]["nullable"] is True
-            assert "ix_rapports_domaine" in {i["name"] for i in insp.get_indexes("rapports")}
+            # Indexed: alone since 0011, then as the first column of two indexes (0017, 0018).
+            assert any(
+                i["column_names"][0] == "domaine" for i in insp.get_indexes("rapports")
+            )
             types = {c["name"]: c for c in insp.get_columns("types_diagnostic")}
             assert types["domaine"]["nullable"] is False
             assert conn.execute(text("SELECT domaine FROM rapports")).scalar() == "immobilier"

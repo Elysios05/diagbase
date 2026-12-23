@@ -34,14 +34,23 @@ from diagbase.referentiel import Archetype
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _migration() -> ModuleType:
+def _migration(fichier: str = "0017_contraintes.py") -> ModuleType:
     spec = importlib.util.spec_from_file_location(
-        "migration_0017", ROOT / "alembic" / "versions" / "0017_contraintes.py"
+        f"migration_{fichier[:4]}", ROOT / "alembic" / "versions" / fichier
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def _figees() -> dict[str, list[tuple[str, str]]]:
+    """The constraints frozen by 0017 and 0018, by table."""
+    out: dict[str, list[tuple[str, str]]] = {}
+    for fichier in ("0017_contraintes.py", "0018_contraintes_suite.py"):
+        for table, rules in _migration(fichier).CONSTRAINTS.items():
+            out.setdefault(table, []).extend(rules)
+    return out
 
 
 def _norm(sql: str) -> str:
@@ -136,6 +145,9 @@ VIOLATIONS = [
     ("rapports", "pages_liasse_debut = 3", "ck_rapports_pages_liasse"),
     ("rapports", "liasse_id = NULL", "ck_rapports_pages_liasse"),
     ("diagnostics", "statut = 'archive'", "ck_diagnostics_statut"),
+    ("diagnostics", "archetype = 'classe'", "ck_diagnostics_archetype"),
+    ("rapports", "score_qualite = 101", "ck_rapports_score_qualite"),
+    ("rapports", "score_qualite = -1", "ck_rapports_score_qualite"),
     ("diagnostics", "date_validite = '2024-02-29'", "ck_diagnostics_date_validite"),
     ("diagnostics", "validite_illimitee = true", "ck_diagnostics_validite_illimitee"),
     ("diagnostics", "niveau_confiance = 1.5", "ck_diagnostics_niveau_confiance"),
@@ -178,6 +190,8 @@ def test_les_valeurs_limites_sont_acceptees(session: Session, lignes: dict[str, 
         ("rapports", "liasse_id = NULL, pages_liasse_debut = NULL, pages_liasse_fin = NULL"),
         ("fusions", "annulee_le = CURRENT_TIMESTAMP, annulee_par = 'admin'"),
         ("scores_historique", "score = 0"),
+        ("rapports", "score_qualite = 100"),
+        ("rapports", "score_qualite = 0"),
         ("baux", "duree_mois = 1"),
     ]:
         key, value = lignes[table]
@@ -186,9 +200,10 @@ def test_les_valeurs_limites_sont_acceptees(session: Session, lignes: dict[str, 
 
 
 def test_les_listes_figees_de_la_migration_sont_celles_du_code():
-    """The migration freezes the values; at this revision they are exactly the code's."""
+    """The migrations freeze the values; at this revision they are exactly the code's."""
     mig = _migration()
-    frozen = {name: _norm(cond) for rules in mig.CONSTRAINTS.values() for name, cond in rules}
+    figees = _figees()
+    frozen = {name: _norm(cond) for rules in figees.values() for name, cond in rules}
     models = {
         str(c.name): _norm(str(c.sqltext))
         for table in Base.metadata.tables.values()
@@ -196,7 +211,7 @@ def test_les_listes_figees_de_la_migration_sont_celles_du_code():
         if c.__class__.__name__ == "CheckConstraint"
     }
     assert frozen == models
-    assert set(mig.CONSTRAINTS) == {
+    assert set(figees) == {
         t.name for t in Base.metadata.tables.values()
         if any(c.__class__.__name__ == "CheckConstraint" for c in t.constraints)
     }  # fmt: skip
@@ -205,9 +220,11 @@ def test_les_listes_figees_de_la_migration_sont_celles_du_code():
     assert all(f"'{r.value}'" in frozen["ck_utilisateurs_role"] for r in m.Role)
     assert all(f"'{s.value}'" in frozen["ck_historique_valeurs_source"] for s in m.SourceChangement)
     assert all(f"'{a.value}'" in frozen["ck_types_diagnostic_archetype"] for a in Archetype)
+    assert all(f"'{a.value}'" in frozen["ck_diagnostics_archetype"] for a in Archetype)
     rapports = Base.metadata.tables["rapports"]
     indexes = {i.name: [c.name for c in i.columns] for i in rapports.indexes}
     assert all(indexes[name] == cols for name, cols in mig.INDEXES.items())
+    assert "ix_rapports_domaine" not in indexes  # dropped by 0018
 
 
 # --- Migration 0017 ---------------------------------------------------------------------------
@@ -294,6 +311,7 @@ def _montee_descente(eng: Engine, url: str) -> None:
     with eng.connect() as conn:
         assert _checks(eng) == {}
         assert not set(_index_rapports(eng)) & {"ix_rapports_maj_le", "ix_rapports_domaine_statut"}
+        assert "ix_rapports_domaine" in _index_rapports(eng)
         assert _comptes(conn) == avant
         assert "v_diagnostics_complets" in inspect(conn).get_view_names()
 
@@ -302,7 +320,7 @@ def _montee_descente(eng: Engine, url: str) -> None:
         assert _comptes(conn) == avant
 
 
-def test_migration_0017_sqlite(tmp_path: Path):
+def test_migrations_0017_0018_sqlite(tmp_path: Path):
     url = f"sqlite:///{tmp_path / 'mig.db'}"
     eng = create_engine(url)
     try:
@@ -322,13 +340,16 @@ def test_migration_0017_sqlite(tmp_path: Path):
         eng.dispose()
 
 
-def test_migration_0017_sqlite_refuse_si_les_cles_etrangeres_restent_actives(tmp_path: Path):
+@pytest.mark.parametrize("depart", ["0016", "0017"])
+def test_migrations_0017_0018_sqlite_refuse_si_les_cles_etrangeres_restent_actives(
+    tmp_path: Path, depart: str
+):
     """Inside an open write transaction SQLite ignores ``PRAGMA foreign_keys=OFF``: the migration
     stops with a clear message instead of failing on (or cascading from) the rebuilt tables."""
     from diagbase.db import make_engine
 
     url = f"sqlite:///{tmp_path / 'mig.db'}"
-    _alembic(url, "upgrade", "0016")
+    _alembic(url, "upgrade", depart)
     eng = make_engine(url)  # foreign keys ON, like the application
     try:
         with eng.connect() as conn:
@@ -359,7 +380,7 @@ def base_pg() -> Iterator[str]:
 
 
 @pytest.mark.postgres
-def test_migration_0017_postgres(base_pg: str):
+def test_migrations_0017_0018_postgres(base_pg: str):
     from diagbase.views import READONLY_ROLE
 
     eng = create_engine(base_pg)
@@ -377,8 +398,6 @@ def test_migration_0017_postgres(base_pg: str):
                 assert conn.execute(text(can), {"r": READONLY_ROLE, "t": view}).scalar() is True
             assert conn.execute(text(can), {"r": READONLY_ROLE, "t": "rapports"}).scalar() is False
             n = "SELECT count(*) FROM pg_constraint WHERE contype = 'c' AND conname LIKE 'ck\\_%'"
-            assert conn.execute(text(n)).scalar() == sum(
-                len(v) for v in _migration().CONSTRAINTS.values()
-            )
+            assert conn.execute(text(n)).scalar() == sum(len(v) for v in _figees().values())
     finally:
         eng.dispose()

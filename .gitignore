@@ -15,3 +15,9 @@ test-results/
 # Cache de compilation TypeScript
 *.tsbuildinfo
 *.egg-info/
+
+# Registres de référence des vitrines, écrits par la démo et le benchmark (les CSV de
+# l'immobilier, eux, sont versionnés)
+data/reference/fournisseurs.csv
+data/reference/bailleurs.csv
+data/reference/centres_controle.csv
