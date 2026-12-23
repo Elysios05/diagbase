@@ -110,6 +110,7 @@ diagbase/domaines/
         versement.py    # Pipeline    writes one extraction into the domain tables
         vue.py          # Données     SQL view (versioned) + column descriptions for the AI
         colonnes.py     # Interface   French headings of the view columns
+        tableau.py      # Interface   figure of the domain on the home page (#231)
         questions.py    # Questions   mock translator rules, examples, dictionary and expert columns
         reference.py    # Données     loads the reference CSV files
         demo/           # Données     synthetic generator, layouts, ground truth
@@ -705,6 +706,7 @@ et 1 000 à 1 400 lignes de tests.
 | `modeles.py` | Données | tables SQLAlchemy 2 (`Mapped[...]`) : `fournisseurs`, `ref_fournisseurs`, `factures`, `lignes_facture` |
 | `vue.py` | Données | `VIEW` (`ViewSpec`) : SQL versionné de `v_factures` pour SQLite et PostgreSQL, description de chaque colonne donnée à l'IA |
 | `colonnes.py` | Interface | `COLUMN_LABELS` : intitulé français de chaque colonne de la vue |
+| `tableau.py` | Interface | l'indicateur du domaine sur l'accueil, sur les documents versés ; à inscrire dans `diagbase/api/indicateurs.py` |
 | `questions.py` | Questions | `QUESTIONS` (`QuestionSpec`) : sujet, ~15 exemples, colonnes du dictionnaire, du mode expert et des dates, détecteurs du traducteur mock |
 | `reference.py` | Données | `REFERENCE` (`ReferenceSpec`) : charge `fournisseurs.csv` dans `ref_fournisseurs`, dit si la référence est chargée (sinon le contrôle échoue, fermé par défaut) |
 | `benchmark.py` | Qualité | `BENCHMARK` (`BenchmarkSpec`) : tolérance de comparaison, contrôles des lignes versées, textes du rapport |
