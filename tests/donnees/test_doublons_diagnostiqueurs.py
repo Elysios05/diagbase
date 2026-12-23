@@ -55,7 +55,7 @@ def _diag(session: Session, dq: m.Diagnostiqueur, bien: m.Bien, n: int, type_: s
         diagnostiqueur_id=dq.id,
         type_diagnostic=type_,
         date_visite=date(2024, 3, 1),
-        archetype="classe",
+        archetype="valeur",
         classe="D",
     )
     session.add(diag)

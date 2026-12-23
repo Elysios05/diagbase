@@ -277,7 +277,7 @@ def _diagnostic(
         diagnostiqueur_id=dq.id,
         type_diagnostic=type_,
         date_visite=date(2024, 3, 1),
-        archetype="classe",
+        archetype="valeur",
         classe="D",
     )
     session.add(d)

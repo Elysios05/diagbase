@@ -366,7 +366,7 @@ Règles : on ne modifie **jamais** une migration déjà fusionnée (on en écrit
 `models.py` est un contrat partagé, il passe par une issue au chef de projet ; une PR = modèle + migration +
 test ensemble.
 
-### 7.1 Contraintes de cohérence (migration 0017, #132)
+### 7.1 Contraintes de cohérence (migrations 0017 et 0018, #132, #212)
 
 La base refuse d'elle-même une ligne qui casse une règle **déjà garantie par le code** : un bug ne peut
 plus écrire un statut inconnu ou une page de liasse impossible. Une contrainte ne remplace jamais un
@@ -376,9 +376,9 @@ nommage de `Base` en fait `ck_<table>_statut`.
 
 | Table | Règle |
 |---|---|
-| `rapports` | statut parmi `Statut` ; compteurs de reprise, jetons et coût ≥ 0 ; pages de liasse : les deux ou aucune, seulement avec `liasse_id`, 1 ≤ début ≤ fin |
+| `rapports` | statut parmi `Statut` ; score qualité entre 0 et 100 ; compteurs de reprise, jetons et coût ≥ 0 ; pages de liasse : les deux ou aucune, seulement avec `liasse_id`, 1 ≤ début ≤ fin |
 | `liasses` | au moins une page |
-| `diagnostics` | statut `actif` ou `remplace` ; `date_validite` ≥ `date_visite` ; validité illimitée ⇒ pas de date ; confiance entre 0 et 1 |
+| `diagnostics` | archétype `binaire`, `valeur` ou `composite` ; statut `actif` ou `remplace` ; `date_validite` ≥ `date_visite` ; validité illimitée ⇒ pas de date ; confiance entre 0 et 1 |
 | `types_diagnostic` | archétype `binaire`, `valeur` ou `composite` |
 | `scores_historique` | score entre 0 et 100 ; erreurs bloquantes ≥ 0 |
 | `fusions` | entité `bien` ou `diagnostiqueur` ; annulée = date **et** auteur, ou ni l'un ni l'autre |
@@ -394,7 +394,7 @@ Trois pièges :
 - un `CHECK` laisse passer un résultat **inconnu** (NULL) : `fin >= debut` est vrai… si `fin` est vide. Écrire
   `IS NOT NULL` quand la règle l'exige (voir `ck_rapports_pages_liasse`) ;
 - ajouter une valeur à `Statut`, `Role` ou `SourceChangement` = **nouvelle migration** qui remplace la
-  contrainte (la liste est figée dans 0017) ; un test vérifie qu'elles concordent ;
+  contrainte (la liste est figée dans 0017 ou 0018) ; un test vérifie qu'elles concordent ;
 - sous SQLite, reconstruire une table référencée par d'autres (`rapports`, `types_diagnostic`…) exige de couper
   les clés étrangères (`PRAGMA foreign_keys=OFF`, hors transaction d'écriture) : sinon la suppression de
   l'ancienne table échoue ou efface en cascade les passages et l'historique. Modèle : `0017_contraintes.py`.

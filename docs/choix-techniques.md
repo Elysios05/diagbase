@@ -161,7 +161,7 @@ visiteur non connecté aussi. Le dernier administrateur ne peut pas être rétro
 Décision d'Alexandre (11 déc) : la base vérifie elle-même la cohérence, et on n'ajoute un index
 que s'il fait gagner nettement, mesures à l'appui.
 
-**Contraintes** (migration `0017`, liste dans `docs/modele.md` §7.1) : 25 `CHECK` sur 16 tables
+**Contraintes** (migrations `0017` et `0018`, liste dans `docs/modele.md` §7.1) : 27 `CHECK` sur 16 tables
 des quatre domaines, uniquement pour des règles que le code garantit déjà (statut connu, rôle
 connu, compteurs positifs, pages de liasse cohérentes, validité après la visite, confiance entre
 0 et 1, durée de bail positive…). Une contrainte ne remplace jamais un contrôle qui envoie en
@@ -171,9 +171,8 @@ moteur qualité, pas une contrainte — sinon une validation forcée planterait 
 Écartés pour l'instant : les codes de domaine et de type (le registre grandit, chaque ajout
 demanderait une migration) ; les décisions de revue (vocabulaire de l'équipe Contrôle) ;
 `passages` (reconstruire la table sous SQLite toucherait l'index plein texte, pour une règle
-évidente du découpage). Deux règles prévues sont **en attente** car des tests d'autres équipes
-écrivent des valeurs hors règle : score du rapport entre 0 et 100 (un test le corrompt de +7) et
-archétype d'un diagnostic (des fixtures écrivent `"classe"`) — voir l'issue #132.
+évidente du découpage). Le score du rapport (0 à 100) et l'archétype d'un diagnostic sont arrivés
+avec `0018` (#212), une fois corrigées les données de tests qui écrivaient des valeurs hors règle.
 
 Sous SQLite, ajouter un `CHECK` reconstruit la table (`batch_alter_table`) ; la migration coupe
 les clés étrangères pendant la reconstruction, sinon supprimer l'ancienne `rapports` échoue (lignes
@@ -229,6 +228,11 @@ démo ; un index ne change pas leur plan.
 
 Coût : chaque changement d'état met à jour `maj_le`, donc deux index de plus à tenir à chaque
 transition ; le benchmark (SQLite, 200 documents de l'immobilier) n'en montre pas le coût : 153 s,
-contre 154 s sur `main` sur la même machine. À noter pour plus
-tard : `ix_rapports_domaine` (migration 0011) est désormais le début de deux index et pourrait
-être retiré.
+contre 154 s sur `main` sur la même machine. 
+
+**Index retiré** (`0018`, #212) : `ix_rapports_domaine` (migration 0011), début de
+`ix_rapports_domaine_maj_le` et de `ix_rapports_domaine_statut`. Même méthode que ci-dessus (184
+requêtes réelles, `EXPLAIN ANALYZE` alterné avec et sans l'index, supprimé dans une transaction
+annulée) : aucune requête ne l'utilise, ni sur la démo (1 319 rapports, total 65,0 → 65,8 ms, dans
+le bruit) ni sur la copie ×10 (206,9 → 202,9 ms) ; aucun plan ne change. Un index de moins à tenir
+à chaque dépôt.

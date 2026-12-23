@@ -53,7 +53,7 @@ def _diag(
         diagnostiqueur_id=diagnostiqueur.id,
         type_diagnostic="DPE",
         date_visite=visite,
-        archetype="classe",
+        archetype="valeur",
         classe="D",
     )
     session.add(d)

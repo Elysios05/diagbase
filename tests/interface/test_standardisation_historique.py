@@ -41,7 +41,7 @@ def _rapport_avec_bien(session: Session, n: int, ville: str, dq: m.Diagnostiqueu
             diagnostiqueur_id=dq.id,
             type_diagnostic="DPE",
             date_visite=date(2024, 3, 1),
-            archetype="classe",
+            archetype="valeur",
             classe="D",
         )
     )
