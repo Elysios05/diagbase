@@ -1675,6 +1675,26 @@ progress {
 .assistant-source .excerpt {
   margin-bottom: 0.4rem;
 }
+/* Combined answer (#220): the page of a cited passage, opened in place. */
+.assistant-apercu {
+  margin: 0.4rem 0;
+  max-width: 34rem;
+}
+.assistant-apercu figcaption {
+  margin-top: 0.3rem;
+}
+.assistant-tableau {
+  margin: 0.6rem 0;
+}
+.resultats-requete .numero-ligne {
+  color: var(--petrol);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.resultats-requete tr:focus {
+  outline: 2px solid var(--petrol);
+  outline-offset: -2px;
+}
 .assistant-compact .assistant-question {
   max-width: 100%;
 }

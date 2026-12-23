@@ -195,8 +195,13 @@ def test_written_answer_keeps_only_cited_sentences(engine):
     with TestClient(_app(faux)) as c:
         body = _ask(c, "Que dit le rapport n° 12 sur l'isolation ?")
     assert body["mode"] == "redige" and body["trouve"]
+    # ``lignes``: lines of the table cited, combined answers only (#220); empty here.
     assert body["phrases"] == [
-        {"texte": "Les combles sont isolés en laine de verre sur 20 cm.", "citations": [1]}
+        {
+            "texte": "Les combles sont isolés en laine de verre sur 20 cm.",
+            "citations": [1],
+            "lignes": [],
+        }
     ]
     assert body["message"] == "Les combles sont isolés en laine de verre sur 20 cm."
     assert body["phrases_retirees"] == 1

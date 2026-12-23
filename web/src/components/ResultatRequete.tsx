@@ -23,6 +23,9 @@ type Props = {
   onReformuler: (question: string) => void;
   /** What to export when the server kept no query number (a visitor has no history). */
   exportSansNumero?: DemandeExport;
+  /** Combined answer of the assistant (#220): number the lines L1, L2… (cited by the written
+   *  answer); the value is the prefix of the rows' ids. */
+  idLignes?: string;
 };
 
 /** The answer to a query: what was understood, completeness, rows, export, SQL. */
@@ -31,6 +34,7 @@ export function ResultatRequete({
   onVariantes,
   onReformuler,
   exportSansNumero,
+  idLignes,
 }: Props) {
   const r = reponse;
   const demandeExport =
@@ -74,7 +78,7 @@ export function ResultatRequete({
           )}
         </p>
       )}
-      {r.nb_lignes > 0 && <TableResultat reponse={r} />}
+      {r.nb_lignes > 0 && <TableResultat reponse={r} idLignes={idLignes} />}
       {demandeExport && (
         <div className="actions-ligne" data-aide="questions-export">
           <Export demande={demandeExport} />
@@ -211,13 +215,19 @@ function Variantes({ reponse, onVariantes }: VariantesProps) {
   );
 }
 
-function TableResultat({ reponse: r }: { reponse: ReponseRequete }) {
+/** Id of line `n` (from 1) of a numbered table: the assistant's "[L2]" brings it into view. */
+export function idLigne(prefixe: string, n: number): string {
+  return `${prefixe}-ligne-${n}`;
+}
+
+function TableResultat({ reponse: r, idLignes }: { reponse: ReponseRequete; idLignes?: string }) {
   return (
     <>
       <div className="table-scroll">
         <table className="data resultats-requete">
           <thead>
             <tr>
+              {idLignes && <th scope="col">Ligne</th>}
               {r.colonnes.map((c) => (
                 <th key={c} scope="col">
                   {r.libelles[c] ?? c}
@@ -228,7 +238,12 @@ function TableResultat({ reponse: r }: { reponse: ReponseRequete }) {
           <tbody>
             {r.lignes.slice(0, MAX_LIGNES).map((ligne, i) => (
               // Rows have no id of their own: their position is a stable key for one answer.
-              <tr key={i}>
+              <tr
+                key={i}
+                id={idLignes ? idLigne(idLignes, i + 1) : undefined}
+                tabIndex={idLignes ? -1 : undefined}
+              >
+                {idLignes && <td className="numero-ligne">L{i + 1}</td>}
                 {ligne.map((valeur, j) => (
                   <Cellule
                     key={j}

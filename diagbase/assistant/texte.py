@@ -129,3 +129,28 @@ def extrait(
     shift = len(prefix) - start
     kept = [(d + shift, f + shift) for d, f in spans if d >= start and f <= end]
     return prefix + texte[start:end] + suffix, kept
+
+
+# --- Search terms of a question ----------------------------------------------------------
+
+RAPPORT_RE = re.compile(
+    r"\b(?:rapports?|documents?|dossiers?|pdf)\s+(?:n\s*[°o.]?\s*|numero\s+|no\s+|#\s*)?(\d+)\b"
+)
+
+# Words that say *where* to look rather than *what*: not searched.
+META = racines(
+    "rapport rapports document documents dossier pdf passage passages extrait extraits "
+    "citation observations guide outil diagbase utiliser parle question"
+)
+
+
+def sans_reference(question: str) -> str:
+    """The question without the report reference, for the text search."""
+    return RAPPORT_RE.sub(" ", fold(question))
+
+
+def termes_recherche(question: str) -> str:
+    """The words worth searching (report reference and « where to look » words removed)."""
+    texte = sans_reference(question)
+    kept = [w for w in WORD_RE.findall(texte) if racines(w) and not racines(w) <= META]
+    return " ".join(kept)

@@ -1,9 +1,14 @@
-"""Which part of DiagBase answers a question: the guide, the documents, or SQL.
+"""Which part of DiagBase answers a question: the guide, the documents, SQL, or SQL then the
+documents (« combinée »).
 
 Rules, tried in this order; the first that applies wins and its reason is returned with the
 answer (it is shown to the user):
 
 1. the question names a report (« rapport n° 12 », « document 7 ») → **documents** ;
+1b. it asks what documents say (rule 2) **and** selects documents with figures or criteria
+   (« les DPE classés G à Lyon : que disent leurs recommandations ? »): a count or list is asked,
+   or the translator recognises at least two criteria, and something is left to search in the
+   text once the criteria words are removed → **combinee** (issue #220) ;
 2. it asks what a document says (« que dit », « est-il indiqué », « selon le rapport »,
    « dans les rapports ») → **documents** ;
 3. it asks how to use the tool (« comment », « où trouver », « à quoi sert », « je n'arrive
@@ -23,19 +28,20 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from diagbase.assistant.combinee import est_combinee
+from diagbase.assistant.texte import RAPPORT_RE, sans_reference
 from diagbase.nlsql.choix import domaine_questions
 from diagbase.nlsql.moteur import fold
 from diagbase.nlsql.translator import translate_mock
 
-Route = Literal["aide", "documents", "sql"]
-ROUTES: tuple[Route, ...] = ("aide", "documents", "sql")
+__all__ = ["ROUTES", "Routage", "Route", "router", "sans_reference"]
 
-RAPPORT_RE = re.compile(
-    r"\b(?:rapports?|documents?|dossiers?|pdf)\s+(?:n\s*[°o.]?\s*|numero\s+|no\s+|#\s*)?(\d+)\b"
-)
+Route = Literal["aide", "documents", "sql", "combinee"]
+ROUTES: tuple[Route, ...] = ("aide", "documents", "sql", "combinee")
+
 DOCUMENT_RE = re.compile(
     r"\bque\s+(?:dit|disent|dise|indique\w*|mentionne\w*|precise\w*|contient|contiennent"
-    r"|signale\w*|conclu\w*|recommande\w*)\b"
+    r"|signale\w*|conclu\w*|recommande\w*|preconise\w*|conseille\w*)\b"
     r"|\bqu'(?:indique|est-il\s+(?:ecrit|indique|mentionne|dit))\b"
     r"|\b(?:est-il|sont-ils|est-elle|sont-elles)\s+(?:ecrit|indique|mentionne|signale|note)e?s?\b"
     r"|\b(?:selon|d'apres)\s+(?:le|les|ce|ces)\s+(?:rapports?|documents?|diagnostiqueurs?)\b"
@@ -63,6 +69,9 @@ SQL_RE = re.compile(
 )
 
 
+RAISON_COMBINEE = "la question demande à la fois une sélection chiffrée et le contenu des documents"
+
+
 @dataclass(frozen=True)
 class Routage:
     route: Route
@@ -80,6 +89,8 @@ def router(question: str, domaine: str | None = None) -> Routage:
     rapport_id = int(m.group(1)) if m else None
     if rapport_id is not None:
         return Routage("documents", f"la question cite le rapport n° {rapport_id}", rapport_id)
+    if DOCUMENT_RE.search(q) and est_combinee(question, domaine, liste=bool(SQL_RE.search(q))):
+        return Routage("combinee", RAISON_COMBINEE)
     if DOCUMENT_RE.search(q):
         return Routage("documents", "la question demande ce que disent les documents")
     if AIDE_RE.search(q) or (OUTIL_RE.search(q) and not SQL_RE.search(q)):
@@ -92,8 +103,3 @@ def router(question: str, domaine: str | None = None) -> Routage:
     return Routage(
         "documents", "aucune règle particulière : recherche dans le texte des documents", repli=True
     )
-
-
-def sans_reference(question: str) -> str:
-    """The question without the report reference, for the text search."""
-    return RAPPORT_RE.sub(" ", fold(question))

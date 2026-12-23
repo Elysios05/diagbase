@@ -610,7 +610,7 @@ panneau d'aide (bouton **?**), sur chaque écran.
 
 Tapez une question puis **Demander** (<kbd>Entrée</kbd> ; <kbd>Maj</kbd>+<kbd>Entrée</kbd> passe
 à la ligne). L'assistant ne répond **qu'à partir d'une source**, toujours affichée ; s'il ne
-trouve rien, il le dit. Il cherche à l'un de ces trois endroits, et dit lequel et pourquoi :
+trouve rien, il le dit. Il cherche à l'un de ces quatre endroits, et dit lequel et pourquoi :
 
 - **Documents** : le texte des rapports. Une question qui cite un rapport (« rapport n° 12 »)
   ne cherche que dans celui-ci. Chaque source indique le fichier, le type de diagnostic et la
@@ -618,11 +618,29 @@ trouve rien, il le dit. Il cherche à l'un de ces trois endroits, et dit lequel 
   et un rapport à revoir) **sur la page du passage, encadré en pointillés** ;
 - **Aide** : les sections de ce guide, avec un lien vers la section ;
 - **Chiffres** : la question est traduite en requête comme sur **Interroger** (tableau, SQL
-  affiché) ; **Ouvrir dans Questions** la reprend avec toutes les options.
+  affiché) ; **Ouvrir dans Questions** la reprend avec toutes les options ;
+- **Chiffres + documents** : la question choisit des documents **et** demande ce qu'ils disent
+  (« Les DPE classés G à Valbrune : que disent leurs recommandations ? »). La sélection est faite
+  d'abord par une requête (tableau numéroté L1, L2…, SQL affiché), puis les passages sont
+  cherchés **uniquement dans les documents de ce tableau** ; chaque source dit de quelle ligne du
+  tableau vient son document. Si aucun document ne correspond, ou si leur texte ne parle pas de
+  ce que vous cherchez, l'assistant le dit.
 
-Si l'endroit choisi ne convient pas, cliquez sur **Documents**, **Aide** ou **Chiffres** sous la
-réponse : la même question y est posée. Quand une réponse est rédigée, chaque phrase est suivie
-des numéros de ses sources (cliquez pour les voir) ; une phrase sans source est retirée.
+![Chiffres + documents](captures/react/assistant-combinee-bureau.png)
+
+Si l'endroit choisi ne convient pas, cliquez sur **Documents**, **Aide**, **Chiffres** ou
+**Chiffres + documents** sous la réponse : la même question y est posée. Quand une réponse est rédigée, chaque phrase est suivie
+des numéros de ses sources (cliquez pour les voir) : **[2]** pour un passage, **[L2]** pour une
+ligne du tableau ; une phrase sans source est retirée. Sans clé d'IA, l'assistant ne rédige
+pas : il montre le tableau et les passages.
+
+**Voir dans la page**, sous un passage, ouvre sur place la page du PDF avec le passage encadré
+en pointillés ; **Masquer la page** la referme.
+
+La recherche dans le texte trouve les mots de la question (« isolés » trouve « isolation »).
+Quand la recherche par le sens est active (c'est le cas dans l'installation Docker), elle
+reclasse aussi les passages proches par le sens ; elle ne répond jamais seule : sans mot de la
+question dans les documents, l'assistant dit qu'il ne trouve pas.
 
 La conversation reste affichée tant que vous restez sur la page ; rien n'est enregistré.
 

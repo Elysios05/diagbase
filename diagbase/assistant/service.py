@@ -2,7 +2,9 @@
 
 * ``aide``: sections of the user guide, with a link to the section;
 * ``documents``: passages of the reports (report, page, link to the zone);
-* ``sql``: the existing question module (:func:`diagbase.nlsql.service.ask`), SQL shown.
+* ``sql``: the existing question module (:func:`diagbase.nlsql.service.ask`), SQL shown;
+* ``combinee``: SQL first, then the passages of the documents behind the table only, and an
+  answer written from both (issue #220, see ``combinee``).
 
 Without an AI key the answer is the (up to) three best sources, highlighted. With a key the AI
 writes a short answer from those sources; every kept sentence cites them (see ``redaction``).
@@ -18,6 +20,7 @@ from typing import Any, Literal
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
+from diagbase.assistant import combinee
 from diagbase.assistant.guide import Section, chercher_sections
 from diagbase.assistant.passages import FiltresPassages, PassageTrouve, RecherchePassages
 from diagbase.assistant.redaction import (
@@ -25,13 +28,17 @@ from diagbase.assistant.redaction import (
     Phrase,
     Redacteur,
     SourceNumerotee,
+    TableauNumerote,
     phrases_citees,
 )
-from diagbase.assistant.routage import Routage, Route, router, sans_reference
-from diagbase.assistant.texte import WORD_RE, extrait, racines
+from diagbase.assistant.routage import Routage, Route, router
+from diagbase.assistant.texte import extrait, racines, termes_recherche
 from diagbase.config import Settings
 from diagbase.models import Rapport, Statut
+from diagbase.nlsql.choix import domaine_questions
 from diagbase.nlsql.service import Reponse, ask
+
+__all__ = ["ReponseAssistant", "SourceAssistant", "repondre", "termes_recherche"]
 
 log = logging.getLogger(__name__)
 
@@ -44,12 +51,26 @@ EXTRAITS_GUIDE = "Voici les sections du guide utilisateur les plus proches de vo
 QUESTION_VIDE = "Posez une question."
 REPLI_GUIDE = "Voici les sections du guide utilisateur les plus proches."
 RAISON_REPLI = "rien trouvé dans les documents : recherche dans le guide utilisateur"
-
-# Words that say *where* to look rather than *what*: not searched.
-META = racines(
-    "rapport rapports document documents dossier pdf passage passages extrait extraits "
-    "citation observations guide outil diagbase utiliser parle question"
+# Combined answer (#220).
+COMBINEE_TROUVE = (
+    "Voici le tableau des documents retenus et les passages de leur texte les plus proches de "
+    "votre question."
 )
+COMBINEE_AUCUN_DOCUMENT = (
+    "Aucun document ne correspond à ces critères : rien à chercher dans leur texte."
+)
+COMBINEE_SANS_LIEN = (
+    "Je ne peux pas relier ce résultat à des documents précis : voici le tableau seul."
+)
+COMBINEE_SANS_TERMES = "Précisez ce que vous cherchez dans le texte des documents retenus."
+# Lines of the table sent to the AI (the screen shows them all).
+MAX_LIGNES_IA = 20
+
+
+def combinee_pas_trouve(nb_documents: int) -> str:
+    if nb_documents == 1:
+        return "Je ne trouve pas cette information dans le texte du document retenu."
+    return f"Je ne trouve pas cette information dans le texte des {nb_documents} documents retenus."
 
 
 @dataclass
@@ -65,6 +86,8 @@ class SourceAssistant:
     passage_id: int | None = None
     zones: list[dict[str, Any]] | None = None
     texte: str = ""
+    # Combined answer: the lines of the table that come from the same document.
+    lignes: list[int] = field(default_factory=list)
 
 
 @dataclass
@@ -81,13 +104,8 @@ class ReponseAssistant:
     phrases: list[Phrase] = field(default_factory=list)
     phrases_retirees: int = 0
     requete: Reponse | None = None
-
-
-def termes_recherche(question: str) -> str:
-    """The words worth searching (report reference and « where to look » words removed)."""
-    texte = sans_reference(question)
-    kept = [w for w in WORD_RE.findall(texte) if racines(w) and not racines(w) <= META]
-    return " ".join(kept)
+    # Combined answer: how many documents the SQL kept (the passages come from them only).
+    nb_documents: int | None = None
 
 
 def _lien_passage(p: PassageTrouve, statut: str | None, peut_reviser: bool) -> str:
@@ -145,19 +163,40 @@ def _sources_guide(sections: list[Section], termes: str) -> list[SourceAssistant
     return out
 
 
+def _titre_ia(s: SourceAssistant) -> str:
+    if not s.lignes:
+        return s.titre
+    lignes = ", ".join(f"L{n}" for n in s.lignes)
+    return f"{s.titre} (document des lignes {lignes} du tableau)"
+
+
+def _tableau_ia(requete: Reponse | None) -> TableauNumerote | None:
+    if requete is None or requete.resultat is None:
+        return None
+    r = requete.resultat
+    return TableauNumerote(r.colonnes, [list(x) for x in r.lignes[:MAX_LIGNES_IA]], r.nb_lignes)
+
+
 def _rediger(rep: ReponseAssistant, question: str, redacteur: Redacteur | None) -> ReponseAssistant:
     """With a key: keep only the cited sentences; on any problem, show the sources instead."""
     if redacteur is None or not rep.sources:
         return rep
-    numerotees = [SourceNumerotee(s.numero, s.titre, s.texte or s.extrait) for s in rep.sources]
+    numerotees = [
+        SourceNumerotee(s.numero, _titre_ia(s), s.texte or s.extrait) for s in rep.sources
+    ]
+    tableau = _tableau_ia(rep.requete) if rep.route == "combinee" else None
     try:
-        texte = redacteur(question, numerotees)
+        if tableau is None:
+            texte = redacteur(question, numerotees)
+        else:
+            texte = redacteur(question, numerotees, tableau)
     except Exception as e:  # provider down, bad key, timeout…: the sources stay shown
         log.warning("assistant: rédaction impossible (%s)", type(e).__name__)
         return rep
     if AUCUNE_REPONSE in texte:
         return rep
-    phrases, retirees = phrases_citees(texte, len(rep.sources))
+    nb_lignes = len(tableau.lignes) if tableau is not None else 0
+    phrases, retirees = phrases_citees(texte, len(rep.sources), nb_lignes)
     rep.phrases_retirees = retirees
     if phrases:
         rep.mode = "redige"
@@ -194,6 +233,12 @@ def repondre(
             question, routage.route, routage.raison, "extraits", False, QUESTION_VIDE
         )
 
+    if routage.route == "combinee":
+        return _repondre_combinee(
+            session, engine, question, routage, utilisateur, peut_reviser, settings, recherche,
+            redacteur, domaine,
+        )  # fmt: skip
+
     if routage.route == "sql":
         requete = ask(session, engine, question, utilisateur, settings, domaine=domaine)
         message = (requete.reformulation if requete.ok else requete.motif) or ""
@@ -226,4 +271,52 @@ def repondre(
         trouve if sources else vide,
         sources=sources,
     )
+    return _rediger(rep, question, redacteur)
+
+
+def _repondre_combinee(
+    session: Session,
+    engine: Engine,
+    question: str,
+    routage: Routage,
+    utilisateur: str,
+    peut_reviser: bool,
+    settings: Settings,
+    recherche: RecherchePassages,
+    redacteur: Redacteur | None,
+    domaine: str | None,
+) -> ReponseAssistant:
+    """SQL first (guard, read-only), then the passages of the documents behind the table."""
+    requete = ask(session, engine, question, utilisateur, settings, domaine=domaine)
+
+    def reponse(trouve: bool, message: str, **champs: Any) -> ReponseAssistant:
+        return ReponseAssistant(
+            question, "combinee", routage.raison, "extraits", trouve, message,
+            requete=requete, **champs,
+        )  # fmt: skip
+
+    if not requete.ok or requete.resultat is None or requete.sql is None:
+        return reponse(False, requete.motif or "")
+    res = requete.resultat
+    view = domaine_questions(domaine).view.name
+    retenus = combinee.documents_retenus(
+        engine, settings, requete.sql, view, res.colonnes, res.lignes
+    )
+    if retenus is None:
+        return reponse(False, COMBINEE_SANS_LIEN)
+    nb = len(retenus.rapport_ids)
+    if not nb:
+        return reponse(False, COMBINEE_AUCUN_DOCUMENT, nb_documents=0)
+    termes = combinee.termes_contenu(question, domaine, requete.sql)
+    if not termes:
+        return reponse(False, COMBINEE_SANS_TERMES, nb_documents=nb)
+    filtres = FiltresPassages(rapport_ids=tuple(retenus.rapport_ids))
+    trouves = recherche(session, termes, combinee.CANDIDATS, filtres)
+    passages = combinee.diversifier(trouves, combinee.NB_PASSAGES)
+    sources = _sources_passages(session, passages, peut_reviser)
+    for s in sources:
+        s.lignes = list(retenus.lignes.get(s.rapport_id or 0, []))
+    if not sources:
+        return reponse(False, combinee_pas_trouve(nb), nb_documents=nb)
+    rep = reponse(True, COMBINEE_TROUVE, sources=sources, nb_documents=nb)
     return _rediger(rep, question, redacteur)

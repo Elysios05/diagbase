@@ -1,6 +1,7 @@
 // Assistant (issue #156): route and reason, sources (file, type, page, highlighted words, link
 // to the passage), route change, written answer with clickable citations, SQL answer, help
-// panel, and the conversation kept on the page.
+// panel, and the conversation kept on the page. Combined answer (#220): numbered table, written
+// answer citing table lines and passages, passage opened framed on its page.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReponseAssistant, ReponseRequete, SourceAssistant } from "../api/client";
@@ -24,6 +25,7 @@ function source(over: Partial<SourceAssistant> = {}): SourceAssistant {
     zones: [],
     fichier: "termites_0007.pdf",
     type_diagnostic: "TERMITES",
+    lignes: [],
     ...over,
   };
 }
@@ -170,7 +172,9 @@ describe("Assistant", () => {
       reponse({
         mode: "redige",
         message: "Aucun indice de termites n'a été relevé.",
-        phrases: [{ texte: "Aucun indice de termites n'a été relevé.", citations: [1, 2] }],
+        phrases: [
+          { texte: "Aucun indice de termites n'a été relevé.", citations: [1, 2], lignes: [] },
+        ],
         phrases_retirees: 1,
         sources: [source(), source({ numero: 2, fichier: "termites_0008.pdf", passage_id: 46 })],
       }),
@@ -205,6 +209,103 @@ describe("Assistant", () => {
     expect(screen.getByRole("link", { name: "Ouvrir dans Questions" })).toHaveAttribute(
       "href",
       "/questions?q=Combien+de+DPE+F+ou+G+%3F&requete=9",
+    );
+  });
+
+  it("chiffres + documents : tableau numéroté, réponse qui cite lignes et passages", async () => {
+    const tableau: ReponseRequete = {
+      ...REQUETE,
+      sql: "SELECT diagnostic_id, ville, classe FROM v_diagnostics_complets WHERE classe = 'G'",
+      reformulation: "J'ai compris : Diagnostics — DPE, de classe énergie G, à Valbrune.",
+      colonnes: ["diagnostic_id", "ville", "classe"],
+      libelles: { diagnostic_id: "N°", ville: "Ville", classe: "Classe" },
+      lignes: [
+        [3, "Valbrune", "G"],
+        [5, "Valbrune", "G"],
+      ],
+      nb_lignes: 2,
+    };
+    serveur(
+      reponse({
+        route: "combinee",
+        mode: "redige",
+        raison: "la question demande à la fois une sélection chiffrée et le contenu des documents",
+        message: "Deux DPE sont classés G. Il faut isoler les combles.",
+        phrases: [
+          { texte: "Deux DPE sont classés G.", citations: [], lignes: [1, 2] },
+          { texte: "Il faut isoler les combles.", citations: [1], lignes: [] },
+        ],
+        sources: [
+          source({
+            extrait: "Recommandations : isoler les combles perdus.",
+            surlignes: [[0, 15]],
+            lignes: [2],
+            zones: [
+              {
+                page: 2,
+                x0: 59.5,
+                top: 84.2,
+                x1: 297.5,
+                bottom: 168.4,
+                largeur_page: 595,
+                hauteur_page: 842,
+              },
+            ],
+          }),
+        ],
+        requete: tableau,
+        nb_documents: 2,
+      }),
+    );
+    renderApp("/assistant");
+    demander("Les DPE G à Valbrune : que disent leurs recommandations ?");
+    expect(
+      await screen.findByText(/J'ai cherché dans la base, puis le texte des documents retenus/),
+    ).toBeInTheDocument();
+    // The table, lines numbered; [L2] brings line 2 into view.
+    expect(screen.getByRole("columnheader", { name: "Ligne" })).toBeInTheDocument();
+    const phrase = screen.getByText(/Deux DPE sont classés G/);
+    fireEvent.click(within(phrase).getByRole("button", { name: "Voir la ligne 2 du tableau" }));
+    const ligne2 = screen.getByRole("cell", { name: "L2" }).closest("tr");
+    expect(ligne2).toHaveFocus();
+    expect(screen.getByText("Passages cherchés uniquement dans les 2 documents retenus par la requête.")).toBeInTheDocument();
+    // The source says which line it comes from, and opens framed on its page.
+    const src = within(screen.getByRole("list", { name: "Sources" })).getByRole("listitem");
+    expect(src).toHaveTextContent("Document de la ligne L2 du tableau");
+    fireEvent.click(within(src).getByRole("button", { name: "Voir dans la page" }));
+    expect(within(src).getByRole("img", { name: "Page 2 du rapport n° 7" })).toHaveAttribute(
+      "src",
+      "/api/rapports/7/pages/2",
+    );
+    const zone = within(src).getByTestId("zone-passage");
+    expect(zone).toHaveStyle({ left: "10%", top: "10%", width: "40%", height: "10%" });
+    expect(within(src).getByText("Passage encadré en pointillés, page 2.")).toBeInTheDocument();
+    fireEvent.click(within(src).getByRole("button", { name: "Masquer la page" }));
+    expect(within(src).queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("chiffres + documents sans passage : le tableau et le message, sans source", async () => {
+    serveur(
+      reponse({
+        route: "combinee",
+        trouve: false,
+        message: "Je ne trouve pas cette information dans le texte des 2 documents retenus.",
+        sources: [],
+        requete: { ...REQUETE, reformulation: "Nombre de DPE classés G." },
+        nb_documents: 2,
+      }),
+    );
+    renderApp("/assistant");
+    demander("Combien de DPE G, et que disent-ils de la piscine ?");
+    expect(
+      await screen.findByText("Je ne trouve pas cette information dans le texte des 2 documents retenus."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Nombre de DPE classés G.")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Sources" })).not.toBeInTheDocument();
+    // The route can be chosen by hand too.
+    expect(screen.getByRole("button", { name: "Chiffres + documents" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
   });
 
