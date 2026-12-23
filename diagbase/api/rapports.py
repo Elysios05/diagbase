@@ -22,6 +22,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
+from diagbase.api import depot_lot, export_listes
 from diagbase.api.detail_generique import ChampDocument, ListeDocument, detail_generique
 from diagbase.api.documents import (
     ACCEPT,
@@ -43,7 +44,7 @@ from diagbase.api.pages import (
     rendre_page,
 )
 from diagbase.auth import CurrentUser, admin, lecteur, relecteur
-from diagbase.config import get_settings
+from diagbase.config import Settings, get_settings
 from diagbase.db import get_session
 from diagbase.domaines import all_types
 from diagbase.historique import lister_historique
@@ -155,6 +156,9 @@ class LimitesDepot(BaseModel):
     accept: str
     taille_max_mo: int
     dossier_surveille: str
+    # Batch deposit (issue #215): .zip archives, cap per sending.
+    taille_max_archive_mo: int
+    max_documents: int
 
 
 def _refus(name: str, message: str) -> ResultatDepot:
@@ -176,7 +180,9 @@ def _too_large(name: str) -> str:
 
 @router.post("")
 async def deposer(
-    fichiers: list[UploadFile] = File(...),
+    fichiers: list[UploadFile] = File(
+        ..., description="Documents (PDF, .docx) ou archives .zip qui en contiennent."
+    ),
     # Optional (P2-0b, docs/domaines.md §5): fixes the domain of every file sent and limits the
     # type detection to it; without it the domain is detected.
     domaine: str | None = Form(
@@ -185,59 +191,94 @@ async def deposer(
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(relecteur),
 ) -> ReponseDepot:
+    """Deposit files: one result per document, in order. A .zip archive is opened and each
+    document in it gets its own result (``fichier`` = « archive.zip › chemin »), issue #215."""
     try:
         check_domain(domaine)
     except DepotRefuse as exc:
         raise HTTPException(400, str(exc)) from exc
     settings = get_settings()
-    resultats = []
+    resultats: list[ResultatDepot] = []
+    nb_documents = 0
+
+    def deposer_un(el: depot_lot.Element) -> None:
+        nonlocal nb_documents
+        if el.refus is not None or el.contenu is None:
+            resultats.append(_refus(el.affiche, el.refus or _too_large(el.affiche)))
+            return
+        if nb_documents >= depot_lot.MAX_DOCUMENTS:
+            resultats.append(_refus(el.affiche, depot_lot.refus_limite(el.affiche)))
+            return
+        nb_documents += 1
+        resultats.append(_deposer_contenu(session, el, user.login, settings, domaine))
+
     for f in fichiers:
         name = f.filename or "rapport.pdf"
+        if depot_lot.est_archive(f.file):
+            if f.size is not None and f.size > depot_lot.MAX_ARCHIVE:
+                resultats.append(_refus(name, _archive_too_large(name)))
+                continue
+            for el in depot_lot.deplier(name, f.file):
+                deposer_un(el)
+            continue
         # Refuse an oversized file before reading it into memory (deposit() checks again).
         if f.size is not None and f.size > MAX_SIZE:
             resultats.append(_refus(name, _too_large(name)))
             continue
-        content = await f.read()
-        try:
-            res = deposit(session, name, content, user.login, settings, domaine)
-            session.commit()
-        except DepotRefuse as exc:
-            session.rollback()
-            resultats.append(_refus(name, str(exc)))
-            continue
-        # model_validate checks that the pipeline's action is one of the documented values.
-        resultats.append(
-            ResultatDepot.model_validate(
-                {
-                    "fichier": name,
-                    "action": res.action,
-                    "rapport_id": res.rapport.id,
-                    "message": res.message,
-                    "nb_rapports": res.nb_rapports,
-                    "rapport_ids": [r.id for r in res.rapports],
-                    "rapports": [
-                        RapportDepose(
-                            id=r.id,
-                            type=r.type_detecte,
-                            page_debut=r.pages_liasse_debut,
-                            page_fin=r.pages_liasse_fin,
-                        )
-                        for r in res.rapports
-                    ],
-                    "liasse_id": res.liasse.id if res.liasse is not None else None,
-                }
-            )
-        )
+        deposer_un(depot_lot.Element(name, name, contenu=await f.read()))
     return ReponseDepot(resultats=resultats)
+
+
+def _archive_too_large(name: str) -> str:
+    return f"« {name} » dépasse {depot_lot.MAX_ARCHIVE // depot_lot.MO} Mo"
+
+
+def _deposer_contenu(
+    session: Session,
+    el: depot_lot.Element,
+    login: str,
+    settings: Settings,
+    domaine: str | None,
+) -> ResultatDepot:
+    assert el.contenu is not None
+    try:
+        res = deposit(session, el.nom, el.contenu, login, settings, domaine)
+        session.commit()
+    except DepotRefuse as exc:
+        session.rollback()
+        return _refus(el.affiche, str(exc))
+    # model_validate checks that the pipeline's action is one of the documented values.
+    return ResultatDepot.model_validate(
+        {
+            "fichier": el.affiche,
+            "action": res.action,
+            "rapport_id": res.rapport.id,
+            "message": res.message,
+            "nb_rapports": res.nb_rapports,
+            "rapport_ids": [r.id for r in res.rapports],
+            "rapports": [
+                RapportDepose(
+                    id=r.id,
+                    type=r.type_detecte,
+                    page_debut=r.pages_liasse_debut,
+                    page_fin=r.pages_liasse_fin,
+                )
+                for r in res.rapports
+            ],
+            "liasse_id": res.liasse.id if res.liasse is not None else None,
+        }
+    )
 
 
 @router.get("/limites-depot")
 def limites_depot(_u: CurrentUser = Depends(relecteur)) -> LimitesDepot:
     return LimitesDepot(
         formats=list(ACCEPTED_FORMATS.values()),
-        accept=ACCEPT,
+        accept=ACCEPT + ",application/zip,.zip",
         taille_max_mo=MAX_SIZE // (1024 * 1024),
         dossier_surveille=str(get_settings().inbox_dir),
+        taille_max_archive_mo=depot_lot.MAX_ARCHIVE // depot_lot.MO,
+        max_documents=depot_lot.MAX_DOCUMENTS,
     )
 
 
@@ -275,6 +316,66 @@ def lister(
         compteurs={s: counts.get(s.value, 0) for s in m.Statut},
         rapports=[RapportResume(**rapport_summary(r)) for r in session.scalars(q).all()],
     )
+
+
+COLONNES_SUIVI = [
+    "N°",
+    "Fichier",
+    "Domaine",
+    "Type",
+    "État",
+    "Score",
+    "Désaccords",
+    "Déposé le",
+    "Déposé par",
+    "Mis à jour le",
+    "Message",
+]
+
+
+@router.get("/export", response_model=None, responses=export_listes.REPONSE_FICHIER)
+def exporter_suivi(
+    domaine: FiltreDomaine,
+    statut: str | None = None,
+    format: export_listes.FormatExport = Query("csv"),
+    session: Session = Depends(get_session),
+    user: CurrentUser = Depends(lecteur),
+) -> Response:
+    """The follow-up list as a CSV or Excel file, with the same filters (state, domain)."""
+    if statut and _statut(statut) is None:
+        raise HTTPException(400, f"État inconnu : « {statut} ».")
+    q = select(m.Rapport).order_by(m.Rapport.maj_le.desc(), m.Rapport.id.desc())
+    if statut:
+        q = q.where(m.Rapport.statut == statut)
+    if domaine:
+        q = q.where(m.Rapport.domaine == domaine)
+    rapports = list(session.scalars(q.limit(export_listes.MAX_LIGNES_EXPORT + 1)))
+    tronque = len(rapports) > export_listes.MAX_LIGNES_EXPORT
+    lignes = []
+    for r in rapports[: export_listes.MAX_LIGNES_EXPORT]:
+        s = rapport_summary(r)
+        lignes.append(
+            [
+                s["id"],
+                s["fichier"],
+                export_listes.libelle_domaine(s["domaine"]),
+                export_listes.libelle_type(s["type"]),
+                export_listes.libelle_statut(s["statut"]),
+                s["score"],
+                s["nb_desaccords"],
+                export_listes.date_fr(s["depose_le"]),
+                s["depose_par"] or "",
+                export_listes.date_fr(s["maj_le"]),
+                s["message"] or "",
+            ]
+        )
+    provenance = {
+        "liste": "Suivi des rapports",
+        "domaine": export_listes.libelle_domaine(domaine) or "Tous",
+        "état": export_listes.libelle_statut(statut) if statut else "Tous",
+        "par": user.login,
+    }
+    return export_listes.fichier(COLONNES_SUIVI, lignes, format, "suivi", provenance, tronque)
 
 
 def _get(session: Session, rapport_id: int) -> m.Rapport:

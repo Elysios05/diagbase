@@ -43,9 +43,11 @@ def test_limites_annoncees(client: TestClient) -> None:
     assert body["formats"] == ["PDF", "Word (.docx)"]
     assert body["accept"] == (
         "application/pdf,.pdf,"
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,"
+        "application/zip,.zip"
     )
     assert body["taille_max_mo"] == 50
+    assert body["taille_max_archive_mo"] == 200 and body["max_documents"] == 200
     assert body["dossier_surveille"]
 
 
