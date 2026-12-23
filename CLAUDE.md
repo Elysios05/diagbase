@@ -46,7 +46,7 @@ demander d'abord.
 | Équipe | Fichiers | Spec | Brief |
 |---|---|---|---|
 | Chef de projet | `diagbase/main.py`, `config.py`, `bootstrap.py`, `cli.py`, `domaines/__init__.py`, `domaines/contrat.py`, `domaines/<code>/__init__.py`, `pyproject.toml`, `tests/conftest.py`, `tests/factories.py`, `CLAUDE.md`, `README.md`, `docs/` (hors `docs/qa/`, `resultats.md`) | tout | `docs/agents/chef.md` |
-| Données | `diagbase/models.py`, `db.py`, `passages.py`, `historique.py`, `fusions.py`, `sauvegarde.py`, `doublons_diagnostiqueurs.py`, `views.py`, `referentiel.py`, `demo_seed.py`, `diagbase/demo/`, `domaines/<code>/types.py`, `domaines/<code>/vue.py`, `domaines/<code>/reference.py`, `domaines/<code>/modeles.py`, `domaines/<code>/demo/`, `alembic/`, `data/`, `scripts/generer_demo.py` | §2, démo | `docs/agents/donnees.md` |
+| Données | `diagbase/models.py`, `db.py`, `passages.py`, `vecteurs.py`, `historique.py`, `fusions.py`, `sauvegarde.py`, `doublons_diagnostiqueurs.py`, `views.py`, `referentiel.py`, `demo_seed.py`, `diagbase/demo/`, `domaines/<code>/types.py`, `domaines/<code>/vue.py`, `domaines/<code>/reference.py`, `domaines/<code>/modeles.py`, `domaines/<code>/demo/`, `alembic/`, `data/`, `scripts/generer_demo.py` | §2, démo | `docs/agents/donnees.md` |
 | Extraction | `diagbase/extraction/`, `domaines/<code>/schemas.py`, `domaines/<code>/extraction.py` | §3 | `docs/agents/extraction.md` |
 | Pipeline | `diagbase/pipeline/`, `domaines/<code>/versement.py` | §4 | `docs/agents/pipeline.md` |
 | Contrôle | `diagbase/quality/`, `diagbase/review/`, `normalisation.py`, `unites.py`, `domaines/<code>/controle.py` | §5, §6 | `docs/agents/controle.md` |
