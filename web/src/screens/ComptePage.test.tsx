@@ -8,6 +8,7 @@ const LECTRICE = {
   role: "lecteur",
   authentifie: true,
   mdp_a_changer: false,
+  connexion_requise: false,
 };
 
 function remplir(actuel: string, nouveau: string, confirmation: string) {

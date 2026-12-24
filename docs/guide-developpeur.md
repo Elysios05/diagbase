@@ -82,7 +82,8 @@ L'index plein texte des documents (passages) se reconstruit avec `diagbase passa
 | `DIAGBASE_EMBEDDINGS_MODEL` | vide | modèle de la recherche par le sens (vide : mots seuls ; renseigné dans `docker-compose.yml`) |
 | `DIAGBASE_WEBHOOKS_URL_INTERNES` | `false` | autorise les webhooks vers une adresse interne |
 | `DIAGBASE_EMBEDDED_WORKER` | `false` | workers dans le processus web (démo) |
-| `DIAGBASE_SECRET_KEY` | à changer | signature des sessions |
+| `DIAGBASE_SECRET_KEY` | vide | signature des sessions ; vide, une clé aléatoire est créée une fois dans `DIAGBASE_DATA_DIR/cle_session` |
+| `DIAGBASE_ACCES_ANONYME` | `true` | `false` : un compte est obligatoire, même pour consulter |
 | `DIAGBASE_AUTH_TRUST_HEADER` | `false` | faire confiance à `X-Utilisateur` (derrière un proxy authentifiant uniquement) |
 | `DIAGBASE_OCR_ENABLED`, `DIAGBASE_OCR_LANG` | `true`, `fra` | OCR de repli |
 | `DIAGBASE_OCR_LECTURES_PARALLELES` | nombre de CPU, au plus 3 | lectures tesseract d'une même page menées en parallèle (#109) |

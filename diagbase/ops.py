@@ -553,8 +553,17 @@ def standardise(
 # --- Backup -------------------------------------------------------------------------
 
 
+# Never written in the JSON export: they would open accounts or forge webhooks.
+SECRETS_MASQUES = {
+    ("utilisateurs", "mot_de_passe_hash"),
+    ("webhooks", "secret"),
+    ("jetons_mcp", "empreinte"),
+}
+
+
 def backup(session: Session) -> dict[str, Any]:
-    """Portable JSON dump of every table (use pg_dump for production backups)."""
+    """Portable JSON dump of every table, without the secrets (use ``diagbase sauvegarder`` for
+    a backup that can be restored)."""
 
     def ser(v: Any) -> Any:
         if isinstance(v, datetime | date):
@@ -564,7 +573,10 @@ def backup(session: Session) -> dict[str, Any]:
     out: dict[str, Any] = {"genere_le": utcnow().isoformat(), "tables": {}}
     for table in m.Base.metadata.sorted_tables:
         rows = session.execute(table.select()).mappings().all()
-        out["tables"][table.name] = [{k: ser(v) for k, v in r.items()} for r in rows]
+        out["tables"][table.name] = [
+            {k: None if (table.name, k) in SECRETS_MASQUES else ser(v) for k, v in r.items()}
+            for r in rows
+        ]
     insp = inspect(session.get_bind())
     out["vues"] = insp.get_view_names()
     json.dumps(out)  # fail early if something is not serialisable

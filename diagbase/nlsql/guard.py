@@ -72,6 +72,53 @@ FORBIDDEN_FUNCTIONS: frozenset[str] = frozenset(
         "version",
         "currentversion",
         "sqlite_version",
+        # Can fill the memory of the server with one short query.
+        "repeat",
+        "lpad",
+        "rpad",
+        "pad",
+        "space",
+        "format",
+        "printf",
+        "generate_series",
+        "generateseries",
+        "explodinggenerateseries",
+        # Say something about the server or the account.
+        "currentuser",
+        "current_user",
+        "sessionuser",
+        "session_user",
+        "currentschema",
+        "current_schema",
+        "currentdatabase",
+        "current_database",
+        "currentrole",
+        "current_role",
+        "currentcatalog",
+        "current_catalog",
+    }
+)
+# Functions that sqlglot does not know by itself are only accepted when listed here (the known
+# ones are standard SQL: aggregates, text, dates, numbers).
+ALLOWED_UNKNOWN_FUNCTIONS: frozenset[str] = frozenset(
+    {
+        "age",
+        "btrim",
+        "char_length",
+        "date_part",
+        "instr",
+        "isfinite",
+        "julianday",
+        "make_date",
+        "median",
+        "num_nonnulls",
+        "num_nulls",
+        "strpos",
+        "to_number",
+        "total",
+        "typeof",
+        "unaccent",
+        "unixepoch",
     }
 )
 # Any function whose name starts with one of these prefixes is refused.
@@ -253,12 +300,16 @@ def _check_node(node: Any, cte_names: set[str], view: str) -> None:
         raise _Refus("SELECT … INTO est interdit : aucune table ne peut être créée ou remplie.")
     if isinstance(node, exp.Lock):
         raise _Refus("Les verrous (FOR UPDATE / FOR SHARE) sont interdits en lecture seule.")
+    if isinstance(node, exp.With) and node.args.get("recursive"):
+        raise _Refus("Les requêtes récursives (WITH RECURSIVE) ne sont pas autorisées.")
     if isinstance(node, exp.Placeholder | exp.Parameter):
         raise _Refus("Les paramètres ($1, ?, :nom) ne sont pas autorisés : écrivez les valeurs.")
     if isinstance(node, exp.Identifier):
         _check_identifier(node.name)
     if isinstance(node, exp.Func):
         _check_function(node)
+    if isinstance(node, exp.Anonymous):
+        _check_unknown_function(node)
     if isinstance(node, exp.Table):
         _check_table(node, cte_names, view)
 
@@ -289,6 +340,11 @@ def _check_function(node: exp.Func) -> None:
         if name in FORBIDDEN_FUNCTIONS or name.startswith(FORBIDDEN_FUNCTION_PREFIXES):
             shown = node.name if isinstance(node, exp.Anonymous) else name
             raise _Refus(f"Fonction interdite : {shown}() n'est pas autorisée dans une requête.")
+
+
+def _check_unknown_function(node: exp.Anonymous) -> None:
+    if str(node.name).lower() not in ALLOWED_UNKNOWN_FUNCTIONS:
+        raise _Refus(f"Fonction non autorisée : {node.name}().")
 
 
 def _check_table(node: exp.Table, cte_names: set[str], view: str) -> None:

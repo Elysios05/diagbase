@@ -56,8 +56,10 @@ def session(engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def client(engine: Engine) -> Iterator[TestClient]:
+    from diagbase.limiteur import connexions
     from diagbase.main import create_app
 
+    connexions.__init__()  # type: ignore[misc]  # no failed login left by another test
     with TestClient(create_app()) as c:
         yield c
 

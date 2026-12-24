@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   lint-test:
     # Pinned: tests/qualite/empreintes.json records the OCR of the scans (tesseract 5.3.4 of

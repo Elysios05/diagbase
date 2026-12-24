@@ -2676,6 +2676,8 @@ export interface components {
             authentifie: boolean;
             /** Mdp A Changer */
             mdp_a_changer: boolean;
+            /** Connexion Requise */
+            connexion_requise: boolean;
         };
         /** Parametres */
         Parametres: {

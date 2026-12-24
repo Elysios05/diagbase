@@ -40,6 +40,18 @@ describe("ConnexionPage", () => {
     });
   });
 
+  it("mène à la connexion quand le serveur refuse les visiteurs", async () => {
+    mockFetch((url) =>
+      url.pathname === "/api/moi"
+        ? { body: { ...ANONYME, connexion_requise: true } }
+        : { status: 401, body: { detail: "Connectez-vous pour utiliser DiagBase." } },
+    );
+
+    renderApp("/suivi");
+    expect(await screen.findByRole("heading", { name: "Se connecter" })).toBeInTheDocument();
+    expect(await screen.findByText(/Un compte est nécessaire/)).toBeInTheDocument();
+  });
+
   it("affiche le message du serveur si le mot de passe est faux", async () => {
     mockFetch((url) =>
       url.pathname === "/api/connexion"

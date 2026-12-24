@@ -135,6 +135,9 @@ function Compte() {
 function EcranOuMotDePasse() {
   const moi = useMoi();
   const { pathname } = useLocation();
+  if (moi.data?.connexion_requise && pathname !== "/connexion") {
+    return <Navigate to="/connexion" replace />; // anonymous access closed on this server
+  }
   if (moi.data?.mdp_a_changer && pathname !== "/compte") {
     return <Navigate to="/compte" replace />;
   }

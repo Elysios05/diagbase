@@ -220,7 +220,8 @@ Les réglages principaux ; la liste complète est dans le
 |---|---|---|
 | `DIAGBASE_DATABASE_URL` | SQLite dans `./var` | base principale (PostgreSQL 16 en production) |
 | `DIAGBASE_READONLY_DATABASE_URL` | vide | connexion en lecture seule des questions, obligatoire en PostgreSQL |
-| `DIAGBASE_SECRET_KEY` | à changer | signature des sessions |
+| `DIAGBASE_SECRET_KEY` | vide (clé aléatoire créée au premier démarrage) | signature des sessions |
+| `DIAGBASE_ACCES_ANONYME` | `true` | `false` : un compte est obligatoire, même pour consulter |
 | `DIAGBASE_AI_PROVIDER` / `DIAGBASE_AI_MODEL` | `mock` / `anthropic/claude-sonnet-5-5` | IA simulée, ou `litellm` et son modèle |
 | `DIAGBASE_QUALITY_THRESHOLD` | 60 | score minimal pour verser sans humain (modifiable en administration) |
 | `DIAGBASE_DOUBLE_LECTURE` | `false` | lit deux fois les champs critiques |
@@ -233,12 +234,17 @@ Les réglages principaux ; la liste complète est dans le
 
 - **Trois rôles**, vérifiés côté serveur : lecteur (consulter, interroger), relecteur (déposer, relire),
   administrateur (comptes, réglages, références, webhooks).
-- **SQL généré enfermé** : un seul `SELECT`, une seule vue, rôle PostgreSQL en lecture seule, délai et nombre de
-  lignes limités.
-- **Fichiers déposés** : taille limitée, archives .zip contrôlées (chemins piégés, bombes, archives imbriquées).
-- **Jetons MCP** stockés sous forme d'empreinte, révocables à tout moment.
-- **Avant toute mise en ligne** : changez `DIAGBASE_SECRET_KEY`, les mots de passe des comptes de démonstration et
-  ceux de la base. Signaler une faille : [SECURITY.md](SECURITY.md).
+- **Visiteurs** : par défaut, une personne sans compte peut consulter et interroger la base, comme un lecteur.
+  `DIAGBASE_ACCES_ANONYME=false` rend le compte obligatoire.
+- **Connexion** : cinq échecs imposent une minute d'attente ; changer de mot de passe ferme les autres sessions.
+- **SQL généré enfermé** : un seul `SELECT`, une seule vue, fonctions autorisées seulement, rôle PostgreSQL en
+  lecture seule, délai et nombre de lignes limités.
+- **Fichiers déposés** : taille, nombre de pages et contenu décompressé limités ; archives .zip contrôlées.
+- **Docker** : l'application tourne sans privilèges et n'est ouverte qu'à votre ordinateur (`127.0.0.1`).
+- **Avant toute mise en ligne** : changez les mots de passe des comptes de démonstration (identiques à
+  l'identifiant) et ceux de la base, fermez l'accès sans compte, et placez l'application derrière HTTPS.
+
+Signaler une faille et points contrôlés : [SECURITY.md](SECURITY.md).
 
 ## Résultats mesurés (immobilier)
 

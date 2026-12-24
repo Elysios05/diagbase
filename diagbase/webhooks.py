@@ -17,7 +17,8 @@ How it works (an "outbox"):
 Protection against requests to internal addresses (SSRF): only ``http``/``https``, no user
 name in the address, and the host must not be ``localhost`` nor resolve to a loopback, private,
 link-local, reserved or multicast address — checked when the webhook is saved (literal
-addresses) and again before each sending (DNS resolution). ``DIAGBASE_WEBHOOKS_URL_INTERNES=true``
+addresses) and again at each sending, on the very address the connection is opened to (a DNS
+answer that changes in between is useless). ``DIAGBASE_WEBHOOKS_URL_INTERNES=true``
 lifts it, for a receiver on the same machine or network. Redirects are never followed.
 
 Tests never reach the network: they replace :data:`transport` (and :data:`resoudre`).
@@ -25,15 +26,16 @@ Tests never reach the network: they replace :data:`transport` (and :data:`resoud
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
+import http.client
 import ipaddress
 import json
 import logging
 import os
 import socket
-import urllib.error
-import urllib.request
+import ssl
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -105,18 +107,15 @@ def _resoudre_dns(hote: str) -> list[str]:
 resoudre: Resolveur = _resoudre_dns
 
 
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")  # an IPv4 address, private or not, inside IPv6
+
+
 def _adresse_interne(ip: str) -> bool:
     adresse = ipaddress.ip_address(ip.split("%")[0])  # drop an IPv6 zone ("fe80::1%eth0")
     if isinstance(adresse, ipaddress.IPv6Address) and adresse.ipv4_mapped is not None:
         adresse = adresse.ipv4_mapped
-    return (
-        adresse.is_private
-        or adresse.is_loopback
-        or adresse.is_link_local
-        or adresse.is_reserved
-        or adresse.is_multicast
-        or adresse.is_unspecified
-    )
+    # ``is_global`` also excludes the shared range of the operators (100.64.0.0/10).
+    return not adresse.is_global or adresse.is_multicast or adresse in _NAT64
 
 
 def verifier_url(url: str, *, resoudre_hote: bool = False) -> str:
@@ -156,20 +155,44 @@ def verifier_url(url: str, *, resoudre_hote: bool = False) -> str:
 # ---------------------------------------------------------------- sending
 
 
-class _SansRedirection(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
-        return None  # a 3xx is returned as is (counted as a failure), never followed
+def _connexion(hote: str, port: int, ips: list[str], tls: bool, timeout: float) -> socket.socket:
+    """Connection to the first address of ``ips`` that answers (IPv6 may be unreachable)."""
+    for ip in ips[:-1]:
+        with contextlib.suppress(OSError):
+            brut = socket.create_connection((ip, port), timeout=timeout)
+            break
+    else:
+        brut = socket.create_connection((ips[-1], port), timeout=timeout)
+    if not tls:
+        return brut
+    try:
+        return ssl.create_default_context().wrap_socket(brut, server_hostname=hote)
+    except BaseException:
+        brut.close()
+        raise
 
 
 def envoyer_http(url: str, corps: bytes, entetes: dict[str, str], timeout: float) -> int:
-    """POST with the standard library (no new dependency); redirects are not followed."""
-    requete = urllib.request.Request(url, data=corps, headers=entetes, method="POST")
-    ouvreur = urllib.request.build_opener(_SansRedirection)
+    """POST with the standard library, straight to an address that was just checked. A redirect
+    is returned as is (counted as a failure), never followed."""
+    verifier_url(url)
+    parts = urlsplit(url)
+    hote, tls = parts.hostname or "", parts.scheme == "https"
+    port = parts.port or (443 if tls else 80)
+    ips = list(dict.fromkeys(resoudre(hote)))
+    if not ips:
+        raise UrlRefusee(f"Adresse introuvable : « {hote} ».")
+    if not urls_internes_permises() and any(_adresse_interne(ip) for ip in ips):
+        raise AdresseInterne(f"Adresse interne refusée (« {hote} »).")
+    connexion = http.client.HTTPConnection(hote, port, timeout=timeout)
+    connexion.default_port = 443 if tls else 80  # no useless port in the Host header
+    connexion.sock = _connexion(hote, port, ips, tls, timeout)
     try:
-        with ouvreur.open(requete, timeout=timeout) as reponse:
-            return int(reponse.status)
-    except urllib.error.HTTPError as exc:
-        return int(exc.code)
+        chemin = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+        connexion.request("POST", chemin, body=corps, headers=entetes)
+        return int(connexion.getresponse().status)
+    finally:
+        connexion.close()
 
 
 transport: Transport = envoyer_http

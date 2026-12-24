@@ -9,6 +9,7 @@ image. The confidence of each field (#104) is computed on demand by ``quality.co
 from __future__ import annotations
 
 import io
+import math
 import re
 from pathlib import Path
 from typing import Any, Literal
@@ -54,6 +55,9 @@ class ConfianceChamp(BaseModel):
     valeur: Any  # the extracted value at that path (None if it cannot be read back)
 
 
+MAX_PIXELS = 40_000_000  # of one page image (an A4 page 1600 px wide has 3.6 million)
+
+
 def nb_pages(path: Path) -> int | None:
     """Number of pages of a stored PDF, or None if it cannot be opened."""
     with PDFIUM:
@@ -76,7 +80,12 @@ def rendre_page(path: Path, numero: int, largeur: int) -> bytes | None:
                 return None
             page = pdf[numero - 1]
             try:
-                bitmap = page.render(scale=largeur / page.get_width())
+                largeur_pt, hauteur_pt = page.get_size()
+                # A very tall page is drawn narrower rather than filling the memory.
+                echelle = min(
+                    largeur / largeur_pt, math.sqrt(MAX_PIXELS / (largeur_pt * hauteur_pt))
+                )
+                bitmap = page.render(scale=echelle)
                 image = bitmap.to_pil().copy()
             finally:
                 page.close()

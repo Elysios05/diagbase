@@ -52,6 +52,10 @@ log = logging.getLogger(__name__)
 PDF_MAGIC = b"%PDF-"
 OLE_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")  # Word 97-2003 (.doc) and other old Office files
 MAX_SIZE = 50 * 1024 * 1024
+# Limits of what a small file can unfold into: they protect the memory of the server.
+MAX_PAGES = 2000
+MAX_SURFACE_PT2 = 12_000_000  # one page, in square points: twice an A0 poster (8 million)
+MAX_DOCX_DECOMPRESSE = 300 * 1024 * 1024
 # French label of each state, as on screen (web/src/labels.ts; a test keeps both in step).
 LIBELLES_STATUT: dict[Statut, str] = {
     Statut.DISCOVERED: "Déposé",
@@ -129,6 +133,40 @@ def refusal_reason(name: str, content: bytes) -> str | None:
             "enregistrer le document en .docx"
         )
     return f"« {name} » n'est ni un PDF ni un document Word (.docx) : formats acceptés : PDF, .docx"
+
+
+def trop_volumineux(name: str, content: bytes, fmt: str) -> str | None:
+    """French reason why a small file would unfold into too much, or ``None``."""
+    if fmt == "docx":
+        with zipfile.ZipFile(io.BytesIO(content)) as z:
+            total = sum(info.file_size for info in z.infolist())
+        if total > MAX_DOCX_DECOMPRESSE:
+            limite = MAX_DOCX_DECOMPRESSE // (1024 * 1024)
+            return f"« {name} » dépasse {limite} Mo une fois décompressé"
+        return None
+    import pypdfium2 as pdfium
+
+    from diagbase.pdfium_verrou import PDFIUM
+
+    with PDFIUM:
+        try:
+            document = pdfium.PdfDocument(content)
+        except pdfium.PdfiumError:
+            return None  # unreadable: the extraction reports it, as before
+        try:
+            nb = len(document)
+            if nb > MAX_PAGES:
+                return f"« {name} » a {nb} pages : {MAX_PAGES} au plus"
+            for index in range(nb):
+                try:
+                    largeur, hauteur = document.get_page_size(index)
+                except pdfium.PdfiumError:
+                    continue
+                if largeur * hauteur > MAX_SURFACE_PT2:
+                    return f"« {name} » : la page {index + 1} est démesurée"
+        finally:
+            document.close()
+    return None
 
 
 def _store(content: bytes, digest: str, settings: Settings, fmt: str = "pdf") -> Path:
@@ -424,6 +462,9 @@ def deposit(
     fmt = detect_format(content) or "pdf"
     if len(content) > MAX_SIZE:
         raise DepotRefuse(f"« {name} » dépasse {MAX_SIZE // (1024 * 1024)} Mo")
+    reason = trop_volumineux(name, content, fmt)
+    if reason is not None:
+        raise DepotRefuse(reason)
     digest = sha256(content)
 
     liasse = session.scalar(

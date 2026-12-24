@@ -3,5 +3,6 @@
 # generated at build time, 30 per showcase domain generated here), then process the queue.
 set -e
 . "$(dirname "$0")/vecteurs.sh"
-diagbase demo --source /app/demo --sans-pipeline --domaine tous
-exec diagbase worker
+. "$(dirname "$0")/utilisateur.sh"
+$EN_UTILISATEUR diagbase demo --source /app/demo --sans-pipeline --domaine tous
+exec $EN_UTILISATEUR diagbase worker

@@ -28,10 +28,9 @@ def api(engine, donnees) -> Iterator[TestClient]:  # noqa: F811
 
 def _connecte(login: str = "lea") -> dict[str, str]:
     """A logged-in reader: an anonymous visitor's queries are not logged (issue #135)."""
-    from diagbase.config import get_settings
-    from diagbase.security import sign_token
+    from tests.factories import jeton_session
 
-    return {"Authorization": f"Bearer {sign_token({'sub': login}, get_settings().secret_key)}"}
+    return {"Authorization": f"Bearer {jeton_session(login)}"}
 
 
 def test_every_endpoint_declares_lecteur():
@@ -194,9 +193,9 @@ def test_schema(api):
 
 def test_authenticated_user_is_logged(api, session, settings):
     from diagbase.auth import COOKIE_NAME
-    from diagbase.security import sign_token
+    from tests.factories import jeton_session
 
-    token = sign_token({"sub": "lecteur"}, settings.secret_key)
+    token = jeton_session("lecteur")
     api.cookies.set(COOKIE_NAME, token)
     r = api.post("/api/requetes/question", json={"question": "DPE"})
     assert r.status_code == 200

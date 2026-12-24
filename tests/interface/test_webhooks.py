@@ -7,7 +7,9 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import threading
 from datetime import timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 
 import pytest
@@ -297,39 +299,45 @@ def test_le_worker_envoie_et_ne_s_arrete_jamais(
 
 def test_envoi_http_sans_redirection(monkeypatch: pytest.MonkeyPatch) -> None:
     """The standard-library transport, with a fake opener (no network)."""
-    vu: dict[str, Any] = {}
+    recu: dict[str, Any] = {}
 
-    class Reponse:
-        status = 202
+    class Recepteur(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            recu.update(chemin=self.path, hote=self.headers["Host"], test=self.headers["X-Test"])
+            recu["corps"] = self.rfile.read(int(self.headers["Content-Length"]))
+            recu["appels"] = recu.get("appels", 0) + 1
+            self.send_response(302 if self.path == "/ailleurs" else 202)
+            self.send_header("Location", "/suite")
+            self.end_headers()
 
-        def __enter__(self) -> Reponse:
-            return self
-
-        def __exit__(self, *args: object) -> None:
+        def log_message(self, *args: object) -> None:
             return None
 
-    class Ouvreur:
-        def open(self, requete: Any, timeout: float) -> Reponse:
-            vu.update(url=requete.full_url, methode=requete.get_method(), timeout=timeout)
-            vu["corps"] = requete.data
-            return Reponse()
+    serveur = HTTPServer(("127.0.0.1", 0), Recepteur)
+    threading.Thread(target=serveur.serve_forever, daemon=True).start()
+    port = serveur.server_port
+    monkeypatch.setattr(wh, "resoudre", lambda hote: ["127.0.0.1"])
+    url = f"http://recepteur.exemple:{port}/crochet?a=1"
+    try:
+        # The name now leads to an internal address: refused at the moment of the connection.
+        with pytest.raises(wh.AdresseInterne):
+            wh.envoyer_http(url, b"{}", {}, 5.0)
+        assert not recu
+        monkeypatch.setenv(wh.ENV_URL_INTERNES, "true")
+        assert wh.envoyer_http(url, b"{}", {"X-Test": "1"}, 5.0) == 202
+        assert recu["chemin"] == "/crochet?a=1" and recu["corps"] == b"{}" and recu["test"] == "1"
+        assert recu["hote"] == f"recepteur.exemple:{port}"
+        # A redirect is returned, never followed.
+        ailleurs = f"http://recepteur.exemple:{port}/ailleurs"
+        assert wh.envoyer_http(ailleurs, b"{}", {}, 5.0) == 302 and recu["appels"] == 2
+    finally:
+        serveur.shutdown()
+        serveur.server_close()
 
-    def build_opener(*handlers: Any) -> Ouvreur:
-        vu["handlers"] = handlers
-        return Ouvreur()
 
-    monkeypatch.setattr(wh.urllib.request, "build_opener", build_opener)
-    code = wh.envoyer_http(PUBLIC, b"{}", {"X-Test": "1"}, 5.0)
-    assert code == 202 and vu["methode"] == "POST" and vu["corps"] == b"{}"
-    assert vu["handlers"] == (wh._SansRedirection,)
-    assert wh._SansRedirection().redirect_request() is None
-
-    class OuvreurErreur:
-        def open(self, requete: Any, timeout: float) -> Reponse:
-            raise wh.urllib.error.HTTPError(PUBLIC, 410, "Gone", {}, None)  # type: ignore[arg-type]
-
-    monkeypatch.setattr(wh.urllib.request, "build_opener", lambda *h: OuvreurErreur())
-    assert wh.envoyer_http(PUBLIC, b"{}", {}, 5.0) == 410
+@pytest.mark.parametrize("ip", ["100.64.0.1", "64:ff9b::a00:1", "::ffff:10.0.0.1", "169.254.1.1"])
+def test_adresses_internes_moins_connues(ip: str) -> None:
+    assert wh._adresse_interne(ip)
 
 
 # ---------------------------------------------------------------- administration API

@@ -16,6 +16,7 @@ export const RELECTEUR = {
   nom: "Relecteur démo",
   role: "relecteur",
   authentifie: true,
+  connexion_requise: false,
   mdp_a_changer: false,
 };
 

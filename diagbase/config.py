@@ -49,7 +49,12 @@ class Settings(BaseSettings):
     sql_max_rows: int = 500
     sql_timeout_ms: int = 5000
 
-    secret_key: str = "dev-secret-change-me"
+    # Signs the session tokens. Empty (or a published example value): a random key is generated
+    # once and kept in ``data_dir`` (diagbase.security.cle_session).
+    secret_key: str = ""
+    # A visitor without an account reads and questions the base (SPEC §8). False: every
+    # screen asks for a DiagBase account.
+    acces_anonyme: bool = True
     # When true, trust the X-Utilisateur header (only behind an authenticating proxy).
     auth_trust_header: bool = False
 

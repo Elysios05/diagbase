@@ -6,10 +6,41 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import time
+from pathlib import Path
 
-ITERATIONS = 200_000
+ITERATIONS = 600_000  # OWASP recommendation for PBKDF2-HMAC-SHA256
+# Example values published in the repository: never used to sign (anyone could forge a session).
+CLES_PUBLIQUES = frozenset({"", "dev-secret-change-me", "demo-secret-a-changer", "change-me"})
+FICHIER_CLE = "cle_session"
+
+
+def cle_session(secret_key: str, data_dir: Path) -> str:
+    """The key that signs the sessions: ``secret_key``, or a random one kept in ``data_dir``
+    (readable by its owner only) when none was chosen."""
+    if secret_key not in CLES_PUBLIQUES:
+        return secret_key
+    fichier = data_dir / FICHIER_CLE
+    if not fichier.exists():
+        data_dir.mkdir(parents=True, exist_ok=True)
+        provisoire = data_dir / f"{FICHIER_CLE}.{secrets.token_hex(8)}"
+        descripteur = os.open(provisoire, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(descripteur, "w") as f:
+            f.write(secrets.token_hex(32))
+        try:
+            os.link(provisoire, fichier)  # two processes starting together: the first one wins
+        except FileExistsError:
+            pass
+        finally:
+            provisoire.unlink()
+    return fichier.read_text().strip()
+
+
+def version_mdp(mot_de_passe_hash: str) -> str:
+    """Short print of the stored hash, put in the session: a new password ends the old ones."""
+    return hashlib.sha256(mot_de_passe_hash.encode()).hexdigest()[:16]
 
 
 def hash_password(password: str) -> str:
@@ -25,6 +56,12 @@ def verify_password(password: str, stored: str) -> bool:
         return False
     candidate = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), int(iterations))
     return hmac.compare_digest(candidate.hex(), digest)
+
+
+def hash_ancien(stored: str) -> bool:
+    """True when ``stored`` was made with fewer iterations than today."""
+    parts = stored.split("$")
+    return len(parts) == 4 and int(parts[1]) < ITERATIONS
 
 
 def sign_token(payload: dict[str, object], secret: str, ttl_s: int = 12 * 3600) -> str:

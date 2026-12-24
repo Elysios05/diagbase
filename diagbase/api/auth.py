@@ -2,16 +2,32 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from functools import lru_cache
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from diagbase.auth import COOKIE_NAME, CurrentUser, lecteur_mdp_provisoire, publique
+from diagbase.auth import (
+    COOKIE_NAME,
+    CurrentUser,
+    connexion_requise,
+    lecteur_mdp_provisoire,
+    publique,
+)
 from diagbase.config import get_settings
 from diagbase.db import get_session
+from diagbase.limiteur import connexions
 from diagbase.models import Role, Utilisateur
-from diagbase.security import sign_token, verify_password
+from diagbase.security import (
+    cle_session,
+    hash_ancien,
+    hash_password,
+    sign_token,
+    verify_password,
+    version_mdp,
+)
 
 router = APIRouter(prefix="/api", tags=["authentification"])
 
@@ -38,24 +54,58 @@ class Moi(BaseModel):
     role: Role
     authentifie: bool
     mdp_a_changer: bool
+    connexion_requise: bool  # anonymous access is closed: only the login screen is usable
+
+
+@lru_cache(maxsize=1)
+def _hash_leurre() -> str:
+    """Checked for an unknown login, so that the answer takes as long as for a known one."""
+    return hash_password("leurre")
+
+
+def ouvrir_session(request: Request, response: Response, user: Utilisateur) -> str:
+    """Set the session cookie of ``user`` and return its token."""
+    settings = get_settings()
+    token = sign_token(
+        {"sub": user.login, "v": version_mdp(user.mot_de_passe_hash)},
+        cle_session(settings.secret_key, settings.data_dir),
+    )
+    response.set_cookie(
+        COOKIE_NAME,
+        token,
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+    )
+    return token
 
 
 @router.post("/connexion")
 def connexion(
     body: Identifiants,
+    request: Request,
     response: Response,
     session: Session = Depends(get_session),
     _u: CurrentUser = Depends(publique),
 ) -> Connecte:
+    cle = (request.client.host if request.client else "", body.login)
+    attente = connexions.attente(cle)
+    if attente:
+        raise HTTPException(
+            429,
+            f"Trop d'essais : réessayez dans {attente} secondes.",
+            headers={"Retry-After": str(attente)},
+        )
     user = session.scalar(select(Utilisateur).where(Utilisateur.login == body.login))
-    if (
-        user is None
-        or not user.actif
-        or not verify_password(body.mot_de_passe, user.mot_de_passe_hash)
-    ):
+    correct = verify_password(body.mot_de_passe, user.mot_de_passe_hash if user else _hash_leurre())
+    if user is None or not user.actif or not correct:
+        connexions.echec(cle)
         raise HTTPException(401, "Identifiant ou mot de passe incorrect.")
-    token = sign_token({"sub": user.login}, get_settings().secret_key)
-    response.set_cookie(COOKIE_NAME, token, httponly=True, samesite="lax")
+    connexions.succes(cle)
+    if hash_ancien(user.mot_de_passe_hash):
+        user.mot_de_passe_hash = hash_password(body.mot_de_passe)
+        session.commit()
+    token = ouvrir_session(request, response, user)
     return Connecte(login=user.login, nom=user.nom, role=Role(user.role), jeton=token)
 
 
@@ -73,6 +123,7 @@ def moi(user: CurrentUser = Depends(lecteur_mdp_provisoire)) -> Moi:
         role=user.role,
         authentifie=user.authentifie,
         mdp_a_changer=user.mdp_a_changer,
+        connexion_requise=connexion_requise(user),
     )
 
 
@@ -84,6 +135,8 @@ class ChangementMdp(BaseModel):
 @router.post("/moi/mot-de-passe")
 def changer_mot_de_passe(
     body: ChangementMdp,
+    request: Request,
+    response: Response,
     session: Session = Depends(get_session),
     user: CurrentUser = Depends(lecteur_mdp_provisoire),
 ) -> dict[str, str]:
@@ -98,4 +151,6 @@ def changer_mot_de_passe(
     except CompteError as exc:
         raise HTTPException(400, str(exc)) from exc
     session.commit()
+    compte = session.scalars(select(Utilisateur).where(Utilisateur.login == user.login)).one()
+    ouvrir_session(request, response, compte)  # the other sessions of the account end here
     return {"statut": "mot de passe changé"}
