@@ -37,6 +37,7 @@ with sync_playwright() as p:
         login(page, "admin")
         dialog = page.get_by_role("dialog")
         dialog.wait_for()
+        page.wait_for_load_state("networkidle")
         page.screenshot(path=OUT / f"visite-accueil-{name}.png")
         steps = ("Revue", "Administration")
         while dialog.get_by_role("button", name="Suivant").count():

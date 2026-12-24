@@ -193,12 +193,6 @@ def creer_colonne(conn: Connection) -> bool:
     return True
 
 
-def supprimer_colonne(conn: Connection) -> None:
-    """Undo :func:`creer_colonne` (the pgvector extension is left installed)."""
-    if colonne_presente(conn):
-        conn.execute(text(f"ALTER TABLE passages DROP COLUMN {COLUMN}"))
-
-
 def enregistrer_vecteurs(session: Session, passages: Sequence[m.Passage]) -> int:
     """Compute and store the vectors of ``passages`` (already flushed). Returns how many were
     stored; 0 when the option is inactive, the column is missing or the model fails."""

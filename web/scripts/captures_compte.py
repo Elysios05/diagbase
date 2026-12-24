@@ -38,7 +38,7 @@ def login(page: Page, who: str, mot_de_passe: str) -> None:
     page.get_by_label("Identifiant").fill(who)
     page.get_by_label("Mot de passe").fill(mot_de_passe)
     page.get_by_role("button", name="Se connecter").click()
-    page.get_by_role("heading", level=1, name="Tableau de bord").wait_for()  # home page
+    page.get_by_role("button", name="Se déconnecter").wait_for()
 
 
 def fill(page: Page, actuel: str, nouveau: str, confirmation: str) -> None:
@@ -59,7 +59,6 @@ with sync_playwright() as p:
         page.get_by_text("Votre mot de passe est provisoire").wait_for()
         page.screenshot(path=OUT / f"compte-bandeau-{name}.png")
 
-        page.get_by_role("link", name="Choisissez-en un nouveau").click()
         page.get_by_role("heading", name="Mon compte").wait_for()
         fill(page, "pas-le-bon-1", "Nouveau-2026x", "Nouveau-2026x")
         page.get_by_role("alert").wait_for()

@@ -26,7 +26,7 @@ def login(page: Page, who: str) -> None:
     page.get_by_label("Identifiant").fill(who)
     page.get_by_label("Mot de passe").fill(who)
     page.get_by_role("button", name="Se connecter").click()
-    page.get_by_role("heading", level=1, name="Tableau de bord").wait_for()  # home page
+    page.get_by_role("button", name="Se déconnecter").wait_for()
 
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -36,6 +36,7 @@ with sync_playwright() as p:
         context = browser.new_context(viewport={"width": width, "height": height})
         page = context.new_page()
         login(page, "admin")
+        page.wait_for_load_state("networkidle")
         page.screenshot(path=OUT / f"accueil-{name}.png")
         sante = page.get_by_role("region", name="Santé du système")
         sante.get_by_role("list", name="Workers silencieux").wait_for()
@@ -53,6 +54,7 @@ with sync_playwright() as p:
         reglages.get_by_text("Délai d'alerte").wait_for()
         reglages.scroll_into_view_if_needed()
         page.wait_for_timeout(300)
+        page.add_style_tag(content=".topbar { position: static !important }")
         reglages.screenshot(path=OUT / f"reglages-{name}.png")
         # Put the values back for the next size.
         reglages.get_by_label(PLAFOND).fill("0")

@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from sqlglot import exp
 
 from diagbase.domaines.immobilier.questions import DEFAULT_COLUMNS
@@ -77,13 +77,6 @@ class Filtre(BaseModel):
 class Tri(BaseModel):
     colonne: str
     sens: Literal["asc", "desc"] = "asc"
-
-
-class RequeteExpert(BaseModel):
-    filtres: list[Filtre] = Field(default_factory=list)
-    colonnes: list[str] | None = None
-    tri: list[Tri] | None = None
-    limite: int | None = None
 
 
 def check_column(name: str) -> str:

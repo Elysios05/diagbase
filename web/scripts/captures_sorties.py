@@ -28,7 +28,7 @@ def login(page: Page, who: str) -> None:
     page.get_by_label("Identifiant").fill(who)
     page.get_by_label("Mot de passe").fill(who)
     page.get_by_role("button", name="Se connecter").click()
-    page.get_by_role("heading", level=1, name="Tableau de bord").wait_for()
+    page.get_by_role("button", name="Se déconnecter").wait_for()
 
 
 def archive(name: str) -> bytes:

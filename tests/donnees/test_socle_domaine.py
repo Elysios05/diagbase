@@ -120,7 +120,7 @@ def test_une_seule_tete_alembic():
     root = Path(__file__).resolve().parents[2]
     cfg = Config(str(root / "alembic.ini"))
     cfg.set_main_option("script_location", str(root / "alembic"))
-    assert ScriptDirectory.from_config(cfg).get_heads() == ["0022"]
+    assert ScriptDirectory.from_config(cfg).get_heads() == ["0023"]
 
 
 INSERT_RAPPORT = (

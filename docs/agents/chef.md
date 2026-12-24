@@ -328,3 +328,9 @@ suivante de sa liste (priorité 1 d'abord). Ce qui suit est l'historique des lot
   `web/scripts/captures_readme.py`. À confirmer par Alexandre : les quatre choix du mode sans référence
   (`docs/domaines.md` §5) et les choix provisoires listés dans #1. Prochaine étape : #231, #225, puis les
   fonctions propres à chaque domaine, la mesure avec une vraie IA et #136.
+- **24 déc (chef)** : accueils par domaine (#235), deux lectures côte à côte (#238 à #240), jetons MCP limités à
+  180 jours (#234), verdict vide jamais levé sans motif (#242). À la demande d'Alexandre : audit de sécurité
+  (constats, corrections et limites dans `SECURITY.md`), nettoyage (163 captures, 8 scripts, brouillons de revue
+  jamais utilisés, migration 0023) et README relu contre le code. L'accès sans compte reste ouvert par défaut
+  (règle de la spécification), à confirmer par Alexandre. Pas de nouvelle
+  fonctionnalité pour l'instant (Alexandre).

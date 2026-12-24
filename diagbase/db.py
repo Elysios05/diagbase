@@ -86,7 +86,3 @@ def get_session() -> Iterator[Session]:
         yield session
     finally:
         session.close()
-
-
-def is_postgres(engine: Engine) -> bool:
-    return engine.dialect.name == "postgresql"

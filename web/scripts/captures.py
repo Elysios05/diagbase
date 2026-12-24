@@ -1,4 +1,4 @@
-"""Screenshots of the React screens (390x844 and 1280x800) for pull requests.
+"""Screenshots of the React screens (1280x800) shown in the user guide.
 
 Needs a running server with the build: `npm run build` then
 `uvicorn diagbase.main:app --port 8765`, and a fresh demo base (`diagbase demo --n 80`: the
@@ -19,7 +19,7 @@ from playwright.sync_api import sync_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8765"
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "docs/captures/react")
 CHROME = sys.argv[3] if len(sys.argv) > 3 else None
-SIZES = {"mobile": (390, 844), "bureau": (1280, 800)}
+SIZES = {"bureau": (1280, 800)}  # the guide only shows this size
 
 OUT.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as p:
@@ -39,6 +39,8 @@ with sync_playwright() as p:
         page.get_by_label("Mot de passe").fill("relecteur")
         page.get_by_label("Identifiant").fill("relecteur")
         page.get_by_role("button", name="Se connecter").click()
+        page.get_by_role("button", name="Se déconnecter").wait_for()
+        page.goto(f"{BASE}/app/suivi")
         page.get_by_role("heading", name="Suivi des rapports").wait_for()
         page.locator("table.data tbody tr").first.wait_for()
         page.screenshot(path=OUT / f"suivi-{name}.png")
@@ -52,6 +54,7 @@ with sync_playwright() as p:
         page.locator("table.data tbody tr a").first.click()
         page.get_by_role("heading", name="Score qualité expliqué").wait_for()
         page.locator(".score-synthese").wait_for()
+        page.wait_for_load_state("networkidle")
         page.screenshot(path=OUT / f"detail-{name}.png", full_page=True)
 
         # Review queue, then the first report of the queue.
@@ -60,7 +63,10 @@ with sync_playwright() as p:
         page.locator("table.data tbody tr").first.wait_for()
         page.screenshot(path=OUT / f"revue-file-{name}.png")
 
-        page.locator("table.data tbody tr a").first.click()
+        # The first report of the queue with a disagreement to settle.
+        file = page.request.get(f"{BASE}/api/rapports?statut=REVIEW_REQUIRED&limite=300").json()
+        rid = next(r["id"] for r in file["rapports"] if r["nb_desaccords"] and not r["message"])
+        page.goto(f"{BASE}/app/revue/{rid}")
         page.locator("fieldset.desaccord").first.wait_for()
         page.wait_for_timeout(500)  # lock taken, choices enabled
         page.screenshot(path=OUT / f"revue-{name}.png")
@@ -137,8 +143,7 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Diagnostics électricité avec anomalies à Valbrune").click()
         page.get_by_role("button", name="Poser la question").click()
         page.get_by_role("region", name="Réponse").wait_for()
-        page.get_by_text("SQL exécuté").click()
-        page.screenshot(path=OUT / f"questions-reponse-{name}.png", full_page=True)
+        page.get_by_text("SQL exécuté", exact=True).click()
 
         page.get_by_text("Mode expert : filtres sans IA").click()
         page.get_by_role("combobox", name="Colonne 1").select_option("classe")
@@ -146,6 +151,8 @@ with sync_playwright() as p:
         page.get_by_role("combobox", name="Valeur 1").fill("F ; G")
         page.get_by_role("button", name="Filtrer").click()
         page.get_by_text("Mode expert : filtres appliqués").wait_for()
+        page.add_style_tag(content=".topbar { position: static !important }")
+        page.evaluate("window.scrollTo(0, 0)")
         page.screenshot(path=OUT / f"questions-expert-{name}.png", full_page=True)
 
         # The mock AI never writes a forbidden SQL: a value the server refuses shows a refusal.
@@ -165,8 +172,8 @@ with sync_playwright() as p:
         page.get_by_label("Identifiant").fill("admin")
         page.get_by_label("Mot de passe").fill("admin")
         page.get_by_role("button", name="Se connecter").click()
-        page.get_by_role("heading", name="Suivi des rapports").wait_for()
-        page.get_by_role("link", name="Administration").click()
+        page.get_by_role("button", name="Se déconnecter").wait_for()
+        page.goto(f"{BASE}/app/admin")
         page.get_by_role("heading", name="Administration", exact=True).wait_for()
         doublons = page.get_by_role("region", name="Biens en double probable")
         doublons.get_by_text("mesure avant correction").wait_for()
@@ -187,6 +194,7 @@ with sync_playwright() as p:
         apercu.get_by_role("button", name="Confirmer la fusion").click()
         doublons.get_by_text("Fusion faite").wait_for()
         doublons.scroll_into_view_if_needed()
+        page.add_style_tag(content=".topbar { position: static !important }")
         page.screenshot(path=OUT / f"admin-fusion-{name}.png")
         page.close()
     browser.close()
