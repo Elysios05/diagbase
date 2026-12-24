@@ -92,6 +92,10 @@ def test_api_comptes(client):
         ).status_code
         == 200
     )
+    # The session opened with the former password ends (audit of 24 December).
+    client.cookies.clear()
+    assert client.get("/api/revue", headers=nora).status_code == 403
+    nora = _h(client, "nora", "Autre-2026x")
     assert client.get("/api/revue", headers=nora).status_code == 200
     client.cookies.clear()
     assert (

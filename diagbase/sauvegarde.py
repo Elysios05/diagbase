@@ -8,6 +8,7 @@ Uploaded report files (``data_dir/rapports``) are not included: copy that folder
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -48,6 +49,17 @@ def _tool(name: str) -> str:
     return path
 
 
+def _connexion_pg(url: str) -> tuple[str, dict[str, str]]:
+    """Address without its password, and the environment that carries it (``PGPASSWORD``): the
+    command line of a process can be read by every user of the machine."""
+    adresse = make_url(url).set(drivername="postgresql")
+    environnement = dict(os.environ)
+    if adresse.password:
+        environnement["PGPASSWORD"] = str(adresse.password)
+    sans_mdp = adresse._replace(password=None)
+    return sans_mdp.render_as_string(hide_password=False), environnement
+
+
 def sauvegarder(url: str, dossier: Path, now: datetime | None = None) -> Path:
     """Write a backup of the database in ``dossier`` and return its path."""
     dossier.mkdir(parents=True, exist_ok=True)
@@ -67,11 +79,12 @@ def sauvegarder(url: str, dossier: Path, now: datetime | None = None) -> Path:
         return cible
     if url.startswith("postgresql"):
         cible = dossier / f"diagbase-{stamp}.dump"
-        pg_url = make_url(url).set(drivername="postgresql").render_as_string(hide_password=False)
+        pg_url, environnement = _connexion_pg(url)
         res = subprocess.run(
             [_tool("pg_dump"), "--format=custom", f"--file={cible}", "--dbname", pg_url],
             capture_output=True,
             text=True,
+            env=environnement,
         )
         if res.returncode != 0:
             cible.unlink(missing_ok=True)
@@ -105,7 +118,7 @@ def restaurer(url: str, fichier: Path) -> None:
             src.close()
         return
     if url.startswith("postgresql"):
-        pg_url = make_url(url).set(drivername="postgresql").render_as_string(hide_password=False)
+        pg_url, environnement = _connexion_pg(url)
         res = subprocess.run(
             [
                 _tool("pg_restore"),
@@ -118,6 +131,7 @@ def restaurer(url: str, fichier: Path) -> None:
             ],
             capture_output=True,
             text=True,
+            env=environnement,
         )
         if res.returncode != 0:
             raise SauvegardeError(f"pg_restore a échoué : {res.stderr.strip()}")

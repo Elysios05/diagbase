@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../api/client";
-import { MOI_KEY } from "../useMoi";
+import { MOI_KEY, useMoi } from "../useMoi";
 
 /** Login form. The server checks the password and sets the session cookie. */
 export function ConnexionPage() {
@@ -10,6 +10,7 @@ export function ConnexionPage() {
   const [motDePasse, setMotDePasse] = useState("");
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const moi = useMoi();
 
   const connexion = useMutation({
     mutationFn: () => api.connexion(login, motDePasse),
@@ -28,8 +29,9 @@ export function ConnexionPage() {
     <section className="narrow">
       <h1>Se connecter</h1>
       <p className="lede">
-        Sans compte, vous pouvez consulter et interroger la base. Déposer et relire des rapports
-        demande un compte relecteur.
+        {moi.data?.connexion_requise
+          ? "Un compte est nécessaire pour utiliser DiagBase."
+          : "Sans compte, vous pouvez consulter et interroger la base. Déposer et relire des rapports demande un compte relecteur."}
       </p>
       <form className="stack" onSubmit={onSubmit} data-aide="connexion-formulaire">
         <label>

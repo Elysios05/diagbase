@@ -59,10 +59,9 @@ def test_roles_verifies_cote_serveur(client):
 
 
 def test_compte_inconnu_est_lecteur(client):
-    from diagbase.config import get_settings
-    from diagbase.security import sign_token
+    from tests.factories import jeton_session
 
-    token = sign_token({"sub": "inconnu"}, get_settings().secret_key)
+    token = jeton_session("inconnu")
     h = {"Authorization": f"Bearer {token}"}
     me = client.get("/api/moi", headers=h).json()
     assert me == {
@@ -71,6 +70,7 @@ def test_compte_inconnu_est_lecteur(client):
         "role": "lecteur",
         "authentifie": True,
         "mdp_a_changer": False,
+        "connexion_requise": False,
     }
     assert (
         client.post("/api/rapports", headers=h, files={"fichiers": ("a.pdf", b"%PDF-")}).status_code

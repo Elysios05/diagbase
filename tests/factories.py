@@ -135,3 +135,20 @@ class FakeExtraction:
 
 def pdf_bytes(marker: str) -> bytes:
     return f"%PDF-1.4\nmarker={marker}\n%%EOF\n".encode("latin-1")
+
+
+def jeton_session(login: str) -> str:
+    """Session token of ``login`` as the login route makes it (an unknown login is allowed)."""
+    from sqlalchemy import select
+
+    from diagbase.config import get_settings
+    from diagbase.db import session_factory
+    from diagbase.models import Utilisateur
+    from diagbase.security import cle_session, sign_token, version_mdp
+
+    settings = get_settings()
+    with session_factory()() as s:
+        compte = s.scalar(select(Utilisateur).where(Utilisateur.login == login))
+    version = version_mdp(compte.mot_de_passe_hash) if compte else ""
+    cle = cle_session(settings.secret_key, settings.data_dir)
+    return sign_token({"sub": login, "v": version}, cle)

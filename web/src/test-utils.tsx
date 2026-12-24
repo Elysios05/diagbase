@@ -50,4 +50,5 @@ export const ANONYME = {
   role: "lecteur",
   authentifie: false,
   mdp_a_changer: false,
+  connexion_requise: false,
 };

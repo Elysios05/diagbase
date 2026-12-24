@@ -9,6 +9,7 @@ const moi = (role: string) => ({
   role,
   authentifie: true,
   mdp_a_changer: false,
+  connexion_requise: false,
 });
 
 /** Only "who am I" answers; the other screens fail, which is fine here. */

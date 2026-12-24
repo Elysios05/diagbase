@@ -91,8 +91,9 @@ def test_changer_le_mot_de_passe_debloque(client: TestClient, provisoire: dict[s
         json={"actuel": "admin", "nouveau": "Nouveau-2026x"},
     )
     assert r.status_code == 200, r.text
-    assert client.get("/api/tableau-de-bord", headers=provisoire).status_code == 200
-    assert client.get("/api/admin/journal", headers=provisoire).status_code == 200
+    # Its answer holds the cookie of a new session (the former one ends with the password).
+    assert client.get("/api/tableau-de-bord").status_code == 200
+    assert client.get("/api/admin/journal").status_code == 200
 
 
 def test_compte_normal_non_bloque(client: TestClient) -> None:

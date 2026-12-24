@@ -6,6 +6,9 @@ all routes and fails when one does not. An unknown account is a *Lecteur*.
 An account whose password is still provisional (``mdp_a_changer``) is refused on every non-public
 route except the few declared with ``allow_provisional=True`` (who am I, change my password); logout
 is public.
+
+With ``DIAGBASE_ACCES_ANONYME=false``, a caller without an active DiagBase account is refused
+(401) on the same routes: he only reaches the login screen.
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ from sqlalchemy.orm import Session
 from diagbase.config import get_settings
 from diagbase.db import get_session
 from diagbase.models import Role, Utilisateur
-from diagbase.security import read_token
+from diagbase.security import cle_session, read_token, version_mdp
 
 COOKIE_NAME = "diagbase_session"
 ROLE_MARKER = "__diagbase_role__"
@@ -48,31 +51,35 @@ class CurrentUser:
 ANONYMOUS = CurrentUser(login="anonyme", nom="Visiteur", role=Role.LECTEUR)
 
 
-def _identity(request: Request) -> str | None:
+def _identity(request: Request) -> tuple[str, str | None] | None:
+    """(login, password print of the session); the print is None for a trusted proxy header."""
     settings = get_settings()
     token = request.cookies.get(COOKIE_NAME)
     auth = request.headers.get("authorization", "")
     if auth.lower().startswith("bearer "):
         token = auth[7:].strip()
     if token:
-        body = read_token(token, settings.secret_key)
+        body = read_token(token, cle_session(settings.secret_key, settings.data_dir))
         if body and isinstance(body.get("sub"), str):
-            return str(body["sub"])
+            return str(body["sub"]), str(body.get("v", ""))
     if settings.auth_trust_header:
         header = request.headers.get("x-utilisateur")
         if header:
-            return header.strip()
+            return header.strip(), None
     return None
 
 
 def current_user(request: Request, session: Session = Depends(get_session)) -> CurrentUser:
-    login = _identity(request)
-    if not login:
+    identity = _identity(request)
+    if not identity:
         return ANONYMOUS
+    login, version = identity
     user = session.scalar(select(Utilisateur).where(Utilisateur.login == login))
     if user is None or not user.actif:
         # Unknown account = Lecteur.
         return CurrentUser(login=login, nom=login, role=Role.LECTEUR, authentifie=True)
+    if version is not None and version != version_mdp(user.mot_de_passe_hash):
+        return ANONYMOUS  # the password changed since this session was opened
     return CurrentUser(
         login=user.login,
         nom=user.nom,
@@ -83,6 +90,11 @@ def current_user(request: Request, session: Session = Depends(get_session)) -> C
     )
 
 
+def connexion_requise(user: CurrentUser) -> bool:
+    """True when anonymous access is closed and ``user`` has no active DiagBase account."""
+    return not get_settings().acces_anonyme and not user.compte_connu
+
+
 def require_role(role: Role, *, allow_provisional: bool = False) -> Callable[..., CurrentUser]:
     """Dependency enforcing a minimal role; marks the endpoint for the role-coverage test.
 
@@ -90,6 +102,8 @@ def require_role(role: Role, *, allow_provisional: bool = False) -> Callable[...
     """
 
     def dependency(user: CurrentUser = Depends(current_user)) -> CurrentUser:
+        if connexion_requise(user) and not allow_provisional:
+            raise HTTPException(status_code=401, detail="Connectez-vous pour utiliser DiagBase.")
         if user.mdp_a_changer and not allow_provisional:
             raise HTTPException(status_code=403, detail=MDP_PROVISOIRE)
         if not user.has(role):

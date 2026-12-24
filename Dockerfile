@@ -38,6 +38,9 @@ RUN pip install --no-cache-dir --no-deps -e .
 # The React build is served by FastAPI under /app/ (see diagbase/api/spa.py).
 COPY --from=web /web/dist /app/web-dist
 RUN python scripts/generer_demo.py --out /app/demo --n 200 --seed 42 --liasses 5
+# Account without privileges that runs the application (docker/utilisateur.sh); the worker
+# writes the reference registries of the showcase domains under /app/demo.
+RUN useradd --create-home --uid 10001 diagbase && chown -R diagbase:diagbase /app/demo
 
 ENV DIAGBASE_DATA_DIR=/data \
     DIAGBASE_INBOX_DIR=/data/inbox \

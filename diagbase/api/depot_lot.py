@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -111,7 +112,7 @@ def deplier(nom_archive: str, fichier: BinaryIO) -> Iterator[Element]:
             try:
                 with z.open(info) as membre:
                     contenu = membre.read(MAX_SIZE + 1)  # never trust the declared size
-            except (zipfile.BadZipFile, NotImplementedError, OSError, EOFError):
+            except (zipfile.BadZipFile, zlib.error, NotImplementedError, OSError, EOFError):
                 yield Element(affiche, nom, refus=f"« {affiche} » : illisible dans l'archive")
                 continue
             if len(contenu) > MAX_SIZE:

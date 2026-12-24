@@ -25,13 +25,17 @@ services:
       DIAGBASE_READONLY_DATABASE_URL: postgresql+psycopg://diagbase_lecture:lecture@db:5432/diagbase
       DIAGBASE_AI_PROVIDER: ${DIAGBASE_AI_PROVIDER:-mock}
       DIAGBASE_AI_MODEL: ${DIAGBASE_AI_MODEL:-anthropic/claude-sonnet-5-5}
-      DIAGBASE_SECRET_KEY: ${DIAGBASE_SECRET_KEY:-demo-secret-a-changer}
+      # Empty: a random key is generated at the first start and kept in the volume.
+      DIAGBASE_SECRET_KEY: ${DIAGBASE_SECRET_KEY:-}
+      DIAGBASE_ACCES_ANONYME: ${DIAGBASE_ACCES_ANONYME:-true}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       # Search by meaning (issue #220): the local model downloaded when the image was built.
       # Empty = words alone. Without the model in the image, docker/vecteurs.sh empties it.
       DIAGBASE_EMBEDDINGS_MODEL: ${DIAGBASE_EMBEDDINGS_MODEL-fastembed/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
     ports:
-      - "8000:8000"
+      # This computer only: the demo accounts have public passwords. To open it to the network,
+      # change them first, then replace by "8000:8000".
+      - "127.0.0.1:8000:8000"
     volumes:
       - appdata:/data
     healthcheck:
