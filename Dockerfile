@@ -15,10 +15,10 @@ RUN apt-get update \
 
 WORKDIR /app
 # Dependencies first (cached layer), then the code. Extra .[vecteurs]: local embeddings model
-# for the search by meaning (issue #220), active by default in Docker.
+# for the search by meaning (issue #220), active by default in Docker; .[mcp]: MCP server, /mcp.
 COPY pyproject.toml README.md ./
 COPY diagbase/__init__.py diagbase/__init__.py
-RUN pip install --no-cache-dir ".[vecteurs]" && pip uninstall -y diagbase
+RUN pip install --no-cache-dir ".[vecteurs,mcp]" && pip uninstall -y diagbase
 # Small multilingual model (about 220 MB, 384 dimensions) downloaded at build time, so the
 # containers never download anything. If the download fails (no network to the model hub),
 # the build goes on without it and the containers fall back on the words alone

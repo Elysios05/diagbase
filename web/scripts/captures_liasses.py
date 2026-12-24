@@ -27,7 +27,7 @@ def login(page: Page, who: str) -> None:
     page.get_by_label("Identifiant").fill(who)
     page.get_by_label("Mot de passe").fill(who)
     page.get_by_role("button", name="Se connecter").click()
-    page.get_by_role("heading", level=1, name="Tableau de bord").wait_for()
+    page.get_by_role("button", name="Se déconnecter").wait_for()
 
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -48,6 +48,7 @@ with sync_playwright() as p:
         second_report = int((links.nth(1).text_content() or "").split("n° ")[1])
         page.goto(f"{BASE}/app/rapports/{second_report}")
         page.get_by_text("Extrait de la liasse").wait_for()
+        page.wait_for_load_state("networkidle")
         page.screenshot(path=OUT / f"rapport-liasse-{name}.png")
         page.close()
     browser.close()

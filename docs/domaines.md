@@ -350,7 +350,7 @@ chevauchement entre domaines ; règle d'import respectée.
 ### 2.4 Modèle de données
 
 **Tables du cœur, déjà génériques** : `rapports`, `liasses`, `journal`, `alias`, `decisions_revue`,
-`brouillons_revue`, `scores_historique`, `requetes`, `retours_requetes`, `dictionnaire_alias`, `parametres`,
+`scores_historique`, `requetes`, `retours_requetes`, `dictionnaire_alias`, `parametres`,
 `utilisateurs` (et les tables à venir `passages`, `historique_valeurs`). **Tables de l'immobilier inchangées** :
 `biens`, `diagnostiqueurs`, `diagnostics`, `points_controle`, `mesures`, `ref_biens`, `ref_diagnostiqueurs`,
 `types_diagnostic`.

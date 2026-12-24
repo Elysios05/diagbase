@@ -1,6 +1,6 @@
 # État du projet
 
-Photographie au 23 décembre 2026. Pour lancer la démo, voir le [README](../README.md#lancer-la-démo).
+Photographie au 24 décembre 2026. Pour lancer la démo, voir le [README](../README.md#lancer-la-démo).
 
 DiagBase est un moteur d'extraction de documents normés organisé en **domaines** : les diagnostics
 immobiliers (domaine phare) et trois vitrines — factures fournisseurs, baux de location, contrôles techniques
@@ -19,7 +19,7 @@ automobiles. Conception et décisions : [domaines.md](domaines.md).
 | Extraction | schéma par type (14 types dans 4 domaines), mock déterministe ou litellm, OCR tesseract en repli avec redressement, verdict illisible → revue ; Docling en option | `diagbase/extraction/` |
 | Localisation et confiance | position de chaque valeur dans la page (`Rapport.positions`) ; confiance par champ (sûre, à vérifier, douteuse) calculée à la demande | `extraction/localisation.py`, `quality/confiance.py` |
 | Moteur qualité | score pondéré expliqué, contrôles du domaine appelés par un moteur générique, base de référence, erreurs bloquantes, dérive des scores | `diagbase/quality/` |
-| Revue | désaccords à arbitrer, alias et propagation, file par impact, verrou, brouillon, validation forcée motivée, rejet | `diagbase/review/` |
+| Revue | désaccords à arbitrer, alias et propagation, file par impact, verrou, validation forcée motivée, rejet | `diagbase/review/` |
 | Historique des valeurs | une ligne par changement de valeur, jamais modifiée ni supprimée | `diagbase/historique.py` |
 | Questions | français → SQL sur la vue du domaine, garde-fou sqlglot (une seule vue), rôle lecture seule, export CSV / Excel, mode expert, suggestions et retours par domaine (`requetes.domaine`) | `diagbase/nlsql/` |
 | Assistant | aiguillage aide / documents / SQL, réponses uniquement sourcées, phrases sans citation retirées | `diagbase/assistant/` |
@@ -34,10 +34,10 @@ automobiles. Conception et décisions : [domaines.md](domaines.md).
 | Administration | comptes et mots de passe, rôles vérifiés côté serveur, alias, fusions annulables (immobilier), réglages, sauvegarde / restauration, purge du journal | `diagbase/api/`, `comptes.py`, `fusions.py`, `sauvegarde.py` |
 | Exploitation | Docker Compose (application + worker + PostgreSQL 16), démo des 4 domaines chargée au démarrage | `docker-compose.yml`, `docker/` |
 
-Vérifications (23 déc., `main` après #230) :
+Vérifications (24 déc., après l'audit de sécurité et le nettoyage) :
 
-- 2 326 tests Python (dont 3 parcours navigateur exclus par défaut, `pytest -m e2e tests/e2e` ; les tests
-  PostgreSQL sont sautés sans base) ; 177 tests Vitest.
+- 2 409 tests Python (dont 3 parcours navigateur exclus par défaut, `pytest -m e2e tests/e2e` ; les tests
+  PostgreSQL sont sautés sans base) ; 193 tests Vitest.
 - Benchmark (mode mock déterministe, 200 diagnostics et 30 documents par vitrine) : voir
   [résultats](resultats.md), tableau de synthèse en tête.
 - Corpus de non-confusion (`tests/qualite/test_non_confusion.py`) : aucun document d'un domaine détecté dans
@@ -50,8 +50,8 @@ Vérifications (23 déc., `main` après #230) :
 
 - **Mode IA réel** : aucune mesure publiée avec un vrai modèle (`python scripts/benchmark.py --reel`).
 - **Docling** : branché en option (extra `.[layout]`), jamais mesuré.
-- **Docker sur un poste personnel** : validé par le workflow `docker.yml`, pas encore sur le poste de l'auteur
-  (#45).
+- **Docker sur un poste personnel** : lancé par l'auteur sur son Mac ; le parcours complet de
+  [qa/docker.md](qa/docker.md) reste à cocher (#45).
 
 ## Ce qui reste
 
@@ -62,10 +62,9 @@ Vérifications (23 déc., `main` après #230) :
   revue (ils sont comptés à part dans la synthèse).
 - **Extraction** : alerter aussi quand un verdict simple manque sur un scan ; mieux lire les scans très bruités
   (46,3 % de champs exacts en immobilier).
-- **Interface** : indicateurs métier de l'accueil (classes DPE, montants, séries par jour) et pastilles coupées
-  sur mobile (#231) ; deux lectures côte à côte en revue (#225).
 - **Mesures avec de vrais modèles** : double lecture, recherche par le sens, réponse combinée.
-- **Publication** : nettoyage du dépôt (#136).
+- **Sécurité** : limites connues listées dans [SECURITY.md](../SECURITY.md).
+- **Publication** : organisation par agents gardée telle quelle (#136).
 - **Limites connues** : données 100 % synthétiques ; pas de SSO (l'en-tête `X-Utilisateur` de confiance est
   prévu pour un proxy authentifiant) ; notifications hors de l'application par webhook seulement ; le relecteur simulé du benchmark ne se trompe jamais.
 

@@ -84,7 +84,6 @@ erDiagram
     rapports ||--o{ journal : "trace"
     rapports ||--o{ scores_historique : "note"
     rapports ||--o{ decisions_revue : "décisions"
-    rapports ||--o{ brouillons_revue : "brouillon"
     rapports ||--o{ passages : "découpé en"
     rapports ||--o{ historique_valeurs : "valeurs corrigées"
     utilisateurs |o--o{ historique_valeurs : "auteur"
@@ -122,7 +121,6 @@ ligne de A » (ex. un bien a plusieurs diagnostics).
 | Table | À quoi elle sert |
 |---|---|
 | `decisions_revue` (`DecisionRevue`) | Ce que le relecteur a décidé pour un champ (valeur de l'IA, de la référence, retenue). |
-| `brouillons_revue` (`BrouillonRevue`) | Décisions pas encore envoyées, un brouillon par relecteur et par rapport. |
 | `alias` (`Alias`) | Ce que le système a appris : « telle variante d'écriture = telle valeur canonique ». |
 | `historique_valeurs` (`HistoriqueValeur`) | **Chaque changement d'une valeur extraite** d'un rapport : `champ` (même chemin que les clés de `positions`, ex. `bien.adresse`), `ancienne_valeur` et `nouvelle_valeur` (JSON), `source` (`revue`, `alias`, `fusion`, `relance`, `admin`), `utilisateur_id` (vide pour un traitement automatique), `motif`, `cree_le`. On **ajoute** seulement : jamais modifiée ni supprimée, sauf avec son rapport (`ON DELETE CASCADE`). Voir « Historique des valeurs » plus bas. |
 

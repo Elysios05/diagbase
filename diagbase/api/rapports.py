@@ -18,7 +18,7 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from diagbase import models as m
@@ -631,16 +631,12 @@ def reclasser(
         and r.verrou_jusqua > m.utcnow()
     ):
         raise HTTPException(409, f"Rapport en cours de revue par {r.verrou_par}.")
-    etait_en_revue = r.statut == m.Statut.REVIEW_REQUIRED
     motif = (body.motif or "").strip() or None
     try:
         reclassify(session, r, body.type_diagnostic, user.login, motif)
     except ReclassementRefuse as exc:
         session.rollback()
         raise HTTPException(400, str(exc)) from exc
-    if etait_en_revue:
-        # The report leaves review: every reviewer's draft is obsolete.
-        session.execute(delete(m.BrouillonRevue).where(m.BrouillonRevue.rapport_id == r.id))
     session.commit()
     return RapportResume(**rapport_summary(r))
 

@@ -80,10 +80,8 @@ l'écran. Pour servir un autre dossier : variable `DIAGBASE_WEB_DIST`.
 | `npm run lint` | oxlint (erreurs React, accessibilité, tests) |
 | `npm test` | tests Vitest en continu (`npm test -- --run` : une seule fois) |
 | `npm run gen:api` | régénère `src/api/schema.d.ts` depuis l'OpenAPI de FastAPI |
-| `python web/scripts/captures.py URL dossier [chrome]` | captures 390×844 et 1280×800 (serveur lancé) |
-| `python web/scripts/captures_tableau.py URL dossier [chrome]` | captures du tableau de bord |
-| `python web/scripts/captures_compte.py URL dossier [chrome]` | captures de « Mon compte » |
-| `python web/scripts/captures_visite.py URL dossier [chrome]` | captures de la visite guidée |
+| `python web/scripts/captures.py URL dossier [chrome]` | captures 390×844 et 1280×800 des écrans du guide (serveur lancé) |
+| `python web/scripts/captures_*.py URL dossier [chrome]` | les autres captures du guide et du README, par écran |
 
 ## Structure
 

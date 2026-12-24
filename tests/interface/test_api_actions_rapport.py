@@ -127,8 +127,6 @@ def test_reclasser_un_rapport_en_revue(
 ) -> None:
     rid = en_revue["g1"]
     rel = login(client, "relecteur")
-    session.add(m.BrouillonRevue(rapport_id=rid, relecteur="relecteur", decisions=[]))
-    session.commit()
     r = client.post(
         f"/api/rapports/{rid}/reclasser",
         json={"type_diagnostic": "AMIANTE", "motif": "page de garde amiante"},
@@ -142,7 +140,6 @@ def test_reclasser_un_rapport_en_revue(
     assert detail["nouveau_type"] == "AMIANTE" and detail["motif"] == "page de garde amiante"
     assert entree.acteur == "relecteur"
     assert forced_type(session, rid) == "AMIANTE"
-    assert session.query(m.BrouillonRevue).filter_by(rapport_id=rid).count() == 0
 
 
 def test_reclasser_un_rapport_en_erreur_sans_motif(

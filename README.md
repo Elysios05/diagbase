@@ -3,7 +3,7 @@
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab.svg)
 ![React 19 + TypeScript](https://img.shields.io/badge/React%2019-TypeScript-3178c6.svg)
-![Tests](https://img.shields.io/badge/tests-2326%20Python%20%2B%20177%20Vitest-2e7d32.svg)
+![Tests](https://img.shields.io/badge/tests-2409%20Python%20%2B%20193%20Vitest-2e7d32.svg)
 
 **Moteur d'extraction fiable de documents normés.** Des PDF, des scans ou des fichiers Word deviennent des
 données validées : chaque valeur est lue dans le document, encadrée là où elle est écrite et notée d'un niveau
@@ -100,24 +100,27 @@ DIAGBASE_EMBEDDED_WORKER=true uvicorn diagbase.main:app   # http://localhost:800
 Tout ce qui suit vaut pour les quatre domaines, sauf mention contraire.
 
 - **Dépôt** par l'interface (un ou plusieurs fichiers, ou une archive **.zip**), l'API ou un dossier surveillé
-  (`inbox/`, ou `inbox/<domaine>/` pour imposer le domaine) : PDF texte, PDF scannés (page penchée redressée avant l'OCR tesseract) et Word (.docx). Le domaine
-  et le type sont détectés ; on peut aussi choisir le domaine au dépôt, ce qui limite la détection. Un dossier
+  (`inbox/`, ou `inbox/<domaine>/` pour imposer le domaine) : PDF texte, PDF scannés (page penchée redressée
+  avant l'OCR tesseract) et Word (.docx). Le domaine et le type sont détectés ; on peut aussi choisir le domaine
+  au dépôt, ce qui limite la détection. Un dossier
   qui regroupe plusieurs diagnostics d'un bien dans un seul PDF est **découpé** au dépôt. Doublons détectés
-  par empreinte ; fichiers de plus de 50 Mo refusés avec un message clair.
+  par empreinte ; fichiers trop gros (plus de 50 Mo, ou page démesurée) refusés avec un
+  message clair.
 - **Pipeline à états** : workers en base (`SELECT … FOR UPDATE SKIP LOCKED`), deux compteurs de reprise
   (structure / données), watchdog, journal de chaque transition, bouton « Relancer ».
 - **Extraction sans invention** : schéma Pydantic par type de document, `null` si la valeur est absente,
   aucun verdict déduit, extrait justificatif exact. Un verdict illisible n'est jamais deviné : il reste vide et
   le document part en revue avec l'alerte « verdict illisible ».
 - **Double lecture, en option** : les champs critiques (verdicts, totaux, loyer, dates) sont lus deux fois ; en
-  cas de désaccord, le champ est vidé et les deux lectures sont montrées au relecteur. Désactivée par défaut.
+  cas de désaccord, le champ est vidé et les deux lectures sont montrées côte à côte au relecteur, encadrées
+  dans la page. Désactivée par défaut.
 - **Localisation et confiance par champ** : chaque valeur est retrouvée là où elle est écrite dans la page et
   encadrée en revue ; chaque champ reçoit un niveau (sûre, à vérifier, douteuse) avec sa raison.
 - **Moteur qualité** : score pondéré expliqué critère par critère, règles de cohérence du domaine,
   concordance avec une base de référence (diagnostiqueurs, fournisseurs, bailleurs, centres de contrôle),
   erreurs bloquantes, alerte de dérive.
 - **Revue qui apprend** : une variante validée devient un **alias** qui corrige les documents suivants
-  (« N autres rapports corrigés grâce à votre décision ») ; file triée par impact, brouillon conservé.
+  (« N autres rapports corrigés grâce à votre décision ») ; file triée par impact.
 - **Historique des valeurs** : toute valeur modifiée (revue, alias, fusion, nouvelle extraction) laisse une
   ligne ancienne → nouvelle valeur, avec sa source et son auteur ; rien n'est effacé.
 - **Questions en français → SQL**, une vue par domaine (`v_diagnostics_complets`, `v_factures`, `v_baux`,
@@ -208,7 +211,7 @@ fichier.
   refusées par défaut. [Guide](docs/guide-utilisateur.md#webhooks).
 - **Serveur MCP** : un assistant IA (Claude Desktop, Claude Code, tout client MCP) peut interroger la base,
   chercher dans les documents, lire un rapport ou en déposer un, avec un jeton personnel et les droits du compte.
-  Extra `.[mcp]`, commande `diagbase mcp` ou adresse `/mcp`. [Installation](docs/mcp.md).
+  Avec Docker : adresse `/mcp`. Sans Docker : extra `.[mcp]`, puis `/mcp` ou la commande `diagbase mcp`. [Installation](docs/mcp.md).
 - **Dossier surveillé** : tout fichier posé dans `inbox/` est déposé.
 
 ## Configuration
@@ -265,8 +268,8 @@ Le domaine phare, sur 200 documents (150 PDF texte, 20 PDF scannés, 30 Word), I
 ## Ajouter un domaine
 
 Un domaine est un dossier `diagbase/domaines/<code>/` de modules Python ordinaires, décrit par des dataclasses
-figées : **dix fichiers courts**, un par partie du cœur (`types`, `schemas`, `extraction`, `controle`,
-`versement`, `vue`, `colonnes`, `questions`, `reference`, `benchmark`), plus ses tables (`modeles.py`), son
+figées : **onze fichiers courts**, un par partie du cœur (`types`, `schemas`, `extraction`, `controle`,
+`versement`, `vue`, `colonnes`, `questions`, `reference`, `benchmark`, `tableau`), plus ses tables (`modeles.py`), son
 générateur de démo (`demo/`) et son assemblage (`__init__.py`). S'y ajoutent une migration et une ligne dans
 le registre écrit à la main (`diagbase/domaines/__init__.py`). Pas de plugin chargé dynamiquement. Le cœur
 (pipeline, OCR, localisation, qualité, revue, questions, API, écrans) lit tout par le registre : l'ajout des
@@ -313,8 +316,8 @@ ruff check . && ruff format --check . && mypy && pytest && python scripts/check_
 cd web && npm ci && npm run lint && npm run build && npm test -- --run
 ```
 
-2 326 tests Python (dont 3 parcours navigateur Playwright ; les tests PostgreSQL sont sautés sans base) et
-177 tests Vitest pour l'interface. Aucun appel réseau dans les tests : l'IA y est simulée. Des **empreintes**
+2 409 tests Python (dont 3 parcours navigateur Playwright ; les tests PostgreSQL sont sautés sans base) et
+193 tests Vitest pour l'interface. Aucun appel réseau dans les tests : l'IA y est simulée. Des **empreintes**
 (`tests/qualite/empreintes.json`) signalent tout changement involontaire des consignes envoyées à l'IA, des schémas,
 de l'API ou des évaluations. La CI GitHub Actions rejoue ces vérifications à chaque pull request.
 

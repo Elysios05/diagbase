@@ -268,7 +268,7 @@ erDiagram
 
 Tables de la base de référence (chargées depuis les CSV) : `ref_biens`,
 `ref_diagnostiqueurs`. Autres tables : `utilisateurs`, `requetes` (journal des questions),
-`retours_requetes` et `dictionnaire_alias` (retours sur les réponses), `brouillons_revue`,
+`retours_requetes` et `dictionnaire_alias` (retours sur les réponses),
 `fusions` (annulation des fusions), `parametres` (seuil réglé par l'administrateur, battement
 des workers). Détail : [modèle de données](modele.md).
 
@@ -280,7 +280,7 @@ des workers). Détail : [modèle de données](modele.md).
 | `diagbase/pipeline/` | états, workers, dépôt, versement par le registre |
 | `diagbase/extraction/` | texte PDF et Word, OCR redressé, découpage des liasses, détection du type, prompts, routage vers le schéma du type, fournisseurs IA, outils du lecteur mock, localisation |
 | `diagbase/quality/` | moteur qualité générique (il appelle les contrôles du domaine), alias, confiance par champ, dérive |
-| `diagbase/review/` | revue humaine, propagation, triage, brouillon, validation forcée |
+| `diagbase/review/` | revue humaine, propagation, triage, validation forcée |
 | `diagbase/nlsql/` | traduction, garde-fou, exécution lecture seule, variantes, export, mode expert |
 | `diagbase/assistant/` | routage, guide découpé, recherche de passages, réponse citée |
 | `diagbase/passages.py` | passages des documents et recherche plein texte |

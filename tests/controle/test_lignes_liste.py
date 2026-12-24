@@ -22,7 +22,6 @@ from diagbase.pipeline import workers
 from diagbase.quality.aliases import LigneIntrouvable, chemin_indexe, get_path, set_path
 from diagbase.quality.verdicts import est_vide
 from diagbase.review import service as rv
-from diagbase.review.brouillon import enregistrer_brouillon, lire_brouillon
 from diagbase.review.service import Choix, Decision
 from tests.factories import FakeExtraction, add_reference, elec_payload, pdf_bytes
 
@@ -246,22 +245,7 @@ def test_nom_de_materiau_trop_long_pour_la_trace() -> None:
     assert rv._chemin_trace(p, champ, 200) == champ
 
 
-# --- Draft and lock -------------------------------------------------------------------------
-
-
-def test_brouillon_d_une_ligne_garde_puis_efface(
-    session: Session, settings: Settings, en_revue: EnRevue
-) -> None:
-    rid = en_revue(_payload(_illisible(E01)))
-    d = Decision(E01, Choix.MANUEL, valeur_saisie="CONFORME")
-    enregistrer_brouillon(session, rid, "relecteur", [d])
-    brouillon = lire_brouillon(session, rid, "relecteur")
-    assert brouillon is not None and brouillon.decisions == [d]
-    points = _relire(session, rid).json_extrait["resultat"]["points_controle"]
-    assert points[0]["resultat"] is None  # a draft changes nothing
-    rv.apply_decisions(session_factory(), rid, "relecteur", brouillon.decisions, settings)
-    session.expire_all()
-    assert lire_brouillon(session, rid, "relecteur") is None
+# --- Lock -----------------------------------------------------------------------------------
 
 
 def test_verrou_d_un_collegue_respecte(

@@ -60,7 +60,7 @@ Laisse le terminal ouvert : il affiche les journaux des trois services (`db`, `a
 | Message ou symptôme | Cause | Que faire |
 |---|---|---|
 | `Cannot connect to the Docker daemon` / `docker daemon is not running` | Docker Desktop n'est pas lancé | Le démarrer, attendre « running », relancer |
-| `port is already allocated` / `address already in use` sur 8000 | Un autre programme utilise le port | Le fermer, ou dans `docker-compose.yml` remplacer `"8000:8000"` par `"8080:8000"` et ouvrir le port 8080 |
+| `port is already allocated` / `address already in use` sur 8000 | Un autre programme utilise le port | Le fermer, ou dans `docker-compose.yml` remplacer `"127.0.0.1:8000:8000"` par `"127.0.0.1:8080:8000"` et ouvrir le port 8080 |
 | Construction très longue ou `Temporary failure resolving` pendant `apt-get` | Réseau lent, VPN, proxy | Relancer ; couper le VPN |
 | `no space left on device` | Disque plein | `docker system prune` (supprime les images inutilisées) puis relancer |
 | `app` reste « starting » puis `dependency failed to start: container app is unhealthy` | Migrations ou base en échec | `docker compose logs app` : lire les dernières lignes ; envoyer la sortie au chef de projet |
